@@ -315,12 +315,12 @@
       </div>
       <div class="grid-2">
         <label class="field">
-          <span class="label">History Server URL</span>
-          <input id="srv-url" class="inp mono" type="url" placeholder="https://your-server or Mac mini" />
+          <span class="label">History Server URL (optional)</span>
+          <input id="srv-url" class="inp mono" type="url" placeholder="Mac mini / custom server" />
         </label>
         <label class="field">
-          <span class="label">GitHub Token (Cloud Sync)</span>
-          <input id="gh-token" class="inp mono" type="password" placeholder="github_pat_…" autocomplete="off" />
+          <span class="label">GitHub Token (Cloud Sync · <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;">Get ↗</a>)</span>
+          <input id="gh-token" class="inp mono" type="password" placeholder="github_pat_… (lab Contents R/W)" autocomplete="off" />
         </label>
       </div>
       <div class="grid-2">
@@ -553,18 +553,33 @@
         return new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
       }
 
+      function mergeRemotePayload(parsed) {
+        const remoteItems = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
+        const byId = new Map();
+        for (const it of [...remoteItems, ...trackHistory]) {
+          if (it && it.id && !byId.has(it.id)) byId.set(it.id, it);
+        }
+        trackHistory = [...byId.values()].sort((a, b) => (Date.parse(b.at || 0) || 0) - (Date.parse(a.at || 0) || 0)).slice(0, 250);
+        if (parsed && parsed.minsByLang && typeof parsed.minsByLang === "object") {
+          for (const [k, v] of Object.entries(parsed.minsByLang)) {
+            minsByLang[k] = Math.max(Number(minsByLang[k] || 0), Number(v || 0));
+          }
+        }
+        saveLocalHistory();
+        saveLocalMins();
+        renderHistory();
+        renderFluencyBar();
+      }
+
       async function pullRemoteHistory() {
         const srv = $("srv-url").value.trim().replace(/\/+$/, "");
         if (srv) {
           try {
             const res = await fetch(`${srv}/v1/stream-history`, { cache: "no-store" });
             if (res.ok) {
-              const data = await res.json();
-              if (Array.isArray(data.items)) {
-                trackHistory = data.items;
-                saveLocalHistory(); renderHistory(); renderFluencyBar();
-                setSyncPill("Server synced", true); return;
-              }
+              mergeRemotePayload(await res.json());
+              setSyncPill("Server synced", true);
+              return;
             }
           } catch {}
         }
@@ -578,21 +593,26 @@
             if (res.ok) {
               const data = await res.json();
               ghHistSha = data.sha;
-              const parsed = JSON.parse(fromB64Utf8(data.content));
-              if (Array.isArray(parsed)) {
-                trackHistory = parsed;
-                saveLocalHistory(); renderHistory(); renderFluencyBar();
-              }
-              setSyncPill("GitHub cloud", true); return;
+              mergeRemotePayload(JSON.parse(fromB64Utf8(data.content)));
+              setSyncPill("GitHub main", true);
+              return;
             } else if (res.status === 404) {
-              setSyncPill("GitHub ready", true); return;
+              ghHistSha = null;
+              setSyncPill("GitHub ready", true);
+              return;
+            } else {
+              setSyncPill(`GitHub ${res.status}`, false);
+              return;
             }
-          } catch {}
+          } catch {
+            setSyncPill("GitHub offline", false);
+            return;
+          }
         }
-        setSyncPill("Local cache", false);
+        setSyncPill("Local only", false);
       }
 
-      async function pushRemoteHistory(newItem) {
+      async function pushRemoteHistory(newItem, attempt = 0) {
         const srv = $("srv-url").value.trim().replace(/\/+$/, "");
         if (srv) {
           try {
@@ -607,12 +627,19 @@
         const gh = $("gh-token").value.trim();
         if (gh) {
           try {
+            if (!ghHistSha) await pullRemoteHistory();
+            const payload = {
+              version: 1,
+              updatedAt: new Date().toISOString(),
+              minsByLang,
+              items: trackHistory.slice(0, 250),
+            };
             const res = await fetch("https://api.github.com/repos/lodestonemain/lab/contents/hq/stream-history.json", {
               method: "PUT",
               headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${gh}`, "Content-Type": "application/json" },
               body: JSON.stringify({
-                message: `stream: log ${newItem.title}`,
-                content: b64Utf8(JSON.stringify(trackHistory.slice(0, 250), null, 2) + "\n"),
+                message: `stream: ${newItem.trackId || "track"} ${newItem.title}`,
+                content: b64Utf8(JSON.stringify(payload, null, 2) + "\n"),
                 branch: "main",
                 sha: ghHistSha || undefined,
               }),
@@ -620,9 +647,17 @@
             if (res.ok) {
               const data = await res.json();
               ghHistSha = data.content?.sha || ghHistSha;
-              setSyncPill("GitHub cloud", true); return;
+              setSyncPill("GitHub main", true);
+              return;
             }
-          } catch {}
+            if (res.status === 409 && attempt < 2) {
+              await pullRemoteHistory();
+              return pushRemoteHistory(newItem, attempt + 1);
+            }
+            setSyncPill(`GitHub ${res.status}`, false);
+          } catch {
+            setSyncPill("GitHub retry", false);
+          }
         }
       }
 
