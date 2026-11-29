@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <title>Language Stream — Argentinian Spanish (Dragon HD)</title>
+  <title>Language Stream — Continuous Audio</title>
   <style>
     :root {
       --bg: #090c12;
@@ -24,11 +24,13 @@
       --accent: #00e599;
       --accent-dim: rgba(0, 229, 153, 0.14);
       --sky: #38bdf8;
+      --amber: #f59e0b;
       --rose: #fb7185;
       --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -37,14 +39,14 @@
       font-family: var(--font);
       display: flex;
       justify-content: center;
-      padding: 14px 14px 36px;
+      padding: 14px 14px 48px;
     }
     .app {
       width: 100%;
       max-width: 540px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
     .card {
       background: var(--surface);
@@ -55,6 +57,38 @@
       flex-direction: column;
       gap: 12px;
     }
+
+    /* ── Scroll-Up Setup Zone (above the fold on load) ────────────────────── */
+    .setup-zone {
+      background: #0d121c;
+      border: 1px dashed var(--border-hi);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .setup-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: minmax(0, 1.3fr) 74px minmax(0, 1.15fr); gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .label {
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    select, input, button { font-family: inherit; color: inherit; }
+    .inp {
+      height: 36px; width: 100%; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 13px;
+    }
+    .inp.mono { font-family: var(--mono); font-size: 11px; height: 32px; }
+    .setup-hint { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+
+    /* ── Main Player Card (initial viewport landing target) ───────────────── */
     .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .brand {
       display: flex; align-items: center; gap: 8px;
@@ -68,37 +102,21 @@
       background: var(--surface-2); border: 1px solid var(--border);
       padding: 4px 8px; border-radius: 6px;
     }
-    .dials {
-      display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.45fr);
-      gap: 10px; padding: 10px 12px;
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    .scroll-cue {
+      text-align: center; font-family: var(--mono); font-size: 10px;
+      color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase;
+      cursor: pointer; padding: 2px 0;
     }
-    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-    .label {
-      font-family: var(--mono); font-size: 10px; letter-spacing: 0.07em;
-      text-transform: uppercase; color: var(--muted);
-    }
-    select, input, button { font-family: inherit; color: inherit; }
-    .inp {
-      height: 36px; width: 100%; background: var(--bg);
-      border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 13px;
-    }
-    .inp.mono { font-family: var(--mono); font-size: 11px; height: 32px; }
     .seg {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
-      height: 36px; padding: 3px; background: var(--bg);
-      border: 1px solid var(--border); border-radius: 8px;
+      height: 38px; padding: 3px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 10px;
     }
     .seg button {
-      border: 0; border-radius: 6px; background: transparent;
-      color: var(--dim); font-size: 12px; font-weight: 600; cursor: pointer;
+      border: 0; border-radius: 7px; background: transparent;
+      color: var(--dim); font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
     .seg button.active { background: var(--accent); color: #04130d; }
-    .azure {
-      display: grid; grid-template-columns: minmax(0, 1.25fr) 74px minmax(0, 1.15fr);
-      gap: 8px; padding: 10px 12px;
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
-    }
 
     /* Chapter rotator bar */
     .chapter-bar {
@@ -121,8 +139,8 @@
       font-family: var(--mono); font-size: 10.5px; padding: 4px 8px; border-radius: 6px;
       border: 1px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer;
     }
-    .orb-chip.done { color: var(--dim); border-color: rgba(56, 189, 248, 0.3); }
-    .orb-chip.active { color: var(--accent); border-color: rgba(0, 229, 153, 0.5); background: var(--accent-dim); }
+    .orb-chip.done { color: var(--dim); border-color: rgba(56, 189, 248, 0.35); }
+    .orb-chip.active { color: var(--accent); border-color: rgba(0, 229, 153, 0.55); background: var(--accent-dim); }
 
     .stage {
       min-height: 158px; background: var(--bg);
@@ -155,6 +173,38 @@
       border: 1px solid var(--border); background: var(--surface-2);
       color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
     }
+
+    /* ── Fluency Level-Up Bar (0 → Fluent) ────────────────────────────────── */
+    .fluency-box {
+      padding: 11px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .fluency-top {
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--mono); font-size: 11px;
+    }
+    .fluency-lvl { color: var(--accent); font-weight: 600; }
+    .fluency-xp { color: var(--muted); }
+    .fluency-track {
+      position: relative; width: 100%; height: 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.07); overflow: hidden;
+    }
+    .fluency-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8 0%, #00e599 100%);
+      transition: width 0.4s ease;
+    }
+    .fluency-notches {
+      display: flex; justify-content: space-between;
+      font-family: var(--mono); font-size: 9.5px; color: var(--muted);
+    }
+    .fluency-notches span.reached { color: var(--accent); font-weight: 600; }
+
     .foot {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       flex-wrap: wrap; font-family: var(--mono); font-size: 11px; color: var(--muted);
@@ -163,14 +213,11 @@
       background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
       padding: 4px 8px; font-family: var(--mono); font-size: 11px; color: var(--dim); cursor: pointer;
     }
-    .micro.on { border-color: rgba(0, 229, 153, 0.45); color: var(--accent); }
 
-    /* Unified Finished-Track History Feed */
+    /* ── Unified Finished-Track History Feed ──────────────────────────────── */
     .history-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      overflow: hidden;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden;
     }
     .history-head {
       display: flex; align-items: center; justify-content: space-between;
@@ -180,85 +227,111 @@
       font-family: var(--mono); font-size: 11px; font-weight: 600;
       letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim);
     }
-    .history-list {
-      max-height: 290px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-    }
+    .history-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; }
     .hist-item {
       width: 100%; text-align: left; background: transparent; border: 0;
       border-bottom: 1px solid var(--border); padding: 11px 14px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      cursor: pointer; transition: background 0.1s ease;
+      cursor: pointer;
     }
     .hist-item:last-child { border-bottom: none; }
     .hist-item:hover { background: var(--surface-2); }
     .hist-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-    .hist-top { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text); }
+    .hist-top { font-size: 13px; font-weight: 600; color: var(--text); }
     .hist-vocab { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .hist-right { flex-shrink: 0; text-align: right; font-family: var(--mono); font-size: 10.5px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; align-items: flex-end; }
+    .hist-right {
+      flex-shrink: 0; text-align: right; font-family: var(--mono); font-size: 10.5px;
+      color: var(--muted); display: flex; flex-direction: column; gap: 3px; align-items: flex-end;
+    }
     .hist-lv { color: var(--accent); background: var(--accent-dim); padding: 1px 5px; border-radius: 4px; font-size: 10px; }
     .hist-empty { padding: 16px 14px; font-size: 12.5px; color: var(--muted); }
   </style>
 </head>
 <body>
   <main class="app">
-    <section class="card">
-      <div class="head">
-        <div class="brand"><span id="dot" class="dot"></span> Language Stream · es-AR</div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span class="pill">v3 · 4 Chapters</span>
-          <button id="reload-app" class="micro" type="button" title="Force reload latest version">↻</button>
-        </div>
+    <!-- TOP SCROLL-UP SETUP ZONE (hidden above initial scroll position) -->
+    <section id="setup-top" class="setup-zone" aria-label="Language, proficiency, and API settings">
+      <div class="setup-head">
+        <span>Language &amp; Setup (scroll down for player ↓)</span>
+        <button id="jump-player" class="micro" type="button">Player ↓</button>
       </div>
-
-      <section class="dials" aria-label="Proficiency and context mix">
+      <div class="grid-2">
         <label class="field">
-          <span class="label">Proficiency</span>
-          <select id="prof" class="inp">
-            <option value="A1">A1 · Beginner</option>
-            <option value="A2">A2 · Elementary</option>
-            <option value="B1" selected>B1 · Intermediate</option>
-            <option value="B2">B2 · Upper-Int</option>
+          <span class="label">Target Language</span>
+          <select id="lang-select" class="inp">
+            <option value="es-AR">Argentinian Spanish (es-AR)</option>
+            <option value="zh-CN">Mandarin Chinese (zh-CN)</option>
+            <option value="sv-SE">Swedish (sv-SE)</option>
           </select>
         </label>
-        <div class="field">
-          <span class="label">Base EN vs. Target es-AR</span>
-          <div id="mix" class="seg" role="group">
-            <button type="button" data-lv="0">Base EN</button>
-            <button type="button" data-lv="1" class="active">Balanced</button>
-            <button type="button" data-lv="2">Target</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="azure" aria-label="Azure Speech settings">
+        <label class="field">
+          <span class="label">Proficiency (re-plans level)</span>
+          <select id="prof" class="inp">
+            <option value="0">0 · Zero / Beginner</option>
+            <option value="1">A1 · Foundation</option>
+            <option value="2">A2 · Elementary</option>
+            <option value="3" selected>B1 · Intermediate</option>
+            <option value="4">B2 · Upper-Int</option>
+            <option value="5">C1 · Fluent</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid-3">
         <label class="field">
           <span class="label">Azure Key 1 (browser-only)</span>
-          <input id="az-key" class="inp mono" type="password" placeholder="Paste KEY 1 once" autocomplete="off" />
+          <input id="az-key" class="inp mono" type="password" placeholder="Paste KEY 1" autocomplete="off" />
         </label>
         <label class="field">
           <span class="label">Region</span>
           <input id="az-region" class="inp mono" type="text" value="eastus" />
         </label>
         <label class="field">
-          <span class="label">Voice</span>
+          <span class="label">Native Pair</span>
           <select id="az-voice" class="inp mono">
-            <option value="pair-f">Ava HD (EN) + Elena (es-AR)</option>
-            <option value="pair-m">Andrew HD (EN) + Tomás (es-AR)</option>
-            <option value="en-US-AvaMultilingualNeural">Ava Multilingual (1 voice)</option>
-            <option value="en-US-AndrewMultilingualNeural">Andrew Multilingual (1 voice)</option>
+            <option value="pair-f">Ava HD + Native F</option>
+            <option value="pair-m">Andrew HD + Native M</option>
           </select>
         </label>
-      </section>
+      </div>
+      <div class="grid-2">
+        <label class="field">
+          <span class="label">Optional OpenAI Key (Live Ch 5+ AI Gen)</span>
+          <input id="llm-key" class="inp mono" type="password" placeholder="sk-… (optional; auto-packs work without)" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span class="label">Custom Next Chapter Topic</span>
+          <input id="custom-topic" class="inp mono" type="text" placeholder="e.g. soccer, startups, cooking…" />
+        </label>
+      </div>
+      <div class="setup-hint">
+        Changing language or proficiency adjusts your starting fluency bar and future chapters. Without an OpenAI key, Chapters 5+ auto-generate from built-in topic packs so the stream never stops.
+      </div>
+    </section>
+
+    <!-- MAIN PLAYER CARD (page loads scrolled right here!) -->
+    <section id="player-card" class="card">
+      <div id="scroll-up-cue" class="scroll-cue">↑ Scroll up for Language &amp; Proficiency</div>
+      <div class="head">
+        <div class="brand"><span id="dot" class="dot"></span> <span id="brand-lang">Stream · es-AR</span></div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="pill">v4 · Infinite</span>
+          <button id="reload-app" class="micro" type="button" title="Force reload latest version">↻</button>
+        </div>
+      </div>
+
+      <!-- Context Aggressiveness (Base EN vs Target) -->
+      <div id="mix" class="seg" role="group" aria-label="Base language vs target language mix">
+        <button type="button" data-lv="0">Base EN</button>
+        <button type="button" data-lv="1" class="active">Balanced</button>
+        <button type="button" data-lv="2">Target</button>
+      </div>
 
       <!-- Chapter Rotator -->
       <div class="chapter-bar">
         <button id="ch-prev" class="ch-nav" type="button" aria-label="Previous chapter">‹</button>
         <div class="ch-info">
           <div id="ch-name" class="ch-name">Chapter 1 · Everyday Routine</div>
-          <div id="ch-sub" class="ch-sub">Rotates right to Chapter 2 automatically</div>
+          <div id="ch-sub" class="ch-sub">Rotates forward → generates new chapters after 4</div>
         </div>
         <button id="ch-next" class="ch-nav" type="button" aria-label="Next chapter">›</button>
       </div>
@@ -270,9 +343,9 @@
           <span id="orbit-title">Ch 1 · Track 1</span>
           <span id="status">Ready</span>
         </div>
-        <div id="spoken" class="spoken">Tap Play — finishes each chapter and rotates forward into new Argentinian Spanish topics.</div>
+        <div id="spoken" class="spoken">Press Play — finishes each chapter, generates the next one, and logs everything below.</div>
         <div>
-          <div id="next" class="next">Finished tracks appear in your scrollable history feed below.</div>
+          <div id="next" class="next">Scroll up anytime to switch languages or proficiency.</div>
           <div class="bar-wrap" style="margin-top:8px;"><div id="bar" class="bar-fill"></div></div>
         </div>
       </section>
@@ -283,11 +356,28 @@
         <button id="skip" class="btn-sec" type="button">Next ›</button>
       </div>
 
+      <!-- Fluency Level-Up Bar (0 → Fluent) -->
+      <div class="fluency-box" aria-label="Fluency progress">
+        <div class="fluency-top">
+          <span id="fluency-lvl" class="fluency-lvl">Level B1 · 42% to Fluent</span>
+          <span id="fluency-xp" class="fluency-xp">0 tracks finished</span>
+        </div>
+        <div class="fluency-track">
+          <div id="fluency-fill" class="fluency-fill"></div>
+        </div>
+        <div id="fluency-notches" class="fluency-notches">
+          <span data-n="0">0</span>
+          <span data-n="1">A1</span>
+          <span data-n="2">A2</span>
+          <span data-n="3">B1</span>
+          <span data-n="4">B2</span>
+          <span data-n="5">Fluent</span>
+        </div>
+      </div>
+
       <div class="foot">
         <span id="clock">00:00 listened</span>
-        <div style="display:flex;gap:6px;">
-          <button id="rate" class="micro" type="button">0.95× speed</button>
-        </div>
+        <button id="rate" class="micro" type="button">0.95× speed</button>
       </div>
 
       <audio id="player" playsinline preload="auto"></audio>
@@ -300,7 +390,7 @@
         <button id="clear-hist" class="micro" type="button">Clear</button>
       </div>
       <div id="history-list" class="history-list">
-        <div class="hist-empty">Tracks you finish listening to will appear here. Tap any finished track to replay it.</div>
+        <div class="hist-empty">Tracks you finish listening to appear here. Tap any track to replay it.</div>
       </div>
     </section>
   </main>
@@ -309,502 +399,223 @@
     (function () {
       "use strict";
 
-      const CHAPTERS = [
+      const VOICE_PAIRS = {
+        "es-AR": { f: "es-AR-ElenaNeural", m: "es-AR-TomasNeural", tag: "es-AR", label: "Argentinian Spanish" },
+        "zh-CN": { f: "zh-CN-XiaoxiaoNeural", m: "zh-CN-YunxiNeural", tag: "zh", label: "Mandarin" },
+        "sv-SE": { f: "sv-SE-SofieNeural", m: "sv-SE-MattiasNeural", tag: "sv", label: "Swedish" },
+      };
+
+      const BASE_CHAPTERS = {
+        "es-AR": [
+          {
+            id: "es-ch1", num: 1, title: "Everyday Routine", subtitle: "Coffee, barrio walks, ordering food, plans & work",
+            tracks: [
+              { id: "1-1", title: "Coffee & kicking off", vocab: "ganas · café caliente · arrancar · despacio", levels: {
+                0: [["en","When you're ready to get moving, maybe you feel like coffee."],["en","Having the urge is"],["t","tener ganas."],["en","Hot coffee is"],["t","café caliente."],["en","Getting started in Argentina is"],["t","arrancar."],["en","Grab a"],["t","café caliente,"],["en","drink it"],["t","despacio,"],["en","and when you have"],["t","ganas,"],["en","you"],["t","arrancar el día."]],
+                1: [["en","Once you're up, maybe you feel like something warm."],["t","Seguro tenés ganas de un café caliente, o unos mates."],["en","Tener ganas is just feeling like it."],["t","Tomás el café despacio, sin apuro."],["t","Cuando terminás, ya tenés más ganas de arrancar el día."]],
+                2: [["t","A la mañana siempre dan ganas de tomar algo caliente."],["t","Un buen café caliente o unos mates, bien despacio."],["t","Mientras tomás el café, vas pensando qué tenés ganas de hacer hoy y arrancás a tu ritmo."]],
+              }},
+              { id: "1-2", title: "Walking the barrio", vocab: "la calle · el barrio · caminar · aire fresco", levels: {
+                0: [["en","The best reset is stepping outside onto the street."],["en","The street is"],["t","la calle."],["en","Your neighborhood is"],["t","el barrio."],["en","Walking is"],["t","caminar."],["en","Fresh air is"],["t","aire fresco."],["en","Just"],["t","caminar"],["en","through"],["t","el barrio"],["en","for some"],["t","aire fresco."]],
+                1: [["en","If you've been inside too long, just step out for a bit."],["t","Salís a la calle un rato a caminar por el barrio."],["t","En la calle hay aire fresco y la gente va y viene."],["t","Caminás unas cuadras por el barrio y enseguida te despejás."]],
+                2: [["t","Si estuviste mucho tiempo adentro, lo mejor es salir a la calle un rato."],["t","Caminás unas cuadras por el barrio respirando aire fresco y te despejás la cabeza."]],
+              }},
+              { id: "1-3", title: "Ordering food", vocab: "hambre · pedir · rico · la cuenta", levels: {
+                0: [["en","After walking around"],["t","el barrio,"],["en","you get hungry —"],["t","tener hambre."],["en","To order is"],["t","pedir."],["en","Delicious is"],["t","rico."],["en","And the check is"],["t","la cuenta."],["en","You order something"],["t","rico,"],["en","then ask for"],["t","la cuenta."]],
+                1: [["en","After walking for a while, you start getting hungry."],["t","Te da hambre y pasás por un lugar del barrio."],["t","Pedís algo rico y algo para tomar."],["t","Cuando terminás, pedís la cuenta y seguís tu día."]],
+                2: [["t","Después de caminar un rato, obvio que te da hambre."],["t","Entrás a un lugarcito del barrio, pedís algo rico y cuando terminás pedís la cuenta."]],
+              }},
+              { id: "1-4", title: "Meeting up & dale", vocab: "juntarse · más tarde · cerca · dale", levels: {
+                0: [["en","Hanging out in Argentina is"],["t","juntarse."],["en","Later is"],["t","más tarde."],["en","Nearby is"],["t","cerca."],["en","And 'sounds good, I'm in' is"],["t","dale."],["en","Want to"],["t","juntarse"],["t","más tarde"],["en","somewhere"],["t","cerca?"],["t","Dale."]],
+                1: [["en","Someone texts you to hang out later."],["t","Che, ¿nos juntamos más tarde acá cerca?"],["t","Si tenés ganas, le decís: dale, nos vemos más tarde."],["t","Quedan cerca del barrio para charlar un rato."]],
+                2: [["t","Capaz te llega un mensaje para juntarse más tarde acá cerca."],["t","Si estás libre, respondés de una: dale, obvio. Quedan cerca del barrio para ponerse al día."]],
+              }},
+              { id: "1-5", title: "Work & taking a break", vocab: "laburar · cortar · terminar · listo", levels: {
+                0: [["en","Casual Argentinian slang for working is"],["t","laburar."],["en","Taking a break is"],["t","cortar un rato."],["en","Finishing is"],["t","terminar."],["en","All set is"],["t","listo."],["en","You"],["t","laburar,"],["t","cortar un rato,"],["en","finish up, and"],["t","listo."]],
+                1: [["en","Now you're focusing for the afternoon."],["t","Te sentás a laburar un rato, bien enfocado."],["t","Si ves que te cansás, conviene cortar un rato."],["t","Después volvés, terminás lo más importante, y listo."]],
+                2: [["t","A la tarde te ponés a laburar un rato en lo que tenés pendiente."],["t","Si te trabás, cortás un rato, tomás aire, después terminás lo que faltaba y listo."]],
+              }},
+            ],
+          },
+          {
+            id: "es-ch2", num: 2, title: "City Life & Getting Around", subtitle: "Bondi, weather, café banter, directions & running late",
+            tracks: [
+              { id: "2-1", title: "Bus & subway", vocab: "el bondi · el subte · la parada · bajar", levels: {
+                0: [["en","In Buenos Aires, the bus is"],["t","el bondi."],["en","The subway is"],["t","el subte."],["en","The stop is"],["t","la parada."],["en","Getting off is"],["t","bajar."],["en","Wait at"],["t","la parada,"],["en","hop on"],["t","el bondi,"],["en","and"],["t","bajar"],["en","near your spot."]],
+                1: [["en","Getting across town is easy once you know local words."],["t","Esperás el bondi en la parada, o te tomás el subte si querés ir más rápido."],["t","Cuando llegás cerca, tocás el timbre para bajar."]],
+                2: [["t","Para moverte por la ciudad elegís entre el bondi y el subte."],["t","Si hay tráfico el subte te salva; mirás el mapa para saber dónde tenés que bajar."]],
+              }},
+              { id: "2-2", title: "Weather & zafar", vocab: "hace calor · llover · campera · zafar", levels: {
+                0: [["en","It's hot is"],["t","hace calor."],["en","To rain is"],["t","llover."],["en","A jacket is"],["t","una campera."],["en","Dodging a bullet / getting lucky is"],["t","zafar."],["en","If it starts to"],["t","llover"],["en","and you brought your"],["t","campera,"],["t","zafaste."]],
+                1: [["t","A veces hace calor al mediodía, pero a la tarde parece que va a llover."],["en","So you bring a jacket —"],["t","llevás una campera por las dudas."],["t","Si entrás a un café justo antes de la lluvia, ¡zafaste!"]],
+                2: [["t","El clima cambia de golpe: hace calor al mediodía y a la tarde amenaza con llover."],["t","Si llegás a casa dos minutos antes de que se largue a llover, zafaste como un campeón."]],
+              }},
+              { id: "2-3", title: "Café & medialunas", vocab: "cortado · medialunas · sentarse · la mesa", levels: {
+                0: [["en","Espresso with a splash of milk is"],["t","un cortado."],["en","Sweet croissants are"],["t","medialunas."],["en","Sitting down is"],["t","sentarse."],["en","You find"],["t","la mesa"],["en","and order a"],["t","cortado"],["en","with two"],["t","medialunas."]],
+                1: [["t","Buscás una mesa libre para sentarte cerca de la ventana."],["t","Hola, ¿me traés un cortado y dos medialunas, por favor?"],["en","You'll use that order a hundred times."]],
+                2: [["t","Entrás al café del barrio, buscás una mesa libre y pedís un cortado con dos medialunas calentitas."]],
+              }},
+              { id: "2-4", title: "Directions & blocks", vocab: "derecho · doblar · cuadras · esquina", levels: {
+                0: [["en","Blocks are"],["t","cuadras."],["en","Straight ahead is"],["t","derecho."],["en","To turn is"],["t","doblar."],["en","The corner is"],["t","la esquina."],["en","Go"],["t","derecho"],["en","two"],["t","cuadras,"],["en","then"],["t","doblar"],["en","at"],["t","la esquina."]],
+                1: [["t","Seguís derecho tres cuadras hasta la esquina."],["en","Derecho is straight ahead; la esquina is the corner."],["t","En la esquina doblás a la izquierda y ya estás ahí."]],
+                2: [["t","Si te perdés en el barrio, siempre te dicen lo mismo: seguí derecho tres cuadras y en la esquina doblá a la izquierda."]],
+              }},
+              { id: "2-5", title: "Running a few mins late", vocab: "llegar tarde · tráfico · avisar · saliendo", levels: {
+                0: [["en","Arriving late is"],["t","llegar tarde."],["en","Traffic is"],["t","el tráfico."],["en","Giving a heads-up is"],["t","avisar."],["en","And 'I'm walking out the door' is"],["t","ya estoy saliendo."]],
+                1: [["t","Hay mucho tráfico y creo que voy a llegar tarde."],["en","Send a quick heads-up —"],["t","le aviso por mensaje."],["t","Che, perdón, ya estoy saliendo, llego en diez minutos."]],
+                2: [["t","Cuando hay tráfico y vas a llegar tarde, avisás enseguida: che, ya estoy saliendo, en diez minutos estoy ahí."]],
+              }},
+            ],
+          },
+          {
+            id: "es-ch3", num: 3, title: "Friends, Stories & Banter", subtitle: "Catching up, asado, recs, opinions & mishaps",
+            tracks: [
+              { id: "3-1", title: "Catching up", vocab: "hace mil · contar · qué locura · todo bien", levels: {
+                0: [["en","'It's been forever' in Argentina is"],["t","hace mil."],["en","Tell me everything is"],["t","contame."],["en","What craziness is"],["t","qué locura."],["t","Hace mil que no nos vemos, ¡contame todo!"]],
+                1: [["t","¡Che, hace mil que no nos vemos! ¿Todo bien? Contame en qué andás ahora."],["en","When they share wild news:"],["t","¡No te puedo creer, qué locura!"]],
+                2: [["t","Te cruzás con un amigo y le decís: ¡che, hace mil que no nos vemos! Contame en qué andás laburando ahora."]],
+              }},
+              { id: "3-2", title: "Sunday asado", vocab: "el asado · invitar · traer · sobrar", levels: {
+                0: [["en","Sunday barbecue is"],["t","un asado."],["en","To invite is"],["t","invitar."],["en","To bring is"],["t","traer."],["en","To have leftovers is"],["t","sobrar."],["t","Siempre sobra comida en el asado."]],
+                1: [["t","Un amigo te invita a un asado el domingo al mediodía."],["t","Preguntás qué podés traer, y te dice: traé algo para tomar, que comida va a sobrar."]],
+                2: [["t","El domingo te invitan a un asado; preguntás qué traer y siempre te dicen que carne va a sobrar un montón."]],
+              }},
+              { id: "3-3", title: "Movies & music", vocab: "recomendar · me encantó · aburrido · poner", levels: {
+                0: [["en","To recommend is"],["t","recomendar."],["en","I loved it is"],["t","me encantó."],["en","Boring is"],["t","aburrido."],["en","Putting on music or a show is"],["t","poner."]],
+                1: [["t","Che, ¿me podés recomendar alguna serie o música buena?"],["t","Ayer vi una película que me encantó, cero aburrida."],["t","Dale, después poné ese disco."]],
+                2: [["t","Siempre está bueno pedir recomendaciones; si alguien te dice 'me encantó, cero aburrida', a la noche la ponés."]],
+              }},
+              { id: "3-4", title: "Friendly debate", vocab: "para mí · depende · tenés razón · nada que ver", levels: {
+                0: [["en","In my opinion is"],["t","para mí."],["en","It depends is"],["t","depende."],["en","You're right is"],["t","tenés razón."],["en","'Not at all' is"],["t","nada que ver."]],
+                1: [["t","Para mí esta cafetería es mejor, aunque depende del día."],["t","Bueno, en eso tenés razón."],["t","Y si pensás lo contrario: ¡no, nada que ver!"]],
+                2: [["t","En cualquier charla cada uno tira su opinión: para mí es así, depende, tenés razón, o ¡no, nada que ver!"]],
+              }},
+              { id: "3-5", title: "Funny mishaps", vocab: "me olvidé · se rompió · qué bajón · por suerte", levels: {
+                0: [["en","I forgot is"],["t","me olvidé."],["en","It broke is"],["t","se rompió."],["en","What a bummer is"],["t","qué bajón."],["en","Luckily is"],["t","por suerte."]],
+                1: [["t","Salí de casa y me olvidé el cargador, ¡qué bajón!"],["t","Pero por suerte tenía otro en la mochila."]],
+                2: [["t","Salís apurado, te olvidaste las llaves, ¡qué bajón! Pero por suerte casi siempre tiene solución."]],
+              }},
+            ],
+          },
+          {
+            id: "es-ch4", num: 4, title: "Projects, Decisions & Momentum", subtitle: "Building, troubleshooting, tradeoffs & habits",
+            tracks: [
+              { id: "4-1", title: "Building something new", vocab: "armar · probar · funcionar · mejorar", levels: {
+                0: [["en","Putting something together is"],["t","armar."],["en","Testing it is"],["t","probar."],["en","Working is"],["t","funcionar."],["en","Improving is"],["t","mejorar."]],
+                1: [["t","Primero armás algo simple para poder probar la idea rápido."],["t","Ves qué funciona bien y qué tenés que mejorar."]],
+                2: [["t","Cuando querés armar un proyecto nuevo, empezás chico, probás rápido, ves si funciona y lo vas mejorando."]],
+              }},
+              { id: "4-2", title: "Solving a tricky problem", vocab: "trabarse · buscarle la vuelta · resolver · paso a paso", levels: {
+                0: [["en","Getting stuck is"],["t","trabarse."],["en","Finding a way around it is"],["t","buscarle la vuelta."],["en","Solving it is"],["t","resolver."],["en","Step by step is"],["t","paso a paso."]],
+                1: [["t","A veces te trabás con un problema y parece difícil."],["t","Pero le buscás la vuelta, paso a paso, hasta que lo resolvés."]],
+                2: [["t","Es normal trabarse armando algo nuevo; frenás un segundo, le buscás la vuelta paso a paso y lo resolvés."]],
+              }},
+              { id: "4-3", title: "Tradeoffs & choices", vocab: "conviene · valer la pena · elegir · decidir", levels: {
+                0: [["en","It makes sense is"],["t","conviene."],["en","Being worth it is"],["t","valer la pena."],["en","Choosing is"],["t","elegir."],["en","Deciding is"],["t","decidir."]],
+                1: [["t","Te preguntás qué conviene más ahora y si de verdad vale la pena."],["t","Elegís el camino más claro, decidís, y seguís avanzando."]],
+                2: [["t","Pensás qué conviene más en este momento; si vale la pena, lo elegís y ajustás sobre la marcha."]],
+              }},
+              { id: "4-4", title: "Daily momentum", vocab: "costumbre · aprovechar · seguir · todos los días", levels: {
+                0: [["en","A habit is"],["t","una costumbre."],["en","Making the most of a walk is"],["t","aprovechar."],["en","Keeping going is"],["t","seguir."],["en","Every day is"],["t","todos los días."]],
+                1: [["t","Aprovechás cuando salís a caminar para escuchar un poco todos los días."],["t","De a poco se vuelve una costumbre fácil y seguís mejorando."]],
+                2: [["t","Aprovechás el tiempo que ya tenías caminando, escuchás todos los días, y se vuelve una costumbre natural."]],
+              }},
+            ],
+          },
+        ],
+        "zh-CN": [
+          {
+            id: "zh-ch1", num: 1, title: "Everyday Mandarin", subtitle: "Water, coffee, walking outside & making plans",
+            tracks: [
+              { id: "1-1", title: "Morning water & tea", vocab: "水 · 要 · 喝 · 茶", levels: {
+                0: [["en","In the morning you want water first. Water is"],["t","水。"],["en","Want is"],["t","要。"],["t","你要水。"],["en","Drink is"],["t","喝。"],["t","你喝水。"],["en","Next maybe you want tea —"],["t","你要茶。"]],
+                1: [["en","First thing in the morning, you reach for water."],["t","早上你要一杯水。你喝水。"],["en","Then something warm —"],["t","你要一杯热茶。"]],
+                2: [["t","早上你先要一杯水，慢慢喝。然后你要一杯热茶，放在桌子上。"]],
+              }},
+              { id: "1-2", title: "Stepping outside", vocab: "出去 · 走路 · 天气 · 舒服", levels: {
+                0: [["en","Going outside is"],["t","出去。"],["en","Walking is"],["t","走路。"],["en","Weather is"],["t","天气。"],["en","Comfortable is"],["t","舒服。"],["t","今天天气很舒服，出去走路吧。"]],
+                1: [["en","If you've been inside all morning, step out."],["t","今天天气很舒服，你出去走路吧。"]],
+                2: [["t","今天天气真舒服，出去走路一会儿，吹吹风，心情马上变好。"]],
+              }},
+            ],
+          },
+        ],
+        "sv-SE": [
+          {
+            id: "sv-ch1", num: 1, title: "Everyday Swedish", subtitle: "Fika, warm coffee & walking outside",
+            tracks: [
+              { id: "1-1", title: "Morning coffee & varmt", vocab: "kaffe · varm · varmt · fika", levels: {
+                0: [["en","You hold your cup. The cup is warm:"],["t","Koppen är varm."],["en","The coffee is warm too:"],["t","Kaffet är varmt."],["en","Kaffet is an ett word, so varm gets a t:"],["t","varmt."]],
+                1: [["t","På morgonen vill du ha kaffe. Koppen är varm. Kaffet är varmt."],["en","Varmt with a t, because kaffet is an ett word."]],
+                2: [["t","På morgonen kokar du vatten. Kaffet är varmt och teet är varmt. Du tar en lugn fika."]],
+              }},
+              { id: "1-2", title: "Out for a walk", vocab: "promenad · ute · luft · lugnt", levels: {
+                0: [["en","A walk is"],["t","en promenad."],["en","Outside is"],["t","ute."],["en","Fresh air is"],["t","frisk luft."],["en","Calm / chill is"],["t","lugnt."],["t","Du tar en promenad ute i frisk luft."]],
+                1: [["en","Nothing beats stepping out for a walk."],["t","Du går ut på en promenad och andas frisk luft, helt lugnt."]],
+                2: [["t","När du har suttit inne länge tar du en promenad ute i frisk luft och tar det helt lugnt."]],
+              }},
+            ],
+          },
+        ],
+      };
+
+      // Built-in Chapter 5+ expansion packs (used automatically if no OpenAI key is set)
+      const EXPANSION_PACKS_ES = [
         {
-          id: "ch1", num: 1, title: "Everyday Routine",
-          subtitle: "Coffee, walking the barrio, ordering food, plans & work",
+          title: "Travel & Airports", subtitle: "Flights, luggage, hotels & exploring new cities",
           tracks: [
-            {
-              id: "1-1", title: "Coffee & kicking off", vocab: "ganas · café caliente · arrancar · despacio",
-              levels: {
-                0: [
-                  ["en", "When you're ready to get your day moving, maybe you feel like coffee."],
-                  ["en", "Feeling like something — having the urge — is"], ["es", "tener ganas."],
-                  ["en", "Hot coffee is"], ["es", "café caliente."],
-                  ["en", "And getting started, kicking things off, in Argentina is"], ["es", "arrancar."],
-                  ["en", "So you grab a"], ["es", "café caliente,"], ["en", "drink it slowly —"], ["es", "despacio"], ["en", "— and whenever you have"], ["es", "ganas,"], ["en", "you're ready to"], ["es", "arrancar el día."],
-                ],
-                1: [
-                  ["en", "Once you're up, maybe you feel like something warm."],
-                  ["es", "Seguro tenés ganas de un café caliente, o unos mates."],
-                  ["en", "Tener ganas is just feeling like it."],
-                  ["es", "Tomás el café despacio, sin apuro."],
-                  ["es", "Cuando terminás, ya tenés más ganas de arrancar el día."],
-                  ["en", "Arrancar — to get going, to kick off your day."],
-                ],
-                2: [
-                  ["es", "A la mañana siempre dan ganas de tomar algo caliente."],
-                  ["es", "Un buen café caliente o unos mates, bien despacio."],
-                  ["es", "Mientras tomás el café, vas pensando qué tenés ganas de hacer hoy y arrancás a tu ritmo."],
-                ],
-              },
-            },
-            {
-              id: "1-2", title: "Walking the barrio", vocab: "la calle · el barrio · caminar · aire fresco",
-              levels: {
-                0: [
-                  ["en", "Honestly, the best reset is just stepping outside onto the street."],
-                  ["en", "The street is"], ["es", "la calle."], ["en", "Your neighborhood is"], ["es", "el barrio."],
-                  ["en", "Walking is"], ["es", "caminar."], ["en", "And fresh air is"], ["es", "aire fresco."],
-                  ["en", "You just go"], ["es", "caminar"], ["en", "a few blocks through"], ["es", "el barrio,"], ["en", "breathing that"], ["es", "aire fresco."],
-                ],
-                1: [
-                  ["en", "If you've been inside too long, just step out for a bit."],
-                  ["es", "Salís a la calle un rato a caminar por el barrio."],
-                  ["en", "El barrio — your neighborhood."],
-                  ["es", "En la calle hay aire fresco y la gente va y viene."],
-                  ["es", "Caminás unas cuadras por el barrio y enseguida te despejás."],
-                ],
-                2: [
-                  ["es", "Si estuviste mucho tiempo adentro, lo mejor es salir a la calle un rato."],
-                  ["es", "Caminás unas cuadras por el barrio respirando aire fresco."],
-                  ["es", "Mirá la gente que pasa apurada mientras vos caminás a tu ritmo y te despejás la cabeza."],
-                ],
-              },
-            },
-            {
-              id: "1-3", title: "Ordering food", vocab: "hambre · pedir · rico · la cuenta",
-              levels: {
-                0: [
-                  ["en", "After walking around"], ["es", "el barrio,"], ["en", "you're going to get hungry."],
-                  ["en", "Being hungry is"], ["es", "tener hambre."], ["en", "To order food is"], ["es", "pedir."],
-                  ["en", "When something tastes really good, people say"], ["es", "qué rico."],
-                  ["en", "You sit down, order something"], ["es", "rico,"], ["en", "and at the end you ask for the check —"], ["es", "la cuenta."],
-                ],
-                1: [
-                  ["en", "After walking for a while, you start getting hungry."],
-                  ["es", "Te da hambre y pasás por un lugar del barrio."],
-                  ["en", "You check the menu and decide what to order —"], ["es", "qué pedir."],
-                  ["es", "Pedís algo rico y algo para tomar."],
-                  ["es", "Cuando terminás, pedís la cuenta y seguís tu día."],
-                ],
-                2: [
-                  ["es", "Después de caminar un rato, obvio que te da hambre."],
-                  ["es", "Entrás a un lugarcito del barrio y mirás qué podés pedir."],
-                  ["es", "Pedís algo rico, simple, que te guste de verdad, y cuando terminás pedís la cuenta."],
-                ],
-              },
-            },
-            {
-              id: "1-4", title: "Meeting up & dale", vocab: "juntarse · más tarde · cerca · dale",
-              levels: {
-                0: [
-                  ["en", "Maybe a friend texts you to hang out later."],
-                  ["en", "Hanging out or meeting up in Argentina is"], ["es", "juntarse."],
-                  ["en", "Later is"], ["es", "más tarde."], ["en", "Nearby is"], ["es", "cerca."],
-                  ["en", "And the most useful word in Argentina — sure, sounds good, I'm in — is"], ["es", "dale."],
-                  ["en", "Want to"], ["es", "juntarse"], ["es", "más tarde"], ["en", "somewhere"], ["es", "cerca?"], ["es", "Dale."],
-                ],
-                1: [
-                  ["en", "Someone texts you to hang out later."],
-                  ["es", "Che, ¿nos juntamos más tarde acá cerca?"],
-                  ["en", "Juntarse is hanging out, and acá cerca means right around here."],
-                  ["es", "Si tenés ganas, le decís: dale, nos vemos más tarde."],
-                  ["es", "Quedan cerca del barrio para charlar un rato."],
-                ],
-                2: [
-                  ["es", "Capaz te llega un mensaje de alguien para juntarse más tarde."],
-                  ["es", "Che, ¿tenés ganas de juntarnos un rato acá cerca?"],
-                  ["es", "Si estás libre, respondés de una: dale, obvio. Quedan cerca del barrio para ponerse al día."],
-                ],
-              },
-            },
-            {
-              id: "1-5", title: "Work & taking a break", vocab: "laburar · cortar · terminar · listo",
-              levels: {
-                0: [
-                  ["en", "During the day, you've got stuff to work on."],
-                  ["en", "Casual Argentinian slang for working is"], ["es", "laburar."],
-                  ["en", "Taking a quick break is"], ["es", "cortar un rato."],
-                  ["en", "To finish is"], ["es", "terminar."], ["en", "And all done, wrapped up, is"], ["es", "listo."],
-                  ["en", "You"], ["es", "laburar"], ["en", "for a bit,"], ["es", "cortar un rato,"], ["en", "finish up, and"], ["es", "listo."],
-                ],
-                1: [
-                  ["en", "Now you're back focusing on your stuff for the afternoon."],
-                  ["es", "Te sentás a laburar un rato, bien enfocado."],
-                  ["es", "Si ves que te cansás, conviene cortar un rato."],
-                  ["en", "Cortar un rato means stepping away for a quick break."],
-                  ["es", "Después volvés, terminás lo más importante, y listo."],
-                ],
-                2: [
-                  ["es", "A la tarde te ponés a laburar un rato en lo que tenés pendiente."],
-                  ["es", "Vas avanzando una cosa a la vez, y si te trabás, cortás un rato y tomás aire."],
-                  ["es", "Después volvés con la cabeza fresca, terminás lo que faltaba, y listo."],
-                ],
-              },
-            },
+            { title: "Packing & flights", vocab: "la valija · el vuelo · despegar · ventana", levels: {
+              0: [["en","In Argentina a suitcase is"],["t","la valija."],["en","A flight is"],["t","el vuelo."],["en","Taking off is"],["t","despegar."],["en","Window seat is"],["t","ventana."],["en","You pack"],["t","la valija"],["en","and catch"],["t","el vuelo."]],
+              1: [["t","Armás la valija con lo justo para el vuelo."],["en","La valija is suitcase."],["t","Preferís sentarte del lado de la ventana cuando despega el avión."]],
+              2: [["t","Armás la valija liviana, llegás con tiempo al aeropuerto, y disfrutás el momento en que despega el vuelo."]],
+            }},
+            { title: "Checking in & exploring", vocab: "llegar · recorrer · perderse · sacar fotos", levels: {
+              0: [["en","To explore / wander around a city is"],["t","recorrer."],["en","Getting happily lost is"],["t","perderse."],["en","Taking photos is"],["t","sacar fotos."],["t","Llegás a la ciudad y salís a recorrer sin mapa."]],
+              1: [["t","Dejás la valija en el hotel y salís a recorrer el barrio."],["en","Recorrer — wandering and taking it all in."],["t","A veces perderse un poco es la mejor forma de conocer."]],
+              2: [["t","Apenas llegás dejás la valija y salís a recorrer a pie, sacando fotos y descubriendo cafés escondidos."]],
+            }},
           ],
         },
         {
-          id: "ch2", num: 2, title: "City Life & Getting Around",
-          subtitle: "Buses, weather, directions, running late & street markets",
+          title: "Sports, Health & Energy", subtitle: "Training, walking the dog, sleeping well & feeling great",
           tracks: [
-            {
-              id: "2-1", title: "Taking the bus & subway", vocab: "el bondi · el subte · la parada · bajar",
-              levels: {
-                0: [
-                  ["en", "If you're moving around Buenos Aires, nobody says 'autobús' — they call the bus"], ["es", "el bondi."],
-                  ["en", "And the subway is"], ["es", "el subte."],
-                  ["en", "You wait at the bus stop —"], ["es", "la parada."],
-                  ["en", "And when you get off at your stop, to get off is"], ["es", "bajar."],
-                  ["en", "So you wait at"], ["es", "la parada,"], ["en", "hop on"], ["es", "el bondi"], ["en", "or"], ["es", "el subte,"], ["en", "and"], ["es", "bajar"], ["en", "near your friend's place."],
-                ],
-                1: [
-                  ["en", "Getting across town is way easier once you know the local words."],
-                  ["es", "Esperás el bondi en la parada, o te tomás el subte si querés ir más rápido."],
-                  ["en", "El bondi is the bus, el subte is the subway, and la parada is the stop."],
-                  ["es", "Cuando llegás cerca, tocás el timbre para bajar."],
-                  ["en", "Bajar — getting off at your stop."],
-                ],
-                2: [
-                  ["es", "Para moverte por la ciudad, siempre elegís entre el bondi y el subte."],
-                  ["es", "Si hay mucho tráfico, el subte te salva; si tenés tiempo, esperás el bondi en la parada."],
-                  ["es", "Mirás el mapa en el teléfono para saber exactamente dónde tenés que bajar."],
-                ],
-              },
-            },
-            {
-              id: "2-2", title: "Weather & zafar", vocab: "hace calor · llover · campera · zafar",
-              levels: {
-                0: [
-                  ["en", "The weather can flip fast when you're out walking."],
-                  ["en", "It's hot is"], ["es", "hace calor."], ["en", "To rain is"], ["es", "llover."],
-                  ["en", "In Argentina, a jacket is"], ["es", "una campera."],
-                  ["en", "And one of the best Argentinian verbs — to get lucky, to dodge a bullet, to barely get by — is"], ["es", "zafar."],
-                  ["en", "Like if it starts to"], ["es", "llover"], ["en", "and you brought your"], ["es", "campera,"], ["en", "you totally lucked out —"], ["es", "zafaste."],
-                ],
-                1: [
-                  ["en", "You step outside and check the sky first."],
-                  ["es", "A veces hace calor al mediodía, pero a la tarde parece que va a llover."],
-                  ["en", "So you toss a jacket in your bag —"], ["es", "llevás una campera por las dudas."],
-                  ["es", "Si empieza a llover justo cuando entrás a un café, ¡zafaste!"],
-                  ["en", "Zafar — dodging a bullet or getting lucky just in time."],
-                ],
-                2: [
-                  ["es", "El clima a veces cambia de golpe: al mediodía hace calor y a la tarde amenaza con llover."],
-                  ["es", "Por las dudas siempre conviene llevar una campera liviana."],
-                  ["es", "Si llegás a casa dos minutos antes de que se largue a llover, zafaste como un campeón."],
-                ],
-              },
-            },
-            {
-              id: "2-3", title: "Café banter & medialunas", vocab: "cortado · medialunas · sentarse · la mesa",
-              levels: {
-                0: [
-                  ["en", "Walk into any café in Argentina and you'll hear people ordering a"], ["es", "cortado."],
-                  ["en", "Espresso with a splash of milk —"], ["es", "un cortado."],
-                  ["en", "And the sweet mini croissants everywhere are"], ["es", "medialunas."],
-                  ["en", "To sit down is"], ["es", "sentarse."], ["en", "The table is"], ["es", "la mesa."],
-                  ["en", "You find"], ["es", "la mesa"], ["en", "by the window, sit down —"], ["es", "sentarse"], ["en", "— and order a"], ["es", "cortado"], ["en", "with two"], ["es", "medialunas."],
-                ],
-                1: [
-                  ["en", "Ducking into a café mid-walk is classic Buenos Aires."],
-                  ["es", "Buscás una mesa libre para sentarte cerca de la ventana."],
-                  ["en", "Sentarse — sitting down. Then the waiter comes over."],
-                  ["es", "Hola, ¿me traés un cortado y dos medialunas, por favor?"],
-                  ["en", "Cortado and medialunas — you'll use that order a hundred times."],
-                ],
-                2: [
-                  ["es", "Entrás al café del barrio y buscás una mesa libre para sentarte junto a la ventana."],
-                  ["es", "Cuando viene el mozo, pedís lo clásico: un cortado y dos medialunas, bien calentitas."],
-                  ["es", "Te quedás mirando la calle mientras tomás el cortado y recargás energía."],
-                ],
-              },
-            },
-            {
-              id: "2-4", title: "Directions & blocks", vocab: "derecho · doblar · cuadras · esquina",
-              levels: {
-                0: [
-                  ["en", "If someone gives you directions in the city, they count by blocks —"], ["es", "cuadras."],
-                  ["en", "Straight ahead is"], ["es", "derecho."],
-                  ["en", "To turn is"], ["es", "doblar."],
-                  ["en", "And the street corner is"], ["es", "la esquina."],
-                  ["en", "So you go straight —"], ["es", "seguís derecho"], ["en", "— for two"], ["es", "cuadras,"], ["en", "and at"], ["es", "la esquina"], ["en", "you turn —"], ["es", "doblás a la derecha."],
-                ],
-                1: [
-                  ["en", "Asking for directions is super simple once you know four words."],
-                  ["es", "Seguís derecho tres cuadras hasta la esquina."],
-                  ["en", "Derecho is straight ahead, cuadras are blocks, la esquina is the corner."],
-                  ["es", "En la esquina doblás a la izquierda y ya estás ahí."],
-                  ["en", "Doblar — to turn left or right."],
-                ],
-                2: [
-                  ["es", "Si te perdés un poco en el barrio, le preguntás a cualquiera en la calle."],
-                  ["es", "Siempre te dicen lo mismo: seguí derecho tres cuadras, y en la esquina doblá a la izquierda."],
-                  ["es", "Con cuadras, derecho, esquina y doblar, llegás a cualquier lado sin problema."],
-                ],
-              },
-            },
-            {
-              id: "2-5", title: "Running a few minutes late", vocab: "llegar tarde · tráfico · avisar · saliendo",
-              levels: {
-                0: [
-                  ["en", "Sometimes you're running a few minutes behind."],
-                  ["en", "Arriving late is"], ["es", "llegar tarde."],
-                  ["en", "Traffic is"], ["es", "el tráfico."],
-                  ["en", "To let someone know — to give them a heads up — is"], ["es", "avisar."],
-                  ["en", "And the classic text everyone sends before they've even put their shoes on: I'm walking out the door —"], ["es", "ya estoy saliendo."],
-                ],
-                1: [
-                  ["en", "You check the clock and realize you're five minutes behind."],
-                  ["es", "Hay mucho tráfico y creo que voy a llegar tarde."],
-                  ["en", "Better send a quick heads-up —"], ["es", "le aviso por mensaje."],
-                  ["es", "Che, perdón, ya estoy saliendo, llego en diez minutos."],
-                  ["en", "Avisar is letting them know; ya estoy saliendo is 'I'm heading out right now'."],
-                ],
-                2: [
-                  ["es", "Cuando ves que hay mucho tráfico y vas a llegar tarde, lo mejor es avisar enseguida."],
-                  ["es", "Mandás el mensaje clásico: che, perdón, ya estoy saliendo, en diez minutos estoy ahí."],
-                  ["es", "Con avisar a tiempo siempre queda todo bien y nadie se hace problema."],
-                ],
-              },
-            },
+            { title: "Walking the dog", vocab: "el perro · pasear · la plaza · correr", levels: {
+              0: [["en","The dog is"],["t","el perro."],["en","Taking the dog for a walk is"],["t","pasear al perro."],["en","The park is"],["t","la plaza."],["en","Running is"],["t","correr."],["t","Salís a pasear al perro por la plaza."]],
+              1: [["t","Agarrás la correa y salís a pasear al perro por la plaza."],["en","Pasear al perro — walking the dog."],["t","El perro corre feliz mientras vos escuchás español."]],
+              2: [["t","Sacás a pasear al perro por la plaza del barrio; mientras él corre y saluda a otros perros, vos escuchás tranquilo."]],
+            }},
+            { title: "Training & feeling sharp", vocab: "entrenar · moverse · dormir bien · energía", levels: {
+              0: [["en","Working out is"],["t","entrenar."],["en","Moving your body is"],["t","moverse."],["en","Sleeping well is"],["t","dormir bien."],["en","Energy is"],["t","energía."],["t","Cuando entrenás y dormís bien, tenés mucha energía."]],
+              1: [["t","No hace falta entrenar dos horas; con moverse un rato todos los días ya cambia tu energía."],["en","Dormir bien makes everything easier the next day."]],
+              2: [["t","Cuando dormís bien y te movés un poco cada día, te sobra energía para laburar y disfrutar el resto del día."]],
+            }},
           ],
         },
         {
-          id: "ch3", num: 3, title: "Friends, Stories & Banter",
-          subtitle: "Catching up, asado, recommendations, opinions & funny mishaps",
+          title: "Tech, AI & Future Ideas", subtitle: "Apps, voice tools, prototypes & shipping fast",
           tracks: [
-            {
-              id: "3-1", title: "Catching up with a friend", vocab: "hace mil · contar · qué locura · todo bien",
-              levels: {
-                0: [
-                  ["en", "When you run into a friend you haven't seen in ages, in Argentina you say"], ["es", "hace mil."],
-                  ["en", "Literally 'a thousand ago' — it's been forever!"],
-                  ["en", "To tell a story or fill someone in is"], ["es", "contar."],
-                  ["en", "Like, tell me everything:"], ["es", "contame."],
-                  ["en", "And when they tell you something wild, you react with"], ["es", "qué locura."],
-                  ["en", "What craziness!"], ["es", "Hace mil que no nos vemos, ¡contame todo!"],
-                ],
-                1: [
-                  ["en", "You bump into someone you haven't seen in months."],
-                  ["es", "¡Che, hace mil que no nos vemos! ¿Todo bien?"],
-                  ["en", "Hace mil — it's been forever."],
-                  ["es", "Contame en qué andás ahora."],
-                  ["en", "Contar is telling or catching up. And when they share big news:"],
-                  ["es", "¡No te puedo creer, qué locura! Qué bueno verte."],
-                ],
-                2: [
-                  ["es", "Te cruzás con un amigo y le decís de una: ¡che, hace mil que no nos vemos!"],
-                  ["es", "¿Todo bien? Contame en qué andás laburando ahora."],
-                  ["es", "Te cuenta tres cosas seguidas y vos te reís: ¡qué locura, me alegro un montón!"],
-                ],
-              },
-            },
-            {
-              id: "3-2", title: "Sunday asado", vocab: "el asado · invitar · traer · sobrar",
-              levels: {
-                0: [
-                  ["en", "If someone invites you to a Sunday barbecue in Argentina, that's"], ["es", "un asado."],
-                  ["en", "To invite is"], ["es", "invitar."],
-                  ["en", "The first thing you ask is what to bring. To bring is"], ["es", "traer."],
-                  ["en", "And there is always leftover food. To have extra / leftover is"], ["es", "sobrar."],
-                  ["en", "Like, don't worry, there's plenty left over:"], ["es", "siempre sobra comida en el asado."],
-                ],
-                1: [
-                  ["en", "Nothing beats getting invited to a Sunday barbecue."],
-                  ["es", "Un amigo te invita a un asado el domingo al mediodía."],
-                  ["en", "You immediately ask what you should bring —"], ["es", "¿qué llevo, qué puedo traer?"],
-                  ["es", "Te dice: traé algo para tomar, que comida va a sobrar."],
-                  ["en", "Sobrar means to have leftovers — and at an asado, there is always extra."],
-                ],
-                2: [
-                  ["es", "El domingo al mediodía te invitan a un asado en la terraza de un amigo."],
-                  ["es", "Preguntás qué podés traer, y te dicen que traigas vino o helado, porque carne va a sobrar."],
-                  ["es", "Siempre sobra un montón, se charla horas, y termina siendo el mejor plan del finde."],
-                ],
-              },
-            },
-            {
-              id: "3-3", title: "Movies, podcasts & music", vocab: "recomendar · me encantó · aburrido · poner",
-              levels: {
-                0: [
-                  ["en", "Talking about what you've been watching or listening to is super easy."],
-                  ["en", "To recommend is"], ["es", "recomendar."],
-                  ["en", "I loved it is"], ["es", "me encantó."],
-                  ["en", "Boring is"], ["es", "aburrido."],
-                  ["en", "And putting on a song or a show is just"], ["es", "poner."],
-                  ["en", "Can you"], ["es", "recomendar"], ["en", "a good movie? I saw one last night —"], ["es", "me encantó,"], ["en", "not"], ["es", "aburrido"], ["en", "at all."],
-                ],
-                1: [
-                  ["en", "Friends are always trading recommendations."],
-                  ["es", "Che, ¿me podés recomendar alguna serie o música buena?"],
-                  ["en", "Recomendar — to recommend."],
-                  ["es", "Ayer vi una película que me encantó, cero aburrida."],
-                  ["en", "Me encantó means 'I loved it', and aburrido is boring."],
-                  ["es", "Dale, después poné ese disco para escucharlo."],
-                ],
-                2: [
-                  ["es", "Siempre está bueno preguntar qué te pueden recomendar para ver o escuchar."],
-                  ["es", "Si alguien te dice 'mirala porque me encantó', seguro no es aburrida."],
-                  ["es", "A la noche ponés esa película o ese disco nuevo y ves si tenían razón."],
-                ],
-              },
-            },
-            {
-              id: "3-4", title: "Opinions & friendly debate", vocab: "para mí · depende · tenés razón · nada que ver",
-              levels: {
-                0: [
-                  ["en", "Want to sound instantly fluent in a conversation? Learn four opinion phrases."],
-                  ["en", "In my opinion / for me is"], ["es", "para mí."],
-                  ["en", "It depends is"], ["es", "depende."],
-                  ["en", "You're right is"], ["es", "tenés razón."],
-                  ["en", "And 'not at all / totally different / no way' in Argentina is"], ["es", "nada que ver."],
-                  ["en", "Try it:"], ["es", "Para mí, depende. Bueno, en eso tenés razón."],
-                ],
-                1: [
-                  ["en", "Four phrases carry half of any real conversation."],
-                  ["es", "Para mí, esta cafetería es mejor, aunque depende del día."],
-                  ["en", "Para mí is 'in my view', and depende is 'it depends'."],
-                  ["es", "Si alguien te convence, decís: sí, tenés razón."],
-                  ["es", "Y si pensás lo contrario, tirás un: ¡no, nada que ver!"],
-                  ["en", "Nada que ver — 'not at all' or 'totally different'."],
-                ],
-                2: [
-                  ["es", "En cualquier charla con amigos, cada uno tira su opinión: para mí es así, para vos depende."],
-                  ["es", "A veces escuchás el argumento del otro y decís: bueno, tenés razón."],
-                  ["es", "Y otras veces te reís y contestás: ¡no, nada que ver, es completamente distinto!"],
-                ],
-              },
-            },
-            {
-              id: "3-5", title: "Funny mishaps & luck", vocab: "me olvidé · se rompió · qué bajón · por suerte",
-              levels: {
-                0: [
-                  ["en", "Things go slightly wrong all the time, and it's fun to talk about them."],
-                  ["en", "I forgot is"], ["es", "me olvidé."],
-                  ["en", "It broke is"], ["es", "se rompió."],
-                  ["en", "In Argentina, 'what a bummer' is"], ["es", "qué bajón."],
-                  ["en", "And 'luckily / thankfully' is"], ["es", "por suerte."],
-                  ["en", "Like:"], ["es", "Me olvidé las llaves, ¡qué bajón! Pero por suerte"], ["en", "I had a spare."],
-                ],
-                1: [
-                  ["en", "Everyone has those tiny funny mishaps."],
-                  ["es", "Salí de casa y me olvidé el cargador, ¡qué bajón!"],
-                  ["en", "Me olvidé is 'I forgot', and qué bajón is 'what a bummer'."],
-                  ["es", "Encima casi se rompió el paraguas con el viento."],
-                  ["es", "Pero por suerte tenía otro en la mochila."],
-                  ["en", "Por suerte — luckily, thankfully."],
-                ],
-                2: [
-                  ["es", "A todos nos pasa: salís apurado y te das cuenta de que te olvidaste las llaves."],
-                  ["es", "¡Qué bajón! O peor, se te rompió el cierre de la mochila justo en la calle."],
-                  ["es", "Pero por suerte casi siempre tiene solución y al rato ya te estás riendo."],
-                ],
-              },
-            },
-          ],
-        },
-        {
-          id: "ch4", num: 4, title: "Projects, Decisions & Ahead",
-          subtitle: "Building things, solving problems, habits & looking forward",
-          tracks: [
-            {
-              id: "4-1", title: "Building something new", vocab: "armar · probar · funcionar · mejorar",
-              levels: {
-                0: [
-                  ["en", "When you're building a project or putting something together, Argentinians love the verb"], ["es", "armar."],
-                  ["en", "To test or try it out is"], ["es", "probar."],
-                  ["en", "To work / function is"], ["es", "funcionar."],
-                  ["en", "And to improve it is"], ["es", "mejorar."],
-                  ["en", "You"], ["es", "armar"], ["en", "a simple version,"], ["es", "probar"], ["en", "it right away, see if it"], ["es", "funciona,"], ["en", "and keep"], ["es", "mejorando."],
-                ],
-                1: [
-                  ["en", "Building anything starts with a rough first version."],
-                  ["es", "Primero armás algo simple para poder probar la idea rápido."],
-                  ["en", "Armar is putting something together; probar is testing it."],
-                  ["es", "Ves qué funciona bien y qué tenés que mejorar."],
-                  ["en", "Funcionar is working; mejorar is making it better."],
-                ],
-                2: [
-                  ["es", "Cuando querés armar un proyecto nuevo, lo mejor es empezar chico y probar rápido."],
-                  ["es", "Lo ponés en marcha, ves si funciona de verdad, y anotás qué se puede mejorar."],
-                  ["es", "Así cada versión sale mucho mejor que la anterior, sin perder tiempo."],
-                ],
-              },
-            },
-            {
-              id: "4-2", title: "Figuring out a tricky problem", vocab: "trabar · buscarle la vuelta · resolver · paso a paso",
-              levels: {
-                0: [
-                  ["en", "Sometimes you hit a snag and get stuck."],
-                  ["en", "Getting stuck is"], ["es", "trabarse."],
-                  ["en", "A classic Argentinian phrase for 'finding a way around it / figuring it out' is"], ["es", "buscarle la vuelta."],
-                  ["en", "To solve it is"], ["es", "resolver."],
-                  ["en", "And step by step is"], ["es", "paso a paso."],
-                  ["en", "Even if you get stuck —"], ["es", "te trabás"], ["en", "— you just"], ["es", "buscarle la vuelta"], ["en", "and solve it"], ["es", "paso a paso."],
-                ],
-                1: [
-                  ["en", "Whenever something breaks, you don't panic — you troubleshoot."],
-                  ["es", "A veces te trabás con un problema y parece difícil."],
-                  ["en", "Trabarse is getting stuck."],
-                  ["es", "Pero le buscás la vuelta, paso a paso, hasta que lo resolvés."],
-                  ["en", "Buscarle la vuelta — finding a clever angle to solve it."],
-                ],
-                2: [
-                  ["es", "Es normal trabarse cuando estás armando algo nuevo que nadie hizo todavía."],
-                  ["es", "En vez de frustrarte, frenás un segundo y le buscás la vuelta paso a paso."],
-                  ["es", "Casi siempre hay una forma más simple de resolver el problema de lo que pensabas."],
-                ],
-              },
-            },
-            {
-              id: "4-3", title: "Tradeoffs & decisions", vocab: "conviene · valer la pena · elegir · decidir",
-              levels: {
-                0: [
-                  ["en", "Every day is a bunch of small choices."],
-                  ["en", "It makes sense / it's worth doing is"], ["es", "conviene."],
-                  ["en", "To be worth it is"], ["es", "valer la pena."],
-                  ["en", "To choose is"], ["es", "elegir."], ["en", "To decide is"], ["es", "decidir."],
-                  ["en", "You look at two options, ask what"], ["es", "conviene"], ["en", "and whether it's worth it —"], ["es", "si vale la pena"], ["en", "— and then you"], ["es", "elegir."],
-                ],
-                1: [
-                  ["en", "Making a call is easier when you ask one simple question."],
-                  ["es", "Te preguntás qué conviene más ahora y si de verdad vale la pena."],
-                  ["en", "Conviene is 'what makes the most sense'; vale la pena is 'it's worth it'."],
-                  ["es", "Elegís el camino más claro, decidís, y seguís avanzando."],
-                ],
-                2: [
-                  ["es", "Cuando tenés varias opciones adelante, pensás qué conviene más en este momento."],
-                  ["es", "Si algo vale la pena de verdad, lo elegís sin dar tantas vueltas."],
-                  ["es", "Decidir rápido y ajustar sobre la marcha casi siempre rinde más que dudar horas."],
-                ],
-              },
-            },
-            {
-              id: "4-4", title: "Habits & momentum", vocab: "costumbre · aprovechar · seguir · todos los días",
-              levels: {
-                0: [
-                  ["en", "Learning a language is really just about daily momentum."],
-                  ["en", "A habit is"], ["es", "una costumbre."],
-                  ["en", "To make the most of something — like a walk — is"], ["es", "aprovechar."],
-                  ["en", "To keep going is"], ["es", "seguir."],
-                  ["en", "And every day is"], ["es", "todos los días."],
-                  ["en", "You"], ["es", "aprovechar"], ["en", "your walk"], ["es", "todos los días,"], ["en", "build"], ["es", "la costumbre,"], ["en", "and just"], ["es", "seguir."],
-                ],
-                1: [
-                  ["en", "You don't need to study at a desk — you just use dead time."],
-                  ["es", "Aprovechás cuando salís a caminar para escuchar un poco todos los días."],
-                  ["en", "Aprovechar is making the most of the moment."],
-                  ["es", "De a poco se vuelve una costumbre fácil, y sin darte cuenta seguís mejorando."],
-                ],
-                2: [
-                  ["es", "Lo mejor de aprender escuchando es que aprovechás el tiempo que ya tenías libre."],
-                  ["es", "Salís a caminar, ponés el audio todos los días, y se vuelve una costumbre natural."],
-                  ["es", "Sin presión, solo seguir escuchando un poco más cada día hasta que todo te suena familiar."],
-                ],
-              },
-            },
+            { title: "Voice tools & prototypes", vocab: "la herramienta · la voz · probar · útil", levels: {
+              0: [["en","A tool is"],["t","la herramienta."],["en","Voice is"],["t","la voz."],["en","Useful is"],["t","útil."],["en","You build"],["t","una herramienta de voz"],["en","that actually feels"],["t","útil."]],
+              1: [["t","Armás una herramienta de voz simple y la probás caminando."],["en","Si la voz suena natural, la herramienta se vuelve súper útil."]],
+              2: [["t","Cuando armás una herramienta de voz y la probás vos mismo en la calle, enseguida ves qué la hace realmente útil."]],
+            }},
+            { title: "Shipping & iterating", vocab: "lanzar · ajustar · feedback · avanzar", levels: {
+              0: [["en","Launching / shipping is"],["t","lanzar."],["en","Tweaking / adjusting is"],["t","ajustar."],["en","Moving forward is"],["t","avanzar."],["t","Lanzás rápido, escuchás feedback y ajustás."]],
+              1: [["t","Mejor lanzar algo chico hoy y ajustar con feedback real, en vez de esperar meses."],["en","Paso a paso seguís avanzando."]],
+              2: [["t","Lanzás una versión simple, la usás de verdad, ajustás lo que molesta y seguís avanzando sin frenar."]],
+            }},
           ],
         },
       ];
 
       const $ = (id) => document.getElementById(id);
       const player = $("player");
-      const AZ_KEY = "ls_azure_ar_v1";
+      const CFG_KEY = "ls_v4_cfg";
       const HIST_KEY = "ls_history_ar_v3";
       const RATES = [0.85, 0.95, 1.05];
 
+      let lang = "es-AR";
+      let profIdx = 3; // 0..5 (0, A1, A2, B1, B2, Fluent)
       let chIdx = 0;
       let trIdx = 0;
       let level = 1;
@@ -813,82 +624,140 @@
       let listenedSec = 0;
       let rafId = null;
       let activeSpans = null;
+      const chaptersByLang = structuredClone(BASE_CHAPTERS);
       const blobCache = new Map();
       const inflight = new Map();
       let history = loadHistory();
+      let expCursor = 0;
 
       const xmlEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
       function loadHistory() {
-        try {
-          const arr = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
-          return Array.isArray(arr) ? arr : [];
-        } catch { return []; }
+        try { const a = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); return Array.isArray(a) ? a : []; }
+        catch { return []; }
       }
       function saveHistory() {
-        try { localStorage.setItem(HIST_KEY, JSON.stringify(history.slice(0, 120))); } catch {}
-      }
-      function recordFinished(cIdx, tIdx, lv) {
-        const ch = CHAPTERS[cIdx];
-        const tr = ch.tracks[tIdx];
-        history.unshift({
-          id: `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
-          chIdx: cIdx,
-          trIdx: tIdx,
-          chNum: ch.num,
-          chTitle: ch.title,
-          trackId: tr.id,
-          title: tr.title,
-          vocab: tr.vocab,
-          level: lv,
-          at: new Date().toISOString(),
-        });
-        saveHistory();
-        renderHistory();
-        renderTrackChips();
+        try { localStorage.setItem(HIST_KEY, JSON.stringify(history.slice(0, 150))); } catch {}
       }
 
-      function loadAz() {
+      function loadCfg() {
         try {
-          const c = JSON.parse(localStorage.getItem(AZ_KEY) || "{}");
-          if (c.key) $("az-key").value = c.key;
-          if (c.region) $("az-region").value = c.region;
-          if (c.voice) {
-            const migrated = c.voice === "en-US-Andrew:DragonHDLatestNeural" ? "pair-m"
-              : c.voice === "en-US-Ava:DragonHDLatestNeural" ? "pair-f"
-              : c.voice;
-            if ([...$("az-voice").options].some((o) => o.value === migrated)) $("az-voice").value = migrated;
-          }
+          // Migrate old Azure key if present
+          const oldAz = JSON.parse(localStorage.getItem("ls_azure_ar_v1") || "{}");
+          const c = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+          if (c.lang && VOICE_PAIRS[c.lang]) lang = c.lang;
+          if (c.profIdx !== undefined) profIdx = Number(c.profIdx);
+          if (c.azKey || oldAz.key) $("az-key").value = c.azKey || oldAz.key || "";
+          if (c.azRegion || oldAz.region) $("az-region").value = c.azRegion || oldAz.region || "eastus";
+          if (c.azVoice && ["pair-f", "pair-m"].includes(c.azVoice)) $("az-voice").value = c.azVoice;
+          if (c.llmKey) $("llm-key").value = c.llmKey;
+          $("lang-select").value = lang;
+          $("prof").value = String(profIdx);
         } catch {}
       }
-      function saveAz() {
+      function saveCfg() {
         try {
-          localStorage.setItem(AZ_KEY, JSON.stringify({
-            key: $("az-key").value.trim(),
-            region: $("az-region").value.trim() || "eastus",
-            voice: $("az-voice").value,
+          localStorage.setItem(CFG_KEY, JSON.stringify({
+            lang,
+            profIdx,
+            azKey: $("az-key").value.trim(),
+            azRegion: $("az-region").value.trim() || "eastus",
+            azVoice: $("az-voice").value,
+            llmKey: $("llm-key").value.trim(),
           }));
         } catch {}
       }
-      loadAz();
+      loadCfg();
 
-      function fmtAgo(iso) {
-        const mins = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60000));
-        if (mins < 1) return "just now";
-        if (mins < 60) return `${mins}m ago`;
-        const hrs = Math.floor(mins / 60);
-        return hrs < 24 ? `${hrs}h ago` : `${Math.floor(hrs / 24)}d ago`;
+      function curChapters() { return chaptersByLang[lang]; }
+
+      async function generateNextChapter() {
+        const list = curChapters();
+        const nextNum = list.length + 1;
+        const llmKey = $("llm-key").value.trim();
+        const customTopic = $("custom-topic").value.trim();
+
+        if (llmKey && llmKey.startsWith("sk-")) {
+          $("status").textContent = `Generating Ch ${nextNum} with AI…`;
+          try {
+            const recentVocab = history.slice(0, 10).map((h) => h.vocab).join("; ");
+            const langLabel = VOICE_PAIRS[lang].label;
+            const res = await fetch("https://api.openai.com/v1/chat/completions", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${llmKey}` },
+              body: JSON.stringify({
+                model: "gpt-4o-mini",
+                response_format: { type: "json_object" },
+                messages: [
+                  { role: "system", content: `Generate a chill, conversational ${langLabel} audio chapter for a listener walking their dog. Return JSON: {"title":"...","subtitle":"...","tracks":[{"title":"...","vocab":"w1 · w2 · w3","levels":{"0":[["en","..."],["t","..."]],"1":[...],"2":[...]}}]} with 3 tracks. Natural friend talking directly to you. No textbooks.` },
+                  { role: "user", content: `Chapter ${nextNum}. Topic: ${customTopic || "fresh everyday real-life conversation"}. Recent vocab to lightly echo: ${recentVocab || "none"}.` },
+                ],
+              }),
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const parsed = JSON.parse(data.choices[0].message.content);
+              if (parsed && Array.isArray(parsed.tracks) && parsed.tracks.length) {
+                const ch = {
+                  id: `${lang}-ch${nextNum}`,
+                  num: nextNum,
+                  title: parsed.title || `AI Chapter ${nextNum}`,
+                  subtitle: parsed.subtitle || "Generated live for you",
+                  tracks: parsed.tracks.map((t, i) => ({ ...t, id: `${nextNum}-${i + 1}` })),
+                };
+                list.push(ch);
+                $("custom-topic").value = "";
+                return ch;
+              }
+            }
+          } catch {}
+        }
+
+        // Built-in instant Chapter 5+ generator (no LLM key needed!)
+        const pack = EXPANSION_PACKS_ES[expCursor % EXPANSION_PACKS_ES.length];
+        expCursor += 1;
+        const ch = {
+          id: `${lang}-ch${nextNum}`,
+          num: nextNum,
+          title: pack.title,
+          subtitle: pack.subtitle,
+          tracks: pack.tracks.map((t, i) => ({ ...t, id: `${nextNum}-${i + 1}` })),
+        };
+        list.push(ch);
+        return ch;
+      }
+
+      function renderFluencyBar() {
+        const LABELS = lang === "zh-CN"
+          ? ["0", "HSK 1", "HSK 2", "HSK 3", "HSK 4", "Fluent"]
+          : ["0", "A1", "A2", "B1", "B2", "Fluent"];
+        const langHist = history.filter((h) => (h.lang || "es-AR") === lang);
+        const tracksDone = langHist.length;
+        // Base percentage from proficiency selector + smooth progression per finished track (2.5% per track)
+        const basePct = (profIdx / 5) * 100;
+        const totalPct = Math.min(100, basePct + tracksDone * 2.5);
+        const curStep = Math.min(5, Math.floor((totalPct / 100) * 5));
+        $("fluency-fill").style.width = `${totalPct.toFixed(1)}%`;
+        $("fluency-lvl").textContent = `Level ${LABELS[curStep]} · ${Math.round(totalPct)}% to Fluent`;
+        $("fluency-xp").textContent = `${tracksDone} track${tracksDone === 1 ? "" : "s"} finished`;
+        const notches = [...$("fluency-notches").children];
+        notches.forEach((el, i) => {
+          el.textContent = LABELS[i];
+          el.classList.toggle("reached", i <= curStep);
+        });
       }
 
       function renderChapterBar() {
-        const ch = CHAPTERS[chIdx];
-        $("ch-name").textContent = `Chapter ${ch.num}/${CHAPTERS.length} · ${ch.title}`;
+        const list = curChapters();
+        const ch = list[chIdx];
+        $("brand-lang").textContent = `Stream · ${VOICE_PAIRS[lang].tag}`;
+        $("ch-name").textContent = `Chapter ${ch.num} · ${ch.title}`;
         $("ch-sub").textContent = ch.subtitle;
       }
 
       function renderTrackChips() {
-        const ch = CHAPTERS[chIdx];
-        const doneIds = new Set(history.map((h) => h.trackId));
+        const ch = curChapters()[chIdx];
+        const doneIds = new Set(history.filter((h) => (h.lang || "es-AR") === lang).map((h) => h.trackId));
         $("orbits").innerHTML = ch.tracks.map((t, i) => {
           const isCur = i === trIdx;
           const isDone = doneIds.has(t.id);
@@ -902,18 +771,26 @@
         );
       }
 
+      function fmtAgo(iso) {
+        const mins = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60000));
+        if (mins < 1) return "just now";
+        if (mins < 60) return `${mins}m ago`;
+        const hrs = Math.floor(mins / 60);
+        return hrs < 24 ? `${hrs}h ago` : `${Math.floor(hrs / 24)}d ago`;
+      }
+
       function renderHistory() {
         $("history-title").textContent = `History · Finished Tracks (${history.length})`;
         const list = $("history-list");
         if (!history.length) {
-          list.innerHTML = `<div class="hist-empty">Tracks you finish listening to will appear here. Tap any finished track to replay it.</div>`;
+          list.innerHTML = `<div class="hist-empty">Tracks you finish listening to appear here. Tap any track to replay it.</div>`;
           return;
         }
         const lvName = ["Base EN", "Balanced", "Target"];
         list.innerHTML = history.map((h) => `
-          <button type="button" class="hist-item" data-replay-ch="${h.chIdx}" data-replay-tr="${h.trIdx}" data-replay-lv="${h.level}">
+          <button type="button" class="hist-item" data-replay-lang="${h.lang || "es-AR"}" data-replay-ch="${h.chIdx}" data-replay-tr="${h.trIdx}" data-replay-lv="${h.level}">
             <div class="hist-main">
-              <div class="hist-top"><span>Ch ${h.chNum} · ${h.title}</span></div>
+              <div class="hist-top">Ch ${h.chNum} · ${h.title}</div>
               <div class="hist-vocab">${h.vocab}</div>
             </div>
             <div class="hist-right">
@@ -924,56 +801,64 @@
         `).join("");
       }
 
-      function nextPointer(cIdx = chIdx, tIdx = trIdx, lv = level) {
-        const ch = CHAPTERS[cIdx];
-        if (tIdx + 1 < ch.tracks.length) {
-          return { cIdx, tIdx: tIdx + 1, lv };
+      function recordFinished(cIdx, tIdx, lv) {
+        const ch = curChapters()[cIdx];
+        const tr = ch.tracks[tIdx];
+        history.unshift({
+          id: `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+          lang, chIdx: cIdx, trIdx: tIdx, chNum: ch.num,
+          trackId: tr.id, title: tr.title, vocab: tr.vocab, level: lv,
+          at: new Date().toISOString(),
+        });
+        saveHistory();
+        renderHistory();
+        renderTrackChips();
+        renderFluencyBar();
+      }
+
+      async function advanceNext() {
+        const list = curChapters();
+        const ch = list[chIdx];
+        if (trIdx + 1 < ch.tracks.length) {
+          trIdx += 1;
+          return;
         }
-        // Finished this chapter → rotate right to the next chapter!
-        const nextCh = (cIdx + 1) % CHAPTERS.length;
-        // After completing all 4 chapters, gently bump mix level up on the next pass
-        const nextLv = nextCh === 0 && lv < 2 ? lv + 1 : lv;
-        return { cIdx: nextCh, tIdx: 0, lv: nextLv };
+        // End of chapter → rotate right to next chapter (generating Ch 5+ if at the end!)
+        if (chIdx + 1 >= list.length) {
+          await generateNextChapter();
+        }
+        chIdx += 1;
+        trIdx = 0;
       }
 
       async function fetchTrackAudio(cIdx, tIdx, lv) {
         const key = $("az-key").value.trim();
-        if (!key) throw new Error("Paste your Azure KEY 1 above");
+        if (!key) throw new Error("Scroll up & paste Azure KEY 1");
         const region = ($("az-region").value.trim() || "eastus").toLowerCase();
-        const voice = $("az-voice").value;
-        const ck = `${region}|${voice}|${cIdx}|${tIdx}|${lv}`;
+        const pair = $("az-voice").value;
+        const ck = `${lang}|${region}|${pair}|${cIdx}|${tIdx}|${lv}`;
         if (blobCache.has(ck)) return blobCache.get(ck);
         if (inflight.has(ck)) return inflight.get(ck);
 
         const job = (async () => {
-          const spans = CHAPTERS[cIdx].tracks[tIdx].levels[lv];
-          let ssml = "";
-          if (voice === "pair-f" || voice === "pair-m") {
-            const enVoice = voice === "pair-f" ? "en-US-Ava:DragonHDLatestNeural" : "en-US-Andrew:DragonHDLatestNeural";
-            const esVoice = voice === "pair-f" ? "es-AR-ElenaNeural" : "es-AR-TomasNeural";
-            const groups = [];
-            for (const [l, txt] of spans) {
-              if (groups.length && groups[groups.length - 1].l === l) groups[groups.length - 1].parts.push(txt);
-              else groups.push({ l, parts: [txt] });
-            }
-            const body = groups.map((g) => {
-              const vName = g.l === "en" ? enVoice : esVoice;
-              const rate = g.l === "en" ? "-5%" : "-8%";
-              const inner = g.parts.map((txt) => {
-                const brk = /[.?!]$/.test(txt) ? "380ms" : "90ms";
-                return `${xmlEsc(txt)}<break time="${brk}"/>`;
-              }).join(" ");
-              return `<voice name="${vName}"><prosody rate="${rate}">${inner}</prosody></voice>`;
-            }).join("");
-            ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">${body}</speak>`;
-          } else {
-            const inner = spans.map(([l, txt]) => {
-              const loc = l === "en" ? "en-US" : "es-AR";
-              const brk = /[.?!]$/.test(txt) ? "420ms" : "70ms";
-              return `<lang xml:lang="${loc}"><prosody rate="-6%">${xmlEsc(txt)}</prosody></lang><break time="${brk}"/>`;
-            }).join("");
-            ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${xmlEsc(voice)}">${inner}</voice></speak>`;
+          const spans = curChapters()[cIdx].tracks[tIdx].levels[lv];
+          const enVoice = pair === "pair-m" ? "en-US-Andrew:DragonHDLatestNeural" : "en-US-Ava:DragonHDLatestNeural";
+          const tgtVoice = pair === "pair-m" ? VOICE_PAIRS[lang].m : VOICE_PAIRS[lang].f;
+          const groups = [];
+          for (const [l, txt] of spans) {
+            if (groups.length && groups[groups.length - 1].l === l) groups[groups.length - 1].parts.push(txt);
+            else groups.push({ l, parts: [txt] });
           }
+          const body = groups.map((g) => {
+            const vName = g.l === "en" ? enVoice : tgtVoice;
+            const rate = g.l === "en" ? "-5%" : "-8%";
+            const inner = g.parts.map((txt) => {
+              const brk = /[.?!。？！]$/.test(txt) ? "380ms" : "90ms";
+              return `${xmlEsc(txt)}<break time="${brk}"/>`;
+            }).join(" ");
+            return `<voice name="${vName}"><prosody rate="${rate}">${inner}</prosody></voice>`;
+          }).join("");
+          const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">${body}</speak>`;
           const res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
             method: "POST",
             headers: {
@@ -985,8 +870,7 @@
           });
           if (!res.ok) throw new Error(`Azure HTTP ${res.status}`);
           const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const entry = { url, spans };
+          const entry = { url: URL.createObjectURL(blob), spans };
           blobCache.set(ck, entry);
           return entry;
         })();
@@ -1009,11 +893,9 @@
         }
         const [cl, ct] = activeSpans[curIdx];
         const nextSpan = activeSpans[curIdx + 1];
-        const nxt = nextPointer();
-        $("spoken").innerHTML = `<span class="tag ${cl === "en" ? "en" : ""}">${cl === "en" ? "en" : "es-AR"}</span>${ct}`;
-        $("next").textContent = nextSpan
-          ? `Next: ${nextSpan[1]}`
-          : `Up next: Ch ${CHAPTERS[nxt.cIdx].num} · ${CHAPTERS[nxt.cIdx].tracks[nxt.tIdx].title}`;
+        const tag = cl === "en" ? "en" : VOICE_PAIRS[lang].tag;
+        $("spoken").innerHTML = `<span class="tag ${cl === "en" ? "en" : ""}">${tag}</span>${ct}`;
+        $("next").textContent = nextSpan ? `Next: ${nextSpan[1]}` : "Rotating to next track…";
         rafId = requestAnimationFrame(tickText);
       }
 
@@ -1023,10 +905,11 @@
         renderChapterBar();
         renderTrackChips();
         renderMixBtns();
-        const ch = CHAPTERS[chIdx];
+        renderFluencyBar();
+        const ch = curChapters()[chIdx];
         const tr = ch.tracks[trIdx];
         $("orbit-title").textContent = `Ch ${ch.num} · ${tr.title} · L${level}`;
-        $("status").textContent = "Synthesizing native es-AR…";
+        $("status").textContent = "Synthesizing native audio…";
         try {
           const entry = await fetchTrackAudio(chIdx, trIdx, level);
           if (!playing) return;
@@ -1038,13 +921,15 @@
           if ("mediaSession" in navigator) {
             navigator.mediaSession.metadata = new MediaMetadata({
               title: `Ch ${ch.num} · ${tr.title}`,
-              artist: "Language Stream · es-AR",
+              artist: `Language Stream · ${VOICE_PAIRS[lang].tag}`,
               album: tr.vocab,
             });
           }
           tickText();
-          const nxt = nextPointer();
-          fetchTrackAudio(nxt.cIdx, nxt.tIdx, nxt.lv).catch(() => {});
+          // Pre-fetch next track in same chapter if available
+          if (trIdx + 1 < ch.tracks.length) {
+            fetchTrackAudio(chIdx, trIdx + 1, level).catch(() => {});
+          }
         } catch (err) {
           $("status").textContent = `Error: ${err.message}`;
           setPlaying(false);
@@ -1064,14 +949,10 @@
         }
       }
 
-      // When a track finishes → log to Finished History feed, then advance (rotating chapters right!)
-      player.addEventListener("ended", () => {
+      player.addEventListener("ended", async () => {
         recordFinished(chIdx, trIdx, level);
         if (!playing) return;
-        const nxt = nextPointer();
-        chIdx = nxt.cIdx;
-        trIdx = nxt.tIdx;
-        level = nxt.lv;
+        await advanceNext();
         void playCurrent();
       });
 
@@ -1090,27 +971,19 @@
         renderMixBtns();
         if (playing) void playCurrent();
       });
-      $("skip").addEventListener("click", () => {
-        const nxt = nextPointer();
-        chIdx = nxt.cIdx;
-        trIdx = nxt.tIdx;
-        level = nxt.lv;
+      $("skip").addEventListener("click", async () => {
+        await advanceNext();
         renderChapterBar();
         renderTrackChips();
         if (playing) void playCurrent();
       });
       $("ch-prev").addEventListener("click", () => {
-        chIdx = (chIdx - 1 + CHAPTERS.length) % CHAPTERS.length;
-        trIdx = 0;
-        renderChapterBar();
-        renderTrackChips();
-        if (playing) void playCurrent();
+        if (chIdx > 0) { chIdx -= 1; trIdx = 0; renderChapterBar(); renderTrackChips(); if (playing) void playCurrent(); }
       });
-      $("ch-next").addEventListener("click", () => {
-        chIdx = (chIdx + 1) % CHAPTERS.length;
-        trIdx = 0;
-        renderChapterBar();
-        renderTrackChips();
+      $("ch-next").addEventListener("click", async () => {
+        if (chIdx + 1 >= curChapters().length) await generateNextChapter();
+        chIdx += 1; trIdx = 0;
+        renderChapterBar(); renderTrackChips();
         if (playing) void playCurrent();
       });
       $("mix").addEventListener("click", (e) => {
@@ -1130,24 +1003,29 @@
       $("history-list").addEventListener("click", (e) => {
         const item = e.target.closest("[data-replay-ch]");
         if (!item) return;
-        chIdx = Number(item.dataset.replayCh);
-        trIdx = Number(item.dataset.replayTr);
+        const rLang = item.dataset.replayLang || "es-AR";
+        if (VOICE_PAIRS[rLang]) { lang = rLang; $("lang-select").value = lang; }
+        chIdx = Math.min(Number(item.dataset.replayCh), curChapters().length - 1);
+        trIdx = Math.min(Number(item.dataset.replayTr), curChapters()[chIdx].tracks.length - 1);
         level = Number(item.dataset.replayLv);
-        renderChapterBar();
-        renderTrackChips();
-        renderMixBtns();
+        renderChapterBar(); renderTrackChips(); renderMixBtns(); renderFluencyBar();
         setPlaying(true);
       });
       $("clear-hist").addEventListener("click", () => {
-        history = [];
-        saveHistory();
-        renderHistory();
-        renderTrackChips();
+        history = []; saveHistory(); renderHistory(); renderTrackChips(); renderFluencyBar();
+      });
+      $("lang-select").addEventListener("change", () => {
+        lang = $("lang-select").value;
+        chIdx = 0; trIdx = 0;
+        saveCfg();
+        renderChapterBar(); renderTrackChips(); renderFluencyBar();
+        if (playing) void playCurrent();
       });
       $("prof").addEventListener("change", () => {
-        const p = $("prof").value;
-        level = p === "A1" ? 0 : p === "A2" || p === "B1" ? 1 : 2;
-        renderMixBtns();
+        profIdx = Number($("prof").value);
+        level = profIdx <= 1 ? 0 : profIdx <= 3 ? 1 : 2;
+        saveCfg();
+        renderMixBtns(); renderFluencyBar();
         if (playing) void playCurrent();
       });
       $("rate").addEventListener("click", () => {
@@ -1155,22 +1033,24 @@
         $("rate").textContent = `${RATES[rateIdx]}× speed`;
         player.playbackRate = RATES[rateIdx];
       });
-      ["az-key", "az-region", "az-voice"].forEach((id) => {
-        $(id).addEventListener("change", () => {
-          saveAz();
-          if (playing) void playCurrent();
-        });
+      ["az-key", "az-region", "az-voice", "llm-key"].forEach((id) => {
+        $(id).addEventListener("change", () => { saveCfg(); if (playing) void playCurrent(); });
       });
       $("reload-app").addEventListener("click", () => {
         window.location.replace(`${window.location.pathname}?v=${Date.now()}`);
+      });
+      $("scroll-up-cue").addEventListener("click", () => {
+        $("setup-top").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      $("jump-player").addEventListener("click", () => {
+        $("player-card").scrollIntoView({ behavior: "smooth", block: "start" });
       });
 
       if ("mediaSession" in navigator) {
         navigator.mediaSession.setActionHandler("play", () => setPlaying(true));
         navigator.mediaSession.setActionHandler("pause", () => setPlaying(false));
-        navigator.mediaSession.setActionHandler("nexttrack", () => {
-          const nxt = nextPointer();
-          chIdx = nxt.cIdx; trIdx = nxt.tIdx; level = nxt.lv;
+        navigator.mediaSession.setActionHandler("nexttrack", async () => {
+          await advanceNext();
           if (playing) void playCurrent();
         });
       }
@@ -1178,7 +1058,14 @@
       renderChapterBar();
       renderTrackChips();
       renderMixBtns();
+      renderFluencyBar();
       renderHistory();
+
+      // Land directly on the clean Player card (mid-page) so you scroll up for Language & Proficiency!
+      window.addEventListener("load", () => {
+        const y = $("player-card").getBoundingClientRect().top + window.scrollY - 12;
+        window.scrollTo({ top: Math.max(0, y), behavior: "instant" });
+      });
     })();
   </script>
 </body>
