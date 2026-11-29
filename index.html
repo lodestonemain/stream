@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Stream es-AR" />
+  <meta name="apple-mobile-web-app-title" content="Stream" />
   <meta name="theme-color" content="#090c12" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
@@ -24,32 +24,32 @@
       --accent: #00e599;
       --accent-dim: rgba(0, 229, 153, 0.14);
       --sky: #38bdf8;
+      --amber: #f59e0b;
       --rose: #fb7185;
       --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      min-height: 100vh;
       background: var(--bg);
       color: var(--text);
       font-family: var(--font);
       display: flex;
       justify-content: center;
-      padding: 12px 12px 44px;
+      padding: 0 12px 48px;
     }
     .app {
       width: 100%;
       max-width: 520px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
     }
 
-    /* ── Scroll-Up Setup Zone (above the fold on load) ────────────────────── */
+    /* ── Scroll-Up Setup Zone (completely ABOVE viewport on initial load) ── */
     .setup-zone {
+      margin-top: 12px;
+      margin-bottom: 18px;
       background: #0d121c;
       border: 1px dashed var(--border-hi);
       border-radius: 14px;
@@ -77,13 +77,15 @@
     }
     .inp.mono { font-family: var(--mono); font-size: 11px; height: 30px; }
 
-    /* ── Outer Chapter Header (outside the player card!) ──────────────────── */
-    .player-anchor {
+    /* ── Main Viewport (tall enough so setup-zone stays 100% off-screen!) ── */
+    .main-viewport {
+      min-height: 100dvh;
+      padding-top: max(10px, env(safe-area-inset-top));
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding-top: 2px;
+      gap: 10px;
     }
+
     .top-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 0 4px;
@@ -102,7 +104,7 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .ch-outer-sub {
-      font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+      font-family: var(--mono); font-size: 10px; color: var(--muted);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .ch-arrow {
@@ -111,9 +113,7 @@
       display: grid; place-items: center; flex-shrink: 0;
     }
     .ch-arrow:hover { border-color: var(--border-hi); color: var(--text); }
-    .ch-dots {
-      display: flex; justify-content: center; gap: 5px;
-    }
+    .ch-dots { display: flex; justify-content: center; gap: 5px; }
     .ch-dot {
       width: 6px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.16);
       transition: width 0.2s ease, background 0.2s ease;
@@ -139,21 +139,21 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 13px 14px;
+      padding: 12px 13px;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 8px;
     }
-    .ch-card.active-card { border-color: rgba(0, 229, 153, 0.28); }
+    .ch-card.active-card { border-color: rgba(0, 229, 153, 0.30); }
 
     .seg {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
-      height: 32px; padding: 3px; background: var(--bg);
+      height: 31px; padding: 3px; background: var(--bg);
       border: 1px solid var(--border); border-radius: 8px;
     }
     .seg button {
       border: 0; border-radius: 6px; background: transparent;
-      color: var(--dim); font-size: 11.5px; font-weight: 600; cursor: pointer;
+      color: var(--dim); font-size: 11px; font-weight: 600; cursor: pointer;
     }
     .seg button.active { background: var(--accent); color: #04130d; }
 
@@ -165,23 +165,27 @@
     .orb-chip.done { color: var(--dim); border-color: rgba(56, 189, 248, 0.35); }
     .orb-chip.active { color: var(--accent); border-color: rgba(0, 229, 153, 0.55); background: var(--accent-dim); }
 
-    /* Condensed stage */
     .stage {
-      min-height: 108px; background: var(--bg);
-      border: 1px solid var(--border); border-radius: 12px; padding: 12px 13px;
-      display: flex; flex-direction: column; justify-content: space-between; gap: 7px;
+      min-height: 112px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
     }
     .meta {
       display: flex; justify-content: space-between; gap: 8px;
       font-family: var(--mono); font-size: 10px; color: var(--muted);
     }
-    .spoken { font-size: 16.5px; line-height: 1.38; font-weight: 500; color: var(--text); min-height: 44px; }
+    .focus-line {
+      font-family: var(--mono); font-size: 10px; color: var(--sky);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .spoken { font-size: 16px; line-height: 1.38; font-weight: 500; color: var(--text); min-height: 44px; }
     .tag {
       display: inline-block; font-family: var(--mono); font-size: 9.5px;
       text-transform: uppercase; padding: 1px 5px; border-radius: 4px;
       margin-right: 6px; vertical-align: middle; background: var(--accent-dim); color: var(--accent);
     }
     .tag.en { background: rgba(56, 189, 248, 0.14); color: var(--sky); }
+    .tag.bridge { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
     .bar-wrap { width: 100%; height: 3px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s linear; }
 
@@ -197,15 +201,12 @@
       color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
 
-    /* Compact 0 → Fluent bar */
+    /* Honest Fluency Bar */
     .fluency {
       display: flex; flex-direction: column; gap: 4px;
-      padding: 8px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
     }
-    .fluency-top {
-      display: flex; justify-content: space-between;
-      font-family: var(--mono); font-size: 10px;
-    }
+    .fluency-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; }
     .fluency-lvl { color: var(--accent); font-weight: 600; }
     .fluency-xp { color: var(--muted); }
     .fluency-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; }
@@ -223,10 +224,10 @@
     }
     .sync-pill.live { color: var(--accent); background: var(--accent-dim); }
 
-    /* ── Unified Server-Backed Finished-Track History Feed ────────────────── */
+    /* Unified Finished-Track History Feed */
     .history-card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; overflow: hidden;
+      border-radius: 14px; overflow: hidden; flex: 1;
     }
     .history-head {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -236,7 +237,7 @@
       font-family: var(--mono); font-size: 10.5px; font-weight: 600;
       letter-spacing: 0.07em; text-transform: uppercase; color: var(--dim);
     }
-    .history-list { max-height: 270px; overflow-y: auto; display: flex; flex-direction: column; }
+    .history-list { max-height: 290px; overflow-y: auto; display: flex; flex-direction: column; }
     .hist-item {
       width: 100%; text-align: left; background: transparent; border: 0;
       border-bottom: 1px solid var(--border); padding: 9px 12px;
@@ -257,10 +258,10 @@
 </head>
 <body>
   <main class="app">
-    <!-- TOP SCROLL-UP SETUP ZONE -->
-    <section id="setup-top" class="setup-zone" aria-label="Language, proficiency, and server sync">
+    <!-- TOP SCROLL-UP SETUP ZONE (hidden 100% above viewport on load!) -->
+    <section id="setup-top" class="setup-zone" aria-label="Language, 3rd-language bridge, proficiency, and sync">
       <div class="setup-head">
-        <span>Language · Proficiency · Server Sync</span>
+        <span>Language · 3-Lang Mix · Proficiency</span>
         <button id="jump-player" class="micro" type="button">Player ↓</button>
       </div>
       <div class="grid-2">
@@ -268,66 +269,78 @@
           <span class="label">Target Language</span>
           <select id="lang-select" class="inp">
             <option value="es-AR">Argentinian Spanish (es-AR)</option>
-            <option value="zh-CN">Mandarin Chinese (zh-CN)</option>
+            <option value="zh-CN">Mandarin Putonghua (zh-CN)</option>
             <option value="sv-SE">Swedish (sv-SE)</option>
           </select>
         </label>
         <label class="field">
-          <span class="label">Proficiency</span>
-          <select id="prof" class="inp">
-            <option value="0">0 · Zero</option>
-            <option value="1">A1 · Foundation</option>
-            <option value="2">A2 · Elementary</option>
-            <option value="3" selected>B1 · Intermediate</option>
-            <option value="4">B2 · Upper-Int</option>
-            <option value="5">C1 · Fluent</option>
+          <span class="label">Bridge 3rd Lang (Optional)</span>
+          <select id="bridge-select" class="inp">
+            <option value="none">None (EN + Target)</option>
+            <option value="es-AR">Argentinian Spanish (es-AR)</option>
+            <option value="zh-CN">Mandarin Putonghua (zh-CN)</option>
+            <option value="sv-SE">Swedish (sv-SE)</option>
           </select>
         </label>
       </div>
-      <div class="grid-3">
+      <div class="grid-2">
+        <label class="field">
+          <span class="label">Proficiency (re-targets chapter)</span>
+          <select id="prof" class="inp">
+            <option value="0">0 · Zero (Ch 1 · Base EN)</option>
+            <option value="1">A1 · Core Rhythm (Ch 1)</option>
+            <option value="2">A2 · Past &amp; Clitics (Ch 2)</option>
+            <option value="3" selected>B1 · Subjunctive (Ch 3)</option>
+            <option value="4">B2 · Fringe Grammar (Ch 4)</option>
+            <option value="5">C1 · Idioms &amp; Street (Ch 5)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="label">Voice Pair (Native per lang)</span>
+          <select id="az-voice" class="inp">
+            <option value="pair-f">Ava HD + Native Putonghua / Elena</option>
+            <option value="pair-m">Andrew HD + Native Yunyang / Tomás</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid-2">
         <label class="field">
           <span class="label">Azure Key 1</span>
           <input id="az-key" class="inp mono" type="password" placeholder="Paste KEY 1" autocomplete="off" />
         </label>
         <label class="field">
-          <span class="label">Region</span>
+          <span class="label">Azure Region</span>
           <input id="az-region" class="inp mono" type="text" value="eastus" />
-        </label>
-        <label class="field">
-          <span class="label">Voice Pair</span>
-          <select id="az-voice" class="inp mono">
-            <option value="pair-f">Ava HD + Native F</option>
-            <option value="pair-m">Andrew HD + Native M</option>
-          </select>
         </label>
       </div>
       <div class="grid-2">
         <label class="field">
-          <span class="label">History Server URL (or leave blank)</span>
+          <span class="label">History Server URL</span>
           <input id="srv-url" class="inp mono" type="url" placeholder="https://your-server or Mac mini" />
         </label>
         <label class="field">
-          <span class="label">GitHub Token (Cloud History Sync)</span>
-          <input id="gh-token" class="inp mono" type="password" placeholder="github_pat_… (syncs to main)" autocomplete="off" />
+          <span class="label">GitHub Token (Cloud Sync)</span>
+          <input id="gh-token" class="inp mono" type="password" placeholder="github_pat_…" autocomplete="off" />
         </label>
       </div>
       <div class="grid-2">
         <label class="field">
-          <span class="label">OpenAI Key (Live Ch 5+ AI Gen)</span>
+          <span class="label">OpenAI Key (Live AI Chapters)</span>
           <input id="llm-key" class="inp mono" type="password" placeholder="sk-… (optional)" autocomplete="off" />
         </label>
         <label class="field">
           <span class="label">Custom Next Chapter Topic</span>
-          <input id="custom-topic" class="inp mono" type="text" placeholder="e.g. soccer, startups…" />
+          <input id="custom-topic" class="inp mono" type="text" placeholder="e.g. fútbol, startups…" />
         </label>
       </div>
     </section>
 
-    <!-- PLAYER ANCHOR (page loads right here!) -->
-    <section id="player-anchor" class="player-anchor">
+    <!-- MAIN VIEWPORT: Page loads scrolled cleanly right here -->
+    <div id="player-anchor" class="main-viewport">
       <div class="top-bar">
-        <span id="scroll-up-cue" class="scroll-cue">↑ Language &amp; Setup</span>
+        <span id="scroll-up-cue" class="scroll-cue">↑ Scroll up for Languages</span>
         <div style="display:flex;align-items:center;gap:6px;">
+          <span id="mix-badge" class="micro">es-AR</span>
           <button id="rate" class="micro" type="button">0.95×</button>
           <span id="clock" class="micro">00:00</span>
           <button id="reload-app" class="micro" type="button" title="Reload latest">↻</button>
@@ -338,21 +351,21 @@
       <div class="ch-outer">
         <button id="ch-prev" class="ch-arrow" type="button" aria-label="Previous chapter">‹</button>
         <div class="ch-outer-mid">
-          <div id="ch-title" class="ch-outer-title">Chapter 1 · Everyday Routine</div>
-          <div id="ch-sub" class="ch-outer-sub">Swipe card left/right to switch chapters</div>
+          <div id="ch-title" class="ch-outer-title">Chapter 1</div>
+          <div id="ch-sub" class="ch-outer-sub">Swipe card left/right for chapters</div>
         </div>
         <button id="ch-next" class="ch-arrow" type="button" aria-label="Next chapter">›</button>
       </div>
       <div id="ch-dots" class="ch-dots" aria-hidden="true"></div>
 
-      <!-- Horizontally Swipeable Chapter Deck (cards move left/right!) -->
+      <!-- Horizontally Swipeable Chapter Card Deck -->
       <div id="deck" class="deck" aria-label="Swipeable chapter cards"></div>
 
-      <!-- Compact Fluency Level-Up Bar right under the active card -->
-      <div class="fluency" aria-label="Fluency progress">
+      <!-- Honest Fluency Level-Up Bar (real listening hours) -->
+      <div class="fluency" aria-label="Honest fluency progress">
         <div class="fluency-top">
-          <span id="fluency-lvl" class="fluency-lvl">Level B1 · 60% to Fluent</span>
-          <span id="fluency-xp" class="fluency-xp">0 tracks</span>
+          <span id="fluency-lvl" class="fluency-lvl">B1 · 60.0h / 300h</span>
+          <span id="fluency-xp" class="fluency-xp">0m logged</span>
         </div>
         <div class="fluency-track"><div id="fluency-fill" class="fluency-fill"></div></div>
         <div id="fluency-notches" class="fluency-notches">
@@ -360,264 +373,85 @@
         </div>
       </div>
 
-      <audio id="player" playsinline preload="auto"></audio>
-    </section>
-
-    <!-- Unified Server / Cloud Finished-Track History Feed -->
-    <section class="history-card" aria-label="Finished track history">
-      <div class="history-head">
-        <span id="history-title" class="history-title">History · Finished (0)</span>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span id="sync-pill" class="sync-pill">Local cache</span>
-          <button id="sync-now" class="micro" type="button">Sync</button>
+      <!-- Unified Server / Cloud Finished-Track History Feed -->
+      <section class="history-card" aria-label="Finished track history">
+        <div class="history-head">
+          <span id="history-title" class="history-title">History · Finished (0)</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="sync-pill" class="sync-pill">Local cache</span>
+            <button id="sync-now" class="micro" type="button">Sync</button>
+          </div>
         </div>
-      </div>
-      <div id="history-list" class="history-list">
-        <div class="hist-empty">Finished tracks appear here. Tap any track to jump back and replay.</div>
-      </div>
-    </section>
+        <div id="history-list" class="history-list">
+          <div class="hist-empty">Finished tracks appear here. Tap any track to jump back and replay.</div>
+        </div>
+      </section>
+
+      <audio id="player" playsinline preload="auto"></audio>
+    </div>
   </main>
 
+  <script src="curriculum.js?v=6"></script>
   <script>
     (function () {
       "use strict";
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-      const VOICE_PAIRS = {
-        "es-AR": { f: "es-AR-ElenaNeural", m: "es-AR-TomasNeural", tag: "es-AR", label: "Argentinian Spanish" },
-        "zh-CN": { f: "zh-CN-XiaoxiaoNeural", m: "zh-CN-YunxiNeural", tag: "zh", label: "Mandarin" },
-        "sv-SE": { f: "sv-SE-SofieNeural", m: "sv-SE-MattiasNeural", tag: "sv", label: "Swedish" },
-      };
-
-      const BASE_CHAPTERS = {
-        "es-AR": [
-          {
-            id: "es-ch1", num: 1, title: "Everyday Routine", subtitle: "Coffee, barrio walks, ordering food, plans & work",
-            tracks: [
-              { id: "1-1", title: "Coffee & kicking off", vocab: "ganas · café caliente · arrancar · despacio", levels: {
-                0: [["en","When you're ready to get moving, maybe you feel like coffee."],["en","Having the urge is"],["t","tener ganas."],["en","Hot coffee is"],["t","café caliente."],["en","Getting started in Argentina is"],["t","arrancar."],["en","Grab a"],["t","café caliente,"],["en","drink it"],["t","despacio,"],["en","and when you have"],["t","ganas,"],["en","you"],["t","arrancar el día."]],
-                1: [["en","Once you're up, maybe you feel like something warm."],["t","Seguro tenés ganas de un café caliente, o unos mates."],["en","Tener ganas is just feeling like it."],["t","Tomás el café despacio, sin apuro."],["t","Cuando terminás, ya tenés más ganas de arrancar el día."]],
-                2: [["t","A la mañana siempre dan ganas de tomar algo caliente."],["t","Un buen café caliente o unos mates, bien despacio."],["t","Mientras tomás el café, vas pensando qué tenés ganas de hacer hoy y arrancás a tu ritmo."]],
-              }},
-              { id: "1-2", title: "Walking the barrio", vocab: "la calle · el barrio · caminar · aire fresco", levels: {
-                0: [["en","The best reset is stepping outside onto the street."],["en","The street is"],["t","la calle."],["en","Your neighborhood is"],["t","el barrio."],["en","Walking is"],["t","caminar."],["en","Fresh air is"],["t","aire fresco."],["en","Just"],["t","caminar"],["en","through"],["t","el barrio"],["en","for some"],["t","aire fresco."]],
-                1: [["en","If you've been inside too long, just step out for a bit."],["t","Salís a la calle un rato a caminar por el barrio."],["t","En la calle hay aire fresco y la gente va y viene."],["t","Caminás unas cuadras por el barrio y enseguida te despejás."]],
-                2: [["t","Si estuviste mucho tiempo adentro, lo mejor es salir a la calle un rato."],["t","Caminás unas cuadras por el barrio respirando aire fresco y te despejás la cabeza."]],
-              }},
-              { id: "1-3", title: "Ordering food", vocab: "hambre · pedir · rico · la cuenta", levels: {
-                0: [["en","After walking around"],["t","el barrio,"],["en","you get hungry —"],["t","tener hambre."],["en","To order is"],["t","pedir."],["en","Delicious is"],["t","rico."],["en","And the check is"],["t","la cuenta."],["en","You order something"],["t","rico,"],["en","then ask for"],["t","la cuenta."]],
-                1: [["en","After walking for a while, you start getting hungry."],["t","Te da hambre y pasás por un lugar del barrio."],["t","Pedís algo rico y algo para tomar."],["t","Cuando terminás, pedís la cuenta y seguís tu día."]],
-                2: [["t","Después de caminar un rato, obvio que te da hambre."],["t","Entrás a un lugarcito del barrio, pedís algo rico y cuando terminás pedís la cuenta."]],
-              }},
-              { id: "1-4", title: "Meeting up & dale", vocab: "juntarse · más tarde · cerca · dale", levels: {
-                0: [["en","Hanging out in Argentina is"],["t","juntarse."],["en","Later is"],["t","más tarde."],["en","Nearby is"],["t","cerca."],["en","And 'sounds good, I'm in' is"],["t","dale."],["en","Want to"],["t","juntarse"],["t","más tarde"],["en","somewhere"],["t","cerca?"],["t","Dale."]],
-                1: [["en","Someone texts you to hang out later."],["t","Che, ¿nos juntamos más tarde acá cerca?"],["t","Si tenés ganas, le decís: dale, nos vemos más tarde."],["t","Quedan cerca del barrio para charlar un rato."]],
-                2: [["t","Capaz te llega un mensaje para juntarse más tarde acá cerca."],["t","Si estás libre, respondés de una: dale, obvio. Quedan cerca del barrio para ponerse al día."]],
-              }},
-              { id: "1-5", title: "Work & taking a break", vocab: "laburar · cortar · terminar · listo", levels: {
-                0: [["en","Casual Argentinian slang for working is"],["t","laburar."],["en","Taking a break is"],["t","cortar un rato."],["en","Finishing is"],["t","terminar."],["en","All set is"],["t","listo."],["en","You"],["t","laburar,"],["t","cortar un rato,"],["en","finish up, and"],["t","listo."]],
-                1: [["en","Now you're focusing for the afternoon."],["t","Te sentás a laburar un rato, bien enfocado."],["t","Si ves que te cansás, conviene cortar un rato."],["t","Después volvés, terminás lo más importante, y listo."]],
-                2: [["t","A la tarde te ponés a laburar un rato en lo que tenés pendiente."],["t","Si te trabás, cortás un rato, tomás aire, después terminás lo que faltaba y listo."]],
-              }},
-            ],
-          },
-          {
-            id: "es-ch2", num: 2, title: "City Life & Getting Around", subtitle: "Bondi, weather, café banter, directions & running late",
-            tracks: [
-              { id: "2-1", title: "Bus & subway", vocab: "el bondi · el subte · la parada · bajar", levels: {
-                0: [["en","In Buenos Aires, the bus is"],["t","el bondi."],["en","The subway is"],["t","el subte."],["en","The stop is"],["t","la parada."],["en","Getting off is"],["t","bajar."],["en","Wait at"],["t","la parada,"],["en","hop on"],["t","el bondi,"],["en","and"],["t","bajar"],["en","near your spot."]],
-                1: [["en","Getting across town is easy once you know local words."],["t","Esperás el bondi en la parada, o te tomás el subte si querés ir más rápido."],["t","Cuando llegás cerca, tocás el timbre para bajar."]],
-                2: [["t","Para moverte por la ciudad elegís entre el bondi y el subte."],["t","Si hay tráfico el subte te salva; mirás el mapa para saber dónde tenés que bajar."]],
-              }},
-              { id: "2-2", title: "Weather & zafar", vocab: "hace calor · llover · campera · zafar", levels: {
-                0: [["en","It's hot is"],["t","hace calor."],["en","To rain is"],["t","llover."],["en","A jacket is"],["t","una campera."],["en","Dodging a bullet / getting lucky is"],["t","zafar."],["en","If it starts to"],["t","llover"],["en","and you brought your"],["t","campera,"],["t","zafaste."]],
-                1: [["t","A veces hace calor al mediodía, pero a la tarde parece que va a llover."],["en","So you bring a jacket —"],["t","llevás una campera por las dudas."],["t","Si entrás a un café justo antes de la lluvia, ¡zafaste!"]],
-                2: [["t","El clima cambia de golpe: hace calor al mediodía y a la tarde amenaza con llover."],["t","Si llegás a casa dos minutos antes de que se largue a llover, zafaste como un campeón."]],
-              }},
-              { id: "2-3", title: "Café & medialunas", vocab: "cortado · medialunas · sentarse · la mesa", levels: {
-                0: [["en","Espresso with a splash of milk is"],["t","un cortado."],["en","Sweet croissants are"],["t","medialunas."],["en","Sitting down is"],["t","sentarse."],["en","You find"],["t","la mesa"],["en","and order a"],["t","cortado"],["en","with two"],["t","medialunas."]],
-                1: [["t","Buscás una mesa libre para sentarte cerca de la ventana."],["t","Hola, ¿me traés un cortado y dos medialunas, por favor?"],["en","You'll use that order a hundred times."]],
-                2: [["t","Entrás al café del barrio, buscás una mesa libre y pedís un cortado con dos medialunas calentitas."]],
-              }},
-              { id: "2-4", title: "Directions & blocks", vocab: "derecho · doblar · cuadras · esquina", levels: {
-                0: [["en","Blocks are"],["t","cuadras."],["en","Straight ahead is"],["t","derecho."],["en","To turn is"],["t","doblar."],["en","The corner is"],["t","la esquina."],["en","Go"],["t","derecho"],["en","two"],["t","cuadras,"],["en","then"],["t","doblar"],["en","at"],["t","la esquina."]],
-                1: [["t","Seguís derecho tres cuadras hasta la esquina."],["en","Derecho is straight ahead; la esquina is the corner."],["t","En la esquina doblás a la izquierda y ya estás ahí."]],
-                2: [["t","Si te perdés en el barrio, siempre te dicen lo mismo: seguí derecho tres cuadras y en la esquina doblá a la izquierda."]],
-              }},
-              { id: "2-5", title: "Running a few mins late", vocab: "llegar tarde · tráfico · avisar · saliendo", levels: {
-                0: [["en","Arriving late is"],["t","llegar tarde."],["en","Traffic is"],["t","el tráfico."],["en","Giving a heads-up is"],["t","avisar."],["en","And 'I'm walking out the door' is"],["t","ya estoy saliendo."]],
-                1: [["t","Hay mucho tráfico y creo que voy a llegar tarde."],["en","Send a quick heads-up —"],["t","le aviso por mensaje."],["t","Che, perdón, ya estoy saliendo, llego en diez minutos."]],
-                2: [["t","Cuando hay tráfico y vas a llegar tarde, avisás enseguida: che, ya estoy saliendo, en diez minutos estoy ahí."]],
-              }},
-            ],
-          },
-          {
-            id: "es-ch3", num: 3, title: "Friends, Stories & Banter", subtitle: "Catching up, asado, recs, opinions & mishaps",
-            tracks: [
-              { id: "3-1", title: "Catching up", vocab: "hace mil · contar · qué locura · todo bien", levels: {
-                0: [["en","'It's been forever' in Argentina is"],["t","hace mil."],["en","Tell me everything is"],["t","contame."],["en","What craziness is"],["t","qué locura."],["t","Hace mil que no nos vemos, ¡contame todo!"]],
-                1: [["t","¡Che, hace mil que no nos vemos! ¿Todo bien? Contame en qué andás ahora."],["en","When they share wild news:"],["t","¡No te puedo creer, qué locura!"]],
-                2: [["t","Te cruzás con un amigo y le decís: ¡che, hace mil que no nos vemos! Contame en qué andás laburando ahora."]],
-              }},
-              { id: "3-2", title: "Sunday asado", vocab: "el asado · invitar · traer · sobrar", levels: {
-                0: [["en","Sunday barbecue is"],["t","un asado."],["en","To invite is"],["t","invitar."],["en","To bring is"],["t","traer."],["en","To have leftovers is"],["t","sobrar."],["t","Siempre sobra comida en el asado."]],
-                1: [["t","Un amigo te invita a un asado el domingo al mediodía."],["t","Preguntás qué podés traer, y te dice: traé algo para tomar, que comida va a sobrar."]],
-                2: [["t","El domingo te invitan a un asado; preguntás qué traer y siempre te dicen que carne va a sobrar un montón."]],
-              }},
-              { id: "3-3", title: "Movies & music", vocab: "recomendar · me encantó · aburrido · poner", levels: {
-                0: [["en","To recommend is"],["t","recomendar."],["en","I loved it is"],["t","me encantó."],["en","Boring is"],["t","aburrido."],["en","Putting on music or a show is"],["t","poner."]],
-                1: [["t","Che, ¿me podés recomendar alguna serie o música buena?"],["t","Ayer vi una película que me encantó, cero aburrida."],["t","Dale, después poné ese disco."]],
-                2: [["t","Siempre está bueno pedir recomendaciones; si alguien te dice 'me encantó, cero aburrida', a la noche la ponés."]],
-              }},
-              { id: "3-4", title: "Friendly debate", vocab: "para mí · depende · tenés razón · nada que ver", levels: {
-                0: [["en","In my opinion is"],["t","para mí."],["en","It depends is"],["t","depende."],["en","You're right is"],["t","tenés razón."],["en","'Not at all' is"],["t","nada que ver."]],
-                1: [["t","Para mí esta cafetería es mejor, aunque depende del día."],["t","Bueno, en eso tenés razón."],["t","Y si pensás lo contrario: ¡no, nada que ver!"]],
-                2: [["t","En cualquier charla cada uno tira su opinión: para mí es así, depende, tenés razón, o ¡no, nada que ver!"]],
-              }},
-              { id: "3-5", title: "Funny mishaps", vocab: "me olvidé · se rompió · qué bajón · por suerte", levels: {
-                0: [["en","I forgot is"],["t","me olvidé."],["en","It broke is"],["t","se rompió."],["en","What a bummer is"],["t","qué bajón."],["en","Luckily is"],["t","por suerte."]],
-                1: [["t","Salí de casa y me olvidé el cargador, ¡qué bajón!"],["t","Pero por suerte tenía otro en la mochila."]],
-                2: [["t","Salís apurado, te olvidaste las llaves, ¡qué bajón! Pero por suerte casi siempre tiene solución."]],
-              }},
-            ],
-          },
-          {
-            id: "es-ch4", num: 4, title: "Projects, Decisions & Momentum", subtitle: "Building, troubleshooting, tradeoffs & habits",
-            tracks: [
-              { id: "4-1", title: "Building something new", vocab: "armar · probar · funcionar · mejorar", levels: {
-                0: [["en","Putting something together is"],["t","armar."],["en","Testing it is"],["t","probar."],["en","Working is"],["t","funcionar."],["en","Improving is"],["t","mejorar."]],
-                1: [["t","Primero armás algo simple para poder probar la idea rápido."],["t","Ves qué funciona bien y qué tenés que mejorar."]],
-                2: [["t","Cuando querés armar un proyecto nuevo, empezás chico, probás rápido, ves si funciona y lo vas mejorando."]],
-              }},
-              { id: "4-2", title: "Solving a tricky problem", vocab: "trabarse · buscarle la vuelta · resolver · paso a paso", levels: {
-                0: [["en","Getting stuck is"],["t","trabarse."],["en","Finding a way around it is"],["t","buscarle la vuelta."],["en","Solving it is"],["t","resolver."],["en","Step by step is"],["t","paso a paso."]],
-                1: [["t","A veces te trabás con un problema y parece difícil."],["t","Pero le buscás la vuelta, paso a paso, hasta que lo resolvés."]],
-                2: [["t","Es normal trabarse armando algo nuevo; frenás un segundo, le buscás la vuelta paso a paso y lo resolvés."]],
-              }},
-              { id: "4-3", title: "Tradeoffs & choices", vocab: "conviene · valer la pena · elegir · decidir", levels: {
-                0: [["en","It makes sense is"],["t","conviene."],["en","Being worth it is"],["t","valer la pena."],["en","Choosing is"],["t","elegir."],["en","Deciding is"],["t","decidir."]],
-                1: [["t","Te preguntás qué conviene más ahora y si de verdad vale la pena."],["t","Elegís el camino más claro, decidís, y seguís avanzando."]],
-                2: [["t","Pensás qué conviene más en este momento; si vale la pena, lo elegís y ajustás sobre la marcha."]],
-              }},
-              { id: "4-4", title: "Daily momentum", vocab: "costumbre · aprovechar · seguir · todos los días", levels: {
-                0: [["en","A habit is"],["t","una costumbre."],["en","Making the most of a walk is"],["t","aprovechar."],["en","Keeping going is"],["t","seguir."],["en","Every day is"],["t","todos los días."]],
-                1: [["t","Aprovechás cuando salís a caminar para escuchar un poco todos los días."],["t","De a poco se vuelve una costumbre fácil y seguís mejorando."]],
-                2: [["t","Aprovechás el tiempo que ya tenías caminando, escuchás todos los días, y se vuelve una costumbre natural."]],
-              }},
-            ],
-          },
-        ],
-        "zh-CN": [
-          {
-            id: "zh-ch1", num: 1, title: "Everyday Mandarin", subtitle: "Water, coffee, walking outside & making plans",
-            tracks: [
-              { id: "1-1", title: "Morning water & tea", vocab: "水 · 要 · 喝 · 茶", levels: {
-                0: [["en","In the morning you want water first. Water is"],["t","水。"],["en","Want is"],["t","要。"],["t","你要水。"],["en","Drink is"],["t","喝。"],["t","你喝水。"],["en","Next maybe you want tea —"],["t","你要茶。"]],
-                1: [["en","First thing in the morning, you reach for water."],["t","早上你要一杯水。你喝水。"],["en","Then something warm —"],["t","你要一杯热茶。"]],
-                2: [["t","早上你先要一杯水，慢慢喝。然后你要一杯热茶，放在桌子上。"]],
-              }},
-              { id: "1-2", title: "Stepping outside", vocab: "出去 · 走路 · 天气 · 舒服", levels: {
-                0: [["en","Going outside is"],["t","出去。"],["en","Walking is"],["t","走路。"],["en","Weather is"],["t","天气。"],["en","Comfortable is"],["t","舒服。"],["t","今天天气很舒服，出去走路吧。"]],
-                1: [["en","If you've been inside all morning, step out."],["t","今天天气很舒服，你出去走路吧。"]],
-                2: [["t","今天天气真舒服，出去走路一会儿，吹吹风，心情马上变好。"]],
-              }},
-            ],
-          },
-        ],
-        "sv-SE": [
-          {
-            id: "sv-ch1", num: 1, title: "Everyday Swedish", subtitle: "Fika, warm coffee & walking outside",
-            tracks: [
-              { id: "1-1", title: "Morning coffee & varmt", vocab: "kaffe · varm · varmt · fika", levels: {
-                0: [["en","You hold your cup. The cup is warm:"],["t","Koppen är varm."],["en","The coffee is warm too:"],["t","Kaffet är varmt."],["en","Kaffet is an ett word, so varm gets a t:"],["t","varmt."]],
-                1: [["t","På morgonen vill du ha kaffe. Koppen är varm. Kaffet är varmt."],["en","Varmt with a t, because kaffet is an ett word."]],
-                2: [["t","På morgonen kokar du vatten. Kaffet är varmt och teet är varmt. Du tar en lugn fika."]],
-              }},
-              { id: "1-2", title: "Out for a walk", vocab: "promenad · ute · luft · lugnt", levels: {
-                0: [["en","A walk is"],["t","en promenad."],["en","Outside is"],["t","ute."],["en","Fresh air is"],["t","frisk luft."],["en","Calm / chill is"],["t","lugnt."],["t","Du tar en promenad ute i frisk luft."]],
-                1: [["en","Nothing beats stepping out for a walk."],["t","Du går ut på en promenad och andas frisk luft, helt lugnt."]],
-                2: [["t","När du har suttit inne länge tar du en promenad ute i frisk luft och tar det helt lugnt."]],
-              }},
-            ],
-          },
-        ],
-      };
-
-      const EXPANSION_PACKS_ES = [
-        {
-          title: "Travel & Airports", subtitle: "Flights, luggage, hotels & exploring new cities",
-          tracks: [
-            { title: "Packing & flights", vocab: "la valija · el vuelo · despegar · ventana", levels: {
-              0: [["en","In Argentina a suitcase is"],["t","la valija."],["en","A flight is"],["t","el vuelo."],["en","Taking off is"],["t","despegar."],["en","Window seat is"],["t","ventana."]],
-              1: [["t","Armás la valija con lo justo para el vuelo."],["en","La valija is suitcase."],["t","Preferís sentarte del lado de la ventana cuando despega el avión."]],
-              2: [["t","Armás la valija liviana, llegás con tiempo al aeropuerto, y disfrutás cuando despega el vuelo."]],
-            }},
-            { title: "Exploring a city", vocab: "llegar · recorrer · perderse · sacar fotos", levels: {
-              0: [["en","Exploring a city is"],["t","recorrer."],["en","Getting happily lost is"],["t","perderse."],["en","Taking photos is"],["t","sacar fotos."],["t","Llegás a la ciudad y salís a recorrer sin mapa."]],
-              1: [["t","Dejás la valija en el hotel y salís a recorrer el barrio."],["t","A veces perderse un poco es la mejor forma de conocer."]],
-              2: [["t","Apenas llegás dejás la valija y salís a recorrer a pie, sacando fotos y descubriendo cafés escondidos."]],
-            }},
-          ],
-        },
-        {
-          title: "Dog Walks & Energy", subtitle: "Walking the dog, parks, training & feeling sharp",
-          tracks: [
-            { title: "Walking the dog", vocab: "el perro · pasear · la plaza · correr", levels: {
-              0: [["en","The dog is"],["t","el perro."],["en","Walking the dog is"],["t","pasear al perro."],["en","The park is"],["t","la plaza."],["en","Running is"],["t","correr."],["t","Salís a pasear al perro por la plaza."]],
-              1: [["t","Agarrás la correa y salís a pasear al perro por la plaza."],["t","El perro corre feliz mientras vos escuchás español."]],
-              2: [["t","Sacás a pasear al perro por la plaza del barrio; mientras corre y saluda a otros perros, vos escuchás tranquilo."]],
-            }},
-            { title: "Training & energy", vocab: "entrenar · moverse · dormir bien · energía", levels: {
-              0: [["en","Working out is"],["t","entrenar."],["en","Moving your body is"],["t","moverse."],["en","Sleeping well is"],["t","dormir bien."],["en","Energy is"],["t","energía."]],
-              1: [["t","No hace falta entrenar dos horas; con moverse un rato todos los días ya cambia tu energía."]],
-              2: [["t","Cuando dormís bien y te movés un poco cada día, te sobra energía para laburar y disfrutar el día."]],
-            }},
-          ],
-        },
-        {
-          title: "Tech, AI & Shipping", subtitle: "Voice tools, prototypes, feedback & moving fast",
-          tracks: [
-            { title: "Voice tools", vocab: "la herramienta · la voz · probar · útil", levels: {
-              0: [["en","A tool is"],["t","la herramienta."],["en","Voice is"],["t","la voz."],["en","Useful is"],["t","útil."],["en","You build"],["t","una herramienta de voz"],["en","that feels"],["t","útil."]],
-              1: [["t","Armás una herramienta de voz simple y la probás caminando."],["t","Si la voz suena natural, se vuelve súper útil."]],
-              2: [["t","Cuando armás una herramienta de voz y la probás en la calle, enseguida ves qué la hace realmente útil."]],
-            }},
-            { title: "Shipping & iterating", vocab: "lanzar · ajustar · feedback · avanzar", levels: {
-              0: [["en","Shipping is"],["t","lanzar."],["en","Tweaking is"],["t","ajustar."],["en","Moving forward is"],["t","avanzar."],["t","Lanzás rápido, escuchás feedback y ajustás."]],
-              1: [["t","Mejor lanzar algo chico hoy y ajustar con feedback real, en vez de esperar meses."]],
-              2: [["t","Lanzás una versión simple, la usás de verdad, ajustás lo que molesta y seguís avanzando sin frenar."]],
-            }},
-          ],
-        },
-      ];
-
+      const { VOICE_PAIRS, CHAPTERS: BASE_CHAPTERS, EXPANSIONS, BRIDGE_LINES } = window.LS_CURRICULUM;
       const $ = (id) => document.getElementById(id);
       const player = $("player");
       const deck = $("deck");
-      const CFG_KEY = "ls_v5_cfg";
-      const HIST_KEY = "ls_history_ar_v3";
-      const RATES = [0.85, 0.95, 1.05];
+
+      const CFG_KEY = "ls_v6_cfg";
+      const HIST_KEY = "ls_v6_history";
+      const MINS_KEY = "ls_v6_mins";
+      const RATES = [0.88, 0.95, 1.04];
+
+      // Honest CEFR/HSK baseline hours for each proficiency tier (total Fluent = 300h)
+      const PROF_BASE_HOURS = [0, 5, 20, 60, 150, 240];
+      const FLUENT_HOURS = 300;
 
       let lang = "es-AR";
+      let bridgeLang = "none";
       let profIdx = 3;
       let chIdx = 0;
       let trIdx = 0;
-      let level = 1;
+      let level = 0; // Within each track: climbs 0 (Base EN) → 1 (Balanced) → 2 (Target) → next track 0!
       let rateIdx = 1;
       let playing = false;
       let listenedSec = 0;
       let rafId = null;
       let activeSpans = null;
+      let activePlayToken = 0;
       let ghHistSha = null;
+      let isProgrammaticScroll = false;
+      let scrollTimer = null;
+
       const chaptersByLang = structuredClone(BASE_CHAPTERS);
+      const expCursorByLang = { "es-AR": 0, "zh-CN": 0, "sv-SE": 0 };
       const blobCache = new Map();
       const inflight = new Map();
-      let history = loadLocalHistory();
-      let expCursor = 0;
-      let scrollTimer = null;
+      let trackHistory = loadLocalHistory();
+      let minsByLang = loadLocalMins();
+
+      // Tiny silent WAV data URI keep-alive so iOS NEVER kills background audio during a network fetch
+      function makeSilentWavUrl() {
+        const sr = 8000, samples = 4000; // 0.5s silence
+        const buf = new ArrayBuffer(44 + samples * 2);
+        const v = new DataView(buf);
+        const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+        w(0, "RIFF"); v.setUint32(4, 36 + samples * 2, true); w(8, "WAVE"); w(12, "fmt ");
+        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true);
+        v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, samples * 2, true);
+        return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+      }
+      const SILENT_URL = makeSilentWavUrl();
+      let waitingOnSilent = false;
 
       const xmlEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-      // Subtle haptic pulse on chapter switch (Android vibrate + iOS tactile WebAudio micro-tick)
+      // Subtle haptic pulse when switching chapters
       let tickCtx = null;
       function triggerHaptic() {
         try { if (navigator.vibrate) navigator.vibrate(12); } catch {}
@@ -630,12 +464,10 @@
           const gain = tickCtx.createGain();
           osc.type = "sine";
           osc.frequency.setValueAtTime(160, tickCtx.currentTime);
-          gain.gain.setValueAtTime(0.035, tickCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.0001, tickCtx.currentTime + 0.025);
-          osc.connect(gain);
-          gain.connect(tickCtx.destination);
-          osc.start();
-          osc.stop(tickCtx.currentTime + 0.028);
+          gain.gain.setValueAtTime(0.03, tickCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, tickCtx.currentTime + 0.024);
+          osc.connect(gain); gain.connect(tickCtx.destination);
+          osc.start(); osc.stop(tickCtx.currentTime + 0.026);
         } catch {}
       }
 
@@ -644,33 +476,42 @@
         catch { return []; }
       }
       function saveLocalHistory() {
-        try { localStorage.setItem(HIST_KEY, JSON.stringify(history.slice(0, 200))); } catch {}
+        try { localStorage.setItem(HIST_KEY, JSON.stringify(trackHistory.slice(0, 250))); } catch {}
+      }
+      function loadLocalMins() {
+        try { const m = JSON.parse(localStorage.getItem(MINS_KEY) || "{}"); return m && typeof m === "object" ? m : {}; }
+        catch { return {}; }
+      }
+      function saveLocalMins() {
+        try { localStorage.setItem(MINS_KEY, JSON.stringify(minsByLang)); } catch {}
       }
 
       function loadCfg() {
         try {
+          const old5 = JSON.parse(localStorage.getItem("ls_v5_cfg") || "{}");
           const old4 = JSON.parse(localStorage.getItem("ls_v4_cfg") || "{}");
           const old1 = JSON.parse(localStorage.getItem("ls_azure_ar_v1") || "{}");
           const c = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
-          if (c.lang && VOICE_PAIRS[c.lang]) lang = c.lang;
-          else if (old4.lang && VOICE_PAIRS[old4.lang]) lang = old4.lang;
-          if (c.profIdx !== undefined) profIdx = Number(c.profIdx);
-          else if (old4.profIdx !== undefined) profIdx = Number(old4.profIdx);
-          $("az-key").value = c.azKey || old4.azKey || old1.key || "";
-          $("az-region").value = c.azRegion || old4.azRegion || old1.region || "eastus";
-          const v = c.azVoice || old4.azVoice || "pair-f";
+          lang = (c.lang && VOICE_PAIRS[c.lang]) ? c.lang : (old5.lang && VOICE_PAIRS[old5.lang]) ? old5.lang : "es-AR";
+          bridgeLang = (c.bridgeLang && (c.bridgeLang === "none" || VOICE_PAIRS[c.bridgeLang])) ? c.bridgeLang : "none";
+          if (bridgeLang === lang) bridgeLang = "none";
+          profIdx = c.profIdx !== undefined ? Number(c.profIdx) : (old5.profIdx !== undefined ? Number(old5.profIdx) : 1);
+          $("az-key").value = c.azKey || old5.azKey || old4.azKey || old1.key || "";
+          $("az-region").value = c.azRegion || old5.azRegion || old4.azRegion || old1.region || "eastus";
+          const v = c.azVoice || old5.azVoice || "pair-f";
           $("az-voice").value = ["pair-f", "pair-m"].includes(v) ? v : "pair-f";
-          $("srv-url").value = c.srvUrl || "";
-          $("gh-token").value = c.ghToken || "";
-          $("llm-key").value = c.llmKey || old4.llmKey || "";
+          $("srv-url").value = c.srvUrl || old5.srvUrl || "";
+          $("gh-token").value = c.ghToken || old5.ghToken || "";
+          $("llm-key").value = c.llmKey || old5.llmKey || "";
           $("lang-select").value = lang;
+          $("bridge-select").value = bridgeLang;
           $("prof").value = String(profIdx);
         } catch {}
       }
       function saveCfg() {
         try {
           localStorage.setItem(CFG_KEY, JSON.stringify({
-            lang, profIdx,
+            lang, bridgeLang, profIdx,
             azKey: $("az-key").value.trim(),
             azRegion: $("az-region").value.trim() || "eastus",
             azVoice: $("az-voice").value,
@@ -682,21 +523,34 @@
       }
       loadCfg();
 
-      // ── Server / Cloud History Sync (Server API first, else GitHub main, else local cache) ──
+      function curChapters() { return chaptersByLang[lang]; }
+
+      // Map Proficiency (0..5) to actual starting chapter, mix level, and speed!
+      function applyProficiency(pIdx, resetCursor = true) {
+        const list = curChapters();
+        const targetCh = Math.min(list.length - 1, Math.max(0, pIdx === 0 ? 0 : pIdx - 1));
+        if (resetCursor) {
+          chIdx = targetCh;
+          trIdx = 0;
+          level = pIdx <= 1 ? 0 : pIdx <= 3 ? 1 : 2;
+        }
+        rateIdx = pIdx <= 1 ? 0 : pIdx <= 3 ? 1 : 2;
+        $("rate").textContent = `${RATES[rateIdx]}×`;
+      }
+      applyProficiency(profIdx, true);
+
+      // ── Server / Cloud History Sync ────────────────────────────────────────
       function setSyncPill(text, isLive) {
         $("sync-pill").textContent = text;
         $("sync-pill").classList.toggle("live", Boolean(isLive));
       }
-
       function b64Utf8(str) {
         const bytes = new TextEncoder().encode(str);
-        let bin = "";
-        for (const b of bytes) bin += String.fromCharCode(b);
+        let bin = ""; for (const b of bytes) bin += String.fromCharCode(b);
         return btoa(bin);
       }
       function fromB64Utf8(b64) {
-        const bin = atob(b64.replace(/\n/g, ""));
-        return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+        return new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
       }
 
       async function pullRemoteHistory() {
@@ -707,12 +561,9 @@
             if (res.ok) {
               const data = await res.json();
               if (Array.isArray(data.items)) {
-                history = data.items;
-                saveLocalHistory();
-                renderHistory();
-                renderFluencyBar();
-                setSyncPill("Server synced", true);
-                return;
+                trackHistory = data.items;
+                saveLocalHistory(); renderHistory(); renderFluencyBar();
+                setSyncPill("Server synced", true); return;
               }
             }
           } catch {}
@@ -729,16 +580,12 @@
               ghHistSha = data.sha;
               const parsed = JSON.parse(fromB64Utf8(data.content));
               if (Array.isArray(parsed)) {
-                history = parsed;
-                saveLocalHistory();
-                renderHistory();
-                renderFluencyBar();
+                trackHistory = parsed;
+                saveLocalHistory(); renderHistory(); renderFluencyBar();
               }
-              setSyncPill("GitHub cloud", true);
-              return;
+              setSyncPill("GitHub cloud", true); return;
             } else if (res.status === 404) {
-              setSyncPill("GitHub ready", true);
-              return;
+              setSyncPill("GitHub ready", true); return;
             }
           } catch {}
         }
@@ -765,72 +612,236 @@
               headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${gh}`, "Content-Type": "application/json" },
               body: JSON.stringify({
                 message: `stream: log ${newItem.title}`,
-                content: b64Utf8(JSON.stringify(history.slice(0, 200), null, 2) + "\n"),
+                content: b64Utf8(JSON.stringify(trackHistory.slice(0, 250), null, 2) + "\n"),
                 branch: "main",
                 sha: ghHistSha || undefined,
               }),
             });
             if (res.ok) {
               const data = await res.json();
-              ghHistSha = data.content && data.content.sha ? data.content.sha : ghHistSha;
-              setSyncPill("GitHub cloud", true);
-              return;
+              ghHistSha = data.content?.sha || ghHistSha;
+              setSyncPill("GitHub cloud", true); return;
             }
           } catch {}
         }
       }
 
-      function curChapters() { return chaptersByLang[lang]; }
-
-      async function generateNextChapter() {
-        const list = curChapters();
+      // ── Language-Isolated Next-Chapter Generator (NEVER mixes Spanish into Chinese!) ──
+      let genInFlight = null;
+      async function ensureNextChapterExists(forLang = lang) {
+        if (genInFlight) return genInFlight;
+        const list = chaptersByLang[forLang];
         const nextNum = list.length + 1;
-        const llmKey = $("llm-key").value.trim();
-        const customTopic = $("custom-topic").value.trim();
-        if (llmKey && llmKey.startsWith("sk-")) {
-          try {
-            const recentVocab = history.slice(0, 10).map((h) => h.vocab).join("; ");
-            const res = await fetch("https://api.openai.com/v1/chat/completions", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${llmKey}` },
-              body: JSON.stringify({
-                model: "gpt-4o-mini",
-                response_format: { type: "json_object" },
-                messages: [
-                  { role: "system", content: `Generate a chill conversational ${VOICE_PAIRS[lang].label} audio chapter for a listener walking their dog. JSON: {"title":"...","subtitle":"...","tracks":[{"title":"...","vocab":"w1 · w2 · w3","levels":{"0":[["en","..."],["t","..."]],"1":[...],"2":[...]}}]} with 3 tracks.` },
-                  { role: "user", content: `Chapter ${nextNum}. Topic: ${customTopic || "fresh real-life conversation"}. Echo: ${recentVocab || "none"}.` },
-                ],
-              }),
-            });
-            if (res.ok) {
-              const data = await res.json();
-              const parsed = JSON.parse(data.choices[0].message.content);
-              if (parsed?.tracks?.length) {
-                const ch = { id: `${lang}-ch${nextNum}`, num: nextNum, title: parsed.title || `AI Ch ${nextNum}`, subtitle: parsed.subtitle || "Generated live", tracks: parsed.tracks.map((t, i) => ({ ...t, id: `${nextNum}-${i + 1}` })) };
-                list.push(ch);
-                $("custom-topic").value = "";
-                return ch;
+        genInFlight = (async () => {
+          const llmKey = $("llm-key").value.trim();
+          const customTopic = $("custom-topic").value.trim();
+          if (llmKey && llmKey.startsWith("sk-")) {
+            try {
+              const langLabel = VOICE_PAIRS[forLang].label;
+              const tag = forLang;
+              const res = await fetch("https://api.openai.com/v1/chat/completions", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${llmKey}` },
+                body: JSON.stringify({
+                  model: "gpt-4o-mini",
+                  response_format: { type: "json_object" },
+                  messages: [
+                    {
+                      role: "system",
+                      content: `Write a deep, conversational ${langLabel} audio chapter (NOT a vocab list!) teaching core grammar, fringe grammar, or natural idioms through friend-to-friend talk. Strict rule: spans tagged "en" MUST contain ONLY pure English words (zero foreign words); every ${langLabel} word or sentence MUST be its own span tagged "${tag}". Return JSON: {"title":"...","subtitle":"...","tracks":[{"title":"...","focus":"Grammar/idiom focus","vocab":"k1 · k2 · k3","levels":{"0":[["en","..."],["${tag}","..."]],"1":[...],"2":[...]}}]} with 2 rich tracks (at least 10 spans per level).`,
+                    },
+                    { role: "user", content: `Chapter ${nextNum} in ${langLabel}. Proficiency tier ${profIdx}/5. Topic: ${customTopic || "practical grammar & idioms in daily life"}.` },
+                  ],
+                }),
+              });
+              if (res.ok) {
+                const data = await res.json();
+                const parsed = JSON.parse(data.choices[0].message.content);
+                if (parsed?.tracks?.length) {
+                  const ch = {
+                    id: `${forLang}-ch${nextNum}`, num: nextNum,
+                    title: parsed.title || `Chapter ${nextNum}`,
+                    subtitle: parsed.subtitle || "Generated for your level",
+                    tracks: parsed.tracks.map((t, i) => ({ ...t, id: `${nextNum}-${i + 1}`, focus: t.focus || parsed.subtitle || "" })),
+                  };
+                  list.push(ch);
+                  $("custom-topic").value = "";
+                  return ch;
+                }
               }
-            }
-          } catch {}
-        }
-        const pack = EXPANSION_PACKS_ES[expCursor % EXPANSION_PACKS_ES.length];
-        expCursor += 1;
-        const ch = { id: `${lang}-ch${nextNum}`, num: nextNum, title: pack.title, subtitle: pack.subtitle, tracks: pack.tracks.map((t, i) => ({ ...t, id: `${nextNum}-${i + 1}` })) };
-        list.push(ch);
-        return ch;
+            } catch {}
+          }
+          // Language-specific built-in expansion pack (strictly isolated per language!)
+          const pool = EXPANSIONS[forLang] || [];
+          const pack = pool.length ? pool[expCursorByLang[forLang] % pool.length] : list[0];
+          expCursorByLang[forLang] = (expCursorByLang[forLang] || 0) + 1;
+          const ch = {
+            id: `${forLang}-ch${nextNum}`,
+            num: nextNum,
+            title: pack.title,
+            subtitle: pack.subtitle,
+            tracks: pack.tracks.map((t, i) => ({ ...t, id: `${nextNum}-${i + 1}` })),
+          };
+          list.push(ch);
+          return ch;
+        })();
+        try { return await genInFlight; }
+        finally { genInFlight = null; }
       }
 
-      // ── Render Swipeable Chapter Deck ──────────────────────────────────────
-      function renderDeck(scrollToActive = false) {
+      // ── Exact Progression: 1-1 Base (0) → 1-1 Balanced (1) → 1-1 Target (2) → 1-2 Base (0) ... ──
+      function nextQueueStep(cIdx, tIdx, lv) {
         const list = curChapters();
-        const doneIds = new Set(history.filter((h) => (h.lang || "es-AR") === lang).map((h) => h.trackId));
+        if (lv < 2) {
+          return { cIdx, tIdx, lv: lv + 1 };
+        }
+        const ch = list[cIdx];
+        if (tIdx + 1 < ch.tracks.length) {
+          return { cIdx, tIdx: tIdx + 1, lv: 0 };
+        }
+        if (cIdx + 1 < list.length) {
+          return { cIdx: cIdx + 1, tIdx: 0, lv: 0 };
+        }
+        return null; // needs ensureNextChapterExists()
+      }
+
+      // ── Strict Multi-Language Native SSML Builder (supports 2 or 3 languages!) ──
+      function buildTrackSpans(cIdx, tIdx, lv) {
+        const tr = curChapters()[cIdx].tracks[tIdx];
+        const baseSpans = tr.levels[lv].map(([l, txt]) => [l === "en" ? "en" : l, txt]);
+        // Inject 3rd-language bridge spans when user enables a Bridge Language (e.g. zh-CN + es-AR!)
+        if (bridgeLang !== "none" && bridgeLang !== lang && lv <= 1) {
+          const bridgeKey = `${lang}|${bridgeLang}`;
+          const bLines = BRIDGE_LINES[bridgeKey];
+          if (bLines && bLines.length) {
+            const mid = Math.floor(baseSpans.length / 2);
+            return [...baseSpans.slice(0, mid), ...bLines, ...baseSpans.slice(mid)];
+          }
+        }
+        return baseSpans;
+      }
+
+      function voiceForLocale(loc) {
+        const pair = $("az-voice").value;
+        if (loc === "en") return pair === "pair-m" ? "en-US-Andrew:DragonHDLatestNeural" : "en-US-Ava:DragonHDLatestNeural";
+        const info = VOICE_PAIRS[loc] || VOICE_PAIRS[lang];
+        return pair === "pair-m" ? info.m : info.f;
+      }
+
+      function cacheKeyFor(cIdx, tIdx, lv) {
+        const region = ($("az-region").value.trim() || "eastus").toLowerCase();
+        const pair = $("az-voice").value;
+        return `${lang}|${bridgeLang}|${region}|${pair}|${cIdx}|${tIdx}|${lv}`;
+      }
+
+      function buildSsml(spans) {
+        // Merge adjacent spans of identical locale into continuous blocks so prosody stays smooth
+        const groups = [];
+        for (const [loc, txt] of spans) {
+          if (groups.length && groups[groups.length - 1].loc === loc) {
+            groups[groups.length - 1].parts.push(txt);
+          } else {
+            groups.push({ loc, parts: [txt] });
+          }
+        }
+        const body = groups.map((g) => {
+          const vName = voiceForLocale(g.loc);
+          const xmlLang = g.loc === "en" ? "en-US" : g.loc;
+          const rate = g.loc === "en" ? "-4%" : g.loc === "zh-CN" ? "-6%" : "-7%";
+          const inner = g.parts.map((txt) => {
+            const brk = /[.?!。？！]$/.test(txt) ? "340ms" : "70ms";
+            return `${xmlEsc(txt)}<break time="${brk}"/>`;
+          }).join(" ");
+          return `<voice name="${vName}"><lang xml:lang="${xmlLang}"><prosody rate="${rate}">${inner}</prosody></lang></voice>`;
+        }).join("");
+        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">${body}</speak>`;
+      }
+
+      async function fetchTrackAudio(cIdx, tIdx, lv) {
+        const key = $("az-key").value.trim();
+        if (!key) throw new Error("Scroll up & paste Azure KEY 1");
+        const region = ($("az-region").value.trim() || "eastus").toLowerCase();
+        const ck = cacheKeyFor(cIdx, tIdx, lv);
+        if (blobCache.has(ck)) return blobCache.get(ck);
+        if (inflight.has(ck)) return inflight.get(ck);
+
+        const job = (async () => {
+          const spans = buildTrackSpans(cIdx, tIdx, lv);
+          const ssml = buildSsml(spans);
+          const res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+            method: "POST",
+            headers: {
+              "Ocp-Apim-Subscription-Key": key,
+              "Content-Type": "application/ssml+xml",
+              "X-Microsoft-OutputFormat": "audio-24khz-96kbitrate-mono-mp3",
+            },
+            body: ssml,
+          });
+          if (!res.ok) throw new Error(`Azure HTTP ${res.status}`);
+          const blob = await res.blob();
+          const entry = { url: URL.createObjectURL(blob), spans };
+          blobCache.set(ck, entry);
+          return entry;
+        })();
+
+        inflight.set(ck, job);
+        try { return await job; }
+        finally { inflight.delete(ck); }
+      }
+
+      // Aggressively pre-generate next chapter + pre-fetch next 2 exact steps into RAM!
+      async function prefetchAhead() {
+        try {
+          let s1 = nextQueueStep(chIdx, trIdx, level);
+          if (!s1) {
+            await ensureNextChapterExists(lang);
+            renderDeck(false); // append new card quietly without moving scroll
+            s1 = nextQueueStep(chIdx, trIdx, level);
+          }
+          if (s1) {
+            fetchTrackAudio(s1.cIdx, s1.tIdx, s1.lv).catch(() => {});
+            let s2 = nextQueueStep(s1.cIdx, s1.tIdx, s1.lv);
+            if (!s2) {
+              await ensureNextChapterExists(lang);
+              renderDeck(false);
+              s2 = nextQueueStep(s1.cIdx, s1.tIdx, s1.lv);
+            }
+            if (s2) fetchTrackAudio(s2.cIdx, s2.tIdx, s2.lv).catch(() => {});
+          }
+        } catch {}
+      }
+
+      // ── UI Rendering (Locked 1:1 with playing chapter/track state) ─────────
+      function renderOuterHeader() {
+        const list = curChapters();
+        const ch = list[chIdx];
+        $("ch-title").textContent = `Chapter ${ch.num} · ${ch.title}`;
+        $("ch-sub").textContent = ch.subtitle;
+        $("ch-dots").innerHTML = list.map((_, i) => `<span class="ch-dot ${i === chIdx ? "active" : ""}"></span>`).join("");
+        $("mix-badge").textContent = bridgeLang !== "none" && bridgeLang !== lang
+          ? `${VOICE_PAIRS[lang].tag} + ${VOICE_PAIRS[bridgeLang].tag}`
+          : VOICE_PAIRS[lang].tag;
+      }
+
+      function scrollDeckTo(index, behavior = "smooth") {
+        const card = deck.querySelector(`[data-ch-index="${index}"]`);
+        if (!card) return;
+        isProgrammaticScroll = true;
+        const left = card.offsetLeft - deck.offsetLeft;
+        deck.scrollTo({ left, behavior });
+        setTimeout(() => { isProgrammaticScroll = false; }, behavior === "smooth" ? 380 : 60);
+      }
+
+      function renderDeck(snapToActive = false, snapBehavior = "smooth") {
+        const list = curChapters();
+        const doneKeys = new Set(trackHistory.filter((h) => h.lang === lang).map((h) => `${h.trackId}:${h.level}`));
         deck.innerHTML = list.map((ch, ci) => {
           const isCurCh = ci === chIdx;
-          const activeTr = isCurCh ? trIdx : 0;
-          const tr = ch.tracks[activeTr];
+          const tIdx = isCurCh ? trIdx : 0;
+          const tr = ch.tracks[tIdx];
           const chips = ch.tracks.map((t, ti) => {
-            const cls = isCurCh && ti === trIdx ? "active" : doneIds.has(t.id) ? "done" : "";
+            const all3Done = doneKeys.has(`${t.id}:2`);
+            const cls = isCurCh && ti === trIdx ? "active" : all3Done ? "done" : "";
             return `<button type="button" class="orb-chip ${cls}" data-card-ch="${ci}" data-card-tr="${ti}">${t.id} ${t.title.split(" ")[0]}</button>`;
           }).join("");
           return `
@@ -844,9 +855,10 @@
               <div class="stage">
                 <div class="meta">
                   <span data-slot="meta-left">${tr.id} · ${tr.title}</span>
-                  <span data-slot="status">${isCurCh ? (playing ? tr.vocab : "Ready") : "Swipe here to play"}</span>
+                  <span data-slot="status">${isCurCh ? (playing ? "Playing" : "Ready") : "Swipe to switch"}</span>
                 </div>
-                <div class="spoken" data-slot="spoken">${isCurCh ? "Tap Play — native es-AR + Dragon HD English." : tr.vocab}</div>
+                <div class="focus-line" data-slot="focus">${tr.focus || tr.vocab}</div>
+                <div class="spoken" data-slot="spoken">${isCurCh ? "Press Play — steps Base → Balanced → Target automatically." : tr.vocab}</div>
                 <div class="bar-wrap"><div class="bar-fill" data-slot="bar"></div></div>
               </div>
               <div class="controls">
@@ -858,34 +870,27 @@
           `;
         }).join("");
         renderOuterHeader();
-        if (scrollToActive) scrollDeckTo(chIdx, "smooth");
+        if (snapToActive) scrollDeckTo(chIdx, snapBehavior);
       }
 
-      function activeCardEl() {
-        return deck.querySelector(`[data-ch-index="${chIdx}"]`);
-      }
+      function activeCardEl() { return deck.querySelector(`[data-ch-index="${chIdx}"]`); }
 
-      function renderOuterHeader() {
-        const list = curChapters();
-        const ch = list[chIdx];
-        $("ch-title").textContent = `Chapter ${ch.num} · ${ch.title}`;
-        $("ch-sub").textContent = ch.subtitle;
-        $("ch-dots").innerHTML = list.map((_, i) => `<span class="ch-dot ${i === chIdx ? "active" : ""}"></span>`).join("");
-      }
-
-      function scrollDeckTo(index, behavior = "smooth") {
-        const card = deck.querySelector(`[data-ch-index="${index}"]`);
-        if (card) card.scrollIntoView({ behavior, inline: "center", block: "nearest" });
-      }
-
+      // Honest Fluency Progress Bar (grounded in real hours, NEVER fakes "Fluent" after 10 mins!)
       function renderFluencyBar() {
         const LABELS = lang === "zh-CN" ? ["0", "HSK 1", "HSK 2", "HSK 3", "HSK 4", "Fluent"] : ["0", "A1", "A2", "B1", "B2", "Fluent"];
-        const tracksDone = history.filter((h) => (h.lang || "es-AR") === lang).length;
-        const pct = Math.min(100, (profIdx / 5) * 100 + tracksDone * 2.5);
-        const step = Math.min(5, Math.floor((pct / 100) * 5));
+        const loggedMins = Number(minsByLang[lang] || 0);
+        const baseHrs = PROF_BASE_HOURS[profIdx] || 0;
+        const totalHrs = Math.min(FLUENT_HOURS, baseHrs + loggedMins / 60);
+        const pct = Math.min(100, (totalHrs / FLUENT_HOURS) * 100);
+        let step = 0;
+        if (totalHrs >= 300) step = 5;
+        else if (totalHrs >= 150) step = 4;
+        else if (totalHrs >= 60) step = 3;
+        else if (totalHrs >= 20) step = 2;
+        else if (totalHrs >= 5) step = 1;
         $("fluency-fill").style.width = `${pct.toFixed(1)}%`;
-        $("fluency-lvl").textContent = `Level ${LABELS[step]} · ${Math.round(pct)}% to Fluent`;
-        $("fluency-xp").textContent = `${tracksDone} track${tracksDone === 1 ? "" : "s"}`;
+        $("fluency-lvl").textContent = `${LABELS[step]} · ${totalHrs.toFixed(1)}h / ${FLUENT_HOURS}h`;
+        $("fluency-xp").textContent = `${Math.round(loggedMins)}m logged`;
         [...$("fluency-notches").children].forEach((el, i) => {
           el.textContent = LABELS[i];
           el.classList.toggle("reached", i <= step);
@@ -901,18 +906,18 @@
       }
 
       function renderHistory() {
-        $("history-title").textContent = `History · Finished (${history.length})`;
+        $("history-title").textContent = `History · Finished (${trackHistory.length})`;
         const list = $("history-list");
-        if (!history.length) {
+        if (!trackHistory.length) {
           list.innerHTML = `<div class="hist-empty">Finished tracks appear here. Tap any track to jump back and replay.</div>`;
           return;
         }
         const lvName = ["Base EN", "Balanced", "Target"];
-        list.innerHTML = history.map((h) => `
+        list.innerHTML = trackHistory.map((h) => `
           <button type="button" class="hist-item" data-replay-lang="${h.lang || "es-AR"}" data-replay-ch="${h.chIdx}" data-replay-tr="${h.trIdx}" data-replay-lv="${h.level}">
             <div class="hist-main">
-              <div class="hist-top">Ch ${h.chNum} · ${h.title}</div>
-              <div class="hist-vocab">${h.vocab}</div>
+              <div class="hist-top">${h.trackId || ("Ch " + h.chNum)} · ${h.title}</div>
+              <div class="hist-vocab">${h.focus || h.vocab}</div>
             </div>
             <div class="hist-right">
               <span class="hist-lv">${lvName[h.level] || "L" + h.level}</span>
@@ -922,67 +927,28 @@
         `).join("");
       }
 
-      function recordFinished(cIdx, tIdx, lv) {
+      function recordFinished(cIdx, tIdx, lv, durationSec) {
         const ch = curChapters()[cIdx];
         const tr = ch.tracks[tIdx];
         const item = {
           id: `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
           lang, chIdx: cIdx, trIdx: tIdx, chNum: ch.num,
-          trackId: tr.id, title: tr.title, vocab: tr.vocab, level: lv,
+          trackId: tr.id, title: tr.title, focus: tr.focus || "", vocab: tr.vocab, level: lv,
+          durationSec: Math.round(durationSec || 60),
           at: new Date().toISOString(),
         };
-        history.unshift(item);
+        trackHistory.unshift(item);
+        minsByLang[lang] = (Number(minsByLang[lang] || 0)) + (durationSec > 5 ? durationSec / 60 : 1);
         saveLocalHistory();
+        saveLocalMins();
         renderHistory();
         renderFluencyBar();
         void pushRemoteHistory(item);
       }
 
-      async function fetchTrackAudio(cIdx, tIdx, lv) {
-        const key = $("az-key").value.trim();
-        if (!key) throw new Error("Scroll up & paste Azure KEY 1");
-        const region = ($("az-region").value.trim() || "eastus").toLowerCase();
-        const pair = $("az-voice").value;
-        const ck = `${lang}|${region}|${pair}|${cIdx}|${tIdx}|${lv}`;
-        if (blobCache.has(ck)) return blobCache.get(ck);
-        if (inflight.has(ck)) return inflight.get(ck);
-
-        const job = (async () => {
-          const spans = curChapters()[cIdx].tracks[tIdx].levels[lv];
-          const enVoice = pair === "pair-m" ? "en-US-Andrew:DragonHDLatestNeural" : "en-US-Ava:DragonHDLatestNeural";
-          const tgtVoice = pair === "pair-m" ? VOICE_PAIRS[lang].m : VOICE_PAIRS[lang].f;
-          const groups = [];
-          for (const [l, txt] of spans) {
-            if (groups.length && groups[groups.length - 1].l === l) groups[groups.length - 1].parts.push(txt);
-            else groups.push({ l, parts: [txt] });
-          }
-          const body = groups.map((g) => {
-            const vName = g.l === "en" ? enVoice : tgtVoice;
-            const rate = g.l === "en" ? "-5%" : "-8%";
-            const inner = g.parts.map((txt) => `${xmlEsc(txt)}<break time="${/[.?!。？！]$/.test(txt) ? "380ms" : "90ms"}"/>`).join(" ");
-            return `<voice name="${vName}"><prosody rate="${rate}">${inner}</prosody></voice>`;
-          }).join("");
-          const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">${body}</speak>`;
-          const res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
-            method: "POST",
-            headers: { "Ocp-Apim-Subscription-Key": key, "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-96kbitrate-mono-mp3" },
-            body: ssml,
-          });
-          if (!res.ok) throw new Error(`Azure HTTP ${res.status}`);
-          const blob = await res.blob();
-          const entry = { url: URL.createObjectURL(blob), spans };
-          blobCache.set(ck, entry);
-          return entry;
-        })();
-
-        inflight.set(ck, job);
-        try { return await job; }
-        finally { inflight.delete(ck); }
-      }
-
       function tickText() {
         const card = activeCardEl();
-        if (!playing || !activeSpans || !player.duration || !card) return;
+        if (!playing || !activeSpans || !player.duration || waitingOnSilent || !card) return;
         const pct = Math.max(0, Math.min(1, player.currentTime / player.duration));
         const bar = card.querySelector('[data-slot="bar"]');
         if (bar) bar.style.width = `${(pct * 100).toFixed(1)}%`;
@@ -994,35 +960,66 @@
           if (pct <= acc) { curIdx = i; break; }
         }
         const [cl, ct] = activeSpans[curIdx];
-        const tag = cl === "en" ? "en" : VOICE_PAIRS[lang].tag;
+        const cls = cl === "en" ? "en" : cl === bridgeLang ? "bridge" : "";
+        const label = cl === "en" ? "en" : (VOICE_PAIRS[cl]?.tag || cl);
         const sp = card.querySelector('[data-slot="spoken"]');
-        if (sp) sp.innerHTML = `<span class="tag ${cl === "en" ? "en" : ""}">${tag}</span>${ct}`;
+        if (sp) sp.innerHTML = `<span class="tag ${cls}">${label}</span>${ct}`;
         rafId = requestAnimationFrame(tickText);
       }
 
-      async function playCurrent() {
-        if (!playing) return;
-        if (rafId) cancelAnimationFrame(rafId);
-        renderDeck(true);
-        const ch = curChapters()[chIdx];
-        const tr = ch.tracks[trIdx];
+      function startEntrySync(entry, cIdx, tIdx, lv) {
+        waitingOnSilent = false;
+        const ch = curChapters()[cIdx];
+        const tr = ch.tracks[tIdx];
+        activeSpans = entry.spans;
+        player.loop = false;
+        player.src = entry.url;
+        player.playbackRate = RATES[rateIdx];
+        const p = player.play();
+        if (p && p.catch) p.catch(() => {});
         const card = activeCardEl();
-        if (card) card.querySelector('[data-slot="status"]').textContent = "Synthesizing…";
+        if (card) card.querySelector('[data-slot="status"]').textContent = `${["Base EN", "Balanced", "Target"][lv]} · Live`;
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: `${tr.id} ${tr.title} (${["Base EN", "Balanced", "Target"][lv]})`,
+            artist: `Language Stream · ${VOICE_PAIRS[lang].label}`,
+            album: `Chapter ${ch.num} · ${ch.title}`,
+          });
+        }
+        tickText();
+        void prefetchAhead();
+      }
+
+      async function playCurrent(snapBehavior = "smooth") {
+        if (!playing) return;
+        const token = ++activePlayToken;
+        if (rafId) cancelAnimationFrame(rafId);
+        renderDeck(true, snapBehavior);
+
+        // Synchronous fast path for iOS background playback!
+        const ck = cacheKeyFor(chIdx, trIdx, level);
+        const cached = blobCache.get(ck);
+        if (cached) {
+          startEntrySync(cached, chIdx, trIdx, level);
+          return;
+        }
+
+        // Keep iOS background audio session alive with silent WAV while fetching!
+        waitingOnSilent = true;
+        player.loop = true;
+        player.src = SILENT_URL;
+        player.play().catch(() => {});
+
+        const card = activeCardEl();
+        if (card) card.querySelector('[data-slot="status"]').textContent = "Synthesizing native audio…";
         try {
           const entry = await fetchTrackAudio(chIdx, trIdx, level);
-          if (!playing) return;
-          activeSpans = entry.spans;
-          player.src = entry.url;
-          player.playbackRate = RATES[rateIdx];
-          await player.play();
-          const c2 = activeCardEl();
-          if (c2) c2.querySelector('[data-slot="status"]').textContent = tr.vocab;
-          if ("mediaSession" in navigator) {
-            navigator.mediaSession.metadata = new MediaMetadata({ title: `Ch ${ch.num} · ${tr.title}`, artist: `Language Stream · ${VOICE_PAIRS[lang].tag}`, album: tr.vocab });
-          }
-          tickText();
-          if (trIdx + 1 < ch.tracks.length) fetchTrackAudio(chIdx, trIdx + 1, level).catch(() => {});
+          if (!playing || token !== activePlayToken) return;
+          startEntrySync(entry, chIdx, trIdx, level);
         } catch (err) {
+          waitingOnSilent = false;
+          player.loop = false;
+          player.pause();
           const c2 = activeCardEl();
           if (c2) c2.querySelector('[data-slot="status"]').textContent = `Error: ${err.message}`;
           setPlaying(false);
@@ -1031,9 +1028,12 @@
 
       function setPlaying(on) {
         playing = on;
-        if (on) void playCurrent();
+        if (on) void playCurrent("smooth");
         else {
+          activePlayToken += 1;
+          waitingOnSilent = false;
           if (rafId) cancelAnimationFrame(rafId);
+          player.loop = false;
           player.pause();
           renderDeck(false);
         }
@@ -1041,30 +1041,60 @@
 
       async function switchChapter(nextChIdx) {
         if (nextChIdx < 0) return;
-        if (nextChIdx >= curChapters().length) await generateNextChapter();
+        if (nextChIdx >= curChapters().length) await ensureNextChapterExists(lang);
         if (nextChIdx === chIdx) return;
         chIdx = nextChIdx;
         trIdx = 0;
+        level = 0;
         triggerHaptic();
-        renderDeck(true);
-        if (playing) void playCurrent();
+        renderDeck(true, "smooth");
+        if (playing) void playCurrent("smooth");
       }
 
-      async function advanceNext() {
-        const ch = curChapters()[chIdx];
-        if (trIdx + 1 < ch.tracks.length) {
-          trIdx += 1;
-          renderDeck(false);
-          if (playing) void playCurrent();
-        } else {
-          await switchChapter(chIdx + 1);
+      async function advanceNextTrackStep() {
+        let nxt = nextQueueStep(chIdx, trIdx, level);
+        if (!nxt) {
+          await ensureNextChapterExists(lang);
+          nxt = nextQueueStep(chIdx, trIdx, level);
         }
+        const chapterChanged = nxt.cIdx !== chIdx;
+        chIdx = nxt.cIdx;
+        trIdx = nxt.tIdx;
+        level = nxt.lv;
+        if (chapterChanged) triggerHaptic();
+        if (playing) void playCurrent("smooth");
+        else renderDeck(true, "smooth");
       }
 
-      // Detect horizontal swipe on the chapter deck → haptic + switch chapter
+      // On track end: SYNCHRONOUSLY hand off to next cached step so iOS background audio NEVER drops!
+      player.addEventListener("ended", () => {
+        if (waitingOnSilent) return;
+        const finishedCh = chIdx, finishedTr = trIdx, finishedLv = level, dur = player.duration || 60;
+        recordFinished(finishedCh, finishedTr, finishedLv, dur);
+        if (!playing) return;
+        const nxt = nextQueueStep(finishedCh, finishedTr, finishedLv);
+        if (nxt) {
+          const chapterChanged = nxt.cIdx !== chIdx;
+          chIdx = nxt.cIdx; trIdx = nxt.tIdx; level = nxt.lv;
+          if (chapterChanged) triggerHaptic();
+          const cached = blobCache.get(cacheKeyFor(chIdx, trIdx, level));
+          if (cached) {
+            renderDeck(true, "smooth");
+            startEntrySync(cached, chIdx, trIdx, level);
+            return;
+          }
+          void playCurrent("smooth");
+        } else {
+          void advanceNextTrackStep();
+        }
+      });
+
+      // Swipe listener guarded by isProgrammaticScroll so cards NEVER jump unexpectedly!
       deck.addEventListener("scroll", () => {
+        if (isProgrammaticScroll) return;
         clearTimeout(scrollTimer);
         scrollTimer = setTimeout(() => {
+          if (isProgrammaticScroll) return;
           const cardW = deck.clientWidth || 1;
           const snapped = Math.round(deck.scrollLeft / (cardW + 12));
           if (snapped !== chIdx && snapped >= 0 && snapped < curChapters().length) {
@@ -1073,18 +1103,18 @@
             triggerHaptic();
             renderOuterHeader();
             deck.querySelectorAll(".ch-card").forEach((el, i) => el.classList.toggle("active-card", i === chIdx));
-            if (playing) void playCurrent();
+            if (playing) void playCurrent("instant");
           }
-        }, 120);
+        }, 140);
       }, { passive: true });
 
-      // Delegated clicks inside swipeable chapter cards
+      // Delegated clicks inside chapter cards
       deck.addEventListener("click", (e) => {
         const lvBtn = e.target.closest("[data-lv]");
         if (lvBtn) {
           level = Number(lvBtn.dataset.lv);
           renderDeck(false);
-          if (playing) void playCurrent();
+          if (playing) void playCurrent("instant");
           return;
         }
         const chip = e.target.closest("[data-card-tr]");
@@ -1092,25 +1122,19 @@
           chIdx = Number(chip.dataset.cardCh);
           trIdx = Number(chip.dataset.cardTr);
           renderDeck(false);
-          if (playing) void playCurrent();
+          setPlaying(true);
           return;
         }
         const act = e.target.closest("[data-action]");
         if (!act) return;
         const kind = act.dataset.action;
         if (kind === "play") setPlaying(!playing);
-        else if (kind === "simpler") { if (level > 0) level -= 1; renderDeck(false); if (playing) void playCurrent(); }
-        else if (kind === "next") void advanceNext();
-      });
-
-      player.addEventListener("ended", async () => {
-        recordFinished(chIdx, trIdx, level);
-        if (!playing) return;
-        await advanceNext();
+        else if (kind === "simpler") { if (level > 0) level -= 1; renderDeck(false); if (playing) void playCurrent("instant"); }
+        else if (kind === "next") void advanceNextTrackStep();
       });
 
       setInterval(() => {
-        if (playing && !player.paused) {
+        if (playing && !player.paused && !waitingOnSilent) {
           listenedSec += 1;
           $("clock").textContent = `${String(Math.floor(listenedSec / 60)).padStart(2, "0")}:${String(listenedSec % 60).padStart(2, "0")}`;
         }
@@ -1123,32 +1147,52 @@
         const item = e.target.closest("[data-replay-ch]");
         if (!item) return;
         const rLang = item.dataset.replayLang || "es-AR";
-        if (VOICE_PAIRS[rLang]) { lang = rLang; $("lang-select").value = lang; }
+        if (VOICE_PAIRS[rLang]) { lang = rLang; $("lang-select").value = lang; if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; } }
         chIdx = Math.min(Number(item.dataset.replayCh), curChapters().length - 1);
         trIdx = Math.min(Number(item.dataset.replayTr), curChapters()[chIdx].tracks.length - 1);
         level = Number(item.dataset.replayLv);
         triggerHaptic();
-        renderDeck(true);
         setPlaying(true);
       });
+
       $("lang-select").addEventListener("change", () => {
-        lang = $("lang-select").value; chIdx = 0; trIdx = 0; saveCfg();
-        renderDeck(true); renderFluencyBar();
-        if (playing) void playCurrent();
+        lang = $("lang-select").value;
+        if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
+        applyProficiency(profIdx, true);
+        saveCfg();
+        renderDeck(true, "instant");
+        renderFluencyBar();
+        if (playing) void playCurrent("instant");
       });
+
+      $("bridge-select").addEventListener("change", () => {
+        bridgeLang = $("bridge-select").value;
+        if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
+        saveCfg();
+        renderOuterHeader();
+        if (playing) void playCurrent("instant");
+      });
+
       $("prof").addEventListener("change", () => {
         profIdx = Number($("prof").value);
-        level = profIdx <= 1 ? 0 : profIdx <= 3 ? 1 : 2;
-        saveCfg(); renderDeck(false); renderFluencyBar();
-        if (playing) void playCurrent();
+        applyProficiency(profIdx, true);
+        saveCfg();
+        renderDeck(true, "smooth");
+        renderFluencyBar();
+        if (playing) void playCurrent("smooth");
       });
+
       $("rate").addEventListener("click", () => {
         rateIdx = (rateIdx + 1) % RATES.length;
         $("rate").textContent = `${RATES[rateIdx]}×`;
         player.playbackRate = RATES[rateIdx];
       });
       ["az-key", "az-region", "az-voice", "srv-url", "gh-token", "llm-key"].forEach((id) => {
-        $(id).addEventListener("change", () => { saveCfg(); if (id === "srv-url" || id === "gh-token") void pullRemoteHistory(); });
+        $(id).addEventListener("change", () => {
+          saveCfg();
+          if (id === "srv-url" || id === "gh-token") void pullRemoteHistory();
+          else if (playing) void playCurrent("instant");
+        });
       });
       $("reload-app").addEventListener("click", () => window.location.replace(`${window.location.pathname}?v=${Date.now()}`));
       $("scroll-up-cue").addEventListener("click", () => $("setup-top").scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -1157,18 +1201,24 @@
       if ("mediaSession" in navigator) {
         navigator.mediaSession.setActionHandler("play", () => setPlaying(true));
         navigator.mediaSession.setActionHandler("pause", () => setPlaying(false));
-        navigator.mediaSession.setActionHandler("nexttrack", () => void advanceNext());
+        navigator.mediaSession.setActionHandler("nexttrack", () => void advanceNextTrackStep());
       }
 
-      renderDeck(false);
+      renderDeck(true, "instant");
       renderFluencyBar();
       renderHistory();
       void pullRemoteHistory();
 
-      window.addEventListener("load", () => {
-        const y = $("player-anchor").getBoundingClientRect().top + window.scrollY - 8;
-        window.scrollTo({ top: Math.max(0, y), behavior: "instant" });
-      });
+      // Guarantee #setup-top is 100% scrolled OFF-SCREEN above the viewport on load (iOS Safari + PWA)
+      function hideSetupAboveFold() {
+        const y = $("player-anchor").offsetTop;
+        window.scrollTo(0, y);
+      }
+      hideSetupAboveFold();
+      requestAnimationFrame(hideSetupAboveFold);
+      setTimeout(hideSetupAboveFold, 60);
+      window.addEventListener("load", () => { hideSetupAboveFold(); setTimeout(hideSetupAboveFold, 80); });
+      window.addEventListener("pageshow", () => { hideSetupAboveFold(); setTimeout(hideSetupAboveFold, 80); });
     })();
   </script>
 </body>
