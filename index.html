@@ -281,10 +281,10 @@
       <label class="field">
         <span class="label">Voice</span>
         <select id="az-voice" class="inp mono">
-          <option value="en-US-Ava:DragonHDLatestNeural">Ava Dragon HD</option>
-          <option value="en-US-Andrew:DragonHDLatestNeural">Andrew Dragon HD</option>
-          <option value="en-US-AvaMultilingualNeural">Ava Multilingual</option>
-          <option value="en-US-AndrewMultilingualNeural">Andrew Multilingual</option>
+          <option value="pair-f">Ava HD (EN) + Elena (es-AR)</option>
+          <option value="pair-m">Andrew HD (EN) + Tomás (es-AR)</option>
+          <option value="en-US-AvaMultilingualNeural">Ava Multilingual (1 voice)</option>
+          <option value="en-US-AndrewMultilingualNeural">Andrew Multilingual (1 voice)</option>
         </select>
       </label>
     </section>
@@ -592,7 +592,14 @@
           const c = JSON.parse(localStorage.getItem(AZ_KEY) || "{}");
           if (c.key) $("az-key").value = c.key;
           if (c.region) $("az-region").value = c.region;
-          if (c.voice) $("az-voice").value = c.voice;
+          if (c.voice) {
+            const migrated = c.voice === "en-US-Andrew:DragonHDLatestNeural" ? "pair-m"
+              : c.voice === "en-US-Ava:DragonHDLatestNeural" ? "pair-f"
+              : c.voice;
+            if ([...$("az-voice").options].some((o) => o.value === migrated)) {
+              $("az-voice").value = migrated;
+            }
+          }
         } catch {}
       }
       function saveAz() {
@@ -629,12 +636,34 @@
 
         const job = (async () => {
           const spans = ORBITS[oIdx].levels[lv];
-          const inner = spans.map(([l, txt]) => {
-            const loc = l === "en" ? "en-US" : "es-AR";
-            const brk = /[.?!]$/.test(txt) ? "420ms" : "70ms";
-            return `<lang xml:lang="${loc}"><prosody rate="-6%">${xmlEsc(txt)}</prosody></lang><break time="${brk}"/>`;
-          }).join("");
-          const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${xmlEsc(voice)}">${inner}</voice></speak>`;
+          let ssml = "";
+          if (voice === "pair-f" || voice === "pair-m") {
+            const enVoice = voice === "pair-f" ? "en-US-Ava:DragonHDLatestNeural" : "en-US-Andrew:DragonHDLatestNeural";
+            const esVoice = voice === "pair-f" ? "es-AR-ElenaNeural" : "es-AR-TomasNeural";
+            // Merge adjacent spans of the same language into one continuous <voice> block for natural prosody
+            const groups = [];
+            for (const [l, txt] of spans) {
+              if (groups.length && groups[groups.length - 1].l === l) groups[groups.length - 1].parts.push(txt);
+              else groups.push({ l, parts: [txt] });
+            }
+            const body = groups.map((g) => {
+              const vName = g.l === "en" ? enVoice : esVoice;
+              const rate = g.l === "en" ? "-5%" : "-8%";
+              const inner = g.parts.map((txt) => {
+                const brk = /[.?!]$/.test(txt) ? "380ms" : "90ms";
+                return `${xmlEsc(txt)}<break time="${brk}"/>`;
+              }).join(" ");
+              return `<voice name="${vName}"><prosody rate="${rate}">${inner}</prosody></voice>`;
+            }).join("");
+            ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">${body}</speak>`;
+          } else {
+            const inner = spans.map(([l, txt]) => {
+              const loc = l === "en" ? "en-US" : "es-AR";
+              const brk = /[.?!]$/.test(txt) ? "420ms" : "70ms";
+              return `<lang xml:lang="${loc}"><prosody rate="-6%">${xmlEsc(txt)}</prosody></lang><break time="${brk}"/>`;
+            }).join("");
+            ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${xmlEsc(voice)}">${inner}</voice></speak>`;
+          }
           const res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
             method: "POST",
             headers: {
