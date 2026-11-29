@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Stream es-AR" />
+  <meta name="theme-color" content="#090c12" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>Language Stream — Argentinian Spanish (Dragon HD)</title>
+  <style>
+    :root {
+      --bg: #090c12;
+      --surface: #111622;
+      --surface-2: #171e2e;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hi: rgba(255, 255, 255, 0.18);
+      --text: #eef2f7;
+      --dim: #9aa6b8;
+      --muted: #647185;
+      --accent: #00e599;
+      --accent-dim: rgba(0, 229, 153, 0.14);
+      --sky: #38bdf8;
+      --rose: #fb7185;
+      --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 540px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--muted); }
+    .dot.live { background: var(--accent); box-shadow: 0 0 10px rgba(0, 229, 153, 0.7); }
+    .pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .dials {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.45fr);
+      gap: 10px;
+      padding: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    select, input, button { font-family: inherit; color: inherit; }
+    .inp {
+      height: 36px;
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+    .inp.mono { font-family: var(--mono); font-size: 11px; height: 32px; }
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      height: 36px;
+      padding: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .seg button {
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--dim);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg button.active { background: var(--accent); color: #04130d; }
+    .azure {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) 78px minmax(0, 1.05fr);
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .stage {
+      min-height: 165px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .spoken {
+      font-size: 20px;
+      line-height: 1.42;
+      font-weight: 500;
+      color: var(--text);
+      min-height: 62px;
+    }
+    .tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-right: 8px;
+      vertical-align: middle;
+      background: var(--accent-dim);
+      color: var(--accent);
+    }
+    .tag.en { background: rgba(56, 189, 248, 0.14); color: var(--sky); }
+    .next { font-size: 12.5px; color: var(--muted); min-height: 18px; }
+    .bar-wrap { width: 100%; height: 4px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s linear; }
+    .controls { display: flex; gap: 8px; }
+    .btn-play {
+      flex: 1;
+      height: 48px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #04130d;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-play.playing { background: var(--rose); color: #190408; }
+    .btn-sec {
+      height: 48px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-sec:hover { border-color: var(--border-hi); }
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .micro {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+      cursor: pointer;
+    }
+    .micro.on { border-color: rgba(0,229,153,0.45); color: var(--accent); }
+    .orbits {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .orb-chip {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .orb-chip.active { color: var(--accent); border-color: rgba(0,229,153,0.45); background: var(--accent-dim); }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="head">
+      <div class="brand"><span id="dot" class="dot"></span> Language Stream · es-AR</div>
+      <span class="pill">Argentinian · Dragon HD</span>
+    </div>
+
+    <section class="dials" aria-label="Proficiency and context mix">
+      <label class="field">
+        <span class="label">Proficiency</span>
+        <select id="prof" class="inp">
+          <option value="A1">A1 · Beginner</option>
+          <option value="A2">A2 · Elementary</option>
+          <option value="B1" selected>B1 · Intermediate</option>
+          <option value="B2">B2 · Upper-Int</option>
+        </select>
+      </label>
+      <div class="field">
+        <span class="label">Base EN vs. Target es-AR</span>
+        <div id="mix" class="seg" role="group">
+          <button type="button" data-lv="0">Base EN</button>
+          <button type="button" data-lv="1" class="active">Balanced</button>
+          <button type="button" data-lv="2">Target</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="azure" aria-label="Azure Dragon HD settings">
+      <label class="field">
+        <span class="label">Azure Key 1 (browser-only)</span>
+        <input id="az-key" class="inp mono" type="password" placeholder="Paste KEY 1 once" autocomplete="off" />
+      </label>
+      <label class="field">
+        <span class="label">Region</span>
+        <input id="az-region" class="inp mono" type="text" value="eastus" />
+      </label>
+      <label class="field">
+        <span class="label">Voice</span>
+        <select id="az-voice" class="inp mono">
+          <option value="en-US-Ava:DragonHDLatestNeural">Ava Dragon HD</option>
+          <option value="en-US-Andrew:DragonHDLatestNeural">Andrew Dragon HD</option>
+          <option value="en-US-AvaMultilingualNeural">Ava Multilingual</option>
+          <option value="en-US-AndrewMultilingualNeural">Andrew Multilingual</option>
+        </select>
+      </label>
+    </section>
+
+    <div id="orbits" class="orbits" aria-label="Circular orbits"></div>
+
+    <section class="stage" aria-live="polite">
+      <div class="meta">
+        <span id="orbit-title">Orbit 1 · Waking up chill</span>
+        <span id="status">Paste KEY 1 & press Play</span>
+      </div>
+      <div id="spoken" class="spoken">Continuous Argentinian Spanish companion stream — chill, unhurried, talking directly to you.</div>
+      <div>
+        <div id="next" class="next">Pre-fetches the next orbit while you listen so it runs for hours without stopping.</div>
+        <div class="bar-wrap" style="margin-top:8px;"><div id="bar" class="bar-fill"></div></div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button id="play" class="btn-play" type="button">Play Continuous Stream</button>
+      <button id="simpler" class="btn-sec" type="button">Simpler</button>
+      <button id="skip" class="btn-sec" type="button">Next ›</button>
+    </div>
+
+    <div class="foot">
+      <span id="clock">00:00 listened</span>
+      <div style="display:flex;gap:6px;">
+        <button id="autoclimb" class="micro on" type="button">Auto-orbit: ON</button>
+        <button id="rate" class="micro" type="button">0.95× speed</button>
+      </div>
+    </div>
+
+    <audio id="player" playsinline preload="auto"></audio>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // 8 chill Argentinian Spanish (es-AR / Rioplatense) circular orbits × 3 mix levels (L0 Base EN, L1 Balanced, L2 Target)
+      const ORBITS = [
+        {
+          id: "01", title: "1 · Waking up chill", vocab: "cansado · un rato · tranqui · sin apuro",
+          levels: {
+            0: [
+              ["en", "Hey, no rush at all right now. Sometimes you wake up and you just feel tired."],
+              ["en", "In Spanish, tired is"], ["es", "cansado."],
+              ["en", "And in Argentina, people love saying"], ["es", "tranqui."],
+              ["en", "Like, take it easy, chill, no stress —"], ["es", "tranqui."],
+              ["en", "So if you feel a little"], ["es", "cansado,"],
+              ["en", "just stay"], ["es", "tranqui"], ["en", "for a little while."],
+              ["en", "A little while is"], ["es", "un rato."],
+              ["en", "No hurry, no rush —"], ["es", "sin apuro."],
+              ["en", "Just sit"], ["es", "tranqui"], ["en", "for"], ["es", "un rato,"], ["es", "sin apuro."],
+              ["en", "Let your brain wake up slowly until you don't feel so"], ["es", "cansado."],
+            ],
+            1: [
+              ["en", "Hey, take it easy."], ["es", "Tranqui."],
+              ["en", "If you woke up feeling"], ["es", "un poco cansado,"], ["en", "that's totally fine."],
+              ["es", "Cuando estás cansado, no tenés que apurarte."],
+              ["en", "You don't have to rush anything —"], ["es", "sin apuro."],
+              ["es", "Quedate acá un rato, tranqui."],
+              ["en", "Just stay right here for a little while —"], ["es", "acá, un rato."],
+              ["es", "Respirás, tomás algo, y de a poco ya no estás tan cansado."],
+            ],
+            2: [
+              ["es", "Che, tranqui. Hay días en los que te despertás un poco cansado, y no pasa nada."],
+              ["es", "Cuando estás cansado, no hace falta arrancar a mil."],
+              ["es", "Podés quedarte acá un rato, sin apuro."],
+              ["en", "Sin apuro, no rush."],
+              ["es", "Te tomás un rato tranqui para vos, y de a poco se te va pasando lo cansado."],
+            ],
+          },
+        },
+        {
+          id: "02", title: "2 · Coffee & morning", vocab: "el café · caliente · ganas · arrancar",
+          levels: {
+            0: [
+              ["en", "Okay, once you've chilled for"], ["es", "un rato,"],
+              ["en", "maybe you start feeling like having coffee."],
+              ["en", "Feeling like something — having the urge — is"], ["es", "tener ganas."],
+              ["en", "Like, I feel like having coffee:"], ["es", "tengo ganas de un café."],
+              ["en", "Hot coffee is"], ["es", "café caliente."],
+              ["en", "And getting your day started — kicking things off — in Argentina is"], ["es", "arrancar."],
+              ["en", "So you grab something"], ["es", "caliente,"],
+              ["en", "take it"], ["es", "tranqui,"],
+              ["en", "and whenever you have"], ["es", "ganas,"],
+              ["en", "you're ready to"], ["es", "arrancar el día."],
+            ],
+            1: [
+              ["en", "Once you're not as"], ["es", "cansado,"],
+              ["en", "maybe you feel like something warm."],
+              ["es", "Seguro tenés ganas de un café caliente, o un mate."],
+              ["en", "Tener ganas is just feeling like it."],
+              ["es", "Tomás el café despacio, sin apuro."],
+              ["en", "No need to rush it."],
+              ["es", "Cuando terminás el café, ya tenés más ganas de arrancar el día."],
+              ["en", "Arrancar — to get going, to kick off your day."],
+            ],
+            2: [
+              ["es", "Después de un rato tranqui, seguro te dan ganas de algo caliente."],
+              ["es", "Un buen café caliente, o unos mates, bien despacio."],
+              ["es", "Mientras tomás el café, vas pensando qué tenés ganas de hacer hoy."],
+              ["es", "Sin apuro. Cuando te sentís listo, arrancás el día a tu ritmo."],
+            ],
+          },
+        },
+        {
+          id: "03", title: "3 · Out on the street", vocab: "la calle · el barrio · caminar · aire fresco",
+          levels: {
+            0: [
+              ["en", "Honestly, the best way to wake up is just stepping outside onto the street."],
+              ["en", "The street is"], ["es", "la calle."],
+              ["en", "Your neighborhood is"], ["es", "el barrio."],
+              ["en", "Just walking around"], ["es", "el barrio"], ["en", "for"], ["es", "un rato."],
+              ["en", "Walking is"], ["es", "caminar."],
+              ["en", "You step out onto"], ["es", "la calle,"],
+              ["en", "you get some fresh air —"], ["es", "aire fresco."],
+              ["en", "Just"], ["es", "caminar"], ["en", "through"], ["es", "el barrio,"], ["es", "sin apuro,"],
+              ["en", "breathing that"], ["es", "aire fresco."],
+            ],
+            1: [
+              ["en", "If you're still sitting inside, honestly, just step out for a bit."],
+              ["es", "Salís a la calle un rato a caminar por el barrio."],
+              ["en", "El barrio — your neighborhood."],
+              ["es", "En la calle hay aire fresco y la gente va y viene."],
+              ["en", "Everyone else might be rushing, pero vos vas"], ["es", "tranqui, sin apuro."],
+              ["es", "Caminás unas cuadras por el barrio, y ya te despejás."],
+            ],
+            2: [
+              ["es", "Si todavía estás adentro, lo mejor es salir a la calle un rato."],
+              ["es", "Caminás unas cuadras por el barrio, sin apuro, respirando aire fresco."],
+              ["es", "Mirá la gente que pasa apurada, y vos seguís tranqui en la tuya."],
+              ["es", "Caminar por la calle siempre te cambia la cabeza y te da más ganas de arrancar."],
+            ],
+          },
+        },
+        {
+          id: "04", title: "4 · Grabbing food", vocab: "hambre · pedir · rico · la cuenta",
+          levels: {
+            0: [
+              ["en", "After walking around"], ["es", "el barrio"], ["en", "for"], ["es", "un rato,"],
+              ["en", "you're probably going to get hungry."],
+              ["en", "Being hungry is"], ["es", "tener hambre."],
+              ["en", "Like, I'm hungry:"], ["es", "tengo hambre."],
+              ["en", "So you stop at a little spot on"], ["es", "la calle"], ["en", "to order something."],
+              ["en", "To order is"], ["es", "pedir."],
+              ["en", "And when food tastes really good, everyone says"], ["es", "qué rico."],
+              ["en", "Delicious, tasty —"], ["es", "rico."],
+              ["en", "You sit"], ["es", "tranqui,"], ["en", "eat something"], ["es", "rico,"],
+              ["en", "and when you're done you ask for the check —"], ["es", "la cuenta."],
+            ],
+            1: [
+              ["en", "After walking around for"], ["es", "un rato,"], ["en", "you start getting hungry."],
+              ["es", "Te da hambre y pasás por un lugar del barrio."],
+              ["en", "You look at the menu and decide what to order —"], ["es", "qué pedir."],
+              ["es", "Pedís algo rico y algo para tomar."],
+              ["en", "Something tasty,"], ["es", "algo rico."],
+              ["es", "Comés tranqui, sin apuro, y después pedís la cuenta."],
+              ["en", "La cuenta — the check."],
+            ],
+            2: [
+              ["es", "Después de caminar un rato, obvio que te da hambre."],
+              ["es", "Entrás a un lugarcito del barrio y mirás qué podés pedir."],
+              ["es", "Pedís algo rico, simple, que te guste de verdad."],
+              ["es", "Comés tranqui, disfrutás el momento, y cuando terminás pedís la cuenta y seguís."],
+            ],
+          },
+        },
+        {
+          id: "05", title: "5 · Meeting up & plans", vocab: "juntarse · más tarde · cerca · dale",
+          levels: {
+            0: [
+              ["en", "Maybe a friend texts you while you're out on"], ["es", "la calle."],
+              ["en", "In Argentina, hanging out or meeting up is"], ["es", "juntarse."],
+              ["en", "Like, want to meet up later?"], ["es", "Más tarde"], ["en", "means later."],
+              ["en", "Nearby is"], ["es", "cerca."],
+              ["en", "And the single most useful word in Argentina — sure, sounds good, let's do it — is"], ["es", "dale."],
+              ["en", "Hey, want to"], ["es", "juntarse"], ["es", "más tarde"], ["en", "somewhere"], ["es", "cerca?"],
+              ["en", "And you just reply:"], ["es", "Dale, tranqui."],
+            ],
+            1: [
+              ["en", "Maybe someone texts you to hang out later."],
+              ["es", "Che, ¿nos juntamos más tarde acá cerca?"],
+              ["en", "Juntarse is hanging out, getting together. And acá cerca means right around here."],
+              ["es", "Si tenés ganas, le decís: dale, nos vemos más tarde."],
+              ["en", "Dale is basically 'sounds good, I'm in'."],
+              ["es", "Quedan cerca del barrio, sin apuro."],
+            ],
+            2: [
+              ["es", "Capaz te llega un mensaje de alguien para juntarse más tarde."],
+              ["es", "Che, ¿tenés ganas de juntarnos un rato acá cerca?"],
+              ["es", "Si estás libre y tenés ganas, respondés de una: dale, obvio."],
+              ["es", "Quedan cerca del barrio, tranqui, para charlar un rato y ponerse al día."],
+            ],
+          },
+        },
+        {
+          id: "06", title: "6 · Work & taking a break", vocab: "laburar · cortar un rato · terminar · listo",
+          levels: {
+            0: [
+              ["en", "During the day, you've probably got stuff to work on."],
+              ["en", "In Argentina, casual slang for working is"], ["es", "laburar."],
+              ["en", "Like, I have to work a bit:"], ["es", "tengo que laburar un rato."],
+              ["en", "And taking a break — stepping away for a minute — is"], ["es", "cortar un rato."],
+              ["en", "When you finish something, to finish is"], ["es", "terminar."],
+              ["en", "And once it's done — all set, ready — you just say"], ["es", "listo."],
+              ["en", "You"], ["es", "laburar"], ["en", "for a bit,"], ["es", "cortar un rato,"],
+              ["en", "finish up, and"], ["es", "listo."],
+            ],
+            1: [
+              ["en", "Now you're back focusing on your stuff for the afternoon."],
+              ["es", "Te sentás a laburar un rato, bien enfocado."],
+              ["en", "Laburar — working."],
+              ["es", "Pero si te sentís cansado, conviene cortar un rato."],
+              ["en", "Cortar un rato means taking a quick break so you don't burn out."],
+              ["es", "Después volvés, terminás lo más importante, y listo."],
+              ["en", "Listo — all done, wrapped up."],
+            ],
+            2: [
+              ["es", "A la tarde te ponés a laburar un rato en lo que tenés pendiente."],
+              ["es", "Vas avanzando tranqui, una cosa a la vez, sin volverte loco."],
+              ["es", "Si ves que te trabás o estás cansado, cortás un rato y tomás aire."],
+              ["es", "Después volvés con la cabeza fresca, terminás lo que faltaba, y listo."],
+            ],
+          },
+        },
+        {
+          id: "07", title: "7 · Quick errands", vocab: "pasar por · comprar · llevar · volver",
+          levels: {
+            0: [
+              ["en", "Later on, maybe you need to swing by a store before heading home."],
+              ["en", "To swing by or stop by a place is"], ["es", "pasar por."],
+              ["en", "To buy is"], ["es", "comprar."],
+              ["en", "To carry or bring along is"], ["es", "llevar."],
+              ["en", "And heading back home is"], ["es", "volver."],
+              ["en", "So you"], ["es", "pasar por"], ["en", "a shop in"], ["es", "el barrio,"],
+              ["en", "you"], ["es", "comprar"], ["en", "whatever you need,"], ["es", "llevar"], ["en", "it with you, and"], ["es", "volver"], ["en", "home"], ["es", "tranqui."],
+            ],
+            1: [
+              ["en", "Before you head back, maybe you swing by a shop nearby."],
+              ["es", "Pasás por un negocio cerca del barrio para comprar un par de cosas."],
+              ["en", "Pasar por is swinging by, and comprar is buying."],
+              ["es", "Llevás lo que te falta para la noche."],
+              ["en", "Llevar — carrying or taking it with you."],
+              ["es", "Y con todo listo, volvés a casa tranqui, sin apuro."],
+            ],
+            2: [
+              ["es", "Antes de volver a casa, pasás por el súper o por algún negocio del barrio."],
+              ["es", "Comprás solo lo que te falta para hoy, nada de más."],
+              ["es", "Llevás las cosas tranqui caminando por la calle."],
+              ["es", "Llegás a casa, dejás todo en la mesa, y ya estás listo para bajar un cambio."],
+            ],
+          },
+        },
+        {
+          id: "08", title: "8 · Evening wind-down", vocab: "la noche · cocinar · descansar · mañana",
+          levels: {
+            0: [
+              ["en", "And then evening rolls around. Night is"], ["es", "la noche."],
+              ["en", "Maybe you feel like cooking something simple. Cooking is"], ["es", "cocinar."],
+              ["en", "Or if you're"], ["es", "cansado,"], ["en", "you just order something"], ["es", "rico."],
+              ["en", "To rest and unwind is"], ["es", "descansar."],
+              ["en", "Tomorrow is"], ["es", "mañana."],
+              ["en", "You've got all of"], ["es", "la noche"], ["en", "to just"], ["es", "descansar"], ["es", "tranqui."],
+              ["en", "And"], ["es", "mañana,"], ["en", "we start the orbit again,"], ["es", "sin apuro."],
+            ],
+            1: [
+              ["en", "By the time evening hits, you've already done plenty."],
+              ["es", "Llega la noche y tenés ganas de bajar un cambio."],
+              ["en", "Bajar un cambio — slowing down, shifting down a gear."],
+              ["es", "Capaz cocinás algo simple, o pedís algo rico si estás cansado."],
+              ["es", "Después te quedás un rato tranqui para descansar bien."],
+              ["en", "Descansar — resting up for"], ["es", "mañana."],
+            ],
+            2: [
+              ["es", "Cuando llega la noche, lo único que importa es bajar un cambio."],
+              ["es", "Si tenés ganas, cocinás algo simple y rico; si no, pedís algo y listo."],
+              ["es", "Te quedás un rato tranqui, escuchando algo, dejando que el día termine bien."],
+              ["es", "Descansás bien esta noche, y mañana arrancás de nuevo, sin apuro."],
+            ],
+          },
+        },
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      const player = $("player");
+      const AZ_KEY = "ls_azure_ar_v1";
+      const RATES = [0.85, 0.95, 1.05];
+      let orbitIdx = 0;
+      let level = 1;
+      let rateIdx = 1;
+      let autoOrbit = true;
+      let playing = false;
+      let listenedSec = 0;
+      let rafId = null;
+      let activeSpans = null;
+      const blobCache = new Map(); // cacheKey -> { url, spans }
+      const inflight = new Map();
+
+      const xmlEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+      function loadAz() {
+        try {
+          const c = JSON.parse(localStorage.getItem(AZ_KEY) || "{}");
+          if (c.key) $("az-key").value = c.key;
+          if (c.region) $("az-region").value = c.region;
+          if (c.voice) $("az-voice").value = c.voice;
+        } catch {}
+      }
+      function saveAz() {
+        try {
+          localStorage.setItem(AZ_KEY, JSON.stringify({
+            key: $("az-key").value.trim(),
+            region: $("az-region").value.trim() || "eastus",
+            voice: $("az-voice").value,
+          }));
+        } catch {}
+      }
+      loadAz();
+
+      function renderOrbitChips() {
+        $("orbits").innerHTML = ORBITS.map((o, i) =>
+          `<button type="button" class="orb-chip ${i === orbitIdx ? "active" : ""}" data-orb="${i}">${o.id}</button>`
+        ).join("");
+      }
+
+      function renderMixBtns() {
+        document.querySelectorAll("#mix button").forEach((b) =>
+          b.classList.toggle("active", Number(b.dataset.lv) === level)
+        );
+      }
+
+      async function fetchOrbitAudio(oIdx, lv) {
+        const key = $("az-key").value.trim();
+        if (!key) throw new Error("Paste your Azure KEY 1 above");
+        const region = ($("az-region").value.trim() || "eastus").toLowerCase();
+        const voice = $("az-voice").value;
+        const ck = `${region}|${voice}|${oIdx}|${lv}`;
+        if (blobCache.has(ck)) return blobCache.get(ck);
+        if (inflight.has(ck)) return inflight.get(ck);
+
+        const job = (async () => {
+          const spans = ORBITS[oIdx].levels[lv];
+          const inner = spans.map(([l, txt]) => {
+            const loc = l === "en" ? "en-US" : "es-AR";
+            const brk = /[.?!]$/.test(txt) ? "420ms" : "70ms";
+            return `<lang xml:lang="${loc}"><prosody rate="-6%">${xmlEsc(txt)}</prosody></lang><break time="${brk}"/>`;
+          }).join("");
+          const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${xmlEsc(voice)}">${inner}</voice></speak>`;
+          const res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+            method: "POST",
+            headers: {
+              "Ocp-Apim-Subscription-Key": key,
+              "Content-Type": "application/ssml+xml",
+              "X-Microsoft-OutputFormat": "audio-24khz-96kbitrate-mono-mp3",
+            },
+            body: ssml,
+          });
+          if (!res.ok) throw new Error(`Azure HTTP ${res.status}`);
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const entry = { url, spans };
+          blobCache.set(ck, entry);
+          return entry;
+        })();
+
+        inflight.set(ck, job);
+        try { return await job; }
+        finally { inflight.delete(ck); }
+      }
+
+      function nextPointer() {
+        const nextOrb = (orbitIdx + 1) % ORBITS.length;
+        const nextLv = nextOrb === 0 && autoOrbit && level < 2 ? level + 1 : level;
+        return { oIdx: nextOrb, lv: nextLv };
+      }
+
+      function tickText() {
+        if (!playing || !activeSpans || !player.duration) return;
+        const pct = Math.max(0, Math.min(1, player.currentTime / player.duration));
+        $("bar").style.width = `${(pct * 100).toFixed(1)}%`;
+        const weights = activeSpans.map(([, t]) => Math.max(8, t.length) + 8);
+        const total = weights.reduce((a, b) => a + b, 0);
+        let acc = 0, curIdx = activeSpans.length - 1;
+        for (let i = 0; i < activeSpans.length; i++) {
+          acc += weights[i] / total;
+          if (pct <= acc) { curIdx = i; break; }
+        }
+        const [cl, ct] = activeSpans[curIdx];
+        const nextSpan = activeSpans[curIdx + 1];
+        $("spoken").innerHTML = `<span class="tag ${cl === "en" ? "en" : ""}">${cl === "en" ? "en" : "es-AR"}</span>${ct}`;
+        $("next").textContent = nextSpan ? `Next: ${nextSpan[1]}` : `Up next: ${ORBITS[nextPointer().oIdx].title}`;
+        rafId = requestAnimationFrame(tickText);
+      }
+
+      async function playCurrent() {
+        if (!playing) return;
+        if (rafId) cancelAnimationFrame(rafId);
+        renderOrbitChips();
+        renderMixBtns();
+        const orb = ORBITS[orbitIdx];
+        $("orbit-title").textContent = `${orb.title} · L${level}`;
+        $("status").textContent = "Synthesizing es-AR Dragon HD…";
+        try {
+          const entry = await fetchOrbitAudio(orbitIdx, level);
+          if (!playing) return;
+          activeSpans = entry.spans;
+          player.src = entry.url;
+          player.playbackRate = RATES[rateIdx];
+          await player.play();
+          $("status").textContent = `Live · ${orb.vocab}`;
+          if ("mediaSession" in navigator) {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: `${orb.title} (es-AR · L${level})`,
+              artist: "Language Stream · Dragon HD",
+              album: orb.vocab,
+            });
+          }
+          tickText();
+          // Pre-fetch next orbit silently so transitions are instant
+          const nxt = nextPointer();
+          fetchOrbitAudio(nxt.oIdx, nxt.lv).catch(() => {});
+        } catch (err) {
+          $("status").textContent = `Error: ${err.message}`;
+          setPlaying(false);
+        }
+      }
+
+      function setPlaying(on) {
+        playing = on;
+        $("dot").className = on ? "dot live" : "dot";
+        $("play").textContent = on ? "Pause Stream" : "Play Continuous Stream";
+        $("play").classList.toggle("playing", on);
+        if (on) void playCurrent();
+        else {
+          if (rafId) cancelAnimationFrame(rafId);
+          player.pause();
+          $("status").textContent = "Paused";
+        }
+      }
+
+      player.addEventListener("ended", () => {
+        if (!playing) return;
+        const nxt = nextPointer();
+        orbitIdx = nxt.oIdx;
+        level = nxt.lv;
+        void playCurrent();
+      });
+
+      setInterval(() => {
+        if (playing && !player.paused) {
+          listenedSec += 1;
+          const m = String(Math.floor(listenedSec / 60)).padStart(2, "0");
+          const s = String(listenedSec % 60).padStart(2, "0");
+          $("clock").textContent = `${m}:${s} listened`;
+        }
+      }, 1000);
+
+      $("play").addEventListener("click", () => setPlaying(!playing));
+      $("simpler").addEventListener("click", () => {
+        if (level > 0) level -= 1;
+        renderMixBtns();
+        if (playing) void playCurrent();
+      });
+      $("skip").addEventListener("click", () => {
+        orbitIdx = (orbitIdx + 1) % ORBITS.length;
+        renderOrbitChips();
+        if (playing) void playCurrent();
+      });
+      $("mix").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-lv]");
+        if (!b) return;
+        level = Number(b.dataset.lv);
+        renderMixBtns();
+        if (playing) void playCurrent();
+      });
+      $("orbits").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-orb]");
+        if (!b) return;
+        orbitIdx = Number(b.dataset.orb);
+        renderOrbitChips();
+        if (playing) void playCurrent();
+      });
+      $("prof").addEventListener("change", () => {
+        const p = $("prof").value;
+        level = p === "A1" ? 0 : p === "A2" || p === "B1" ? 1 : 2;
+        renderMixBtns();
+        if (playing) void playCurrent();
+      });
+      $("autoclimb").addEventListener("click", () => {
+        autoOrbit = !autoOrbit;
+        $("autoclimb").textContent = `Auto-orbit: ${autoOrbit ? "ON" : "OFF"}`;
+        $("autoclimb").classList.toggle("on", autoOrbit);
+      });
+      $("rate").addEventListener("click", () => {
+        rateIdx = (rateIdx + 1) % RATES.length;
+        $("rate").textContent = `${RATES[rateIdx]}× speed`;
+        player.playbackRate = RATES[rateIdx];
+      });
+      ["az-key", "az-region", "az-voice"].forEach((id) => {
+        $(id).addEventListener("change", () => {
+          saveAz();
+          if (playing) void playCurrent();
+        });
+      });
+
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.setActionHandler("play", () => setPlaying(true));
+        navigator.mediaSession.setActionHandler("pause", () => setPlaying(false));
+        navigator.mediaSession.setActionHandler("nexttrack", () => { orbitIdx = (orbitIdx + 1) % ORBITS.length; if (playing) void playCurrent(); });
+      }
+
+      renderOrbitChips();
+      renderMixBtns();
+    })();
+  </script>
+</body>
+</html>
