@@ -830,6 +830,10 @@
         navigator.mediaSession.setActionHandler("nexttrack", () => { orbitIdx = (orbitIdx + 1) % ORBITS.length; if (playing) void playCurrent(); });
       }
 
+      $("reload-app").addEventListener("click", () => {
+        window.location.replace(`${window.location.pathname}?v=${Date.now()}`);
+      });
+
       renderOrbitChips();
       renderMixBtns();
     })();
