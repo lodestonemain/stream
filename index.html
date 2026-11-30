@@ -702,7 +702,7 @@
               <input id="auth-user" class="inp mono" type="text" placeholder="Username (e.g. nick)" autocomplete="username" />
               <input id="auth-pass" class="inp mono" type="password" placeholder="Passcode (6+ chars)" autocomplete="current-password" />
             </div>
-            <input id="auth-invite" class="inp mono" type="text" placeholder="Invite code (only for new accounts)" autocomplete="off" />
+            <input id="auth-invite" class="inp mono" type="text" placeholder="Join key (for beta only)" autocomplete="off" />
             <div class="acct-btns">
               <button id="auth-login" class="btn-auth primary" type="button">Sign In</button>
               <button id="auth-register" class="btn-auth" type="button">Create Account</button>
@@ -845,7 +845,9 @@
     </div>
   </main>
 
-  <script src="curriculum.js?v=13"></script>
+  <script src="tracks-es-zh.js?v=18"></script>
+  <script src="tracks-dual-sv.js?v=18"></script>
+  <script src="curriculum.js?v=18"></script>
   <script>
     (function () {
       "use strict";
@@ -853,13 +855,20 @@
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
-        CHAPTERS: BASE_CHAPTERS,
+        CHAPTERS: LEGACY_CHAPTERS,
         EXPANSIONS,
-        BRIDGE_LINES,
-        BRIDGE_SNIPPETS,
         LANGUAGE_CATALOG,
         buildStarterChapter,
       } = window.LS_CURRICULUM;
+      const LONG_ES_ZH = (window.LS_TRACKS_ES_ZH && window.LS_TRACKS_ES_ZH.CHAPTERS) || {};
+      const LONG_SV = (window.LS_TRACKS_DUAL_SV && window.LS_TRACKS_DUAL_SV.SV_CHAPTERS) || null;
+      const DUAL_TARGET_CHAPTERS = (window.LS_TRACKS_DUAL_SV && window.LS_TRACKS_DUAL_SV.DUAL_TARGET_CHAPTERS) || {};
+      const BASE_CHAPTERS = {
+        ...LEGACY_CHAPTERS,
+        ...(LONG_ES_ZH["es-AR"] ? { "es-AR": LONG_ES_ZH["es-AR"] } : {}),
+        ...(LONG_ES_ZH["zh-CN"] ? { "zh-CN": LONG_ES_ZH["zh-CN"] } : {}),
+        ...(Array.isArray(LONG_SV) && LONG_SV.length ? { "sv-SE": LONG_SV } : {}),
+      };
       const VOICE_PAIRS = structuredClone(BASE_VOICE_PAIRS);
       const $ = (id) => document.getElementById(id);
       const player = $("player");
@@ -931,57 +940,58 @@
         },
       };
 
-      // Tier-specific rationale ("Why this at <Start>?") & 3-stage progression:
-      // Stage 0 = Base-language Unpack | Stage 1 = Familiarize | Stage 2 = Marinate (cement & play at your STARTING level, NOT raw top goal!)
+      // True 0-to-Hero Main-Narrator Immersion Protocol:
+      // ONE fluent narrator stays with you from Absolute Zero (85% → 70% → 55% BASE, NEVER a 100% wall on Day 1!)
+      // seamlessly shifting from majority Base → majority Target → 100% Pure Immersion ONLY at B1+/B2+!
       const TIER_BAND_META = [
         {
-          why: "First-contact survival chunks & cozy ear-training rhythm",
-          levels: (b) => [`1 · Unpack (${b})`, "2 · Familiarize", "3 · Marinate"],
-          aiL0: "Warm BASE-narrated story that unpacks 5-6 ultra-simple 2-3 word survival chunks one by one with cozy real-life imagery and breathing room.",
-          aiL1: "Relaxed familiarization dialogue weaving those exact 5-6 chunks back and forth in short, super-friendly 50/50 BASE/target exchanges.",
-          aiL2: "Playful MARINATE & CEMENT section in 100% slow, crystal-clear target language — stay strictly at absolute beginner difficulty, recycling those exact 5-6 chunks across 3 fun mini-twists so they stick effortlessly.",
+          why: "True Day-1 zero: 4-5 bedrock greetings & coffee basics inside a cozy narrator-led walk",
+          levels: (b) => [`1 · Story (85% ${b})`, `2 · Weave (70% ${b})`, `3 · Stew (55% ${b})`],
+          aiL0: "85% BASE / 15% TARGET — Warm, unhurried main narrator introduces ONLY 4-5 absolute Day-1 beginner words/chunks inside a cozy continuous story. Repeat each chunk organically 5-7 times across vivid moments (ZERO 'X means Y' drills!).",
+          aiL1: "70% BASE / 30% TARGET — Same fluent narrator continues the story, weaving those exact 4-5 Day-1 chunks into tiny friendly greetings & short 2-3 word exchanges with plenty of BASE warmth.",
+          aiL2: "55% BASE / 45% TARGET — NEVER jump to 100% target at Level 0! The fluent narrator STAYS WITH YOU, letting those exact 4-5 Day-1 chunks carry every greeting, order, and reaction while BASE narration keeps everything effortless and playful.",
         },
         {
-          why: "Everyday neighborhood chunks so you can hang out & order without freezing",
-          levels: (b) => [`1 · Unpack (${b})`, "2 · Familiarize", "3 · Marinate"],
-          aiL0: "Warm BASE-narrated neighborhood story unpacking 5-6 everyday 2-4 word chunks one by one with vivid scenes.",
-          aiL1: "Lively familiarization section weaving those exact chunks through back-and-forth 50/50 conversations and reactions.",
-          aiL2: "Playful MARINATE & CEMENT section in 100% clear target language at A1/HSK1 comfort — linger, play, and recycle those exact chunks across 3 amusing everyday variations until they feel like second nature.",
+          why: "Everyday neighborhood chunks so you can hang out, order & chat without freezing",
+          levels: (b) => [`1 · Story (70% ${b})`, "2 · Weave (50/50)", `3 · Marinate (35% ${b})`],
+          aiL0: "70% BASE / 30% TARGET — Warm main narrator walks through a lively neighborhood scene unpacking 5 practical everyday chunks organically (5-7 natural repetitions, zero robotic drills).",
+          aiL1: "50% BASE / 50% TARGET — Relaxed bilingual story & banter weaving those exact chunks across multiple natural moments.",
+          aiL2: "35% BASE / 65% TARGET — Majority target dialogue & storytelling where those chunks stew and repeat playfully while the narrator stays nearby in BASE for smooth transitions.",
         },
         {
-          why: "Telling stories about what happened & reacting naturally in conversation",
-          levels: (b) => [`1 · Unpack (${b})`, "2 · Familiarize", "3 · Marinate"],
-          aiL0: "Engaging BASE-led story unpacking 5-6 storytelling & reaction chunks with clear real-world context.",
-          aiL1: "Natural bilingual familiarization story mixing BASE transitions with rich target dialogue using those exact chunks.",
-          aiL2: "Playful MARINATE & CEMENT section in 100% steady target language at A2/HSK2 comfort — spend real time playing with those chunks through banter, a small mix-up, and a warm payoff.",
+          why: "Telling everyday stories, reacting naturally & keeping a conversation moving",
+          levels: (b) => [`1 · Story (55% ${b})`, `2 · Weave (35% ${b})`, `3 · Marinate (15% ${b})`],
+          aiL0: "55% BASE / 45% TARGET — Engaging narrator-led story weaving 5 everyday storytelling & reaction chunks naturally.",
+          aiL1: "35% BASE / 65% TARGET — Rich majority-target story with occasional warm BASE narrator transitions.",
+          aiL2: "15% BASE / 85% TARGET — Deep playful immersion letting those chunks stew across a lively story with minimal BASE touchpoints.",
         },
         {
-          why: "Handling unpredictable plans, wishes, opinions & real social banter",
-          levels: (b) => [`1 · Unpack (${b})`, "2 · Familiarize", "3 · Marinate"],
-          aiL0: "Fun BASE-framed friend story unpacking 5-6 conversational opinion, wish & banter chunks.",
-          aiL1: "Lively 50/50 familiarization conversation weaving those chunks through natural reactions and side jokes.",
-          aiL2: "Playful MARINATE & CEMENT section in 100% natural target language at B1/HSK3 comfort — let those chunks stew across 2-3 funny turns and friend banter without spiking into obscure jargon.",
+          why: "Handling unpredictable plans, opinions & real friend banter at natural rhythm",
+          levels: (b) => [`1 · Brief (35% ${b})`, `2 · Flow (15% ${b})`, "3 · Full Target"],
+          aiL0: "35% BASE / 65% TARGET — Conversational narrator framing 5 natural opinion, wish & banter chunks inside a vivid friend hangout.",
+          aiL1: "15% BASE / 85% TARGET — Fast, warm majority-target conversation and banter.",
+          aiL2: "0% BASE / 100% TARGET — Full natural-speed target storytelling letting the listener stew and marinate completely in the scene.",
         },
         {
           why: "Street banter, subtle humor & fast social nuance locals actually use",
-          levels: () => ["1 · Brief", "2 · Flow", "3 · Marinate"],
-          aiL0: "Sharp BASE-led nuance brief unpacking 5-6 rich colloquial idioms & social turns (~35% BASE, 65% target).",
-          aiL1: "Fast, idiomatic familiarization conversation (~85% target) weaving those idioms naturally.",
-          aiL2: "Playful MARINATE & CEMENT section in 100% local native storytelling — riff, joke, and marinate in those exact idioms across multiple social beats.",
+          levels: (b) => [`1 · Brief (20% ${b})`, `2 · Flow (10% ${b})`, "3 · Full Target"],
+          aiL0: "20% BASE / 80% TARGET — Sharp BASE-led nuance framing unpacking 5 rich colloquial idioms & social turns.",
+          aiL1: "10% BASE / 90% TARGET — Idiomatic native-paced conversation weaving those idioms naturally.",
+          aiL2: "0% BASE / 100% TARGET — Unfiltered local native storytelling & playful riffing.",
         },
         {
           why: "Rapid colloquial storytelling, cultural subtext & effortless understatement",
-          levels: () => ["1 · Brief", "2 · Flow", "3 · Marinate"],
-          aiL0: "Brief sharp BASE framing unpacking 5-6 subtle cultural & colloquial turns (~20% BASE, 80% target).",
-          aiL1: "Rich ~92% native familiarization podcast-style banter.",
-          aiL2: "100% playful native MARINATE session — riff on those exact turns with humor, understatement, and local rhythm.",
+          levels: (b) => [`1 · Nuance (15% ${b})`, "2 · Native Flow", "3 · Pure Immersion"],
+          aiL0: "15% BASE / 85% TARGET — Brief BASE framing on subtle cultural & colloquial turns.",
+          aiL1: "5% BASE / 95% TARGET — Rich podcast-grade native banter and fast storytelling.",
+          aiL2: "0% BASE / 100% TARGET — Pure native flow with humor, understatement & local rhythm.",
         },
         {
           why: "Native-grade wit, layered subtext & unscripted local rhythm",
-          levels: () => ["1 · Subtext", "2 · Flow", "3 · Marinate"],
-          aiL0: "Ultra-brief BASE touchpoint unpacking rare idioms & layered subtext (~15% BASE, 85% target).",
-          aiL1: "Effortless ~95% native familiarization storytelling with wit.",
-          aiL2: "100% unscripted-feeling native MARINATE session — layered wit, callbacks, and playful banter.",
+          levels: (b) => [`1 · Subtext (10% ${b})`, "2 · Native Flow", "3 · Pure Immersion"],
+          aiL0: "10% BASE / 90% TARGET — Ultra-brief BASE touchpoint on rare idioms & subtext.",
+          aiL1: "5% BASE / 95% TARGET — Effortless native storytelling with wit.",
+          aiL2: "0% BASE / 100% TARGET — Unscripted-feeling native mastery — layered wit, callbacks & playful banter.",
         },
       ];
 
@@ -1061,7 +1071,7 @@
       }
 
       const chaptersByLang = structuredClone(BASE_CHAPTERS);
-      const chaptersByBand = {}; // Keyed by `${lang}|${startIdx}` — anchored at your STARTING level!
+      const chaptersByBand = {}; // Keyed by `${lang}|${startIdx}` or `${lang}+${secondTarget}|${startIdx}`!
       const expCursorByLang = { "es-AR": 0, "zh-CN": 0, "sv-SE": 0 };
       const blobCache = new Map();
       const inflight = new Map();
@@ -1102,27 +1112,36 @@
       if (!usersCost || typeof usersCost !== "object") usersCost = {};
       let sessionCost = { billedUsd: 0, calcUsd: 0, localEquivUsd: 0, llmCalls: 0, ttsChars: 0, localChars: 0 };
 
-      // Build or retrieve the dedicated chapter deck for a specific (lang, profIdx) proficiency band!
-      function bandKey(l = lang, pIdx = profIdx) {
-        return `${l}|${Math.max(0, Math.min(6, Number(pIdx) || 0))}`;
+      function dualPairKey(a, b) {
+        return [a, b].sort().join("|");
       }
 
-      function chaptersForBand(l = lang, pIdx = profIdx) {
-        const bk = bandKey(l, pIdx);
+      // Build or retrieve the dedicated chapter deck for (lang, startIdx, optional secondTarget)!
+      function bandKey(l = lang, pIdx = effectiveStartIdx(lang), bLang = bridgeLang) {
+        const clamped = Math.max(0, Math.min(6, Number(pIdx) || 0));
+        if (bLang && bLang !== "none" && bLang !== l && VOICE_PAIRS[bLang]) {
+          return `${l}+${bLang}|${clamped}`;
+        }
+        return `${l}|${clamped}`;
+      }
+
+      function chaptersForBand(l = lang, pIdx = effectiveStartIdx(lang), bLang = bridgeLang) {
+        const hasSecond = Boolean(bLang && bLang !== "none" && bLang !== l && VOICE_PAIRS[bLang]);
+        const bk = bandKey(l, pIdx, hasSecond ? bLang : "none");
         if (chaptersByBand[bk]) return chaptersByBand[bk];
 
         const tier = profTier(l, pIdx);
         const meta = bandMetaFor(pIdx);
+        const dualPool = hasSecond ? (DUAL_TARGET_CHAPTERS[dualPairKey(l, bLang)] || []) : [];
         const basePool = chaptersByLang[l] || [];
-        const expPool = EXPANSIONS[l] || [];
-        const allBuiltIn = [...basePool, ...expPool];
+        const allBuiltIn = dualPool.length ? dualPool : [...basePool, ...(EXPANSIONS[l] || [])];
 
-        // Pick the closest handcrafted starter chapter for this proficiency band and renumber it cleanly as Ch 1 of THIS band!
+        // Pick the closest handcrafted starter chapter for this STARTING band and renumber it cleanly as Ch 1!
         let seedSrc = allBuiltIn[0];
         if (allBuiltIn.length > 1) {
           let best = allBuiltIn[0], bestDist = 99;
           for (const c of allBuiltIn) {
-            const cMin = Number(c.minProf ?? (c.num ? c.num - 1 : 3));
+            const cMin = Number(c.minProf ?? (c.num ? c.num - 1 : 2));
             const dist = Math.abs(cMin - Number(pIdx));
             if (dist < bestDist) { bestDist = dist; best = c; }
           }
@@ -1131,7 +1150,7 @@
         const deckList = [];
         if (seedSrc) {
           const clone = structuredClone(seedSrc);
-          clone.id = `${l}-b${pIdx}-ch1`;
+          clone.id = `${bk}-ch1`;
           clone.num = 1;
           clone.bandProf = Number(pIdx);
           clone.why = clone.why || `Why ${tier.code}: ${meta.why}`;
@@ -1139,14 +1158,8 @@
           deckList.push(clone);
         }
 
-        // Attach any saved AI/custom chapters generated specifically for this (lang, profIdx) band (plus matching legacy entries)!
-        const legacyForLang = Array.isArray(savedCustomChapters[l])
-          ? savedCustomChapters[l].filter((ch) => ch && (ch.bandProf === Number(pIdx) || ch.profCode === tier.code))
-          : [];
-        const savedForBand = [
-          ...legacyForLang,
-          ...(Array.isArray(savedCustomChapters[bk]) ? savedCustomChapters[bk] : []),
-        ];
+        // Attach any saved AI/custom chapters generated specifically for this (lang[+second], startIdx) band!
+        const savedForBand = Array.isArray(savedCustomChapters[bk]) ? savedCustomChapters[bk] : [];
         for (const ch of savedForBand) {
           if (ch && ch.id && !deckList.some((x) => x.id === ch.id)) {
             const c = structuredClone(ch);
@@ -1578,7 +1591,10 @@
         const needle = String(phrase || "").trim().toLowerCase();
         const pools = [chaptersByLang[forLang] || []];
         for (const [bk, arr] of Object.entries(chaptersByBand)) {
-          if (bk.startsWith(`${forLang}|`) && Array.isArray(arr)) pools.push(arr);
+          if ((bk.startsWith(`${forLang}|`) || bk.includes(`+${forLang}|`) || bk.startsWith(`${forLang}+`)) && Array.isArray(arr)) pools.push(arr);
+        }
+        for (const arr of Object.values(DUAL_TARGET_CHAPTERS)) {
+          if (Array.isArray(arr)) pools.push(arr);
         }
         for (const chs of pools) {
           for (const ch of chs) {
@@ -1593,17 +1609,18 @@
       }
 
       function ingestLocalConcept(item, trObj = null) {
-        const l = item.lang || lang;
+        const defaultLang = item.lang || lang;
         const now = item.at || new Date().toISOString();
         const pairs = Array.isArray(trObj?.chunks) && trObj.chunks.length
-          ? trObj.chunks.map((c) => ({ p: String(c.p || "").trim(), m: String(c.m || "").trim() })).filter((c) => c.p.length >= 2)
+          ? trObj.chunks.map((c) => ({ p: String(c.p || "").trim(), m: String(c.m || "").trim(), l: c.lang || defaultLang })).filter((c) => c.p.length >= 1)
           : String(item.vocab || "").split(/[·,;|]/).map((s) => s.trim()).filter((s) => s.length >= 2).map((p) => ({
               p,
-              m: lookupChunkMeaning(l, p) || (item.title ? `From: ${item.title}` : ""),
+              m: lookupChunkMeaning(defaultLang, p) || (item.title ? `From: ${item.title}` : ""),
+              l: defaultLang,
             }));
-        for (const { p: phrase, m: meaning } of pairs) {
-          const k = `${l}|${phrase.toLowerCase()}`;
-          const cur = heardConcepts[k] || { phrase, meaning: meaning || "", lang: l, count: 0, maxLevel: 0, status: "learning", lastHeardAt: now, fromTitle: item.title || "" };
+        for (const { p: phrase, m: meaning, l: chunkLang } of pairs) {
+          const k = `${chunkLang}|${phrase.toLowerCase()}`;
+          const cur = heardConcepts[k] || { phrase, meaning: meaning || "", lang: chunkLang, count: 0, maxLevel: 0, status: "learning", lastHeardAt: now, fromTitle: item.title || "" };
           cur.count += 1;
           cur.maxLevel = Math.max(cur.maxLevel, Number(item.level || 0));
           cur.lastHeardAt = now;
@@ -1649,7 +1666,7 @@
         }
         const username = sanitizeUserId($("auth-user").value);
         const passcode = $("auth-pass").value;
-        const inviteCode = $("auth-invite").value.trim();
+        const joinKey = $("auth-invite").value.trim();
         if (username.length < 2) { setAcctMsg("Enter a username (2+ chars)", true); return; }
         if (passcode.length < 6) { setAcctMsg("Passcode must be at least 6 characters", true); return; }
         setAcctMsg(mode === "register" ? "Creating account…" : "Signing in…", false);
@@ -1657,7 +1674,7 @@
           const res = await fetch(`${srv}/v1/auth/${mode}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, passcode, inviteCode }),
+            body: JSON.stringify({ username, passcode, joinKey, inviteCode: joinKey }),
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.token) {
@@ -1673,7 +1690,7 @@
           if (data.state) mergeRemotePayload(data.state);
           renderAccountUI();
           setSyncPill(`Cloud (@${userId})`, true);
-          setAcctMsg("Signed in — history, memory & AI now sync automatically.", false);
+          setAcctMsg("Signed in — history, memory & audio now sync automatically.", false);
           retryPendingQueue();
         } catch (err) {
           setAcctMsg(`Network error: ${err.message}`, true);
@@ -1706,7 +1723,7 @@
       loadCfg();
       renderAccountUI();
 
-      function curChapters() { return chaptersForBand(lang, effectiveStartIdx(lang)); }
+      function curChapters() { return chaptersForBand(lang, effectiveStartIdx(lang), bridgeLang); }
 
       function applyProficiency(goalIdx, resetCursor = true) {
         profIdx = Math.max(0, Math.min(6, Number(goalIdx) || 0));
@@ -1957,11 +1974,16 @@
           const bGoalTier = profTier(forBridge, bGIdx);
           const bMix = Number(forBridgeMix ?? bridgeMix);
           const mixRule = bMix === 2
-            ? `HEAVY 3-way mix (~35-50% of spans): weave ${bLabel} chunks & short exchanges equally alongside ${langLabel} across stages "0", "1", and "2".`
+            ? `Split the target-language moments roughly 50/50 between ${langLabel} and ${bLabel} across all 3 stages.`
             : bMix === 1
-            ? `BALANCED 3-way mix (~25% of spans): weave 5-6 fresh, non-repeating ${bLabel} chunks & story reactions tagged "${forBridge}" across stages "0", "1", and "2".`
-            : `LIGHT second-target mix (~15% of spans): weave 2-3 fresh ${bLabel} chunks/reactions tagged "${forBridge}" in stages "0" and "1".`;
-          bridgeInstruction = `Second target language active (also being learned by the listener!): ${bLabel} (tag "${forBridge}"). CRITICAL: keep ${bLabel} chunks strictly at the listener's STARTING level ${bStartTier.label} (working gently toward ${bGoalTier.label}) — NEVER dump ${bGoalTier.code} firehose if they start at ${bStartTier.code}! ${mixRule}`;
+            ? `Split the target-language moments roughly 60% ${langLabel} and 40% ${bLabel} across all 3 stages.`
+            : `Weave ${bLabel} gently (~25% of target moments) alongside ${langLabel}.`;
+          bridgeInstruction = [
+            `DUAL-TARGET SINGLE-NARRATOR PROTOCOL: The listener is learning BOTH ${langLabel} (tag "${forLang}") AND ${bLabel} (tag "${forBridge}").`,
+            `HARD BAN — NEVER REPEAT THE SAME SENTENCE IN 3 LANGUAGES! That ruins passive immersion. Instead, ONE fluent trilingual narrator tells ONE continuous story with TWO distinct characters in the SAME scene: Friend A carries natural ${langLabel} moments (strictly at ${startTier.label}), and Friend B carries DIFFERENT, complementary ${bLabel} moments (strictly at ${bStartTier.label}, nudging gently toward ${bGoalTier.label}).`,
+            `Every single span MUST advance the same story chronologically — ZERO unsynced inserts, ZERO translating what the other character just said!`,
+            mixRule,
+          ].join(" ");
         }
 
         const baseSpec = voiceSpecFor(baseLang);
@@ -1972,29 +1994,32 @@
         const l0Rule = bMeta.aiL0.replace(/BASE/g, baseLabel);
         const l1Rule = bMeta.aiL1.replace(/BASE/g, baseLabel);
         const l2Rule = bMeta.aiL2.replace(/BASE/g, baseLabel);
-        const nudgeNote = sIdx < gIdx
-          ? `CRITICAL DIFFICULTY ANCHOR: The listener's ACTUAL STARTING LEVEL is ${startTier.label}, and their long-term goal is ${goalTier.label}. Write ALL target chunks and ALL 3 stages (including Stage 2 "3 · Marinate") strictly anchored at ${startTier.label} — stretching at most ONE tiny step toward ${goalTier.label}. NEVER jump straight to ${goalTier.code} vocabulary or speed!`
-          : `Difficulty anchor: keep vocabulary and sentence flow comfortably at ${startTier.label} so the listener can marinate and cement it.`;
+        const nudgeNote = sIdx === 0
+          ? `TRUE ABSOLUTE ZERO ANCHOR: The listener starts from LITERALLY ZERO (${startTier.label}, goal ${goalTier.label}). Introduce ONLY 4-5 ultra-basic Day-1 survival chunks per episode. NEVER jump to 100% target language in ANY stage — Stage 0 is ~85% ${baseLabel}, Stage 1 is ~70% ${baseLabel}, Stage 2 is ~55% ${baseLabel} with the fluent narrator ALWAYS staying with the listener!`
+          : sIdx < gIdx
+          ? `CRITICAL DIFFICULTY ANCHOR: Listener's ACTUAL STARTING LEVEL is ${startTier.label} (long-term goal ${goalTier.label}). Keep ALL vocabulary and ALL 3 stages strictly anchored at ${startTier.label} (stretching at most 1 micro-step toward ${goalTier.label}). Follow the exact BASE/TARGET percentages per stage below!`
+          : `Difficulty anchor: keep vocabulary and sentence flow comfortably at ${startTier.label} following the exact BASE/TARGET percentages below.`;
 
         const sysPrompt = [
-          `Write a rich, immersive, cohesive ${langLabel} audio story chapter with ${baseLabel} narration for someone walking their dog with headphones in — NEVER a grammar lecture, and NEVER tiny throwaway snippets.`,
-          `HARD BAN: NEVER explain grammar rules, NEVER use linguistic terms (verb, tense, infinitive, pronoun, subjunctive, imperative, preterite, imperfect, conjugation, particle, syllable, rule, voseo), and NEVER use teacher talk ("Notice how...", "Listen to how...", "To say X you...").`,
+          `You are the warm, charismatic, fluent main narrator of Language Stream — a passive, long-form dog-walking immersion podcast that guides a listener seamlessly from 0 to hero.`,
+          `HARD BANS: (1) NEVER write robotic flashcard drills ("X means Y, X means Y"). (2) NEVER explain grammar rules or use linguistic terms (verb, tense, infinitive, pronoun, subjunctive, imperative, conjugation, particle, syllable, voseo) or teacher talk ("Notice how...", "To say X you..."). (3) NEVER write tiny 20-second clips!`,
+          `ORGANIC REPETITION PROTOCOL: Weave the 4-5 focus chunks naturally 5 to 8 times EACH across every stage inside vivid, soothing, humorous story moments and gentle callbacks so the listener absorbs them effortlessly by ear.`,
           nudgeNote,
           `Why this chapter (${startTier.code}): ${bMeta.why}.`,
-          `3-STAGE STRUCTURE FOR EACH EPISODE:`,
+          `3-STAGE IMMERSION PROGRESSION FOR EACH EPISODE (RESPECT THE EXACT BASE/TARGET PERCENTAGES!):`,
           `Stage 0 ("0" = ${lvLabels[0]}): ${l0Rule}`,
           `Stage 1 ("1" = ${lvLabels[1]}): ${l1Rule}`,
-          `Stage 2 ("2" = ${lvLabels[2]} — Cement & Play, NOT a difficulty spike!): ${l2Rule}`,
-          `Strict native-voice rule: spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO ${langLabel} words inside ${baseLabel} spans!). Every ${langLabel} chunk or sentence MUST be its own span tagged "${forLang}".`,
+          `Stage 2 ("2" = ${lvLabels[2]}): ${l2Rule}`,
+          `Strict native-voice rule: spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO foreign words, ZERO accented foreign names, ZERO loanwords inside ${baseLabel} spans!). Every ${langLabel} chunk or phrase MUST be its own span tagged "${forLang}".`,
           bridgeInstruction,
-          `Return ONLY valid JSON: {"title":"Inviting chapter title","why":"Why ${startTier.code}→${goalTier.code}: 1 short human sentence explaining why these chunks build from ${startTier.code} toward ${goalTier.code}","subtitle":"Short scene arc","tracks":[{"title":"Episode title","focus":"Chunks: c1 · c2 · c3 · c4 · c5","vocab":"c1 · c2 · c3 · c4 · c5","chunks":[{"p":"chunk in ${langLabel}","m":"short natural ${baseLabel} meaning"}],"levels":{"0":[["${baseTag}","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
-          `LENGTH & COHESION REQUIREMENT: Include 3 connected story episodes ("tracks") forming one satisfying arc (Setup → Twist → Payoff). Make each stage substantial so the listener can truly spend time and marinate in the chunks: 18-24 spans in Stage 0, 18-24 spans in Stage 1, and 22-28 playful, lingering spans in Stage 2!`,
+          `Return ONLY valid JSON: {"title":"Inviting chapter title","why":"Why ${startTier.code}→${goalTier.code}: 1 short human sentence explaining why these chunks build from ${startTier.code} toward ${goalTier.code}","subtitle":"Short scene arc","tracks":[{"title":"Episode title","focus":"Chunks: c1 · c2 · c3 · c4 · c5","vocab":"c1 · c2 · c3 · c4 · c5","chunks":[{"p":"chunk in target","m":"short natural ${baseLabel} meaning"}],"levels":{"0":[["${baseTag}","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
+          `LONG-FORM LENGTH REQUIREMENT: Include 2 deeply crafted, unhurried story episodes ("tracks"). EACH stage ("0", "1", and "2") MUST contain 34 to 46 rich, flowing conversational spans (~2.5-3.5 minutes per stage) so the listener can genuinely sink into the narrator's rhythm!`,
         ].filter(Boolean).join(" ");
 
         const userPrompt = [
           `${startTier.code}→${goalTier.code} · Chapter ${nextNum} in ${langLabel}.`,
           `Starting point: ${startTier.label} (${scaleFor(forLang).name}). Long-term goal: ${goalTier.label}.`,
-          `Story arc / topic: ${topic || "a vivid 3-part slice-of-life city story with recurring friends, a funny mix-up, and a warm memorable hangout"}.`,
+          `Story arc / topic: ${topic || "a cozy, unhurried slice-of-life neighborhood walk, warm cafe hangout, or funny everyday moment with friends"}.`,
           recentTitles ? `Avoid repeating these recent stories: ${recentTitles}.` : "",
           knownPhrases ? `Listener already knows these chunks (use naturally, introduce fresh new chunks): ${knownPhrases}.` : "",
           stillLearning ? `Listener is still learning these chunks (weave 2-3 back in organically): ${stillLearning}.` : "",
@@ -2005,7 +2030,7 @@
         let bodyObj = {
           model,
           forLang,
-          max_tokens: 6000,
+          max_tokens: 12000,
           response_format: { type: "json_object" },
           usage: { include: true },
           messages: [
@@ -2032,7 +2057,7 @@
           headers.Authorization = `Bearer ${llmKey}`;
           bodyObj = {
             model: "gpt-4o-mini",
-            max_tokens: 6000,
+            max_tokens: 12000,
             response_format: { type: "json_object" },
             messages: bodyObj.messages,
           };
@@ -2081,9 +2106,11 @@
         }
         function normSpans(arr) {
           if (!Array.isArray(arr)) return [];
+          const allowed = new Set(["en", baseTag, forLang, ...(forBridge && forBridge !== "none" ? [forBridge] : [])]);
           return arr
             .filter((x) => Array.isArray(x) && x.length >= 2 && String(x[1] || "").trim())
-            .map(([l, txt]) => [normLoc(l), String(txt).trim()]);
+            .map(([l, txt]) => [normLoc(l), String(txt).trim()])
+            .filter(([l]) => allowed.has(l));
         }
 
         const tracks = parsed.tracks.map((t, i) => {
@@ -2119,7 +2146,7 @@
           : `Why ${rangeCode}: ${bMeta.why}`;
 
         return {
-          id: `${forLang}-b${sIdx}-ai-${Date.now().toString(36)}`,
+          id: `${bandKey(forLang, sIdx, forBridge)}-ai-${Date.now().toString(36)}`,
           num: nextNum,
           bandProf: sIdx,
           goalProf: gIdx,
@@ -2146,7 +2173,7 @@
           pill.title = "Tap to generate a fresh live AI chapter for your Start → Goal setup";
         } else {
           pill.textContent = "Static";
-          pill.title = "Tap to sign in or add OpenRouter key for infinite AI chapters";
+          pill.title = "Tap to add an OpenRouter key in Advanced for infinite AI chapters";
         }
       }
 
@@ -2199,29 +2226,30 @@
         aiGeneratingManual = true;
         renderAiPill();
         const targetLang = lang;
+        const targetBridge = bridgeLang;
         const targetStart = effectiveStartIdx(targetLang);
         const targetGoal = profIdx;
         const sCode = profTier(targetLang, targetStart).code;
         const gCode = profTier(targetLang, targetGoal).code;
         if (autoScrollToStream) $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" });
-        $("ch-sub").textContent = `✦ Generating ${sCode}→${gCode} 3-episode story via OpenRouter…`;
+        $("ch-sub").textContent = `✦ Generating long-form ${sCode}→${gCode} story via OpenRouter…`;
         try {
-          const list = chaptersForBand(targetLang, targetStart);
+          const list = chaptersForBand(targetLang, targetStart, targetBridge);
           const nextNum = list.length + 1;
           const ch = await callLiveChapterLlm({
             forLang: targetLang,
-            forBridge: bridgeLang,
+            forBridge: targetBridge,
             forStartIdx: targetStart,
             forGoalIdx: targetGoal,
-            forBridgeStart: bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : undefined,
-            forBridgeGoal: bridgeLang !== "none" ? (profByLang[bridgeLang] ?? 2) : undefined,
+            forBridgeStart: targetBridge !== "none" ? effectiveStartIdx(targetBridge) : undefined,
+            forBridgeGoal: targetBridge !== "none" ? (profByLang[targetBridge] ?? 2) : undefined,
             forBridgeMix: bridgeMix,
             topic: "",
             nextNum,
           });
           list.push(ch);
-          persistCustomChapter(targetLang, targetStart, ch);
-          if (lang === targetLang && effectiveStartIdx(lang) === targetStart) {
+          persistCustomChapter(targetLang, targetStart, ch, targetBridge);
+          if (lang === targetLang && bridgeLang === targetBridge && effectiveStartIdx(lang) === targetStart) {
             chIdx = list.length - 1;
             trIdx = 0;
             level = 0;
@@ -2252,8 +2280,8 @@
         }
       }
 
-      function persistCustomChapter(forLang, forBandIdx, ch) {
-        const bk = bandKey(forLang, forBandIdx);
+      function persistCustomChapter(forLang, forBandIdx, ch, forBridge = bridgeLang) {
+        const bk = bandKey(forLang, forBandIdx, forBridge);
         if (!savedCustomChapters[bk]) savedCustomChapters[bk] = [];
         savedCustomChapters[bk].push(ch);
         if (savedCustomChapters[bk].length > 15) savedCustomChapters[bk] = savedCustomChapters[bk].slice(-15);
@@ -2281,11 +2309,12 @@
         try {
           const itemStart = Math.max(0, Math.min(6, Number(item.startIdx ?? effectiveStartIdx(item.lang))));
           const itemGoal = Math.max(itemStart, Math.min(6, Number(item.profIdx ?? itemStart)));
-          const list = chaptersForBand(item.lang, itemStart);
+          const itemBridge = item.bridgeLang || "none";
+          const list = chaptersForBand(item.lang, itemStart, itemBridge);
           const nextNum = list.length + 1;
           const ch = await callLiveChapterLlm({
             forLang: item.lang,
-            forBridge: item.bridgeLang,
+            forBridge: itemBridge,
             forStartIdx: itemStart,
             forGoalIdx: itemGoal,
             forBridgeStart: item.bridgeStartIdx,
@@ -2295,7 +2324,7 @@
             nextNum,
           });
           list.push(ch);
-          persistCustomChapter(item.lang, itemStart, ch);
+          persistCustomChapter(item.lang, itemStart, ch, itemBridge);
           item.status = "ready";
           item.startIdx = itemStart;
           item.chapterId = ch.id;
@@ -2303,7 +2332,7 @@
           item.generatedTitle = ch.title;
           saveQueue();
           renderHistory();
-          if (item.lang === lang && effectiveStartIdx(lang) === itemStart) renderDeck(false);
+          if (item.lang === lang && (bridgeLang || "none") === itemBridge && effectiveStartIdx(lang) === itemStart) renderDeck(false);
           void pushRemoteState(`stream: queued ${item.lang} ${item.profLabel} "${item.topic.slice(0, 32)}"`);
         } catch (err) {
           item.status = "error";
@@ -2357,35 +2386,38 @@
 
       // ── Band-Isolated Automatic Next-Chapter Generator ────────────────────
       let genInFlight = null;
-      async function ensureNextChapterExists(forLang = lang, forBandIdx = effectiveStartIdx(lang)) {
+      async function ensureNextChapterExists(forLang = lang, forBandIdx = effectiveStartIdx(lang), forBridge = bridgeLang) {
         if (genInFlight) return genInFlight;
         const sIdx = Math.max(0, Math.min(6, Number(forBandIdx ?? effectiveStartIdx(forLang))));
         const gIdx = Math.max(sIdx, Math.min(6, Number(profByLang[forLang] ?? profIdx)));
-        const bk = bandKey(forLang, sIdx);
-        const list = chaptersForBand(forLang, sIdx);
+        const hasSecond = Boolean(forBridge && forBridge !== "none" && forBridge !== forLang && VOICE_PAIRS[forBridge]);
+        const bKeyLang = hasSecond ? forBridge : "none";
+        const bk = bandKey(forLang, sIdx, bKeyLang);
+        const list = chaptersForBand(forLang, sIdx, bKeyLang);
         const nextNum = list.length + 1;
         genInFlight = (async () => {
           if (hasLiveAiConfigured()) {
             try {
               const ch = await callLiveChapterLlm({
                 forLang,
-                forBridge: bridgeLang,
+                forBridge: bKeyLang,
                 forStartIdx: sIdx,
                 forGoalIdx: gIdx,
-                forBridgeStart: bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : undefined,
-                forBridgeGoal: bridgeLang !== "none" ? (profByLang[bridgeLang] ?? 2) : undefined,
+                forBridgeStart: hasSecond ? effectiveStartIdx(forBridge) : undefined,
+                forBridgeGoal: hasSecond ? (profByLang[forBridge] ?? 2) : undefined,
                 forBridgeMix: bridgeMix,
                 topic: "",
                 nextNum,
               });
               list.push(ch);
-              persistCustomChapter(forLang, sIdx, ch);
+              persistCustomChapter(forLang, sIdx, ch, bKeyLang);
               return ch;
             } catch {}
           }
           const tier = profTier(forLang, sIdx);
           const bMeta = bandMetaFor(sIdx);
-          const builtInPool = [...(chaptersByLang[forLang] || []), ...(EXPANSIONS[forLang] || [])];
+          const dualPool = hasSecond ? (DUAL_TARGET_CHAPTERS[dualPairKey(forLang, forBridge)] || []) : [];
+          const builtInPool = dualPool.length ? dualPool : [...(chaptersByLang[forLang] || []), ...(EXPANSIONS[forLang] || [])];
           const usedTitles = new Set(list.map((c) => c.title));
           const freshPool = builtInPool.filter((c) => c && !usedTitles.has(c.title));
           const pool = freshPool.length ? freshPool : builtInPool;
@@ -2393,7 +2425,7 @@
           const pack = pool.length ? pool[cur % pool.length] : list[0];
           expCursorByLang[bk] = cur + 1;
           const ch = {
-            id: `${forLang}-b${sIdx}-ch${nextNum}`,
+            id: `${bk}-ch${nextNum}`,
             num: nextNum,
             bandProf: sIdx,
             title: pack.title,
@@ -2408,14 +2440,15 @@
         finally { genInFlight = null; }
       }
 
-      // ── Exact Progression: 1·Unpack → 2·Familiarize → 3·Marinate → Next Episode → Next Chapter ──
+      // ── Exact Progression: Stage 1 → Stage 2 → Stage 3 → Next Episode → Next Chapter ──
       function nextQueueStep(cIdx, tIdx, lv) {
         const list = curChapters();
         if (lv < 2) return { cIdx, tIdx, lv: lv + 1 };
         const ch = list[cIdx];
         if (tIdx + 1 < ch.tracks.length) return { cIdx, tIdx: tIdx + 1, lv: 0 };
         const curBand = effectiveStartIdx(lang);
-        const readyQ = upcomingQueue.find((q) => q.lang === lang && Number(q.startIdx ?? q.profIdx ?? curBand) === curBand && q.status === "ready" && q.chapterId);
+        const curB = bridgeLang || "none";
+        const readyQ = upcomingQueue.find((q) => q.lang === lang && (q.bridgeLang || "none") === curB && Number(q.startIdx ?? q.profIdx ?? curBand) === curBand && q.status === "ready" && q.chapterId);
         if (readyQ) {
           const qChIdx = list.findIndex((c) => c.id === readyQ.chapterId);
           if (qChIdx >= 0 && qChIdx !== cIdx) return { cIdx: qChIdx, tIdx: 0, lv: 0, consumeQueueId: readyQ.id };
@@ -2424,49 +2457,31 @@
         return null;
       }
 
-      // ── Strict Multi-Language Native SSML Builder (2 or 3 languages, non-repeating bridge!) ──
+      // ── Strict Coherent Span Builder (ZERO random unsynced injection!) ──
       function buildTrackSpans(cIdx, tIdx, lv) {
         const tr = curChapters()[cIdx].tracks[tIdx];
-        const baseSpans = tr.levels[lv].map(([l, txt]) => [l === "en" ? "en" : l, txt]);
-        const alreadyHasBridge = bridgeLang !== "none" && baseSpans.some(([l]) => l === bridgeLang);
-        if (bridgeLang !== "none" && bridgeLang !== lang && !alreadyHasBridge) {
-          const pool = BRIDGE_SNIPPETS[bridgeLang];
-          if (Array.isArray(pool) && pool.length) {
-            const bMix = Number(bridgeMix);
-            // Deterministic rotation across chapter + track + level so Ch 3 NEVER repeats Ch 1!
-            const start = (cIdx * 3 + tIdx * 2 + lv) % pool.length;
-            const pick = (offset) => pool[(start + offset) % pool.length];
-            if (bMix === 0 && lv <= 1) {
-              const mid = Math.floor(baseSpans.length / 2);
-              return [...baseSpans.slice(0, mid), [bridgeLang, pick(0)], ...baseSpans.slice(mid)];
-            } else if (bMix === 1) {
-              const q1 = Math.max(1, Math.floor(baseSpans.length / 3));
-              const q2 = Math.max(q1 + 1, Math.floor((baseSpans.length * 2) / 3));
-              const out = [...baseSpans];
-              out.splice(q2, 0, [bridgeLang, pick(1)]);
-              out.splice(q1, 0, [bridgeLang, pick(0)]);
-              return out;
-            } else if (bMix === 2) {
-              const count = Math.min(3, pool.length);
-              const step = Math.max(2, Math.floor(baseSpans.length / (count + 1)));
-              const out = [];
-              let pi = 0;
-              for (let i = 0; i < baseSpans.length; i++) {
-                out.push(baseSpans[i]);
-                if ((i + 1) % step === 0 && pi < count) {
-                  out.push([bridgeLang, pick(pi++)]);
-                }
-              }
-              return out;
-            }
-          }
+        const baseTag = baseLang === "en-US" ? "en" : baseLang;
+        const allowed = new Set(["en", baseTag, lang]);
+        if (bridgeLang && bridgeLang !== "none" && bridgeLang !== lang && VOICE_PAIRS[bridgeLang]) {
+          allowed.add(bridgeLang);
         }
-        return baseSpans;
+        return (tr.levels[lv] || [])
+          .filter((x) => Array.isArray(x) && x.length >= 2 && String(x[1] || "").trim())
+          .map(([l, txt]) => [l === "en" ? "en" : l, String(txt).trim()])
+          .filter(([l]) => allowed.has(l));
       }
 
       function voiceForLocale(loc) {
         const info = voiceSpecFor(loc === "en" ? "en-US" : loc);
         return voicePair === "pair-m" ? info.m : info.f;
+      }
+
+      function ratePctForLocale(loc) {
+        const isBase = loc === "en" || loc === baseLang;
+        if (isBase) return -4;
+        const isSecond = bridgeLang !== "none" && loc === bridgeLang;
+        const idx = isSecond ? effectiveStartIdx(bridgeLang) : effectiveStartIdx(lang);
+        return idx <= 1 ? -10 : idx <= 3 ? -6 : 0;
       }
 
       function cacheKeyFor(cIdx, tIdx, lv) {
@@ -2477,28 +2492,70 @@
         return `${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
       }
 
+      // Split long 40-60 span narrations into <= 30 <voice> batches (Azure caps single SSML at 50 <voice> elements!)
+      function splitVoiceBatches(spans, maxVoices = 30, maxChars = 2400) {
+        const groups = [];
+        for (const [loc, txt] of spans) {
+          if (groups.length && groups[groups.length - 1].loc === loc) groups[groups.length - 1].parts.push(txt);
+          else groups.push({ loc, parts: [txt] });
+        }
+        const batches = [];
+        let cur = [], curChars = 0;
+        for (const g of groups) {
+          const gChars = g.parts.reduce((acc, p) => acc + p.length, 0);
+          if (cur.length && (cur.length >= maxVoices || curChars + gChars > maxChars)) {
+            batches.push(cur);
+            cur = [];
+            curChars = 0;
+          }
+          cur.push(g);
+          curChars += gChars;
+        }
+        if (cur.length) batches.push(cur);
+        return batches;
+      }
+
+      function buildSsmlFromGroups(groups) {
+        const body = groups.map((g) => {
+          const vName = voiceForLocale(g.loc);
+          const xmlLang = g.loc === "en" ? "en-US" : g.loc;
+          const ratePct = ratePctForLocale(g.loc);
+          const rate = `${ratePct}%`;
+          const inner = g.parts.map((txt) => {
+            const brk = /[.?!。？！]$/.test(txt) ? "340ms" : "90ms";
+            return `${xmlEsc(txt)}<break time="${brk}"/>`;
+          }).join(" ");
+          return `<voice name="${vName}"><lang xml:lang="${xmlLang}"><prosody rate="${rate}">${inner}</prosody></lang></voice>`;
+        }).join("");
+        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">${body}</speak>`;
+      }
+
       function buildSsml(spans) {
         const groups = [];
         for (const [loc, txt] of spans) {
           if (groups.length && groups[groups.length - 1].loc === loc) groups[groups.length - 1].parts.push(txt);
           else groups.push({ loc, parts: [txt] });
         }
-        const sIdx = effectiveStartIdx(lang);
-        const targetRate = sIdx <= 1 ? "-10%" : sIdx <= 3 ? "-6%" : "0%";
-        const body = groups.map((g) => {
-          const vName = voiceForLocale(g.loc);
-          const xmlLang = g.loc === "en" ? "en-US" : g.loc;
-          const isBase = g.loc === "en" || g.loc === baseLang;
-          const isBridge = bridgeLang !== "none" && g.loc === bridgeLang;
-          const bRate = isBridge ? (effectiveStartIdx(bridgeLang) <= 1 ? "-10%" : effectiveStartIdx(bridgeLang) <= 3 ? "-6%" : "0%") : targetRate;
-          const rate = isBase ? "-4%" : bRate;
-          const inner = g.parts.map((txt) => {
-            const brk = /[.?!。？！]$/.test(txt) ? "340ms" : "70ms";
-            return `${xmlEsc(txt)}<break time="${brk}"/>`;
-          }).join(" ");
-          return `<voice name="${vName}"><lang xml:lang="${xmlLang}"><prosody rate="${rate}">${inner}</prosody></lang></voice>`;
-        }).join("");
-        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">${body}</speak>`;
+        return buildSsmlFromGroups(groups);
+      }
+
+      // Strip leading ID3v2 tag (if present) so concatenated MPEG-1/2 Layer III frames play seamlessly as 1 MP3
+      function stripId3v2(u8) {
+        if (u8.length >= 10 && u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) {
+          const size = ((u8[6] & 0x7f) << 21) | ((u8[7] & 0x7f) << 14) | ((u8[8] & 0x7f) << 7) | (u8[9] & 0x7f);
+          const offset = 10 + size;
+          if (offset < u8.length) return u8.subarray(offset);
+        }
+        return u8;
+      }
+
+      function concatMp3Buffers(arrayBuffers) {
+        if (arrayBuffers.length === 1) return new Blob([arrayBuffers[0]], { type: "audio/mpeg" });
+        const slices = arrayBuffers.map((ab, idx) => {
+          const u8 = new Uint8Array(ab);
+          return idx === 0 ? u8 : stripId3v2(u8);
+        });
+        return new Blob(slices, { type: "audio/mpeg" });
       }
 
       async function fetchTrackAudio(cIdx, tIdx, lv) {
@@ -2515,35 +2572,44 @@
 
         const job = (async () => {
           const spans = buildTrackSpans(cIdx, tIdx, lv);
-          const ssml = buildSsml(spans);
+          if (!spans.length) throw new Error("No playable spans in track");
+          const batches = splitVoiceBatches(spans, 30, 2400);
           const spokenChars = spans.reduce((acc, [, txt]) => acc + String(txt || "").length, 0);
           const equivUsd = spokenChars * AZURE_USD_PER_CHAR;
 
-          let res;
-          if (useLocalTts || (!key && srv && tok)) {
-            const headers = { "Content-Type": "application/ssml+xml", "X-User-Id": userId };
-            if (tok) headers.Authorization = `Bearer ${tok}`;
-            if (useLocalTts) headers["X-TTS-Engine"] = "local-kokoro";
-            res = await fetch(`${srv}/v1/tts`, { method: "POST", headers, body: ssml });
-          } else {
-            res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
-              method: "POST",
-              headers: {
-                "Ocp-Apim-Subscription-Key": key,
-                "Content-Type": "application/ssml+xml",
-                "X-Microsoft-OutputFormat": "audio-24khz-96kbitrate-mono-mp3",
-              },
-              body: ssml,
-            });
+          async function synthBatch(groups) {
+            const ssml = buildSsmlFromGroups(groups);
+            let res;
+            if (useLocalTts || (!key && srv && tok)) {
+              const headers = { "Content-Type": "application/ssml+xml", "X-User-Id": userId };
+              if (tok) headers.Authorization = `Bearer ${tok}`;
+              if (useLocalTts) headers["X-TTS-Engine"] = "local-kokoro";
+              res = await fetch(`${srv}/v1/tts`, { method: "POST", headers, body: ssml });
+            } else {
+              res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+                method: "POST",
+                headers: {
+                  "Ocp-Apim-Subscription-Key": key,
+                  "Content-Type": "application/ssml+xml",
+                  "X-Microsoft-OutputFormat": "audio-24khz-96kbitrate-mono-mp3",
+                },
+                body: ssml,
+              });
+            }
+            if (!res.ok) throw new Error(`Audio HTTP ${res.status}`);
+            const srvTrackUsd = Number(res.headers.get("X-Track-Tts-Usd"));
+            const buf = await res.arrayBuffer();
+            return { buf, srvTrackUsd: Number.isFinite(srvTrackUsd) && srvTrackUsd > 0 ? srvTrackUsd : 0 };
           }
-          if (!res.ok) throw new Error(`Audio HTTP ${res.status}`);
-          const blob = await res.blob();
+
+          const results = await Promise.all(batches.map((b) => synthBatch(b)));
+          const blob = concatMp3Buffers(results.map((r) => r.buf));
+          const totalSrvUsd = results.reduce((acc, r) => acc + r.srvTrackUsd, 0);
+
           if (ttsMode === "local-kokoro" || ttsMode === "azure-f0") {
-            // $0 actual cost — log as local/free with calculated cloud equivalent!
             recordSpend({ localEquivUsd: equivUsd, localChars: spokenChars });
           } else {
-            const srvTrackUsd = Number(res.headers.get("X-Track-Tts-Usd"));
-            const estUsd = Number.isFinite(srvTrackUsd) && srvTrackUsd > 0 ? srvTrackUsd : equivUsd;
+            const estUsd = totalSrvUsd > 0 ? totalSrvUsd : equivUsd;
             recordSpend({ calcUsd: estUsd, ttsChars: spokenChars });
           }
           const entry = { url: URL.createObjectURL(blob), spans };
@@ -3128,13 +3194,23 @@
         void pushRemoteState(`stream(${userId}): ${item.profCode} ${item.trackId} ${item.title}`, item);
       }
 
+      function estimateSpanWeight(loc, txt) {
+        const s = String(txt || "");
+        const cjkCount = (s.match(/[\u3000-\u9fff\uac00-\ud7af]/g) || []).length;
+        const otherCount = Math.max(0, s.length - cjkCount);
+        const rateMult = 1 / Math.max(0.7, 1 + ratePctForLocale(loc) / 100);
+        const spokenUnits = (cjkCount * 3.3 + otherCount * 1.0) * rateMult;
+        const pauseUnits = /[.?!。？！]$/.test(s) ? 6.5 : 1.8;
+        return Math.max(6, spokenUnits) + pauseUnits;
+      }
+
       function tickText() {
         const card = activeCardEl();
         if (!playing || !activeSpans || !player.duration || waitingOnSilent || !card) return;
         const pct = Math.max(0, Math.min(1, player.currentTime / player.duration));
         const bar = card.querySelector('[data-slot="bar"]');
         if (bar) bar.style.width = `${(pct * 100).toFixed(1)}%`;
-        const weights = activeSpans.map(([, t]) => Math.max(8, t.length) + 8);
+        const weights = activeSpans.map(([l, t]) => estimateSpanWeight(l, t));
         const total = weights.reduce((a, b) => a + b, 0);
         let acc = 0, curIdx = activeSpans.length - 1;
         for (let i = 0; i < activeSpans.length; i++) {
@@ -3566,8 +3642,9 @@
         bridgeLang = $("bridge-select").value;
         if (bridgeLang === lang || bridgeLang === baseLang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
         renderBridgeControls();
+        applyProficiency(profIdx, true);
         saveCfg();
-        renderOuterHeader();
+        renderDeck(true, "instant");
         if (playing) void playCurrent("instant");
       });
 
