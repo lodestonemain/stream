@@ -335,14 +335,43 @@
     }
     .hist-lv { color: var(--accent); background: var(--accent-dim); padding: 1px 5px; border-radius: 4px; font-size: 9.5px; }
     .hist-empty { padding: 14px 12px; font-size: 12px; color: var(--muted); }
+
+    /* Account Sign-In Card & Collapsed BYOK Drawer */
+    .acct-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .acct-signed {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--accent);
+    }
+    .acct-msg { font-family: var(--mono); font-size: 10px; color: var(--amber); min-height: 0; }
+    .acct-msg.err { color: var(--rose); }
+    .acct-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .btn-auth {
+      height: 32px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-auth.primary { background: var(--accent); border-color: var(--accent); color: #04130d; }
+    details.byok {
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: rgba(255,255,255,0.015);
+    }
+    details.byok summary {
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--muted); cursor: pointer; list-style: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    details.byok summary::-webkit-details-marker { display: none; }
+    details.byok[open] summary { margin-bottom: 10px; color: var(--dim); }
+    .byok-body { display: flex; flex-direction: column; gap: 8px; }
   </style>
 </head>
 <body>
   <main class="app">
     <!-- TOP SCROLL-UP SETUP ZONE (hidden 100% above viewport on load!) -->
-    <section id="setup-top" class="setup-zone" aria-label="Language, proficiency, voice, AI, and sync">
+    <section id="setup-top" class="setup-zone" aria-label="Language, proficiency, voice, account, and custom queue">
       <div class="setup-head">
-        <span>Language · Proficiency · Live AI</span>
+        <span>Language · Proficiency · Account</span>
         <button id="jump-player" class="micro" type="button">Player ↓</button>
       </div>
       <div class="grid-2">
@@ -390,61 +419,78 @@
         </form>
       </div>
 
-      <!-- OpenRouter Live AI + Model -->
-      <div class="grid-2">
-        <label class="field">
-          <span class="label">
-            <span>OpenRouter Key</span>
-            <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Keys ↗</a>
-          </span>
-          <input id="llm-key" class="inp mono" type="password" placeholder="sk-or-v1-… (cap spend in OR)" autocomplete="off" />
-        </label>
-        <label class="field">
-          <span class="label">AI Model (OpenRouter)</span>
-          <select id="llm-model" class="inp">
-            <option value="openai/gpt-4o-mini">GPT-4o mini (~$0.002/ch)</option>
-            <option value="google/gemini-2.5-flash">Gemini 2.5 Flash (~$0.002/ch)</option>
-            <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku (~$0.008/ch)</option>
-          </select>
-        </label>
+      <!-- Clean Per-User Account Sign-In (Zero API keys or GitHub tokens required!) -->
+      <div id="acct-box" class="acct-box">
+        <span class="label">
+          <span>Cloud Account (History · Memory · AI)</span>
+          <span id="acct-badge" class="target-tag">Sign in</span>
+        </span>
+        <div id="acct-signed-view" class="acct-signed" style="display:none;">
+          <span id="acct-signed-label">Signed in as @primary · Cloud synced</span>
+          <button id="auth-logout" class="micro" type="button">Sign out</button>
+        </div>
+        <div id="acct-form-view" style="display:flex;flex-direction:column;gap:7px;">
+          <div class="grid-2">
+            <input id="auth-user" class="inp mono" type="text" placeholder="Username (e.g. nick)" autocomplete="username" />
+            <input id="auth-pass" class="inp mono" type="password" placeholder="Passcode (6+ chars)" autocomplete="current-password" />
+          </div>
+          <input id="auth-invite" class="inp mono" type="text" placeholder="Invite code (only for new accounts)" autocomplete="off" />
+          <div class="acct-btns">
+            <button id="auth-login" class="btn-auth primary" type="button">Sign In</button>
+            <button id="auth-register" class="btn-auth" type="button">Create Account</button>
+          </div>
+        </div>
+        <div id="acct-msg" class="acct-msg"></div>
       </div>
 
-      <!-- Azure TTS -->
-      <div class="grid-2">
-        <label class="field">
-          <span class="label">Azure Speech Key 1</span>
-          <input id="az-key" class="inp mono" type="password" placeholder="Paste KEY 1" autocomplete="off" />
-        </label>
-        <label class="field">
-          <span class="label">Azure Region</span>
-          <input id="az-region" class="inp mono" type="text" value="eastus" />
-        </label>
-      </div>
-
-      <!-- Per-User Profile + Cloud Sync -->
-      <div class="grid-2">
-        <label class="field">
-          <span class="label">User Profile (Cost &amp; History)</span>
-          <input id="user-id" class="inp mono" type="text" value="primary" placeholder="e.g. primary" autocomplete="off" />
-        </label>
-        <label class="field">
-          <span class="label">
-            <span>GitHub Sync Token</span>
-            <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Get ↗</a>
-          </span>
-          <input id="gh-token" class="inp mono" type="password" placeholder="github_pat_… (lab Contents R/W)" autocomplete="off" />
-        </label>
-      </div>
-      <div class="grid-2">
-        <label class="field">
-          <span class="label">Protected Proxy / Server URL</span>
-          <input id="srv-url" class="inp mono" type="url" placeholder="Optional Worker / Mac mini URL" />
-        </label>
-        <label class="field">
-          <span class="label">Proxy Passcode (if protected)</span>
-          <input id="proxy-pin" class="inp mono" type="password" placeholder="Optional user token" autocomplete="off" />
-        </label>
-      </div>
+      <!-- Collapsed Developer / BYOK Drawer (normal users never touch this!) -->
+      <details id="byok-drawer" class="byok">
+        <summary>
+          <span>Advanced / Self-Key (BYOK)</span>
+          <span id="byok-state">Optional ▾</span>
+        </summary>
+        <div class="byok-body">
+          <div class="grid-2">
+            <label class="field">
+              <span class="label">Cloud Backend URL</span>
+              <input id="srv-url" class="inp mono" type="url" placeholder="https://…workers.dev" />
+            </label>
+            <label class="field">
+              <span class="label">AI Model</span>
+              <select id="llm-model" class="inp">
+                <option value="openai/gpt-4o-mini">GPT-4o mini (~$0.002/ch)</option>
+                <option value="google/gemini-2.5-flash">Gemini 2.5 Flash (~$0.002/ch)</option>
+                <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku (~$0.008/ch)</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span class="label">Azure Speech Key 1</span>
+              <input id="az-key" class="inp mono" type="password" placeholder="BYOK Azure key" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span class="label">Azure Region</span>
+              <input id="az-region" class="inp mono" type="text" value="eastus" />
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span class="label">
+                <span>OpenRouter Key</span>
+                <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Keys ↗</a>
+              </span>
+              <input id="llm-key" class="inp mono" type="password" placeholder="sk-or-v1-… (optional)" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span class="label">Local Profile / GitHub Sync</span>
+              <input id="gh-token" class="inp mono" type="password" placeholder="Optional fallback token" autocomplete="off" />
+            </label>
+          </div>
+          <input id="user-id" type="hidden" value="primary" />
+          <input id="proxy-pin" type="hidden" value="" />
+        </div>
+      </details>
     </section>
 
     <!-- MAIN VIEWPORT: Page loads scrolled cleanly right here -->
@@ -797,7 +843,7 @@
           $("az-key").value = c.azKey || old6.azKey || old5.azKey || old1.key || "";
           $("az-region").value = c.azRegion || old6.azRegion || old5.azRegion || old1.region || "eastus";
           $("srv-url").value = c.srvUrl || old6.srvUrl || "";
-          $("proxy-pin").value = c.proxyPin || "";
+          $("proxy-pin").value = c.authToken || c.proxyPin || "";
           $("gh-token").value = c.ghToken || old6.ghToken || "";
           $("llm-key").value = c.llmKey || old6.llmKey || "";
           $("llm-model").value = c.llmModel || "openai/gpt-4o-mini";
@@ -808,6 +854,114 @@
         } catch {}
       }
 
+      const DEFAULT_CLOUD_URL = ""; // Set to deployed https://<worker>.workers.dev URL once live
+      const CONCEPTS_KEY = "ls_v7_concepts";
+      let heardConcepts = loadJson(CONCEPTS_KEY, {});
+      if (!heardConcepts || typeof heardConcepts !== "object") heardConcepts = {};
+
+      function activeBackendUrl() {
+        return ($("srv-url").value.trim() || DEFAULT_CLOUD_URL).replace(/\/+$/, "");
+      }
+      function activeSessionToken() {
+        return $("proxy-pin").value.trim();
+      }
+      function isSignedInCloud() {
+        return Boolean(activeBackendUrl() && activeSessionToken());
+      }
+
+      function setAcctMsg(text, isErr = false) {
+        $("acct-msg").textContent = text || "";
+        $("acct-msg").classList.toggle("err", Boolean(isErr));
+      }
+
+      function renderAccountUI() {
+        const signed = isSignedInCloud();
+        $("acct-signed-view").style.display = signed ? "flex" : "none";
+        $("acct-form-view").style.display = signed ? "none" : "flex";
+        $("acct-badge").textContent = signed ? `@${userId}` : activeBackendUrl() ? "Sign in" : "Cloud ready";
+        $("acct-signed-label").textContent = `Signed in as @${userId} · Cloud synced`;
+        const hasByok = Boolean($("az-key").value.trim() || $("llm-key").value.trim() || $("gh-token").value.trim());
+        $("byok-state").textContent = hasByok ? "Keys active ▾" : "Optional ▾";
+      }
+
+      function ingestLocalConcept(item) {
+        const phrases = String(item.vocab || "").split(/[·,;|]/).map((s) => s.trim()).filter((s) => s.length >= 2);
+        const l = item.lang || lang;
+        const now = item.at || new Date().toISOString();
+        for (const phrase of phrases) {
+          const k = `${l}|${phrase.toLowerCase()}`;
+          const cur = heardConcepts[k] || { phrase, lang: l, count: 0, maxLevel: 0, lastHeardAt: now };
+          cur.count += 1;
+          cur.maxLevel = Math.max(cur.maxLevel, Number(item.level || 0));
+          cur.lastHeardAt = now;
+          heardConcepts[k] = cur;
+        }
+        saveJson(CONCEPTS_KEY, heardConcepts);
+      }
+
+      function applyServerCostSnapshot(serverCost) {
+        if (!serverCost || typeof serverCost !== "object") return;
+        if (!usersCost[userId]) usersCost[userId] = { costByDevice: {} };
+        usersCost[userId].costByDevice = {
+          server: {
+            llmUsd: Number(serverCost.llmUsd || 0),
+            ttsUsd: Number(serverCost.ttsUsd || 0),
+            llmCalls: Number(serverCost.llmCalls || 0),
+            ttsChars: Number(serverCost.ttsChars || 0),
+          },
+        };
+        saveJson(COST_KEY, usersCost);
+        renderCostStrip();
+      }
+
+      async function doAuth(mode) {
+        const srv = activeBackendUrl();
+        if (!srv) {
+          setAcctMsg("Cloud backend not linked yet — paste Backend URL in Advanced below, or ask me to deploy the Worker.", true);
+          $("byok-drawer").open = true;
+          return;
+        }
+        const username = sanitizeUserId($("auth-user").value);
+        const passcode = $("auth-pass").value;
+        const inviteCode = $("auth-invite").value.trim();
+        if (username.length < 2) { setAcctMsg("Enter a username (2+ chars)", true); return; }
+        if (passcode.length < 6) { setAcctMsg("Passcode must be at least 6 characters", true); return; }
+        setAcctMsg(mode === "register" ? "Creating account…" : "Signing in…", false);
+        try {
+          const res = await fetch(`${srv}/v1/auth/${mode}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, passcode, inviteCode }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.token) {
+            setAcctMsg(data.error || `Auth failed (${res.status})`, true);
+            return;
+          }
+          userId = data.userId || username;
+          $("user-id").value = userId;
+          $("proxy-pin").value = data.token;
+          $("auth-pass").value = "";
+          sessionCost = { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0 };
+          saveCfg();
+          if (data.state) mergeRemotePayload(data.state);
+          renderAccountUI();
+          setSyncPill(`Cloud (@${userId})`, true);
+          setAcctMsg("Signed in — history, memory & AI now sync automatically.", false);
+          retryPendingQueue();
+        } catch (err) {
+          setAcctMsg(`Network error: ${err.message}`, true);
+        }
+      }
+
+      function doLogout() {
+        $("proxy-pin").value = "";
+        saveCfg();
+        renderAccountUI();
+        setSyncPill("Local only", false);
+        setAcctMsg("Signed out.", false);
+      }
+
       function saveCfg() {
         profByLang[lang] = profIdx;
         saveJson(CFG_KEY, {
@@ -816,6 +970,7 @@
           azKey: $("az-key").value.trim(),
           azRegion: $("az-region").value.trim() || "eastus",
           srvUrl: $("srv-url").value.trim().replace(/\/+$/, ""),
+          authToken: $("proxy-pin").value.trim(),
           proxyPin: $("proxy-pin").value.trim(),
           ghToken: $("gh-token").value.trim(),
           llmKey: $("llm-key").value.trim(),
@@ -823,6 +978,7 @@
         });
       }
       loadCfg();
+      renderAccountUI();
 
       function curChapters() { return chaptersByLang[lang]; }
 
@@ -839,7 +995,7 @@
       }
       applyProficiency(profIdx, true);
 
-      // ── Cloud Sync (GitHub main hq/stream-history.json + Optional Protected Server) ──
+      // ── Cloud Sync (Signed-In Backend primary, legacy GitHub fallback in BYOK) ──
       function setSyncPill(text, isLive) {
         $("sync-pill").textContent = text;
         $("sync-pill").classList.toggle("live", Boolean(isLive));
@@ -890,7 +1046,16 @@
             minsByLang[k] = Math.max(Number(minsByLang[k] || 0), Number(v || 0));
           }
         }
-        if (parsed?.users && typeof parsed.users === "object") {
+        if (parsed?.heardConcepts && typeof parsed.heardConcepts === "object") {
+          for (const [k, v] of Object.entries(parsed.heardConcepts)) {
+            const cur = heardConcepts[k];
+            if (!cur || (v.count || 0) > (cur.count || 0)) heardConcepts[k] = v;
+          }
+          saveJson(CONCEPTS_KEY, heardConcepts);
+        }
+        if (parsed?.cost && typeof parsed.cost === "object") {
+          applyServerCostSnapshot(parsed.cost);
+        } else if (parsed?.users && typeof parsed.users === "object") {
           mergeCostMap(usersCost, parsed.users);
         }
         saveJson(HIST_KEY, trackHistory);
@@ -903,17 +1068,23 @@
 
       let lastRemotePayload = null;
       async function pullRemoteHistory() {
-        const srv = $("srv-url").value.trim().replace(/\/+$/, "");
-        const pin = $("proxy-pin").value.trim();
-        if (srv) {
+        const srv = activeBackendUrl();
+        const tok = activeSessionToken();
+        if (srv && tok) {
           try {
-            const headers = pin ? { Authorization: `Bearer ${pin}`, "X-User-Id": userId } : { "X-User-Id": userId };
-            const res = await fetch(`${srv}/v1/stream-history?user=${encodeURIComponent(userId)}`, { headers, cache: "no-store" });
+            const res = await fetch(`${srv}/v1/me/state`, {
+              headers: { Authorization: `Bearer ${tok}`, "X-User-Id": userId },
+              cache: "no-store",
+            });
             if (res.ok) {
               const data = await res.json();
               lastRemotePayload = data;
               mergeRemotePayload(data);
-              setSyncPill("Server synced", true);
+              setSyncPill(`Cloud (@${userId})`, true);
+              return;
+            }
+            if (res.status === 401) {
+              setSyncPill("Sign in needed", false);
               return;
             }
           } catch {}
@@ -950,18 +1121,26 @@
       }
 
       async function pushRemoteState(commitMsg, newItem = null, attempt = 0) {
-        const srv = $("srv-url").value.trim().replace(/\/+$/, "");
-        const pin = $("proxy-pin").value.trim();
-        if (srv && newItem) {
+        const srv = activeBackendUrl();
+        const tok = activeSessionToken();
+        if (srv && tok) {
           try {
-            const headers = { "Content-Type": "application/json", "X-User-Id": userId };
-            if (pin) headers.Authorization = `Bearer ${pin}`;
-            const res = await fetch(`${srv}/v1/stream-history`, {
-              method: "POST",
-              headers,
-              body: JSON.stringify({ ...newItem, userId, cost: computeUserLifetime(userId) }),
+            const url = newItem ? `${srv}/v1/me/finish` : `${srv}/v1/me/profile`;
+            const method = newItem ? "POST" : "PUT";
+            const body = newItem
+              ? { ...newItem, profByLang, upcomingQueue }
+              : { profByLang, upcomingQueue };
+            const res = await fetch(url, {
+              method,
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-User-Id": userId },
+              body: JSON.stringify(body),
             });
-            if (res.ok) { setSyncPill("Server synced", true); return; }
+            if (res.ok) {
+              const data = await res.json().catch(() => null);
+              if (data?.state?.cost) applyServerCostSnapshot(data.state.cost);
+              setSyncPill(`Cloud (@${userId})`, true);
+              return;
+            }
           } catch {}
         }
         const gh = $("gh-token").value.trim();
@@ -1019,21 +1198,21 @@
         }
       }
 
-      // ── OpenRouter / Protected Proxy Live Chapter Generator ───────────────
+      // ── OpenRouter / Signed-In Cloud Live Chapter Generator ───────────────
       function hasLiveAiConfigured() {
         const k = $("llm-key").value.trim();
-        const srv = $("srv-url").value.trim();
-        return Boolean((k && k.length > 10) || srv);
+        return Boolean(isSignedInCloud() || (k && k.length > 10));
       }
 
       async function callLiveChapterLlm({ forLang, forBridge, forProfIdx, topic, nextNum }) {
         const llmKey = $("llm-key").value.trim();
-        const srv = $("srv-url").value.trim().replace(/\/+$/, "");
-        const pin = $("proxy-pin").value.trim();
+        const srv = activeBackendUrl();
+        const tok = activeSessionToken();
         const model = $("llm-model").value || "openai/gpt-4o-mini";
         const langLabel = VOICE_PAIRS[forLang].label;
         const tier = profTier(forLang, forProfIdx);
         const recentTitles = trackHistory.filter((h) => h.lang === forLang).slice(0, 8).map((h) => h.title).join(", ");
+        const wellHeard = Object.values(heardConcepts).filter((c) => c.lang === forLang && c.count >= 3).slice(0, 12).map((c) => c.phrase).join(", ");
         const bridgeInstruction = (forBridge && forBridge !== "none" && forBridge !== forLang)
           ? `Also weave 2 natural comparison/bridge spans in ${VOICE_PAIRS[forBridge].label} tagged "${forBridge}" inside levels "0" and "1".`
           : "";
@@ -1051,12 +1230,14 @@
           `Target proficiency: ${tier.label} (${scaleFor(forLang).name}).`,
           `Topic: ${topic || "practical grammar, subtle tenses, and everyday street idioms"}.`,
           recentTitles ? `Avoid repeating these recently finished tracks: ${recentTitles}.` : "",
+          wellHeard ? `Learner has already heard these 3+ times (build forward naturally): ${wellHeard}.` : "",
         ].filter(Boolean).join(" ");
 
         let endpoint = "";
         let headers = { "Content-Type": "application/json" };
         let bodyObj = {
           model,
+          forLang,
           response_format: { type: "json_object" },
           usage: { include: true },
           messages: [
@@ -1065,17 +1246,18 @@
           ],
         };
 
-        // Route 1: Protected Proxy (keys stay server-side) when no local LLM key is set
-        if (srv && !llmKey) {
+        // Route 1: Signed-In Protected Cloud Backend (zero keys on client!)
+        if (srv && tok && !llmKey) {
           endpoint = `${srv}/v1/llm/chapter`;
+          headers.Authorization = `Bearer ${tok}`;
           headers["X-User-Id"] = userId;
-          if (pin) headers.Authorization = `Bearer ${pin}`;
         } else if (llmKey.startsWith("sk-or-") || !llmKey.startsWith("sk-")) {
-          // Route 2: OpenRouter directly
+          // Route 2: Direct OpenRouter (BYOK)
           endpoint = "https://openrouter.ai/api/v1/chat/completions";
           headers.Authorization = `Bearer ${llmKey}`;
           headers["HTTP-Referer"] = window.location.origin;
           headers["X-Title"] = "Language Stream";
+          delete bodyObj.forLang;
         } else {
           // Route 3: Legacy direct OpenAI key fallback
           endpoint = "https://api.openai.com/v1/chat/completions";
@@ -1094,7 +1276,6 @@
         }
         const data = await res.json();
 
-        // Exact cost accounting from OpenRouter usage.cost or token fallback
         let usd = Number(data?.usage?.cost);
         if (!Number.isFinite(usd) || usd < 0) {
           const inTok = Number(data?.usage?.prompt_tokens || 0);
@@ -1103,6 +1284,7 @@
           usd = (inTok * rate.in + outTok * rate.out) / 1_000_000;
         }
         recordSpend({ llmUsd: usd, llmCalls: 1 });
+        if (data?._serverCost) applyServerCostSnapshot(data._serverCost);
 
         const rawContent = data?.choices?.[0]?.message?.content || "";
         const parsed = JSON.parse(rawContent);
@@ -1310,9 +1492,9 @@
 
       async function fetchTrackAudio(cIdx, tIdx, lv) {
         const key = $("az-key").value.trim();
-        const srv = $("srv-url").value.trim().replace(/\/+$/, "");
-        const pin = $("proxy-pin").value.trim();
-        if (!key && !srv) throw new Error("Scroll up & paste Azure KEY 1");
+        const srv = activeBackendUrl();
+        const tok = activeSessionToken();
+        if (!key && !(srv && tok)) throw new Error("Sign in above (or add Azure key in Advanced)");
         const region = ($("az-region").value.trim() || "eastus").toLowerCase();
         const ck = cacheKeyFor(cIdx, tIdx, lv);
         if (blobCache.has(ck)) return blobCache.get(ck);
@@ -1324,10 +1506,16 @@
           const spokenChars = spans.reduce((acc, [, txt]) => acc + String(txt || "").length, 0);
 
           let res;
-          if (!key && srv) {
-            const headers = { "Content-Type": "application/ssml+xml", "X-User-Id": userId };
-            if (pin) headers.Authorization = `Bearer ${pin}`;
-            res = await fetch(`${srv}/v1/tts`, { method: "POST", headers, body: ssml });
+          if (!key && srv && tok) {
+            res = await fetch(`${srv}/v1/tts`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/ssml+xml",
+                Authorization: `Bearer ${tok}`,
+                "X-User-Id": userId,
+              },
+              body: ssml,
+            });
           } else {
             res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
               method: "POST",
@@ -1339,9 +1527,11 @@
               body: ssml,
             });
           }
-          if (!res.ok) throw new Error(`Azure HTTP ${res.status}`);
+          if (!res.ok) throw new Error(`Audio HTTP ${res.status}`);
           const blob = await res.blob();
-          recordSpend({ ttsUsd: spokenChars * AZURE_USD_PER_CHAR, ttsChars: spokenChars });
+          const srvTrackUsd = Number(res.headers.get("X-Track-Tts-Usd"));
+          const ttsUsd = Number.isFinite(srvTrackUsd) && srvTrackUsd > 0 ? srvTrackUsd : spokenChars * AZURE_USD_PER_CHAR;
+          recordSpend({ ttsUsd, ttsChars: spokenChars });
           const entry = { url: URL.createObjectURL(blob), spans };
           blobCache.set(ck, entry);
           return entry;
@@ -1538,6 +1728,7 @@
           at: new Date().toISOString(),
         };
         trackHistory.unshift(item);
+        ingestLocalConcept(item);
         minsByLang[lang] = (Number(minsByLang[lang] || 0)) + (durationSec > 5 ? durationSec / 60 : 1);
         saveJson(HIST_KEY, trackHistory.slice(0, 250));
         saveJson(MINS_KEY, minsByLang);
@@ -1882,19 +2073,15 @@
         player.playbackRate = RATES[rateIdx];
       });
 
-      $("user-id").addEventListener("change", () => {
-        userId = sanitizeUserId($("user-id").value);
-        $("user-id").value = userId;
-        sessionCost = { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0 };
-        saveCfg();
-        renderCostStrip();
-        void pullRemoteHistory();
-      });
+      $("auth-login").addEventListener("click", () => void doAuth("login"));
+      $("auth-register").addEventListener("click", () => void doAuth("register"));
+      $("auth-logout").addEventListener("click", () => doLogout());
 
-      ["az-key", "az-region", "srv-url", "proxy-pin", "gh-token", "llm-key", "llm-model"].forEach((id) => {
+      ["az-key", "az-region", "srv-url", "gh-token", "llm-key", "llm-model"].forEach((id) => {
         $(id).addEventListener("change", () => {
           saveCfg();
-          if (id === "srv-url" || id === "gh-token" || id === "proxy-pin") void pullRemoteHistory();
+          renderAccountUI();
+          if (id === "srv-url" || id === "gh-token") void pullRemoteHistory();
           if (id === "llm-key" || id === "srv-url") retryPendingQueue();
           else if (id === "az-key" || id === "az-region") { if (playing) void playCurrent("instant"); }
         });
