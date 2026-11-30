@@ -24,8 +24,11 @@
       --accent: #00e599;
       --accent-dim: rgba(0, 229, 153, 0.14);
       --sky: #38bdf8;
+      --sky-dim: rgba(56, 189, 248, 0.14);
       --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
       --rose: #fb7185;
+      --rose-dim: rgba(251, 113, 133, 0.14);
       --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
@@ -64,18 +67,43 @@
       text-transform: uppercase; color: var(--muted);
     }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: minmax(0, 1.3fr) 70px minmax(0, 1.15fr); gap: 7px; }
     .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .label {
       font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.07em;
       text-transform: uppercase; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
     }
+    .label a { color: var(--accent); text-decoration: none; }
     select, input, button { font-family: inherit; color: inherit; }
     .inp {
       height: 34px; width: 100%; background: var(--bg);
       border: 1px solid var(--border); border-radius: 8px; padding: 0 9px; font-size: 12.5px;
     }
-    .inp.mono { font-family: var(--mono); font-size: 11px; height: 30px; }
+    .inp.mono { font-family: var(--mono); font-size: 11px; height: 32px; }
+    .voice-seg {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px;
+      height: 34px; padding: 3px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    .voice-seg button {
+      border: 0; border-radius: 6px; background: transparent;
+      color: var(--dim); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .voice-seg button.active { background: var(--accent); color: #04130d; }
+    .queue-form {
+      display: flex; gap: 6px; align-items: stretch;
+    }
+    .queue-form .inp { flex: 1; min-width: 0; }
+    .btn-queue {
+      height: 32px; padding: 0 11px; border: 0; border-radius: 8px;
+      background: var(--accent); color: #04130d; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .target-tag {
+      font-family: var(--mono); font-size: 9px; color: var(--sky);
+      background: var(--sky-dim); padding: 1px 5px; border-radius: 4px;
+      text-transform: none; letter-spacing: 0;
+    }
 
     /* ── Main Viewport (tall enough so setup-zone stays 100% off-screen!) ── */
     .main-viewport {
@@ -83,7 +111,7 @@
       padding-top: max(10px, env(safe-area-inset-top));
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     .top-bar {
@@ -184,8 +212,8 @@
       text-transform: uppercase; padding: 1px 5px; border-radius: 4px;
       margin-right: 6px; vertical-align: middle; background: var(--accent-dim); color: var(--accent);
     }
-    .tag.en { background: rgba(56, 189, 248, 0.14); color: var(--sky); }
-    .tag.bridge { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+    .tag.en { background: var(--sky-dim); color: var(--sky); }
+    .tag.bridge { background: var(--amber-dim); color: var(--amber); }
     .bar-wrap { width: 100%; height: 3px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s linear; }
 
@@ -201,7 +229,7 @@
       color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
 
-    /* Honest Fluency Bar */
+    /* Honest Fluency Bar (CEFR 0-C2 or HSK 0-HSK6) */
     .fluency {
       display: flex; flex-direction: column; gap: 4px;
       padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
@@ -211,8 +239,27 @@
     .fluency-xp { color: var(--muted); }
     .fluency-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; }
     .fluency-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #00e599); transition: width 0.35s ease; }
-    .fluency-notches { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9px; color: var(--muted); }
+    .fluency-notches { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 8.8px; color: var(--muted); }
     .fluency-notches span.reached { color: var(--accent); font-weight: 600; }
+
+    /* Per-User Session & Lifetime Cost Counter Strip */
+    .cost-strip {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 10px; display: flex; flex-direction: column; gap: 5px; cursor: pointer;
+    }
+    .cost-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-family: var(--mono); font-size: 10px; color: var(--dim);
+    }
+    .cost-vals { display: flex; align-items: center; gap: 10px; }
+    .cost-vals strong { color: var(--text); font-weight: 600; }
+    .cost-user { color: var(--sky); }
+    .cost-detail {
+      display: none; padding-top: 5px; border-top: 1px solid var(--border);
+      font-family: var(--mono); font-size: 9.5px; color: var(--muted);
+      justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .cost-strip.open .cost-detail { display: flex; }
 
     .micro {
       background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
@@ -220,11 +267,11 @@
     }
     .sync-pill {
       font-family: var(--mono); font-size: 10px; padding: 2px 6px; border-radius: 4px;
-      color: var(--sky); background: rgba(56, 189, 248, 0.12);
+      color: var(--sky); background: var(--sky-dim);
     }
     .sync-pill.live { color: var(--accent); background: var(--accent-dim); }
 
-    /* Unified Finished-Track History Feed */
+    /* Unified Upcoming Queue + Finished History Feed */
     .history-card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 14px; overflow: hidden; flex: 1;
@@ -237,7 +284,41 @@
       font-family: var(--mono); font-size: 10.5px; font-weight: 600;
       letter-spacing: 0.07em; text-transform: uppercase; color: var(--dim);
     }
-    .history-list { max-height: 290px; overflow-y: auto; display: flex; flex-direction: column; }
+    .history-list { max-height: 310px; overflow-y: auto; display: flex; flex-direction: column; }
+    .feed-divider {
+      padding: 5px 12px; background: rgba(255,255,255,0.025);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .queue-item {
+      width: 100%; background: rgba(245, 158, 11, 0.04); border: 0;
+      border-bottom: 1px solid var(--border); padding: 9px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .queue-item.ready { background: rgba(0, 229, 153, 0.05); cursor: pointer; }
+    .queue-item.ready:hover { background: rgba(0, 229, 153, 0.10); }
+    .queue-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; text-align: left; }
+    .queue-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .q-pill {
+      font-family: var(--mono); font-size: 9px; padding: 1px 5px; border-radius: 4px;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .q-pill.status { background: var(--amber-dim); color: var(--amber); }
+    .q-pill.status.ready { background: var(--accent-dim); color: var(--accent); }
+    .q-pill.status.err { background: var(--rose-dim); color: var(--rose); }
+    .q-pill.lang { background: var(--sky-dim); color: var(--sky); text-transform: none; }
+    .q-pill.prof { background: rgba(255,255,255,0.08); color: var(--text); }
+    .queue-topic { font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .queue-sub { font-size: 11px; color: var(--muted); }
+    .queue-acts { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .q-btn {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
+      padding: 4px 7px; font-family: var(--mono); font-size: 10px; color: var(--dim); cursor: pointer;
+    }
+    .q-btn.go { background: var(--accent-dim); border-color: rgba(0,229,153,0.4); color: var(--accent); }
+
     .hist-item {
       width: 100%; text-align: left; background: transparent; border: 0;
       border-bottom: 1px solid var(--border); padding: 9px 12px;
@@ -259,9 +340,9 @@
 <body>
   <main class="app">
     <!-- TOP SCROLL-UP SETUP ZONE (hidden 100% above viewport on load!) -->
-    <section id="setup-top" class="setup-zone" aria-label="Language, 3rd-language bridge, proficiency, and sync">
+    <section id="setup-top" class="setup-zone" aria-label="Language, proficiency, voice, AI, and sync">
       <div class="setup-head">
-        <span>Language · 3-Lang Mix · Proficiency</span>
+        <span>Language · Proficiency · Live AI</span>
         <button id="jump-player" class="micro" type="button">Player ↓</button>
       </div>
       <div class="grid-2">
@@ -274,7 +355,7 @@
           </select>
         </label>
         <label class="field">
-          <span class="label">Bridge 3rd Lang (Optional)</span>
+          <span class="label">Bridge 3rd Lang</span>
           <select id="bridge-select" class="inp">
             <option value="none">None (EN + Target)</option>
             <option value="es-AR">Argentinian Spanish (es-AR)</option>
@@ -285,27 +366,53 @@
       </div>
       <div class="grid-2">
         <label class="field">
-          <span class="label">Proficiency (re-targets chapter)</span>
-          <select id="prof" class="inp">
-            <option value="0">0 · Zero (Ch 1 · Base EN)</option>
-            <option value="1">A1 · Core Rhythm (Ch 1)</option>
-            <option value="2">A2 · Past &amp; Clitics (Ch 2)</option>
-            <option value="3" selected>B1 · Subjunctive (Ch 3)</option>
-            <option value="4">B2 · Fringe Grammar (Ch 4)</option>
-            <option value="5">C1 · Idioms &amp; Street (Ch 5)</option>
-          </select>
+          <span class="label" id="prof-label">Proficiency (CEFR)</span>
+          <select id="prof" class="inp"></select>
+        </label>
+        <div class="field">
+          <span class="label">Voice</span>
+          <div id="voice-seg" class="voice-seg" role="group" aria-label="Voice gender">
+            <button type="button" data-voice="pair-f" class="active">Female</button>
+            <button type="button" data-voice="pair-m">Male</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Next Chapter → Upcoming Queue -->
+      <div class="field">
+        <span class="label">
+          <span>Queue Custom Chapter</span>
+          <span id="queue-target-tag" class="target-tag">es-AR · B1</span>
+        </span>
+        <form id="queue-form" class="queue-form">
+          <input id="custom-topic" class="inp mono" type="text" placeholder="e.g. ordering at a Palermo parrilla, subway small talk…" />
+          <button id="queue-add" class="btn-queue" type="submit">+ Queue</button>
+        </form>
+      </div>
+
+      <!-- OpenRouter Live AI + Model -->
+      <div class="grid-2">
+        <label class="field">
+          <span class="label">
+            <span>OpenRouter Key</span>
+            <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Keys ↗</a>
+          </span>
+          <input id="llm-key" class="inp mono" type="password" placeholder="sk-or-v1-… (cap spend in OR)" autocomplete="off" />
         </label>
         <label class="field">
-          <span class="label">Voice Pair (Native per lang)</span>
-          <select id="az-voice" class="inp">
-            <option value="pair-f">Ava HD + Native Putonghua / Elena</option>
-            <option value="pair-m">Andrew HD + Native Yunyang / Tomás</option>
+          <span class="label">AI Model (OpenRouter)</span>
+          <select id="llm-model" class="inp">
+            <option value="openai/gpt-4o-mini">GPT-4o mini (~$0.002/ch)</option>
+            <option value="google/gemini-2.5-flash">Gemini 2.5 Flash (~$0.002/ch)</option>
+            <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku (~$0.008/ch)</option>
           </select>
         </label>
       </div>
+
+      <!-- Azure TTS -->
       <div class="grid-2">
         <label class="field">
-          <span class="label">Azure Key 1</span>
+          <span class="label">Azure Speech Key 1</span>
           <input id="az-key" class="inp mono" type="password" placeholder="Paste KEY 1" autocomplete="off" />
         </label>
         <label class="field">
@@ -313,24 +420,29 @@
           <input id="az-region" class="inp mono" type="text" value="eastus" />
         </label>
       </div>
+
+      <!-- Per-User Profile + Cloud Sync -->
       <div class="grid-2">
         <label class="field">
-          <span class="label">History Server URL (optional)</span>
-          <input id="srv-url" class="inp mono" type="url" placeholder="Mac mini / custom server" />
+          <span class="label">User Profile (Cost &amp; History)</span>
+          <input id="user-id" class="inp mono" type="text" value="primary" placeholder="e.g. primary" autocomplete="off" />
         </label>
         <label class="field">
-          <span class="label">GitHub Token (Cloud Sync · <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;">Get ↗</a>)</span>
+          <span class="label">
+            <span>GitHub Sync Token</span>
+            <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Get ↗</a>
+          </span>
           <input id="gh-token" class="inp mono" type="password" placeholder="github_pat_… (lab Contents R/W)" autocomplete="off" />
         </label>
       </div>
       <div class="grid-2">
         <label class="field">
-          <span class="label">OpenAI Key (Live AI Chapters)</span>
-          <input id="llm-key" class="inp mono" type="password" placeholder="sk-… (optional)" autocomplete="off" />
+          <span class="label">Protected Proxy / Server URL</span>
+          <input id="srv-url" class="inp mono" type="url" placeholder="Optional Worker / Mac mini URL" />
         </label>
         <label class="field">
-          <span class="label">Custom Next Chapter Topic</span>
-          <input id="custom-topic" class="inp mono" type="text" placeholder="e.g. fútbol, startups…" />
+          <span class="label">Proxy Passcode (if protected)</span>
+          <input id="proxy-pin" class="inp mono" type="password" placeholder="Optional user token" autocomplete="off" />
         </label>
       </div>
     </section>
@@ -361,29 +473,43 @@
       <!-- Horizontally Swipeable Chapter Card Deck -->
       <div id="deck" class="deck" aria-label="Swipeable chapter cards"></div>
 
-      <!-- Honest Fluency Level-Up Bar (real listening hours) -->
+      <!-- Honest Language-Native Fluency Level-Up Bar (CEFR 0-C2 / HSK 0-6) -->
       <div class="fluency" aria-label="Honest fluency progress">
         <div class="fluency-top">
-          <span id="fluency-lvl" class="fluency-lvl">B1 · 60.0h / 300h</span>
+          <span id="fluency-lvl" class="fluency-lvl">B1 · 300.0h / 1000h</span>
           <span id="fluency-xp" class="fluency-xp">0m logged</span>
         </div>
         <div class="fluency-track"><div id="fluency-fill" class="fluency-fill"></div></div>
-        <div id="fluency-notches" class="fluency-notches">
-          <span>0</span><span>A1</span><span>A2</span><span>B1</span><span>B2</span><span>Fluent</span>
+        <div id="fluency-notches" class="fluency-notches"></div>
+      </div>
+
+      <!-- Per-User Session & Lifetime Cost Counter -->
+      <div id="cost-strip" class="cost-strip" role="button" tabindex="0" aria-label="Session and lifetime cost breakdown">
+        <div class="cost-row">
+          <span id="cost-user" class="cost-user">@primary</span>
+          <div class="cost-vals">
+            <span>Session <strong id="cost-session">$0.0000</strong></span>
+            <span>Lifetime <strong id="cost-lifetime">$0.0000</strong></span>
+          </div>
+        </div>
+        <div class="cost-detail">
+          <span id="cost-breakdown">AI $0.0000 (0 ch) · TTS est. $0.0000 (0k ch)</span>
+          <button id="reset-session-cost" class="micro" type="button">Reset session</button>
         </div>
       </div>
 
-      <!-- Unified Server / Cloud Finished-Track History Feed -->
-      <section class="history-card" aria-label="Finished track history">
+      <!-- Unified Upcoming Queue + Finished Track History Feed -->
+      <section class="history-card" aria-label="Upcoming queue and finished track history">
         <div class="history-head">
-          <span id="history-title" class="history-title">History · Finished (0)</span>
+          <span id="history-title" class="history-title">Queue &amp; History (0)</span>
           <div style="display:flex;align-items:center;gap:6px;">
-            <span id="sync-pill" class="sync-pill">Local cache</span>
+            <button id="open-queue-input" class="micro" type="button">+ Topic</button>
+            <span id="sync-pill" class="sync-pill">Local only</span>
             <button id="sync-now" class="micro" type="button">Sync</button>
           </div>
         </div>
         <div id="history-list" class="history-list">
-          <div class="hist-empty">Finished tracks appear here. Tap any track to jump back and replay.</div>
+          <div class="hist-empty">Queued custom chapters &amp; finished tracks appear here.</div>
         </div>
       </section>
 
@@ -391,7 +517,7 @@
     </div>
   </main>
 
-  <script src="curriculum.js?v=6"></script>
+  <script src="curriculum.js?v=7"></script>
   <script>
     (function () {
       "use strict";
@@ -402,21 +528,82 @@
       const player = $("player");
       const deck = $("deck");
 
-      const CFG_KEY = "ls_v6_cfg";
-      const HIST_KEY = "ls_v6_history";
-      const MINS_KEY = "ls_v6_mins";
+      const CFG_KEY = "ls_v7_cfg";
+      const HIST_KEY = "ls_v7_history";
+      const MINS_KEY = "ls_v7_mins";
+      const QUEUE_KEY = "ls_v7_queue";
+      const CUSTOM_CH_KEY = "ls_v7_custom_chapters";
+      const COST_KEY = "ls_v7_cost";
+      const DEV_KEY = "ls_v7_device_id";
       const RATES = [0.88, 0.95, 1.04];
 
-      // Honest CEFR/HSK baseline hours for each proficiency tier (total Fluent = 300h)
-      const PROF_BASE_HOURS = [0, 5, 20, 60, 150, 240];
-      const FLUENT_HOURS = 300;
+      // Language-native proficiency scales (7 tiers each, honest listening-hour benchmarks)
+      const PROF_SCALES = {
+        CEFR: {
+          name: "CEFR",
+          maxHours: 1000,
+          tiers: [
+            { code: "0",  short: "0",  label: "0 · Zero (0h)",             hours: 0 },
+            { code: "A1", short: "A1", label: "A1 · Breakthrough (50h)",   hours: 50 },
+            { code: "A2", short: "A2", label: "A2 · Waystage (150h)",      hours: 150 },
+            { code: "B1", short: "B1", label: "B1 · Conversational (300h)",hours: 300 },
+            { code: "B2", short: "B2", label: "B2 · Upper-Int (500h)",     hours: 500 },
+            { code: "C1", short: "C1", label: "C1 · Fluent (750h)",        hours: 750 },
+            { code: "C2", short: "C2", label: "C2 · Mastery (1000h)",      hours: 1000 },
+          ],
+        },
+        HSK: {
+          name: "HSK",
+          maxHours: 1800,
+          tiers: [
+            { code: "0",     short: "0",    label: "0 · Zero (0h)",               hours: 0 },
+            { code: "HSK 1", short: "HSK1", label: "HSK 1 · Survival (60h)",      hours: 60 },
+            { code: "HSK 2", short: "HSK2", label: "HSK 2 · Daily Basics (150h)", hours: 150 },
+            { code: "HSK 3", short: "HSK3", label: "HSK 3 · Conversational (300h)",hours: 300 },
+            { code: "HSK 4", short: "HSK4", label: "HSK 4 · Independent (600h)",  hours: 600 },
+            { code: "HSK 5", short: "HSK5", label: "HSK 5 · Fluent (1100h)",      hours: 1100 },
+            { code: "HSK 6", short: "HSK6", label: "HSK 6 · Mastery (1800h)",     hours: 1800 },
+          ],
+        },
+      };
 
+      // Fallback USD per 1M tokens when OpenRouter doesn't return exact usage.cost
+      const MODEL_RATES_PER_M = {
+        "openai/gpt-4o-mini":          { in: 0.15, out: 0.60 },
+        "google/gemini-2.5-flash":     { in: 0.15, out: 0.60 },
+        "anthropic/claude-3.5-haiku":  { in: 0.80, out: 4.00 },
+        "gpt-4o-mini":                 { in: 0.15, out: 0.60 },
+      };
+      // Azure Neural TTS S0 standard rate: $16 per 1M characters
+      const AZURE_USD_PER_CHAR = 16 / 1_000_000;
+
+      function getDeviceId() {
+        let id = localStorage.getItem(DEV_KEY);
+        if (!id) {
+          id = "dev_" + Math.random().toString(36).slice(2, 10);
+          try { localStorage.setItem(DEV_KEY, id); } catch {}
+        }
+        return id;
+      }
+      const DEVICE_ID = getDeviceId();
+
+      function scaleFor(l = lang) {
+        return PROF_SCALES[VOICE_PAIRS[l]?.scale === "HSK" ? "HSK" : "CEFR"];
+      }
+      function profTier(l, idx) {
+        const sc = scaleFor(l);
+        return sc.tiers[Math.max(0, Math.min(sc.tiers.length - 1, Number(idx) || 0))];
+      }
+
+      let userId = "primary";
       let lang = "es-AR";
       let bridgeLang = "none";
+      let voicePair = "pair-f"; // "pair-f" (Female) | "pair-m" (Male)
+      let profByLang = { "es-AR": 3, "zh-CN": 1, "sv-SE": 1 };
       let profIdx = 3;
       let chIdx = 0;
       let trIdx = 0;
-      let level = 0; // Within each track: climbs 0 (Base EN) → 1 (Balanced) → 2 (Target) → next track 0!
+      let level = 0;
       let rateIdx = 1;
       let playing = false;
       let listenedSec = 0;
@@ -431,12 +618,45 @@
       const expCursorByLang = { "es-AR": 0, "zh-CN": 0, "sv-SE": 0 };
       const blobCache = new Map();
       const inflight = new Map();
-      let trackHistory = loadLocalHistory();
-      let minsByLang = loadLocalMins();
 
-      // Tiny silent WAV data URI keep-alive so iOS NEVER kills background audio during a network fetch
+      let trackHistory = loadJson(HIST_KEY, loadJson("ls_v6_history", []));
+      if (!Array.isArray(trackHistory)) trackHistory = [];
+      let minsByLang = loadJson(MINS_KEY, loadJson("ls_v6_mins", {}));
+      if (!minsByLang || typeof minsByLang !== "object") minsByLang = {};
+      let upcomingQueue = loadJson(QUEUE_KEY, []);
+      if (!Array.isArray(upcomingQueue)) upcomingQueue = [];
+      let savedCustomChapters = loadJson(CUSTOM_CH_KEY, {});
+      if (!savedCustomChapters || typeof savedCustomChapters !== "object") savedCustomChapters = {};
+
+      // Per-user CRDT-friendly cost ledger: usersCost[userId] = { costByDevice: { [dev]: { llmUsd, ttsUsd, llmCalls, ttsChars } } }
+      let usersCost = loadJson(COST_KEY, {});
+      if (!usersCost || typeof usersCost !== "object") usersCost = {};
+      let sessionCost = { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0 };
+
+      // Re-attach any locally cached custom chapters into chaptersByLang
+      for (const [l, arr] of Object.entries(savedCustomChapters)) {
+        if (chaptersByLang[l] && Array.isArray(arr)) {
+          for (const ch of arr) {
+            if (ch && ch.id && !chaptersByLang[l].some((x) => x.id === ch.id)) {
+              chaptersByLang[l].push(ch);
+            }
+          }
+        }
+      }
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch { return fallback; }
+      }
+      function saveJson(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      }
+
+      // Tiny silent WAV keep-alive so iOS NEVER kills background audio during a network fetch
       function makeSilentWavUrl() {
-        const sr = 8000, samples = 4000; // 0.5s silence
+        const sr = 8000, samples = 4000;
         const buf = new ArrayBuffer(44 + samples * 2);
         const v = new DataView(buf);
         const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
@@ -450,6 +670,7 @@
       let waitingOnSilent = false;
 
       const xmlEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const htmlEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
       // Subtle haptic pulse when switching chapters
       let tickCtx = null;
@@ -471,64 +692,143 @@
         } catch {}
       }
 
-      function loadLocalHistory() {
-        try { const a = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); return Array.isArray(a) ? a : []; }
-        catch { return []; }
+      // ── Per-User Cost Accounting (Session + CRDT Multi-Device Lifetime) ──
+      function ensureUserCostBucket(uid = userId) {
+        if (!usersCost[uid]) usersCost[uid] = { costByDevice: {} };
+        if (!usersCost[uid].costByDevice) usersCost[uid].costByDevice = {};
+        if (!usersCost[uid].costByDevice[DEVICE_ID]) {
+          usersCost[uid].costByDevice[DEVICE_ID] = { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0 };
+        }
+        return usersCost[uid].costByDevice[DEVICE_ID];
       }
-      function saveLocalHistory() {
-        try { localStorage.setItem(HIST_KEY, JSON.stringify(trackHistory.slice(0, 250))); } catch {}
+
+      function computeUserLifetime(uid = userId) {
+        const u = usersCost[uid];
+        const out = { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0, totalUsd: 0 };
+        if (!u || !u.costByDevice) return out;
+        for (const d of Object.values(u.costByDevice)) {
+          out.llmUsd += Number(d?.llmUsd || 0);
+          out.ttsUsd += Number(d?.ttsUsd || 0);
+          out.llmCalls += Number(d?.llmCalls || 0);
+          out.ttsChars += Number(d?.ttsChars || 0);
+        }
+        out.totalUsd = out.llmUsd + out.ttsUsd;
+        return out;
       }
-      function loadLocalMins() {
-        try { const m = JSON.parse(localStorage.getItem(MINS_KEY) || "{}"); return m && typeof m === "object" ? m : {}; }
-        catch { return {}; }
+
+      function fmtUsd(v) {
+        const n = Number(v || 0);
+        if (n >= 10) return `$${n.toFixed(2)}`;
+        if (n >= 1) return `$${n.toFixed(3)}`;
+        return `$${n.toFixed(4)}`;
       }
-      function saveLocalMins() {
-        try { localStorage.setItem(MINS_KEY, JSON.stringify(minsByLang)); } catch {}
+
+      function renderCostStrip() {
+        const sessTotal = sessionCost.llmUsd + sessionCost.ttsUsd;
+        const life = computeUserLifetime(userId);
+        $("cost-user").textContent = `@${userId}`;
+        $("cost-session").textContent = fmtUsd(sessTotal);
+        $("cost-lifetime").textContent = fmtUsd(life.totalUsd);
+        const charsK = (life.ttsChars / 1000).toFixed(1);
+        $("cost-breakdown").textContent = `Lifetime: AI ${fmtUsd(life.llmUsd)} (${life.llmCalls} ch) · TTS est. ${fmtUsd(life.ttsUsd)} (${charsK}k chars)`;
+      }
+
+      function recordSpend({ llmUsd = 0, ttsUsd = 0, llmCalls = 0, ttsChars = 0 }) {
+        sessionCost.llmUsd += llmUsd;
+        sessionCost.ttsUsd += ttsUsd;
+        sessionCost.llmCalls += llmCalls;
+        sessionCost.ttsChars += ttsChars;
+        const dev = ensureUserCostBucket(userId);
+        dev.llmUsd = Number((dev.llmUsd + llmUsd).toFixed(6));
+        dev.ttsUsd = Number((dev.ttsUsd + ttsUsd).toFixed(6));
+        dev.llmCalls += llmCalls;
+        dev.ttsChars += ttsChars;
+        saveJson(COST_KEY, usersCost);
+        renderCostStrip();
+      }
+
+      // ── Config Load / Save ────────────────────────────────────────────────
+      function sanitizeUserId(raw) {
+        const cleaned = String(raw || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+        return cleaned || "primary";
+      }
+
+      function renderVoiceToggle() {
+        $("voice-seg").querySelectorAll("button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.voice === voicePair);
+        });
+      }
+
+      function renderProfOptions() {
+        const sc = scaleFor(lang);
+        $("prof-label").textContent = `Proficiency (${sc.name})`;
+        $("prof").innerHTML = sc.tiers.map((t, i) =>
+          `<option value="${i}" ${i === profIdx ? "selected" : ""}>${t.label}</option>`
+        ).join("");
+        $("prof").value = String(profIdx);
+        updateQueueTargetTag();
+      }
+
+      function updateQueueTargetTag() {
+        const t = profTier(lang, profIdx);
+        const bridgePart = bridgeLang !== "none" && bridgeLang !== lang ? ` + ${VOICE_PAIRS[bridgeLang].tag}` : "";
+        $("queue-target-tag").textContent = `${VOICE_PAIRS[lang].tag}${bridgePart} · ${t.code}`;
       }
 
       function loadCfg() {
         try {
-          const old5 = JSON.parse(localStorage.getItem("ls_v5_cfg") || "{}");
-          const old4 = JSON.parse(localStorage.getItem("ls_v4_cfg") || "{}");
-          const old1 = JSON.parse(localStorage.getItem("ls_azure_ar_v1") || "{}");
-          const c = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
-          lang = (c.lang && VOICE_PAIRS[c.lang]) ? c.lang : (old5.lang && VOICE_PAIRS[old5.lang]) ? old5.lang : "es-AR";
-          bridgeLang = (c.bridgeLang && (c.bridgeLang === "none" || VOICE_PAIRS[c.bridgeLang])) ? c.bridgeLang : "none";
+          const old6 = loadJson("ls_v6_cfg", {});
+          const old5 = loadJson("ls_v5_cfg", {});
+          const old1 = loadJson("ls_azure_ar_v1", {});
+          const c = loadJson(CFG_KEY, {});
+          userId = sanitizeUserId(c.userId || "primary");
+          lang = (c.lang && VOICE_PAIRS[c.lang]) ? c.lang : (old6.lang && VOICE_PAIRS[old6.lang]) ? old6.lang : "es-AR";
+          bridgeLang = (c.bridgeLang && (c.bridgeLang === "none" || VOICE_PAIRS[c.bridgeLang])) ? c.bridgeLang : (old6.bridgeLang || "none");
           if (bridgeLang === lang) bridgeLang = "none";
-          profIdx = c.profIdx !== undefined ? Number(c.profIdx) : (old5.profIdx !== undefined ? Number(old5.profIdx) : 1);
-          $("az-key").value = c.azKey || old5.azKey || old4.azKey || old1.key || "";
-          $("az-region").value = c.azRegion || old5.azRegion || old4.azRegion || old1.region || "eastus";
-          const v = c.azVoice || old5.azVoice || "pair-f";
-          $("az-voice").value = ["pair-f", "pair-m"].includes(v) ? v : "pair-f";
-          $("srv-url").value = c.srvUrl || old5.srvUrl || "";
-          $("gh-token").value = c.ghToken || old5.ghToken || "";
-          $("llm-key").value = c.llmKey || old5.llmKey || "";
+          if (c.profByLang && typeof c.profByLang === "object") {
+            profByLang = { ...profByLang, ...c.profByLang };
+          } else if (old6.profIdx !== undefined) {
+            profByLang[lang] = Number(old6.profIdx);
+          }
+          profIdx = Math.max(0, Math.min(6, Number(profByLang[lang] ?? 1)));
+          const v = c.azVoice || old6.azVoice || old5.azVoice || "pair-f";
+          voicePair = ["pair-f", "pair-m"].includes(v) ? v : "pair-f";
+          $("user-id").value = userId;
+          $("az-key").value = c.azKey || old6.azKey || old5.azKey || old1.key || "";
+          $("az-region").value = c.azRegion || old6.azRegion || old5.azRegion || old1.region || "eastus";
+          $("srv-url").value = c.srvUrl || old6.srvUrl || "";
+          $("proxy-pin").value = c.proxyPin || "";
+          $("gh-token").value = c.ghToken || old6.ghToken || "";
+          $("llm-key").value = c.llmKey || old6.llmKey || "";
+          $("llm-model").value = c.llmModel || "openai/gpt-4o-mini";
           $("lang-select").value = lang;
           $("bridge-select").value = bridgeLang;
-          $("prof").value = String(profIdx);
+          renderVoiceToggle();
+          renderProfOptions();
         } catch {}
       }
+
       function saveCfg() {
-        try {
-          localStorage.setItem(CFG_KEY, JSON.stringify({
-            lang, bridgeLang, profIdx,
-            azKey: $("az-key").value.trim(),
-            azRegion: $("az-region").value.trim() || "eastus",
-            azVoice: $("az-voice").value,
-            srvUrl: $("srv-url").value.trim().replace(/\/+$/, ""),
-            ghToken: $("gh-token").value.trim(),
-            llmKey: $("llm-key").value.trim(),
-          }));
-        } catch {}
+        profByLang[lang] = profIdx;
+        saveJson(CFG_KEY, {
+          userId, lang, bridgeLang, profByLang,
+          azVoice: voicePair,
+          azKey: $("az-key").value.trim(),
+          azRegion: $("az-region").value.trim() || "eastus",
+          srvUrl: $("srv-url").value.trim().replace(/\/+$/, ""),
+          proxyPin: $("proxy-pin").value.trim(),
+          ghToken: $("gh-token").value.trim(),
+          llmKey: $("llm-key").value.trim(),
+          llmModel: $("llm-model").value,
+        });
       }
       loadCfg();
 
       function curChapters() { return chaptersByLang[lang]; }
 
-      // Map Proficiency (0..5) to actual starting chapter, mix level, and speed!
       function applyProficiency(pIdx, resetCursor = true) {
         const list = curChapters();
-        const targetCh = Math.min(list.length - 1, Math.max(0, pIdx === 0 ? 0 : pIdx - 1));
+        const targetCh = Math.min(list.length - 1, Math.max(0, pIdx === 0 ? 0 : Math.min(pIdx - 1, list.length - 1)));
         if (resetCursor) {
           chIdx = targetCh;
           trIdx = 0;
@@ -539,7 +839,7 @@
       }
       applyProficiency(profIdx, true);
 
-      // ── Server / Cloud History Sync ────────────────────────────────────────
+      // ── Cloud Sync (GitHub main hq/stream-history.json + Optional Protected Server) ──
       function setSyncPill(text, isLive) {
         $("sync-pill").textContent = text;
         $("sync-pill").classList.toggle("live", Boolean(isLive));
@@ -553,31 +853,66 @@
         return new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
       }
 
+      function mergeCostMap(target, incoming) {
+        if (!incoming || typeof incoming !== "object") return;
+        for (const [uid, uObj] of Object.entries(incoming)) {
+          if (!uObj || typeof uObj !== "object") continue;
+          if (!target[uid]) target[uid] = { costByDevice: {} };
+          if (!target[uid].costByDevice) target[uid].costByDevice = {};
+          const devs = uObj.costByDevice || {};
+          for (const [dev, d] of Object.entries(devs)) {
+            const cur = target[uid].costByDevice[dev] || { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0 };
+            target[uid].costByDevice[dev] = {
+              llmUsd: Math.max(Number(cur.llmUsd || 0), Number(d?.llmUsd || 0)),
+              ttsUsd: Math.max(Number(cur.ttsUsd || 0), Number(d?.ttsUsd || 0)),
+              llmCalls: Math.max(Number(cur.llmCalls || 0), Number(d?.llmCalls || 0)),
+              ttsChars: Math.max(Number(cur.ttsChars || 0), Number(d?.ttsChars || 0)),
+            };
+          }
+        }
+      }
+
       function mergeRemotePayload(parsed) {
-        const remoteItems = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
+        const userNode = parsed?.users?.[userId];
+        const remoteItems = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(userNode?.items) ? userNode.items
+          : Array.isArray(parsed?.items) ? parsed.items : [];
         const byId = new Map();
         for (const it of [...remoteItems, ...trackHistory]) {
           if (it && it.id && !byId.has(it.id)) byId.set(it.id, it);
         }
         trackHistory = [...byId.values()].sort((a, b) => (Date.parse(b.at || 0) || 0) - (Date.parse(a.at || 0) || 0)).slice(0, 250);
-        if (parsed && parsed.minsByLang && typeof parsed.minsByLang === "object") {
-          for (const [k, v] of Object.entries(parsed.minsByLang)) {
+
+        const remoteMins = userNode?.minsByLang || parsed?.minsByLang;
+        if (remoteMins && typeof remoteMins === "object") {
+          for (const [k, v] of Object.entries(remoteMins)) {
             minsByLang[k] = Math.max(Number(minsByLang[k] || 0), Number(v || 0));
           }
         }
-        saveLocalHistory();
-        saveLocalMins();
+        if (parsed?.users && typeof parsed.users === "object") {
+          mergeCostMap(usersCost, parsed.users);
+        }
+        saveJson(HIST_KEY, trackHistory);
+        saveJson(MINS_KEY, minsByLang);
+        saveJson(COST_KEY, usersCost);
         renderHistory();
         renderFluencyBar();
+        renderCostStrip();
       }
 
+      let lastRemotePayload = null;
       async function pullRemoteHistory() {
         const srv = $("srv-url").value.trim().replace(/\/+$/, "");
+        const pin = $("proxy-pin").value.trim();
         if (srv) {
           try {
-            const res = await fetch(`${srv}/v1/stream-history`, { cache: "no-store" });
+            const headers = pin ? { Authorization: `Bearer ${pin}`, "X-User-Id": userId } : { "X-User-Id": userId };
+            const res = await fetch(`${srv}/v1/stream-history?user=${encodeURIComponent(userId)}`, { headers, cache: "no-store" });
             if (res.ok) {
-              mergeRemotePayload(await res.json());
+              const data = await res.json();
+              lastRemotePayload = data;
+              mergeRemotePayload(data);
               setSyncPill("Server synced", true);
               return;
             }
@@ -593,7 +928,9 @@
             if (res.ok) {
               const data = await res.json();
               ghHistSha = data.sha;
-              mergeRemotePayload(JSON.parse(fromB64Utf8(data.content)));
+              const parsed = JSON.parse(fromB64Utf8(data.content));
+              lastRemotePayload = parsed;
+              mergeRemotePayload(parsed);
               setSyncPill("GitHub main", true);
               return;
             } else if (res.status === 404) {
@@ -612,14 +949,17 @@
         setSyncPill("Local only", false);
       }
 
-      async function pushRemoteHistory(newItem, attempt = 0) {
+      async function pushRemoteState(commitMsg, newItem = null, attempt = 0) {
         const srv = $("srv-url").value.trim().replace(/\/+$/, "");
-        if (srv) {
+        const pin = $("proxy-pin").value.trim();
+        if (srv && newItem) {
           try {
+            const headers = { "Content-Type": "application/json", "X-User-Id": userId };
+            if (pin) headers.Authorization = `Bearer ${pin}`;
             const res = await fetch(`${srv}/v1/stream-history`, {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(newItem),
+              headers,
+              body: JSON.stringify({ ...newItem, userId, cost: computeUserLifetime(userId) }),
             });
             if (res.ok) { setSyncPill("Server synced", true); return; }
           } catch {}
@@ -628,17 +968,34 @@
         if (gh) {
           try {
             if (!ghHistSha) await pullRemoteHistory();
+            const existingUsers = (lastRemotePayload && typeof lastRemotePayload.users === "object")
+              ? structuredClone(lastRemotePayload.users) : {};
+            mergeCostMap(existingUsers, usersCost);
+            const life = computeUserLifetime(userId);
+            existingUsers[userId] = {
+              ...(existingUsers[userId] || {}),
+              updatedAt: new Date().toISOString(),
+              profByLang,
+              minsByLang,
+              costByDevice: ensureUserCostBucket(userId) ? usersCost[userId].costByDevice : {},
+              lifetimeUsd: Number(life.totalUsd.toFixed(6)),
+              upcomingQueue: upcomingQueue.map(({ id, topic, lang: ql, bridgeLang: qb, profIdx: qp, profLabel, status, chapterNum, createdAt }) => ({
+                id, topic, lang: ql, bridgeLang: qb, profIdx: qp, profLabel, status, chapterNum, createdAt,
+              })),
+              items: trackHistory.slice(0, 250),
+            };
             const payload = {
-              version: 1,
+              version: 2,
               updatedAt: new Date().toISOString(),
               minsByLang,
               items: trackHistory.slice(0, 250),
+              users: existingUsers,
             };
             const res = await fetch("https://api.github.com/repos/lodestonemain/lab/contents/hq/stream-history.json", {
               method: "PUT",
               headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${gh}`, "Content-Type": "application/json" },
               body: JSON.stringify({
-                message: `stream: ${newItem.trackId || "track"} ${newItem.title}`,
+                message: commitMsg,
                 content: b64Utf8(JSON.stringify(payload, null, 2) + "\n"),
                 branch: "main",
                 sha: ghHistSha || undefined,
@@ -647,12 +1004,13 @@
             if (res.ok) {
               const data = await res.json();
               ghHistSha = data.content?.sha || ghHistSha;
+              lastRemotePayload = payload;
               setSyncPill("GitHub main", true);
               return;
             }
             if (res.status === 409 && attempt < 2) {
               await pullRemoteHistory();
-              return pushRemoteHistory(newItem, attempt + 1);
+              return pushRemoteState(commitMsg, newItem, attempt + 1);
             }
             setSyncPill(`GitHub ${res.status}`, false);
           } catch {
@@ -661,52 +1019,216 @@
         }
       }
 
-      // ── Language-Isolated Next-Chapter Generator (NEVER mixes Spanish into Chinese!) ──
+      // ── OpenRouter / Protected Proxy Live Chapter Generator ───────────────
+      function hasLiveAiConfigured() {
+        const k = $("llm-key").value.trim();
+        const srv = $("srv-url").value.trim();
+        return Boolean((k && k.length > 10) || srv);
+      }
+
+      async function callLiveChapterLlm({ forLang, forBridge, forProfIdx, topic, nextNum }) {
+        const llmKey = $("llm-key").value.trim();
+        const srv = $("srv-url").value.trim().replace(/\/+$/, "");
+        const pin = $("proxy-pin").value.trim();
+        const model = $("llm-model").value || "openai/gpt-4o-mini";
+        const langLabel = VOICE_PAIRS[forLang].label;
+        const tier = profTier(forLang, forProfIdx);
+        const recentTitles = trackHistory.filter((h) => h.lang === forLang).slice(0, 8).map((h) => h.title).join(", ");
+        const bridgeInstruction = (forBridge && forBridge !== "none" && forBridge !== forLang)
+          ? `Also weave 2 natural comparison/bridge spans in ${VOICE_PAIRS[forBridge].label} tagged "${forBridge}" inside levels "0" and "1".`
+          : "";
+
+        const sysPrompt = [
+          `Write a deep, conversational ${langLabel} audio chapter (NOT a vocab list!) teaching core grammar, fringe grammar, and natural idioms through warm friend-to-friend talk.`,
+          `Strict native-voice rule: spans tagged "en" MUST contain ONLY pure English words (ZERO foreign words inside English spans!). Every ${langLabel} word, phrase, or sentence MUST be its own span tagged "${forLang}".`,
+          bridgeInstruction,
+          `Return ONLY valid JSON: {"title":"Short chapter title","subtitle":"Core grammar & idiom focus","tracks":[{"title":"Track title","focus":"Specific grammar/idiom rule","vocab":"k1 · k2 · k3","levels":{"0":[["en","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
+          `Include 2 rich, long tracks (at least 14 spans per level so each level takes 90-150 seconds of relaxed spoken audio). Level 0 = English-led breakdown, Level 1 = balanced code-switching, Level 2 = 95%+ natural ${langLabel}.`,
+        ].filter(Boolean).join(" ");
+
+        const userPrompt = [
+          `Chapter ${nextNum} in ${langLabel}.`,
+          `Target proficiency: ${tier.label} (${scaleFor(forLang).name}).`,
+          `Topic: ${topic || "practical grammar, subtle tenses, and everyday street idioms"}.`,
+          recentTitles ? `Avoid repeating these recently finished tracks: ${recentTitles}.` : "",
+        ].filter(Boolean).join(" ");
+
+        let endpoint = "";
+        let headers = { "Content-Type": "application/json" };
+        let bodyObj = {
+          model,
+          response_format: { type: "json_object" },
+          usage: { include: true },
+          messages: [
+            { role: "system", content: sysPrompt },
+            { role: "user", content: userPrompt },
+          ],
+        };
+
+        // Route 1: Protected Proxy (keys stay server-side) when no local LLM key is set
+        if (srv && !llmKey) {
+          endpoint = `${srv}/v1/llm/chapter`;
+          headers["X-User-Id"] = userId;
+          if (pin) headers.Authorization = `Bearer ${pin}`;
+        } else if (llmKey.startsWith("sk-or-") || !llmKey.startsWith("sk-")) {
+          // Route 2: OpenRouter directly
+          endpoint = "https://openrouter.ai/api/v1/chat/completions";
+          headers.Authorization = `Bearer ${llmKey}`;
+          headers["HTTP-Referer"] = window.location.origin;
+          headers["X-Title"] = "Language Stream";
+        } else {
+          // Route 3: Legacy direct OpenAI key fallback
+          endpoint = "https://api.openai.com/v1/chat/completions";
+          headers.Authorization = `Bearer ${llmKey}`;
+          bodyObj = {
+            model: "gpt-4o-mini",
+            response_format: { type: "json_object" },
+            messages: bodyObj.messages,
+          };
+        }
+
+        const res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(bodyObj) });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "");
+          throw new Error(`AI HTTP ${res.status}${errText ? ": " + errText.slice(0, 60) : ""}`);
+        }
+        const data = await res.json();
+
+        // Exact cost accounting from OpenRouter usage.cost or token fallback
+        let usd = Number(data?.usage?.cost);
+        if (!Number.isFinite(usd) || usd < 0) {
+          const inTok = Number(data?.usage?.prompt_tokens || 0);
+          const outTok = Number(data?.usage?.completion_tokens || 0);
+          const rate = MODEL_RATES_PER_M[model] || MODEL_RATES_PER_M["openai/gpt-4o-mini"];
+          usd = (inTok * rate.in + outTok * rate.out) / 1_000_000;
+        }
+        recordSpend({ llmUsd: usd, llmCalls: 1 });
+
+        const rawContent = data?.choices?.[0]?.message?.content || "";
+        const parsed = JSON.parse(rawContent);
+        if (!parsed?.tracks?.length) throw new Error("Empty AI chapter");
+
+        return {
+          id: `${forLang}-ai-${Date.now().toString(36)}`,
+          num: nextNum,
+          title: parsed.title || topic || `Chapter ${nextNum}`,
+          subtitle: `${tier.code} · ${parsed.subtitle || "Live AI chapter"}`,
+          customTopic: topic || null,
+          profCode: tier.code,
+          tracks: parsed.tracks.map((t, i) => ({
+            ...t,
+            id: `${nextNum}-${i + 1}`,
+            focus: t.focus || parsed.subtitle || "",
+            vocab: t.vocab || t.title,
+          })),
+        };
+      }
+
+      function persistCustomChapter(forLang, ch) {
+        if (!savedCustomChapters[forLang]) savedCustomChapters[forLang] = [];
+        savedCustomChapters[forLang].push(ch);
+        if (savedCustomChapters[forLang].length > 15) savedCustomChapters[forLang] = savedCustomChapters[forLang].slice(-15);
+        saveJson(CUSTOM_CH_KEY, savedCustomChapters);
+      }
+
+      // ── Upcoming Custom Chapter Queue ────────────────────────────────────
+      function saveQueue() { saveJson(QUEUE_KEY, upcomingQueue.slice(0, 20)); }
+
+      async function processQueueItem(qId) {
+        const item = upcomingQueue.find((q) => q.id === qId);
+        if (!item || item.status === "generating" || item.status === "ready") return;
+        if (!hasLiveAiConfigured()) {
+          item.status = "needs_key";
+          item.error = "Add OpenRouter key above to generate";
+          saveQueue();
+          renderHistory();
+          return;
+        }
+        item.status = "generating";
+        item.error = null;
+        saveQueue();
+        renderHistory();
+
+        try {
+          const list = chaptersByLang[item.lang];
+          const nextNum = list.length + 1;
+          const ch = await callLiveChapterLlm({
+            forLang: item.lang,
+            forBridge: item.bridgeLang,
+            forProfIdx: item.profIdx,
+            topic: item.topic,
+            nextNum,
+          });
+          list.push(ch);
+          persistCustomChapter(item.lang, ch);
+          item.status = "ready";
+          item.chapterId = ch.id;
+          item.chapterNum = ch.num;
+          item.generatedTitle = ch.title;
+          saveQueue();
+          renderHistory();
+          if (item.lang === lang) renderDeck(false);
+          void pushRemoteState(`stream: queued ${item.lang} ${item.profLabel} "${item.topic.slice(0, 32)}"`);
+        } catch (err) {
+          item.status = "error";
+          item.error = err.message || "Generation failed";
+          saveQueue();
+          renderHistory();
+        }
+      }
+
+      function enqueueCustomTopic(topicText) {
+        const clean = String(topicText || "").trim();
+        if (!clean) return;
+        const tier = profTier(lang, profIdx);
+        const qItem = {
+          id: `q-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+          topic: clean,
+          lang,
+          bridgeLang,
+          profIdx,
+          profLabel: tier.code,
+          status: "queued",
+          chapterId: null,
+          chapterNum: null,
+          generatedTitle: null,
+          error: null,
+          createdAt: new Date().toISOString(),
+        };
+        upcomingQueue.push(qItem);
+        saveQueue();
+        $("custom-topic").value = "";
+        renderHistory();
+        void processQueueItem(qItem.id);
+      }
+
+      function retryPendingQueue() {
+        for (const q of upcomingQueue) {
+          if (q.status === "needs_key" || q.status === "queued") void processQueueItem(q.id);
+        }
+      }
+
+      // ── Language-Isolated Automatic Next-Chapter Generator ────────────────
       let genInFlight = null;
       async function ensureNextChapterExists(forLang = lang) {
         if (genInFlight) return genInFlight;
         const list = chaptersByLang[forLang];
         const nextNum = list.length + 1;
         genInFlight = (async () => {
-          const llmKey = $("llm-key").value.trim();
-          const customTopic = $("custom-topic").value.trim();
-          if (llmKey && llmKey.startsWith("sk-")) {
+          if (hasLiveAiConfigured()) {
             try {
-              const langLabel = VOICE_PAIRS[forLang].label;
-              const tag = forLang;
-              const res = await fetch("https://api.openai.com/v1/chat/completions", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${llmKey}` },
-                body: JSON.stringify({
-                  model: "gpt-4o-mini",
-                  response_format: { type: "json_object" },
-                  messages: [
-                    {
-                      role: "system",
-                      content: `Write a deep, conversational ${langLabel} audio chapter (NOT a vocab list!) teaching core grammar, fringe grammar, or natural idioms through friend-to-friend talk. Strict rule: spans tagged "en" MUST contain ONLY pure English words (zero foreign words); every ${langLabel} word or sentence MUST be its own span tagged "${tag}". Return JSON: {"title":"...","subtitle":"...","tracks":[{"title":"...","focus":"Grammar/idiom focus","vocab":"k1 · k2 · k3","levels":{"0":[["en","..."],["${tag}","..."]],"1":[...],"2":[...]}}]} with 2 rich tracks (at least 10 spans per level).`,
-                    },
-                    { role: "user", content: `Chapter ${nextNum} in ${langLabel}. Proficiency tier ${profIdx}/5. Topic: ${customTopic || "practical grammar & idioms in daily life"}.` },
-                  ],
-                }),
+              const ch = await callLiveChapterLlm({
+                forLang,
+                forBridge: bridgeLang,
+                forProfIdx: profByLang[forLang] ?? profIdx,
+                topic: "",
+                nextNum,
               });
-              if (res.ok) {
-                const data = await res.json();
-                const parsed = JSON.parse(data.choices[0].message.content);
-                if (parsed?.tracks?.length) {
-                  const ch = {
-                    id: `${forLang}-ch${nextNum}`, num: nextNum,
-                    title: parsed.title || `Chapter ${nextNum}`,
-                    subtitle: parsed.subtitle || "Generated for your level",
-                    tracks: parsed.tracks.map((t, i) => ({ ...t, id: `${nextNum}-${i + 1}`, focus: t.focus || parsed.subtitle || "" })),
-                  };
-                  list.push(ch);
-                  $("custom-topic").value = "";
-                  return ch;
-                }
-              }
+              list.push(ch);
+              persistCustomChapter(forLang, ch);
+              return ch;
             } catch {}
           }
-          // Language-specific built-in expansion pack (strictly isolated per language!)
           const pool = EXPANSIONS[forLang] || [];
           const pack = pool.length ? pool[expCursorByLang[forLang] % pool.length] : list[0];
           expCursorByLang[forLang] = (expCursorByLang[forLang] || 0) + 1;
@@ -724,27 +1246,26 @@
         finally { genInFlight = null; }
       }
 
-      // ── Exact Progression: 1-1 Base (0) → 1-1 Balanced (1) → 1-1 Target (2) → 1-2 Base (0) ... ──
+      // ── Exact Progression: 1-1 Base (0) → Balanced (1) → Target (2) → 1-2 Base (0) ... ──
       function nextQueueStep(cIdx, tIdx, lv) {
         const list = curChapters();
-        if (lv < 2) {
-          return { cIdx, tIdx, lv: lv + 1 };
-        }
+        if (lv < 2) return { cIdx, tIdx, lv: lv + 1 };
         const ch = list[cIdx];
-        if (tIdx + 1 < ch.tracks.length) {
-          return { cIdx, tIdx: tIdx + 1, lv: 0 };
+        if (tIdx + 1 < ch.tracks.length) return { cIdx, tIdx: tIdx + 1, lv: 0 };
+        // If there is a READY upcoming custom chapter for this language, jump right into it next!
+        const readyQ = upcomingQueue.find((q) => q.lang === lang && q.status === "ready" && q.chapterId);
+        if (readyQ) {
+          const qChIdx = list.findIndex((c) => c.id === readyQ.chapterId);
+          if (qChIdx >= 0 && qChIdx !== cIdx) return { cIdx: qChIdx, tIdx: 0, lv: 0, consumeQueueId: readyQ.id };
         }
-        if (cIdx + 1 < list.length) {
-          return { cIdx: cIdx + 1, tIdx: 0, lv: 0 };
-        }
-        return null; // needs ensureNextChapterExists()
+        if (cIdx + 1 < list.length) return { cIdx: cIdx + 1, tIdx: 0, lv: 0 };
+        return null;
       }
 
-      // ── Strict Multi-Language Native SSML Builder (supports 2 or 3 languages!) ──
+      // ── Strict Multi-Language Native SSML Builder (2 or 3 languages) ──────
       function buildTrackSpans(cIdx, tIdx, lv) {
         const tr = curChapters()[cIdx].tracks[tIdx];
         const baseSpans = tr.levels[lv].map(([l, txt]) => [l === "en" ? "en" : l, txt]);
-        // Inject 3rd-language bridge spans when user enables a Bridge Language (e.g. zh-CN + es-AR!)
         if (bridgeLang !== "none" && bridgeLang !== lang && lv <= 1) {
           const bridgeKey = `${lang}|${bridgeLang}`;
           const bLines = BRIDGE_LINES[bridgeKey];
@@ -757,27 +1278,22 @@
       }
 
       function voiceForLocale(loc) {
-        const pair = $("az-voice").value;
-        if (loc === "en") return pair === "pair-m" ? "en-US-Andrew:DragonHDLatestNeural" : "en-US-Ava:DragonHDLatestNeural";
+        if (loc === "en") return voicePair === "pair-m" ? "en-US-Andrew:DragonHDLatestNeural" : "en-US-Ava:DragonHDLatestNeural";
         const info = VOICE_PAIRS[loc] || VOICE_PAIRS[lang];
-        return pair === "pair-m" ? info.m : info.f;
+        return voicePair === "pair-m" ? info.m : info.f;
       }
 
       function cacheKeyFor(cIdx, tIdx, lv) {
         const region = ($("az-region").value.trim() || "eastus").toLowerCase();
-        const pair = $("az-voice").value;
-        return `${lang}|${bridgeLang}|${region}|${pair}|${cIdx}|${tIdx}|${lv}`;
+        const chId = curChapters()[cIdx]?.id || cIdx;
+        return `${lang}|${bridgeLang}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
       }
 
       function buildSsml(spans) {
-        // Merge adjacent spans of identical locale into continuous blocks so prosody stays smooth
         const groups = [];
         for (const [loc, txt] of spans) {
-          if (groups.length && groups[groups.length - 1].loc === loc) {
-            groups[groups.length - 1].parts.push(txt);
-          } else {
-            groups.push({ loc, parts: [txt] });
-          }
+          if (groups.length && groups[groups.length - 1].loc === loc) groups[groups.length - 1].parts.push(txt);
+          else groups.push({ loc, parts: [txt] });
         }
         const body = groups.map((g) => {
           const vName = voiceForLocale(g.loc);
@@ -794,7 +1310,9 @@
 
       async function fetchTrackAudio(cIdx, tIdx, lv) {
         const key = $("az-key").value.trim();
-        if (!key) throw new Error("Scroll up & paste Azure KEY 1");
+        const srv = $("srv-url").value.trim().replace(/\/+$/, "");
+        const pin = $("proxy-pin").value.trim();
+        if (!key && !srv) throw new Error("Scroll up & paste Azure KEY 1");
         const region = ($("az-region").value.trim() || "eastus").toLowerCase();
         const ck = cacheKeyFor(cIdx, tIdx, lv);
         if (blobCache.has(ck)) return blobCache.get(ck);
@@ -803,17 +1321,27 @@
         const job = (async () => {
           const spans = buildTrackSpans(cIdx, tIdx, lv);
           const ssml = buildSsml(spans);
-          const res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
-            method: "POST",
-            headers: {
-              "Ocp-Apim-Subscription-Key": key,
-              "Content-Type": "application/ssml+xml",
-              "X-Microsoft-OutputFormat": "audio-24khz-96kbitrate-mono-mp3",
-            },
-            body: ssml,
-          });
+          const spokenChars = spans.reduce((acc, [, txt]) => acc + String(txt || "").length, 0);
+
+          let res;
+          if (!key && srv) {
+            const headers = { "Content-Type": "application/ssml+xml", "X-User-Id": userId };
+            if (pin) headers.Authorization = `Bearer ${pin}`;
+            res = await fetch(`${srv}/v1/tts`, { method: "POST", headers, body: ssml });
+          } else {
+            res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+              method: "POST",
+              headers: {
+                "Ocp-Apim-Subscription-Key": key,
+                "Content-Type": "application/ssml+xml",
+                "X-Microsoft-OutputFormat": "audio-24khz-96kbitrate-mono-mp3",
+              },
+              body: ssml,
+            });
+          }
           if (!res.ok) throw new Error(`Azure HTTP ${res.status}`);
           const blob = await res.blob();
+          recordSpend({ ttsUsd: spokenChars * AZURE_USD_PER_CHAR, ttsChars: spokenChars });
           const entry = { url: URL.createObjectURL(blob), spans };
           blobCache.set(ck, entry);
           return entry;
@@ -824,13 +1352,12 @@
         finally { inflight.delete(ck); }
       }
 
-      // Aggressively pre-generate next chapter + pre-fetch next 2 exact steps into RAM!
       async function prefetchAhead() {
         try {
           let s1 = nextQueueStep(chIdx, trIdx, level);
           if (!s1) {
             await ensureNextChapterExists(lang);
-            renderDeck(false); // append new card quietly without moving scroll
+            renderDeck(false);
             s1 = nextQueueStep(chIdx, trIdx, level);
           }
           if (s1) {
@@ -846,16 +1373,17 @@
         } catch {}
       }
 
-      // ── UI Rendering (Locked 1:1 with playing chapter/track state) ─────────
+      // ── UI Rendering ──────────────────────────────────────────────────────
       function renderOuterHeader() {
         const list = curChapters();
         const ch = list[chIdx];
         $("ch-title").textContent = `Chapter ${ch.num} · ${ch.title}`;
         $("ch-sub").textContent = ch.subtitle;
         $("ch-dots").innerHTML = list.map((_, i) => `<span class="ch-dot ${i === chIdx ? "active" : ""}"></span>`).join("");
+        const tier = profTier(lang, profIdx);
         $("mix-badge").textContent = bridgeLang !== "none" && bridgeLang !== lang
-          ? `${VOICE_PAIRS[lang].tag} + ${VOICE_PAIRS[bridgeLang].tag}`
-          : VOICE_PAIRS[lang].tag;
+          ? `${VOICE_PAIRS[lang].tag}+${VOICE_PAIRS[bridgeLang].tag} · ${tier.code}`
+          : `${VOICE_PAIRS[lang].tag} · ${tier.code}`;
       }
 
       function scrollDeckTo(index, behavior = "smooth") {
@@ -873,11 +1401,11 @@
         deck.innerHTML = list.map((ch, ci) => {
           const isCurCh = ci === chIdx;
           const tIdx = isCurCh ? trIdx : 0;
-          const tr = ch.tracks[tIdx];
+          const tr = ch.tracks[tIdx] || ch.tracks[0];
           const chips = ch.tracks.map((t, ti) => {
             const all3Done = doneKeys.has(`${t.id}:2`);
             const cls = isCurCh && ti === trIdx ? "active" : all3Done ? "done" : "";
-            return `<button type="button" class="orb-chip ${cls}" data-card-ch="${ci}" data-card-tr="${ti}">${t.id} ${t.title.split(" ")[0]}</button>`;
+            return `<button type="button" class="orb-chip ${cls}" data-card-ch="${ci}" data-card-tr="${ti}">${htmlEsc(t.id)} ${htmlEsc(t.title.split(" ")[0])}</button>`;
           }).join("");
           return `
             <article class="ch-card ${isCurCh ? "active-card" : ""}" data-ch-index="${ci}">
@@ -889,11 +1417,11 @@
               <div class="orbits">${chips}</div>
               <div class="stage">
                 <div class="meta">
-                  <span data-slot="meta-left">${tr.id} · ${tr.title}</span>
-                  <span data-slot="status">${isCurCh ? (playing ? "Playing" : "Ready") : "Swipe to switch"}</span>
+                  <span data-slot="meta-left">${htmlEsc(tr.id)} · ${htmlEsc(tr.title)}</span>
+                  <span data-slot="status">${isCurCh ? (playing ? `${["Base EN", "Balanced", "Target"][level]} · Live` : "Ready") : "Swipe to switch"}</span>
                 </div>
-                <div class="focus-line" data-slot="focus">${tr.focus || tr.vocab}</div>
-                <div class="spoken" data-slot="spoken">${isCurCh ? "Press Play — steps Base → Balanced → Target automatically." : tr.vocab}</div>
+                <div class="focus-line" data-slot="focus">${htmlEsc(tr.focus || tr.vocab)}</div>
+                <div class="spoken" data-slot="spoken">${isCurCh ? "Press Play — steps Base → Balanced → Target automatically." : htmlEsc(tr.vocab)}</div>
                 <div class="bar-wrap"><div class="bar-fill" data-slot="bar"></div></div>
               </div>
               <div class="controls">
@@ -910,26 +1438,25 @@
 
       function activeCardEl() { return deck.querySelector(`[data-ch-index="${chIdx}"]`); }
 
-      // Honest Fluency Progress Bar (grounded in real hours, NEVER fakes "Fluent" after 10 mins!)
+      // Language-Native Honest Fluency Bar (7 tiers: CEFR 0..C2 or HSK 0..HSK6)
       function renderFluencyBar() {
-        const LABELS = lang === "zh-CN" ? ["0", "HSK 1", "HSK 2", "HSK 3", "HSK 4", "Fluent"] : ["0", "A1", "A2", "B1", "B2", "Fluent"];
+        const sc = scaleFor(lang);
         const loggedMins = Number(minsByLang[lang] || 0);
-        const baseHrs = PROF_BASE_HOURS[profIdx] || 0;
-        const totalHrs = Math.min(FLUENT_HOURS, baseHrs + loggedMins / 60);
-        const pct = Math.min(100, (totalHrs / FLUENT_HOURS) * 100);
+        const baseHrs = profTier(lang, profIdx).hours;
+        const totalHrs = Math.min(sc.maxHours, baseHrs + loggedMins / 60);
+        const pct = Math.min(100, (totalHrs / sc.maxHours) * 100);
         let step = 0;
-        if (totalHrs >= 300) step = 5;
-        else if (totalHrs >= 150) step = 4;
-        else if (totalHrs >= 60) step = 3;
-        else if (totalHrs >= 20) step = 2;
-        else if (totalHrs >= 5) step = 1;
+        for (let i = sc.tiers.length - 1; i >= 0; i--) {
+          if (totalHrs >= sc.tiers[i].hours) { step = i; break; }
+        }
+        const curTier = sc.tiers[step];
+        const topCode = sc.tiers[sc.tiers.length - 1].code;
         $("fluency-fill").style.width = `${pct.toFixed(1)}%`;
-        $("fluency-lvl").textContent = `${LABELS[step]} · ${totalHrs.toFixed(1)}h / ${FLUENT_HOURS}h`;
+        $("fluency-lvl").textContent = `${curTier.code} · ${totalHrs.toFixed(1)}h / ${sc.maxHours}h (${topCode})`;
         $("fluency-xp").textContent = `${Math.round(loggedMins)}m logged`;
-        [...$("fluency-notches").children].forEach((el, i) => {
-          el.textContent = LABELS[i];
-          el.classList.toggle("reached", i <= step);
-        });
+        $("fluency-notches").innerHTML = sc.tiers.map((t, i) =>
+          `<span class="${i <= step ? "reached" : ""}">${t.short}</span>`
+        ).join("");
       }
 
       function fmtAgo(iso) {
@@ -941,25 +1468,63 @@
       }
 
       function renderHistory() {
-        $("history-title").textContent = `History · Finished (${trackHistory.length})`;
+        const qCount = upcomingQueue.length;
+        $("history-title").textContent = qCount
+          ? `Queue (${qCount}) · History (${trackHistory.length})`
+          : `History · Finished (${trackHistory.length})`;
         const list = $("history-list");
-        if (!trackHistory.length) {
-          list.innerHTML = `<div class="hist-empty">Finished tracks appear here. Tap any track to jump back and replay.</div>`;
-          return;
+        const parts = [];
+
+        if (qCount) {
+          parts.push(`<div class="feed-divider"><span>Upcoming Custom Queue</span><span>${qCount} queued</span></div>`);
+          for (const q of upcomingQueue) {
+            const isReady = q.status === "ready";
+            const isErr = q.status === "error" || q.status === "needs_key";
+            const statusText = isReady ? `Ready · Ch ${q.chapterNum}` : q.status === "generating" ? "Generating…" : q.status === "needs_key" ? "Needs OpenRouter key" : q.status === "error" ? "Retry needed" : "Queued";
+            const bridgeTag = q.bridgeLang && q.bridgeLang !== "none" && q.bridgeLang !== q.lang ? ` + ${VOICE_PAIRS[q.bridgeLang]?.tag || q.bridgeLang}` : "";
+            parts.push(`
+              <div class="queue-item ${isReady ? "ready" : ""}" data-queue-play="${isReady ? q.id : ""}">
+                <div class="queue-main">
+                  <div class="queue-badges">
+                    <span class="q-pill status ${isReady ? "ready" : isErr ? "err" : ""}">${statusText}</span>
+                    <span class="q-pill lang">${htmlEsc((VOICE_PAIRS[q.lang]?.tag || q.lang) + bridgeTag)}</span>
+                    <span class="q-pill prof">${htmlEsc(q.profLabel || profTier(q.lang, q.profIdx).code)}</span>
+                  </div>
+                  <div class="queue-topic">${htmlEsc(q.generatedTitle || q.topic)}</div>
+                  <div class="queue-sub">${htmlEsc(q.error || (q.generatedTitle && q.generatedTitle !== q.topic ? `Topic: ${q.topic}` : `Target: ${VOICE_PAIRS[q.lang]?.label || q.lang} · ${q.profLabel}`))}</div>
+                </div>
+                <div class="queue-acts">
+                  ${isReady ? `<button type="button" class="q-btn go" data-queue-go="${q.id}">Play</button>` : ""}
+                  ${isErr ? `<button type="button" class="q-btn" data-queue-retry="${q.id}">${q.status === "needs_key" ? "Key ↑" : "Retry"}</button>` : ""}
+                  <button type="button" class="q-btn" data-queue-del="${q.id}" aria-label="Remove">×</button>
+                </div>
+              </div>
+            `);
+          }
         }
-        const lvName = ["Base EN", "Balanced", "Target"];
-        list.innerHTML = trackHistory.map((h) => `
-          <button type="button" class="hist-item" data-replay-lang="${h.lang || "es-AR"}" data-replay-ch="${h.chIdx}" data-replay-tr="${h.trIdx}" data-replay-lv="${h.level}">
-            <div class="hist-main">
-              <div class="hist-top">${h.trackId || ("Ch " + h.chNum)} · ${h.title}</div>
-              <div class="hist-vocab">${h.focus || h.vocab}</div>
-            </div>
-            <div class="hist-right">
-              <span class="hist-lv">${lvName[h.level] || "L" + h.level}</span>
-              <span>${fmtAgo(h.at)}</span>
-            </div>
-          </button>
-        `).join("");
+
+        if (trackHistory.length) {
+          if (qCount) parts.push(`<div class="feed-divider"><span>Finished Tracks</span><span>${trackHistory.length}</span></div>`);
+          const lvName = ["Base EN", "Balanced", "Target"];
+          for (const h of trackHistory) {
+            parts.push(`
+              <button type="button" class="hist-item" data-replay-lang="${h.lang || "es-AR"}" data-replay-ch="${h.chIdx}" data-replay-tr="${h.trIdx}" data-replay-lv="${h.level}">
+                <div class="hist-main">
+                  <div class="hist-top">${htmlEsc(h.trackId || ("Ch " + h.chNum))} · ${htmlEsc(h.title)}</div>
+                  <div class="hist-vocab">${htmlEsc(h.focus || h.vocab)}</div>
+                </div>
+                <div class="hist-right">
+                  <span class="hist-lv">${lvName[h.level] || "L" + h.level}</span>
+                  <span>${fmtAgo(h.at)}</span>
+                </div>
+              </button>
+            `);
+          }
+        } else if (!qCount) {
+          parts.push(`<div class="hist-empty">Finished tracks &amp; queued custom chapters appear here. Tap + Topic to queue a custom chapter.</div>`);
+        }
+
+        list.innerHTML = parts.join("");
       }
 
       function recordFinished(cIdx, tIdx, lv, durationSec) {
@@ -974,11 +1539,11 @@
         };
         trackHistory.unshift(item);
         minsByLang[lang] = (Number(minsByLang[lang] || 0)) + (durationSec > 5 ? durationSec / 60 : 1);
-        saveLocalHistory();
-        saveLocalMins();
+        saveJson(HIST_KEY, trackHistory.slice(0, 250));
+        saveJson(MINS_KEY, minsByLang);
         renderHistory();
         renderFluencyBar();
-        void pushRemoteHistory(item);
+        void pushRemoteState(`stream(${userId}): ${item.trackId} ${item.title}`, item);
       }
 
       function tickText() {
@@ -998,7 +1563,7 @@
         const cls = cl === "en" ? "en" : cl === bridgeLang ? "bridge" : "";
         const label = cl === "en" ? "en" : (VOICE_PAIRS[cl]?.tag || cl);
         const sp = card.querySelector('[data-slot="spoken"]');
-        if (sp) sp.innerHTML = `<span class="tag ${cls}">${label}</span>${ct}`;
+        if (sp) sp.innerHTML = `<span class="tag ${cls}">${htmlEsc(label)}</span>${htmlEsc(ct)}`;
         rafId = requestAnimationFrame(tickText);
       }
 
@@ -1031,7 +1596,6 @@
         if (rafId) cancelAnimationFrame(rafId);
         renderDeck(true, snapBehavior);
 
-        // Synchronous fast path for iOS background playback!
         const ck = cacheKeyFor(chIdx, trIdx, level);
         const cached = blobCache.get(ck);
         if (cached) {
@@ -1039,7 +1603,6 @@
           return;
         }
 
-        // Keep iOS background audio session alive with silent WAV while fetching!
         waitingOnSilent = true;
         player.loop = true;
         player.src = SILENT_URL;
@@ -1086,6 +1649,16 @@
         if (playing) void playCurrent("smooth");
       }
 
+      function consumeQueueIfMatched(qId) {
+        if (!qId) return;
+        const idx = upcomingQueue.findIndex((q) => q.id === qId);
+        if (idx >= 0) {
+          upcomingQueue.splice(idx, 1);
+          saveQueue();
+          renderHistory();
+        }
+      }
+
       async function advanceNextTrackStep() {
         let nxt = nextQueueStep(chIdx, trIdx, level);
         if (!nxt) {
@@ -1096,12 +1669,12 @@
         chIdx = nxt.cIdx;
         trIdx = nxt.tIdx;
         level = nxt.lv;
+        if (nxt.consumeQueueId) consumeQueueIfMatched(nxt.consumeQueueId);
         if (chapterChanged) triggerHaptic();
         if (playing) void playCurrent("smooth");
         else renderDeck(true, "smooth");
       }
 
-      // On track end: SYNCHRONOUSLY hand off to next cached step so iOS background audio NEVER drops!
       player.addEventListener("ended", () => {
         if (waitingOnSilent) return;
         const finishedCh = chIdx, finishedTr = trIdx, finishedLv = level, dur = player.duration || 60;
@@ -1111,6 +1684,7 @@
         if (nxt) {
           const chapterChanged = nxt.cIdx !== chIdx;
           chIdx = nxt.cIdx; trIdx = nxt.tIdx; level = nxt.lv;
+          if (nxt.consumeQueueId) consumeQueueIfMatched(nxt.consumeQueueId);
           if (chapterChanged) triggerHaptic();
           const cached = blobCache.get(cacheKeyFor(chIdx, trIdx, level));
           if (cached) {
@@ -1124,7 +1698,6 @@
         }
       });
 
-      // Swipe listener guarded by isProgrammaticScroll so cards NEVER jump unexpectedly!
       deck.addEventListener("scroll", () => {
         if (isProgrammaticScroll) return;
         clearTimeout(scrollTimer);
@@ -1143,7 +1716,6 @@
         }, 140);
       }, { passive: true });
 
-      // Delegated clicks inside chapter cards
       deck.addEventListener("click", (e) => {
         const lvBtn = e.target.closest("[data-lv]");
         if (lvBtn) {
@@ -1178,11 +1750,84 @@
       $("ch-prev").addEventListener("click", () => void switchChapter(chIdx - 1));
       $("ch-next").addEventListener("click", () => void switchChapter(chIdx + 1));
       $("sync-now").addEventListener("click", () => void pullRemoteHistory());
+
+      // Cost strip expand + reset session
+      $("cost-strip").addEventListener("click", (e) => {
+        if (e.target.closest("#reset-session-cost")) {
+          sessionCost = { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0 };
+          renderCostStrip();
+          return;
+        }
+        $("cost-strip").classList.toggle("open");
+      });
+
+      // Custom Queue form + "+ Topic" shortcut
+      $("queue-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        enqueueCustomTopic($("custom-topic").value);
+      });
+      $("open-queue-input").addEventListener("click", () => {
+        $("setup-top").scrollIntoView({ behavior: "smooth", block: "start" });
+        setTimeout(() => $("custom-topic").focus(), 360);
+      });
+
+      // History & Queue delegated clicks
       $("history-list").addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-queue-del]");
+        if (delBtn) {
+          upcomingQueue = upcomingQueue.filter((q) => q.id !== delBtn.dataset.queueDel);
+          saveQueue();
+          renderHistory();
+          return;
+        }
+        const retryBtn = e.target.closest("[data-queue-retry]");
+        if (retryBtn) {
+          const q = upcomingQueue.find((x) => x.id === retryBtn.dataset.queueRetry);
+          if (q && q.status === "needs_key" && !hasLiveAiConfigured()) {
+            $("setup-top").scrollIntoView({ behavior: "smooth", block: "start" });
+            setTimeout(() => $("llm-key").focus(), 360);
+            return;
+          }
+          if (q) { q.status = "queued"; void processQueueItem(q.id); }
+          return;
+        }
+        const goEl = e.target.closest("[data-queue-go]") || e.target.closest("[data-queue-play]");
+        const qId = goEl?.dataset.queueGo || goEl?.dataset.queuePlay;
+        if (qId) {
+          const q = upcomingQueue.find((x) => x.id === qId);
+          if (q && q.status === "ready" && q.chapterId) {
+            if (VOICE_PAIRS[q.lang]) {
+              lang = q.lang;
+              $("lang-select").value = lang;
+              if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
+              profIdx = q.profIdx;
+              profByLang[lang] = profIdx;
+              renderProfOptions();
+              renderFluencyBar();
+            }
+            const idx = curChapters().findIndex((c) => c.id === q.chapterId);
+            if (idx >= 0) {
+              chIdx = idx; trIdx = 0; level = 0;
+              consumeQueueIfMatched(q.id);
+              saveCfg();
+              triggerHaptic();
+              setPlaying(true);
+            }
+          }
+          return;
+        }
+
         const item = e.target.closest("[data-replay-ch]");
         if (!item) return;
         const rLang = item.dataset.replayLang || "es-AR";
-        if (VOICE_PAIRS[rLang]) { lang = rLang; $("lang-select").value = lang; if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; } }
+        if (VOICE_PAIRS[rLang]) {
+          lang = rLang;
+          $("lang-select").value = lang;
+          if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
+          profIdx = Math.max(0, Math.min(6, Number(profByLang[lang] ?? 1)));
+          renderProfOptions();
+          renderFluencyBar();
+        }
         chIdx = Math.min(Number(item.dataset.replayCh), curChapters().length - 1);
         trIdx = Math.min(Number(item.dataset.replayTr), curChapters()[chIdx].tracks.length - 1);
         level = Number(item.dataset.replayLv);
@@ -1193,6 +1838,8 @@
       $("lang-select").addEventListener("change", () => {
         lang = $("lang-select").value;
         if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
+        profIdx = Math.max(0, Math.min(6, Number(profByLang[lang] ?? 1)));
+        renderProfOptions();
         applyProficiency(profIdx, true);
         saveCfg();
         renderDeck(true, "instant");
@@ -1203,6 +1850,7 @@
       $("bridge-select").addEventListener("change", () => {
         bridgeLang = $("bridge-select").value;
         if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
+        updateQueueTargetTag();
         saveCfg();
         renderOuterHeader();
         if (playing) void playCurrent("instant");
@@ -1210,6 +1858,8 @@
 
       $("prof").addEventListener("change", () => {
         profIdx = Number($("prof").value);
+        profByLang[lang] = profIdx;
+        updateQueueTargetTag();
         applyProficiency(profIdx, true);
         saveCfg();
         renderDeck(true, "smooth");
@@ -1217,18 +1867,39 @@
         if (playing) void playCurrent("smooth");
       });
 
+      $("voice-seg").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-voice]");
+        if (!b || b.dataset.voice === voicePair) return;
+        voicePair = b.dataset.voice;
+        renderVoiceToggle();
+        saveCfg();
+        if (playing) void playCurrent("instant");
+      });
+
       $("rate").addEventListener("click", () => {
         rateIdx = (rateIdx + 1) % RATES.length;
         $("rate").textContent = `${RATES[rateIdx]}×`;
         player.playbackRate = RATES[rateIdx];
       });
-      ["az-key", "az-region", "az-voice", "srv-url", "gh-token", "llm-key"].forEach((id) => {
+
+      $("user-id").addEventListener("change", () => {
+        userId = sanitizeUserId($("user-id").value);
+        $("user-id").value = userId;
+        sessionCost = { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0 };
+        saveCfg();
+        renderCostStrip();
+        void pullRemoteHistory();
+      });
+
+      ["az-key", "az-region", "srv-url", "proxy-pin", "gh-token", "llm-key", "llm-model"].forEach((id) => {
         $(id).addEventListener("change", () => {
           saveCfg();
-          if (id === "srv-url" || id === "gh-token") void pullRemoteHistory();
-          else if (playing) void playCurrent("instant");
+          if (id === "srv-url" || id === "gh-token" || id === "proxy-pin") void pullRemoteHistory();
+          if (id === "llm-key" || id === "srv-url") retryPendingQueue();
+          else if (id === "az-key" || id === "az-region") { if (playing) void playCurrent("instant"); }
         });
       });
+
       $("reload-app").addEventListener("click", () => window.location.replace(`${window.location.pathname}?v=${Date.now()}`));
       $("scroll-up-cue").addEventListener("click", () => $("setup-top").scrollIntoView({ behavior: "smooth", block: "start" }));
       $("jump-player").addEventListener("click", () => $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -1241,6 +1912,7 @@
 
       renderDeck(true, "instant");
       renderFluencyBar();
+      renderCostStrip();
       renderHistory();
       void pullRemoteHistory();
 
