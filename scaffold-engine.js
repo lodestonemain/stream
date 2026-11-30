@@ -152,6 +152,10 @@
     return [3, 2, 1, 0];
   }
 
+  function normPhraseKey(str) {
+    return String(str || "").toLowerCase().replace(/[.。!！?？,，、;；،।¡¿]+/gu, "").replace(/\s+/g, " ").trim();
+  }
+
   function indexHeardConceptsForLang(heardConcepts, lang) {
     const map = new Map();
     const knownKeys = new Set();
@@ -166,10 +170,12 @@
       if (cLang !== lang) continue;
       const phrase = String(val.phrase || (rawKey.includes("|") ? rawKey.slice(rawKey.indexOf("|") + 1) : rawKey)).trim();
       if (!phrase) continue;
-      const normKey = phrase.toLowerCase();
+      const normKey = normPhraseKey(phrase);
+      if (!normKey) continue;
       const count = Number(val.count || 0);
-      const isKnown = val.status === "known" || count >= 4;
-      const isLearning = !isKnown && count >= 1;
+      // Skip re-teaching any word the user already knows OR has already heard 3+ times!
+      const isKnown = val.status === "known" || count >= 3;
+      const isLearning = !isKnown && count >= 1 && count <= 2;
       const record = { phrase, meaning: sanitizeEnglish(val.meaning || ""), count, isKnown, isLearning };
       map.set(normKey, record);
       if (isKnown) knownKeys.add(normKey);
@@ -220,16 +226,33 @@
     },
   ];
 
-  function pickThemeForSession(lang, sessionSeed, recentThemeIds) {
+  function pickThemeForSession(lang, sessionSeed, recentThemeIds, heardConcepts) {
     const tdb = getThemesDb();
     const allThemes = (tdb && Array.isArray(tdb.THEMES) && tdb.THEMES.length) ? tdb.THEMES : FALLBACK_THEMES;
+    const langPacks = tdb && tdb.PACKS && tdb.PACKS[lang];
     const recent = Array.isArray(recentThemeIds) ? recentThemeIds : [];
     const recentSet = new Set(recent.slice(0, Math.max(0, allThemes.length - 1)));
-    const freshThemes = allThemes.filter((t) => !recentSet.has(t.id));
-    const pool = freshThemes.length ? freshThemes : allThemes;
+    const { map: conceptMap } = indexHeardConceptsForLang(heardConcepts, lang);
+
+    // Count how many genuinely UNCOVERED / FRESH words remain in each theme pack
+    function freshCountForTheme(t) {
+      const pk = langPacks && langPacks[t.id];
+      if (!pk || !Array.isArray(pk.chunks)) return 4;
+      let fresh = 0;
+      for (const c of pk.chunks) {
+        const rec = conceptMap.get(normPhraseKey(c.p));
+        if (!rec || !rec.isKnown) fresh += 1;
+      }
+      return fresh;
+    }
+
+    const notRecent = allThemes.filter((t) => !recentSet.has(t.id));
+    const basePool = notRecent.length ? notRecent : allThemes;
+    // Prefer themes that still have plenty of fresh words (>= 4) over ones you've mostly covered!
+    const highFresh = basePool.filter((t) => freshCountForTheme(t) >= 4);
+    const pool = highFresh.length ? highFresh : basePool.slice().sort((a, b) => freshCountForTheme(b) - freshCountForTheme(a)).slice(0, 3);
     const idx = Math.abs(Number(sessionSeed) || 0) % pool.length;
     const theme = pool[idx];
-    const langPacks = tdb && tdb.PACKS && tdb.PACKS[lang];
     const pack = langPacks && langPacks[theme.id] ? langPacks[theme.id] : null;
     return { theme, pack };
   }
@@ -240,7 +263,7 @@
     function push(p, m, role, line) {
       const phrase = String(p || "").trim();
       if (!phrase) return;
-      const k = phrase.toLowerCase();
+      const k = normPhraseKey(phrase);
       if (seen.has(k)) return;
       seen.add(k);
       out.push({ p: phrase, m: sanitizeEnglish(m) || "everyday phrase", role: role || "flow", line: String(line || phrase).trim(), lang, tier: 0, source: "seed" });
@@ -280,8 +303,8 @@
     return out;
   }
 
-  // Pick 6 personalized chunks for today's lesson (blending thematic pack + lexicon DB,
-  // skipping known chunks and reinforcing 1-2 learning chunks!)
+  // Pick 6 personalized chunks for today's lesson (blending thematic pack + all themes + lexicon DB,
+  // strictly skipping known / 3+ heard chunks so you never keep re-hearing words like "tranqui"!)
   function pickChunksForUser(opts) {
     const {
       lang,
@@ -301,7 +324,7 @@
     const seedShift = Math.abs((Number(sessionSeed) || 0) + (Math.max(1, Number(chapterNum) || 1) - 1) * 3 + (Number(trackOffset) || 0));
     const excludeSet = new Set(
       Array.isArray(excludePhrases)
-        ? excludePhrases.map((s) => String(s || "").trim().toLowerCase()).filter(Boolean)
+        ? excludePhrases.map((s) => normPhraseKey(s)).filter(Boolean)
         : []
     );
 
@@ -311,12 +334,12 @@
     const secondaryPool = [];
     const seen = new Set();
 
-    // 1. At Band 0 & 1 (and whenever a rich thematic pack exists), prioritize the theme's cohesive vocabulary!
+    // 1. Current theme's cohesive vocabulary
     if (themePack && Array.isArray(themePack.chunks)) {
       for (let i = 0; i < themePack.chunks.length; i++) {
         const raw = themePack.chunks[i];
         if (!raw || !raw.p) continue;
-        const k = raw.p.toLowerCase();
+        const k = normPhraseKey(raw.p);
         if (seen.has(k)) continue;
         seen.add(k);
         const entry = {
@@ -333,7 +356,7 @@
       }
     }
 
-    // 2. Pull tier-matched chunks from LS_LEXICON_DB
+    // 2. Tier-matched chunks from LS_LEXICON_DB
     const langDb = getLexiconForLang(lang);
     if (langDb) {
       for (const t of tierSearchOrder(bucket)) {
@@ -341,7 +364,7 @@
         for (let i = 0; i < list.length; i++) {
           const raw = list[i];
           if (!raw || !raw.p) continue;
-          const k = String(raw.p).trim().toLowerCase();
+          const k = normPhraseKey(raw.p);
           if (seen.has(k)) continue;
           seen.add(k);
           const entry = {
@@ -359,13 +382,37 @@
       }
     }
 
+    // 3. Also include remaining fresh thematic words from other themes in LS_THEMES_DB (80+ word pool!)
+    const tdb = getThemesDb();
+    const allLangPacks = tdb && tdb.PACKS && tdb.PACKS[lang];
+    if (allLangPacks && typeof allLangPacks === "object") {
+      for (const pk of Object.values(allLangPacks)) {
+        if (!pk || !Array.isArray(pk.chunks)) continue;
+        for (const raw of pk.chunks) {
+          if (!raw || !raw.p) continue;
+          const k = normPhraseKey(raw.p);
+          if (seen.has(k)) continue;
+          seen.add(k);
+          secondaryPool.push({
+            p: String(raw.p).trim(),
+            m: sanitizeEnglish(raw.m || "") || "everyday phrase",
+            role: raw.role || "noun",
+            line: String(raw.line || raw.p).trim(),
+            lang,
+            tier: bucket,
+            fromTheme: true,
+          });
+        }
+      }
+    }
+
     if (primaryPool.length === 0 && secondaryPool.length === 0) {
       for (const fb of synthesizeFallbackChunks(lang, seedSpec, heardConcepts)) {
         primaryPool.push(fb);
       }
     }
 
-    // Partition into learning / freshPrimary / freshSecondary / known
+    // Partition into learning (1-2x only) / freshPrimary / freshSecondary / known (known or 3+x)
     const learningCand = [];
     const freshPrim = [];
     const freshSec = [];
@@ -373,7 +420,7 @@
     const matchedLearn = new Set();
 
     function classify(c, isPrimary) {
-      const k = c.p.toLowerCase();
+      const k = normPhraseKey(c.p);
       const rec = conceptMap.get(k);
       if (rec && rec.isKnown) {
         knownCand.push({ ...c, source: "known" });
@@ -390,9 +437,9 @@
     for (const c of primaryPool) classify(c, true);
     for (const c of secondaryPool) classify(c, false);
 
-    // Also include custom learning concepts if they have English meanings
+    // Also include custom learning concepts (1-2x only) if they have English meanings
     for (const rec of learningList) {
-      const k = rec.phrase.toLowerCase();
+      const k = normPhraseKey(rec.phrase);
       if (matchedLearn.has(k) || !rec.meaning) continue;
       learningCand.push({ p: rec.phrase, m: rec.meaning, role: "flow", line: rec.phrase, lang, tier: bucket, source: "learning", heardCount: rec.count });
     }
@@ -412,7 +459,7 @@
       let n = 0;
       for (const c of pool) {
         if (picked.length >= desiredCount || n >= limit) break;
-        const k = c.p.toLowerCase();
+        const k = normPhraseKey(c.p);
         if (pickedKeys.has(k)) continue;
         if (skipExcl && excludeSet.has(k)) continue;
         pickedKeys.add(k);
@@ -783,7 +830,7 @@
       };
     }
 
-    const { theme, pack } = pickThemeForSession(lang, sessionSeed + chapterNum - 1, recentThemeIds);
+    const { theme, pack } = pickThemeForSession(lang, sessionSeed + chapterNum - 1, recentThemeIds, heardConcepts);
 
     const pick1 = pickChunksForUser({
       lang,

@@ -619,6 +619,26 @@
     .ai-modal-title { font-size: 14px; font-weight: 700; color: var(--text); }
     .ai-modal-sub { font-size: 11.5px; color: var(--dim); line-height: 1.4; }
     .ai-modal-acts { display: flex; gap: 7px; margin-top: 2px; }
+    .v-cnt { cursor: pointer; border: 1px solid transparent; }
+    .v-cnt.due { border-color: rgba(245, 158, 11, 0.35); }
+    .tip-q {
+      display: inline-grid; place-items: center; width: 16px; height: 16px;
+      border-radius: 999px; border: 1px solid var(--border-hi);
+      background: rgba(255,255,255,0.06); color: var(--dim);
+      font-family: var(--mono); font-size: 9.5px; font-weight: 700;
+      cursor: pointer; margin-left: 5px; vertical-align: middle; padding: 0;
+    }
+    .ls-tooltip {
+      position: fixed; z-index: 1200; max-width: 270px;
+      background: #141c2b; color: var(--text);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px; padding: 8px 10px;
+      font-size: 11.5px; line-height: 1.4;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+      pointer-events: none; opacity: 0; transform: translateY(4px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .ls-tooltip.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
@@ -940,12 +960,13 @@
         </div>
       </div>
     </div>
+    <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=25"></script>
-  <script src="themes-db.js?v=25"></script>
-  <script src="scaffold-engine.js?v=25"></script>
-  <script src="curriculum.js?v=25"></script>
+  <script src="lexicon-db.js?v=26"></script>
+  <script src="themes-db.js?v=26"></script>
+  <script src="scaffold-engine.js?v=26"></script>
+  <script src="curriculum.js?v=26"></script>
   <script>
     (function () {
       "use strict";
@@ -2027,10 +2048,14 @@
         if (parsed?.startByLang && typeof parsed.startByLang === "object") {
           startByLang = { ...startByLang, ...parsed.startByLang };
         }
+        let mergedVocab = false;
         if (parsed?.heardConcepts && typeof parsed.heardConcepts === "object") {
           for (const [k, v] of Object.entries(parsed.heardConcepts)) {
             const cur = heardConcepts[k];
-            if (!cur || (v.count || 0) > (cur.count || 0) || (v.status === "known" && cur.status !== "known")) heardConcepts[k] = v;
+            if (!cur || (v.count || 0) > (cur.count || 0) || (v.status === "known" && cur.status !== "known")) {
+              heardConcepts[k] = v;
+              mergedVocab = true;
+            }
           }
           saveJson(CONCEPTS_KEY, heardConcepts);
         }
@@ -2046,6 +2071,12 @@
         renderHistory();
         renderFluencyBar();
         renderCostStrip();
+        // If Cloud vocab just synced before the user pressed Play, re-compile Today's Lesson so it skips already-heard/known words!
+        if (mergedVocab && !playing) {
+          const bk = bandKey(lang, effectiveStartIdx(lang), bridgeLang);
+          delete chaptersByBand[bk];
+          renderDeck(true, "instant");
+        }
       }
 
       let lastRemotePayload = null;
@@ -2201,8 +2232,8 @@
         const goalTier = profTier(forLang, gIdx);
         const recentTitles = trackHistory.filter((h) => h.lang === forLang).slice(0, 8).map((h) => h.title).join(", ");
         const allForLang = Object.values(heardConcepts).filter((c) => c.lang === forLang);
-        const knownPhrases = allForLang.filter((c) => c.status === "known" || c.count >= 4).slice(0, 14).map((c) => c.phrase).join(", ");
-        const stillLearning = allForLang.filter((c) => c.status !== "known" && c.count >= 1).sort((a, b) => b.count - a.count).slice(0, 10).map((c) => c.phrase).join(", ");
+        const knownPhrases = allForLang.filter((c) => c.status === "known" || (c.count || 0) >= 3).sort((a, b) => (b.count || 0) - (a.count || 0)).slice(0, 40).map((c) => c.phrase).join(", ");
+        const stillLearning = allForLang.filter((c) => c.status !== "known" && (c.count || 0) >= 1 && (c.count || 0) <= 2).sort((a, b) => (b.count || 0) - (a.count || 0)).slice(0, 8).map((c) => c.phrase).join(", ");
         let bridgeInstruction = "";
         if (forBridge && forBridge !== "none" && forBridge !== forLang && VOICE_PAIRS[forBridge]) {
           const bLabel = VOICE_PAIRS[forBridge].label;
@@ -3426,7 +3457,7 @@
         if (!panel) return;
         const toolbar = `
           <div class="vocab-toolbar">
-            <span>${items.length} covered · ${knownCount} known</span>
+            <span>${items.length} covered · ${knownCount} known<button type="button" class="tip-q" data-tip="Yellow 3×! = heard 3+ times (ready to mark Known ✓; lessons won't re-teach it). Green = just heard live. Tap any badge for details." aria-label="Vocab badge legend">?</button></span>
             <div style="display:flex;gap:4px;">
               <button type="button" class="micro" data-vocab-sync="toggle">${vocabSyncOpen ? "Close Sync" : "Import / Sync"}</button>
               ${items.length ? `<button type="button" class="micro" data-vocab-mode="toggle">${vocabFlashMode ? "List" : "Flashcards"}</button>` : ""}
@@ -3454,14 +3485,14 @@
         ` : "";
 
         if (!items.length) {
-          panel.innerHTML = toolbar + syncBox + `<div class="hist-empty">Chunks you hear in finished ${htmlEsc(VOICE_PAIRS[lang]?.label || lang)} tracks show up here — or tap <strong>Import / Sync</strong> to onboard your existing Anki / Quizlet / Pleco deck.</div>`;
+          panel.innerHTML = toolbar + syncBox + `<div class="hist-empty">Words you hear in ${htmlEsc(VOICE_PAIRS[lang]?.label || lang)} lessons show up here live — or tap <strong>Import / Sync</strong> to onboard an Anki / Quizlet / Pleco deck.</div>`;
           return;
         }
         if (vocabFlashMode) {
           const deckItems = items.filter((x) => x.status !== "known");
           const pool = deckItems.length ? deckItems : items;
           const cur = pool[fcIdx % pool.length];
-          const dueText = cur.source === "import" && !(cur.count > 0) ? "Imported card" : cur.count >= 3 ? `Heard ${cur.count}× · Should know!` : `Heard ${cur.count}×`;
+          const dueText = cur.source === "import" && !(cur.count > 0) ? "Imported card" : cur.count >= 3 ? `Heard ${cur.count}× · Ready to mark Known!` : `Heard ${cur.count}×`;
           const meaning = cur.meaning || lookupChunkMeaning(cur.lang, cur.phrase) || (cur.fromTitle ? `From: ${cur.fromTitle}` : "Tap Play to hear it");
           panel.innerHTML = toolbar + syncBox + `
             <div class="fc-wrap">
@@ -3482,19 +3513,30 @@
         panel.innerHTML = toolbar + syncBox + items.map((c) => {
           const isKnown = c.status === "known";
           const isLiveHit = lastLiveHeardKeys.has(c.key);
-          const isDue = !isKnown && (c.count || 0) >= 3;
-          const isImportedOnly = c.source === "import" && !(c.count > 0);
+          const cnt = c.count || 0;
+          const isDue = !isKnown && cnt >= 3;
+          const isImportedOnly = c.source === "import" && !(cnt > 0);
           const meaning = c.meaning || lookupChunkMeaning(c.lang, c.phrase) || (c.fromTitle ? `From: ${c.fromTitle}` : "");
+          const cntTip = isLiveHit
+            ? `Just heard live (${cnt}× total). Count ticks up automatically as you listen.`
+            : isDue
+              ? `Heard ${cnt} times — yellow ! means you've heard this enough to mark Known ✓ (tap Learning to mark it). New lessons already skip re-teaching it.`
+              : isKnown
+                ? `Heard ${cnt}× · Marked Known ✓ (skipped in new lessons).`
+                : `Heard ${cnt}× — still fresh, so upcoming lessons may weave it back in.`;
+          const knowTip = isKnown
+            ? "Marked Known ✓ — new lessons skip re-teaching this. Tap to move back to Learning."
+            : "Still Learning — tap once you know this word to mark it Known ✓ and fill your Proven bar.";
           return `
             <div class="vocab-row ${isLiveHit ? "live-hit" : ""}">
               <div class="vocab-main">
-                <div class="vocab-phrase">${htmlEsc(c.phrase)}${isImportedOnly ? `<span class="v-src">imp</span>` : ""}</div>
+                <div class="vocab-phrase">${htmlEsc(c.phrase)}${isImportedOnly ? `<span class="v-src" data-tip="Imported card — not yet verified by in-app listening.">imp</span>` : ""}</div>
                 ${meaning ? `<div class="vocab-meaning">${htmlEsc(meaning)}</div>` : ""}
               </div>
               <div class="vocab-acts">
                 <button type="button" class="micro" data-vocab-hear="${htmlEsc(c.phrase)}" aria-label="Hear">🔊</button>
-                <span class="v-cnt ${isLiveHit ? "live-hit" : isDue ? "due" : ""}">${c.count || 0}×${isDue ? "!" : ""}</span>
-                <button type="button" class="v-know ${isKnown ? "known" : ""}" data-vocab-toggle="${htmlEsc(c.key)}">${isKnown ? "Know ✓" : "Learning"}</button>
+                <button type="button" class="v-cnt ${isLiveHit ? "live-hit" : isDue ? "due" : ""}" data-tip="${htmlEsc(cntTip)}">${cnt}×${isDue ? "!" : ""}</button>
+                <button type="button" class="v-know ${isKnown ? "known" : ""}" data-vocab-toggle="${htmlEsc(c.key)}" title="${htmlEsc(knowTip)}">${isKnown ? "Know ✓" : "Learning"}</button>
               </div>
             </div>
           `;
@@ -4362,6 +4404,64 @@
         navigator.mediaSession.setActionHandler("pause", () => setPlaying(false));
         navigator.mediaSession.setActionHandler("nexttrack", () => void advanceNextTrackStep());
       }
+
+      // ── Hover + Mobile Tap Tooltip Controller ([data-tip]) ───────────────
+      const tipEl = $("ls-tooltip");
+      let activeTipTarget = null;
+      let tipHideTimer = null;
+
+      function hideTooltip() {
+        clearTimeout(tipHideTimer);
+        activeTipTarget = null;
+        if (tipEl) tipEl.classList.remove("show");
+      }
+
+      function showTooltipFor(target, autoHideMs = 0) {
+        if (!tipEl || !target) return;
+        const text = target.getAttribute("data-tip");
+        if (!text) return;
+        clearTimeout(tipHideTimer);
+        activeTipTarget = target;
+        tipEl.textContent = text;
+        tipEl.style.left = "0px";
+        tipEl.style.top = "0px";
+        tipEl.classList.add("show");
+        const rect = target.getBoundingClientRect();
+        const tRect = tipEl.getBoundingClientRect();
+        const pad = 10;
+        let left = rect.left + rect.width / 2 - tRect.width / 2;
+        left = Math.max(pad, Math.min(window.innerWidth - tRect.width - pad, left));
+        let top = rect.top - tRect.height - 8;
+        if (top < pad) top = rect.bottom + 8;
+        tipEl.style.left = `${Math.round(left)}px`;
+        tipEl.style.top = `${Math.round(top)}px`;
+        if (autoHideMs > 0) tipHideTimer = setTimeout(hideTooltip, autoHideMs);
+      }
+
+      document.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "touch") return;
+        const t = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+        if (t) showTooltipFor(t, 0);
+      }, true);
+
+      document.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "touch") return;
+        const t = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+        if (t && t === activeTipTarget) hideTooltip();
+      }, true);
+
+      document.addEventListener("click", (e) => {
+        const t = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+        if (t) {
+          e.stopPropagation();
+          if (activeTipTarget === t && tipEl.classList.contains("show")) hideTooltip();
+          else showTooltipFor(t, 5000);
+          return;
+        }
+        if (activeTipTarget) hideTooltip();
+      });
+
+      window.addEventListener("scroll", () => { if (activeTipTarget) hideTooltip(); }, { passive: true });
 
       renderDeck(true, "instant");
       renderFluencyBar();
