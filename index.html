@@ -963,10 +963,10 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=26"></script>
-  <script src="themes-db.js?v=26"></script>
-  <script src="scaffold-engine.js?v=26"></script>
-  <script src="curriculum.js?v=26"></script>
+  <script src="lexicon-db.js?v=27"></script>
+  <script src="themes-db.js?v=27"></script>
+  <script src="scaffold-engine.js?v=27"></script>
+  <script src="curriculum.js?v=27"></script>
   <script>
     (function () {
       "use strict";
@@ -1217,7 +1217,65 @@
       if (!Array.isArray(upcomingQueue)) upcomingQueue = [];
       let savedCustomChapters = loadJson(CUSTOM_CH_KEY, {});
       if (!savedCustomChapters || typeof savedCustomChapters !== "object") savedCustomChapters = {};
-      // Automatically purge old tiny (<20 spans) legacy chapters from earlier builds so every lesson is rich ~10 min!
+      function normVocabKey(s) {
+        return String(s || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[¿¡?!.,;:'"()…—–\-]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+      function normSpanSig(sp) {
+        if (!Array.isArray(sp) || sp.length < 2) return "";
+        return `${String(sp[0] || "").trim().toLowerCase()}|${String(sp[1] || "").trim().toLowerCase().replace(/\s+/g, " ")}`;
+      }
+      function totalSpanChars(spans) {
+        if (!Array.isArray(spans)) return 0;
+        let n = 0;
+        for (const sp of spans) {
+          if (Array.isArray(sp) && sp[1]) n += String(sp[1]).trim().length;
+        }
+        return n;
+      }
+      function partsTooSimilar(a, b) {
+        if (!Array.isArray(a) || !Array.isArray(b) || !a.length || !b.length) return false;
+        const headN = Math.min(2, a.length, b.length);
+        let headSame = true;
+        for (let i = 0; i < headN; i++) {
+          if (normSpanSig(a[i]) !== normSpanSig(b[i])) { headSame = false; break; }
+        }
+        if (headSame) return true;
+        const setA = new Set(a.map(normSpanSig).filter(Boolean));
+        const setB = new Set(b.map(normSpanSig).filter(Boolean));
+        let inter = 0;
+        for (const s of setA) if (setB.has(s)) inter++;
+        const denom = Math.max(1, Math.min(setA.size, setB.size));
+        return inter / denom >= 0.65;
+      }
+      function isValidAiPartSpans(spans, otherParts = [], opts = {}) {
+        if (!Array.isArray(spans) || spans.length < 18) return false;
+        if (totalSpanChars(spans) < 550) return false;
+        for (const other of otherParts) {
+          if (partsTooSimilar(spans, other)) return false;
+        }
+        if (opts.requireBaseStart && opts.baseTag) {
+          const firstLoc = String(spans[0]?.[0] || "").toLowerCase();
+          const bLow = String(opts.baseTag).toLowerCase();
+          if (firstLoc !== bLow && !(bLow === "en" && firstLoc.startsWith("en"))) return false;
+        }
+        if (opts.minBaseRatio && opts.baseTag) {
+          const bLow = String(opts.baseTag).toLowerCase();
+          const baseCount = spans.filter((sp) => {
+            const l = String(sp?.[0] || "").toLowerCase();
+            return l === bLow || (bLow === "en" && l.startsWith("en"));
+          }).length;
+          if (baseCount / spans.length < opts.minBaseRatio) return false;
+        }
+        return true;
+      }
+
+      // Automatically purge old tiny (<18 spans or <500 chars) or duplicate-part legacy/broken AI chapters on boot!
       (function pruneTinySavedChapters() {
         let dirty = false;
         for (const [bk, arr] of Object.entries(savedCustomChapters)) {
@@ -1227,7 +1285,11 @@
             return ch.tracks.every((t) => {
               const lv0 = t?.levels?.[0] || t?.levels?.["0"] || [];
               const lv1 = t?.levels?.[1] || t?.levels?.["1"] || [];
-              return lv0.length >= 20 && lv1.length >= 20;
+              const lv2 = t?.levels?.[2] || t?.levels?.["2"] || [];
+              if (lv0.length < 18 || lv1.length < 18 || lv2.length < 18) return false;
+              if (totalSpanChars(lv0) < 500 || totalSpanChars(lv1) < 500 || totalSpanChars(lv2) < 500) return false;
+              if (partsTooSimilar(lv0, lv1) || partsTooSimilar(lv1, lv2) || partsTooSimilar(lv0, lv2)) return false;
+              return true;
             });
           });
           if (kept.length !== arr.length) {
@@ -2226,140 +2288,122 @@
         const tok = activeSessionToken();
         const model = $("llm-model").value || "openai/gpt-4o-mini";
         const langLabel = VOICE_PAIRS[forLang].label;
+        const baseSpec = voiceSpecFor(baseLang);
+        const baseTag = baseLang === "en-US" ? "en" : baseLang;
+        const baseLabel = baseSpec.label;
         const sIdx = Math.max(0, Math.min(6, Number(forStartIdx ?? effectiveStartIdx(forLang))));
         const gIdx = Math.max(sIdx, Math.min(6, Number(forGoalIdx ?? profByLang[forLang] ?? sIdx)));
         const startTier = profTier(forLang, sIdx);
         const goalTier = profTier(forLang, gIdx);
-        const recentTitles = trackHistory.filter((h) => h.lang === forLang).slice(0, 8).map((h) => h.title).join(", ");
-        const allForLang = Object.values(heardConcepts).filter((c) => c.lang === forLang);
-        const knownPhrases = allForLang.filter((c) => c.status === "known" || (c.count || 0) >= 3).sort((a, b) => (b.count || 0) - (a.count || 0)).slice(0, 40).map((c) => c.phrase).join(", ");
-        const stillLearning = allForLang.filter((c) => c.status !== "known" && (c.count || 0) >= 1 && (c.count || 0) <= 2).sort((a, b) => (b.count || 0) - (a.count || 0)).slice(0, 8).map((c) => c.phrase).join(", ");
-        let bridgeInstruction = "";
-        if (forBridge && forBridge !== "none" && forBridge !== forLang && VOICE_PAIRS[forBridge]) {
-          const bLabel = VOICE_PAIRS[forBridge].label;
-          const bSIdx = Math.max(0, Math.min(6, Number(forBridgeStart ?? effectiveStartIdx(forBridge))));
-          const bGIdx = Math.max(bSIdx, Math.min(6, Number(forBridgeGoal ?? profByLang[forBridge] ?? bSIdx)));
-          const bStartTier = profTier(forBridge, bSIdx);
-          const bGoalTier = profTier(forBridge, bGIdx);
-          const bMix = Number(forBridgeMix ?? bridgeMix);
-          const mixRule = bMix === 2
-            ? `Split the target-language moments roughly 50/50 between ${langLabel} and ${bLabel} across all 3 stages.`
-            : bMix === 1
-            ? `Split the target-language moments roughly 60% ${langLabel} and 40% ${bLabel} across all 3 stages.`
-            : `Weave ${bLabel} gently (~25% of target moments) alongside ${langLabel}.`;
-          bridgeInstruction = [
-            `DIRECT-TO-YOU TRILINGUAL COMPANION PROTOCOL: The listener is learning BOTH ${langLabel} (tag "${forLang}") AND ${bLabel} (tag "${forBridge}").`,
-            `HARD BANS: (1) NEVER repeat or translate the same sentence mechanically in 3 languages! (2) NEVER invent 3rd-person stories about fictional characters!`,
-            `Instead, YOU are ONE warm, caring trilingual friend talking DIRECTLY TO THE LISTENER ("you & me"): guide YOU through distinct real-life moments in ${langLabel} (strictly at ${startTier.label}) and complementary moments in ${bLabel} (strictly at ${bStartTier.label}, nudging gently toward ${bGoalTier.label}), warmly contrasting how they feel and checking in so YOU never mix them up.`,
-            `Always separate ${langLabel} and ${bLabel} spans cleanly with a warm ${baseLabel} bridge so the listener's ear switches effortlessly.`,
-            mixRule,
-          ].join(" ");
-        }
-
-        const baseSpec = voiceSpecFor(baseLang);
-        const baseTag = baseLang === "en-US" ? "en" : baseLang;
-        const baseLabel = baseSpec.label;
         const bMeta = bandMetaFor(sIdx);
         const lvLabels = levelLabelsFor(sIdx);
         const l0Rule = bMeta.aiL0.replace(/BASE/g, baseLabel);
         const l1Rule = bMeta.aiL1.replace(/BASE/g, baseLabel);
         const l2Rule = bMeta.aiL2.replace(/BASE/g, baseLabel);
-        const nudgeNote = sIdx === 0
-          ? `TRUE ABSOLUTE ZERO ANCHOR: Listener starts from LITERALLY ZERO (${startTier.label}, goal ${goalTier.label}). Introduce 6 short thematic words ONE BY ONE in Part 1, explicitly saying what EVERY single word means in ${baseLabel} before AND after saying it ("That means 'the sea'"). STRICT ZERO MYSTERY WORDS: NEVER speak ANY ${langLabel} word in Part 1, 2, or 3 that you have not explicitly translated in ${baseLabel} first!`
-          : sIdx === 1
-          ? `FOUNDATION ANCHOR (${startTier.label}): Introduce 6 practical themed words ONE BY ONE in Part 1 with explicit ${baseLabel} meanings before and after each, plus one quick plain-English sentence pattern. ONLY combine words explicitly translated in Part 1 (or in knownPhrases). ZERO walls of untranslated target sentences!`
-          : sIdx < gIdx
-          ? `DIFFICULTY ANCHOR: Listener's actual starting level is ${startTier.label} (goal ${goalTier.label}). Keep vocabulary comfortably at ${startTier.label}. Always introduce today's theme & 6 focus words clearly in Part 1 before pivoting into the Part 2 scenario.`
-          : `Difficulty anchor: keep vocabulary comfortably at ${startTier.label}. Clearly introduce today's theme & 6 focus words in Part 1 before the Part 2 scenario.`;
 
-        const sysPrompt = [
-          `You are a calm, chill, grounded normal-person audio host in Language Stream — creating ONE ~10-minute lesson split into 3 continuous parts (Part 1 Intro & Vocab -> Part 2 Walkthrough Scenario -> Part 3 Flow & Lock-In).`,
-          `NORMAL-PERSON TONE (CRITICAL!): Sound like a relaxed, real human friend talking into a mic ("Alright, let's get started. Today we're going to talk through a good handful of words around... and a quick bit of how sentences fit together."). NEVER sound like a cheesy infomercial or pep-rally host — NO hype cheerleading ("Awesome!!", "You are doing great!!", "Amazing job!!"), almost zero exclamation marks!`,
-          `CLEAR STRUCTURE: Part 1 ("0") opens by telling you clearly what today's theme is, walks through 6 useful words explicitly saying what each means ("X means Y"), and gives 1 relaxed 1-sentence pattern/grammar note. Part 2 ("1") pivots smoothly ("Okay, now that those words are sitting comfortably, let's walk through a real scenario...") and uses ONLY those anchored words in an engaging scenario. Part 3 ("2") mixes those exact words in fresh combos and calm recall checks.`,
-          `COMPREHENSIBLE INPUT LAW: ONLY throw around or combine ${langLabel} words when you are 100% confident the listener knows what they mean in ${baseLabel}! At starting levels (0 / A1 / HSK1 / N5 / TOPIK1), ZERO unexplained foreign words!`,
-          `HARD BANS: (1) NO 3rd-person stories about fictional characters ("Sam", "Maya", "Leo", "Clara") — talk directly to "you". (2) NO tiny 1-sentence stages — EVERY part MUST be rich and substantial (38 to 46 spans per part, ~3-3.5 min each = ~10 min total!).`,
-          nudgeNote,
-          `3-PART PROGRESSION:`,
-          `Part 1 ("0" = ${lvLabels[0]}): ${l0Rule}`,
-          `Part 2 ("1" = ${lvLabels[1]}): ${l1Rule}`,
-          `Part 3 ("2" = ${lvLabels[2]}): ${l2Rule}`,
-          `Strict native-voice rule: spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO foreign words or romanization inside ${baseLabel} spans!). Every ${langLabel} word or phrase MUST be its own span tagged "${forLang}".`,
-          bridgeInstruction,
-          `Return ONLY valid JSON: {"title":"Short clean theme title (2-4 words)","why":"Short calm description of today's words + ~10 min","subtitle":"Short theme focus","tracks":[{"title":"Theme title","focus":"w1 · w2 · w3 · w4 · w5 · w6","vocab":"w1 · w2 · w3 · w4 · w5 · w6","chunks":[{"p":"word/chunk in target","m":"short natural ${baseLabel} meaning"}],"levels":{"0":[["${baseTag}","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
-          `LENGTH REQUIREMENT: Return 1 unified ~10-minute lesson track ("tracks" array of length 1). EACH of the 3 parts ("0", "1", "2") MUST contain 38 to 46 natural conversational spans (~3-3.5 minutes per part)!`,
-        ].filter(Boolean).join(" ");
+        const isThreeLang = Boolean(forBridge && forBridge !== "none" && forBridge !== forLang && VOICE_PAIRS[forBridge]);
+        const bLabel = isThreeLang ? VOICE_PAIRS[forBridge].label : "";
+        const bSIdx = isThreeLang ? Math.max(0, Math.min(6, Number(forBridgeStart ?? effectiveStartIdx(forBridge)))) : 0;
+        const bGIdx = isThreeLang ? Math.max(bSIdx, Math.min(6, Number(forBridgeGoal ?? profByLang[forBridge] ?? bSIdx))) : 0;
+        const bStartTier = isThreeLang ? profTier(forBridge, bSIdx) : null;
+        const bGoalTier = isThreeLang ? profTier(forBridge, bGIdx) : null;
+        const bMix = Number(forBridgeMix ?? bridgeMix);
 
-        const userPrompt = [
-          `Lesson ${nextNum} in ${langLabel} (${startTier.code}→${goalTier.code}).`,
-          `Starting point: ${startTier.label} (${scaleFor(forLang).name}). Goal: ${goalTier.label}.`,
-          `Theme for today's ~10-minute lesson (pick a fresh, interesting real-world theme if none specified): ${topic || "a fresh everyday theme like by the sea & travel, food & street markets, getting around town, weather & walking outside, or evening plans"}.`,
-          recentTitles ? `Avoid repeating these recent lessons: ${recentTitles}.` : "",
-          knownPhrases ? `Listener already knows these words (skip re-teaching, pick fresh words): ${knownPhrases}.` : "",
-          stillLearning ? `Listener is still learning these words (weave 1-2 back in cleanly): ${stillLearning}.` : "",
-        ].filter(Boolean).join(" ");
+        const recentTitles = trackHistory.filter((h) => h.lang === forLang).slice(0, 8).map((h) => h.title).join(", ");
 
-        let endpoint = "";
-        let headers = { "Content-Type": "application/json" };
-        let bodyObj = {
-          model,
-          forLang,
-          max_tokens: 12000,
-          response_format: { type: "json_object" },
-          usage: { include: true },
-          messages: [
-            { role: "system", content: sysPrompt },
-            { role: "user", content: userPrompt },
-          ],
-        };
+        // Build HARD Client-Side Vocab Firewall (kills LLM Pink-Elephant bug where prompt-listed banned words get copied!)
+        function buildBannedSet(targetCode) {
+          const banned = new Set();
+          for (const c of Object.values(heardConcepts)) {
+            if (!c || c.lang !== targetCode) continue;
+            if (c.status === "known" || (c.count || 0) >= 3) {
+              const nk = normVocabKey(c.phrase);
+              if (nk) banned.add(nk);
+            }
+          }
+          return banned;
+        }
+        function isBannedPhrase(phrase, bannedSet) {
+          const nk = normVocabKey(phrase);
+          if (!nk) return true;
+          if (bannedSet.has(nk)) return true;
+          // Also block exact token match for single-word banned terms (e.g. "tranqui" inside "¡Tranqui!")
+          for (const b of bannedSet) {
+            if (!b) continue;
+            if (nk === b) return true;
+            if (!b.includes(" ") && b.length >= 4) {
+              const tokens = nk.split(" ");
+              if (tokens.includes(b)) return true;
+            }
+          }
+          return false;
+        }
+        const bannedPrimary = buildBannedSet(forLang);
+        const bannedSecondary = isThreeLang ? buildBannedSet(forBridge) : new Set();
 
-        // Route 1: Signed-In Protected Cloud Backend (zero keys on client!)
-        if (srv && tok && !llmKey) {
-          endpoint = `${srv}/v1/llm/chapter`;
-          headers.Authorization = `Bearer ${tok}`;
-          headers["X-User-Id"] = userId;
-        } else if (llmKey.startsWith("sk-or-") || !llmKey.startsWith("sk-")) {
-          // Route 2: Direct OpenRouter (BYOK)
-          endpoint = "https://openrouter.ai/api/v1/chat/completions";
-          headers.Authorization = `Bearer ${llmKey}`;
-          headers["HTTP-Referer"] = window.location.origin;
-          headers["X-Title"] = "Language Stream";
-          delete bodyObj.forLang;
-        } else {
-          // Route 3: Legacy direct OpenAI key fallback
-          endpoint = "https://api.openai.com/v1/chat/completions";
-          headers.Authorization = `Bearer ${llmKey}`;
-          bodyObj = {
-            model: "gpt-4o-mini",
-            max_tokens: 12000,
+        const topMasteredHint = Object.values(heardConcepts)
+          .filter((c) => c && c.lang === forLang && (c.status === "known" || (c.count || 0) >= 3))
+          .sort((a, b) => (b.count || 0) - (a.count || 0))
+          .slice(0, 12)
+          .map((c) => c.phrase);
+        const stillLearningHint = Object.values(heardConcepts)
+          .filter((c) => c && c.lang === forLang && c.status !== "known" && (c.count || 0) >= 1 && (c.count || 0) <= 2)
+          .sort((a, b) => (b.count || 0) - (a.count || 0))
+          .slice(0, 4)
+          .map((c) => c.phrase);
+
+        async function postAiJson(messages, maxTokens) {
+          let endpoint = "";
+          let headers = { "Content-Type": "application/json" };
+          let bodyObj = {
+            model,
+            forLang,
+            max_tokens: maxTokens,
             response_format: { type: "json_object" },
-            messages: bodyObj.messages,
+            usage: { include: true },
+            messages,
           };
+          if (srv && tok && !llmKey) {
+            endpoint = `${srv}/v1/llm/chapter`;
+            headers.Authorization = `Bearer ${tok}`;
+            headers["X-User-Id"] = userId;
+          } else if (llmKey.startsWith("sk-or-") || !llmKey.startsWith("sk-")) {
+            endpoint = "https://openrouter.ai/api/v1/chat/completions";
+            headers.Authorization = `Bearer ${llmKey}`;
+            headers["HTTP-Referer"] = window.location.origin;
+            headers["X-Title"] = "Language Stream";
+            delete bodyObj.forLang;
+          } else {
+            endpoint = "https://api.openai.com/v1/chat/completions";
+            headers.Authorization = `Bearer ${llmKey}`;
+            bodyObj = {
+              model: "gpt-4o-mini",
+              max_tokens: maxTokens,
+              response_format: { type: "json_object" },
+              messages,
+            };
+          }
+          const res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(bodyObj) });
+          if (!res.ok) {
+            const errText = await res.text().catch(() => "");
+            throw new Error(`AI HTTP ${res.status}${errText ? ": " + errText.slice(0, 60) : ""}`);
+          }
+          const data = await res.json();
+          const exactBilled = Number(data?.usage?.cost);
+          if (Number.isFinite(exactBilled) && exactBilled > 0) {
+            recordSpend({ billedUsd: exactBilled, llmCalls: 1 });
+          } else {
+            const inTok = Number(data?.usage?.prompt_tokens || 0);
+            const outTok = Number(data?.usage?.completion_tokens || 0);
+            const rate = MODEL_RATES_PER_M[model] || MODEL_RATES_PER_M["openai/gpt-4o-mini"];
+            const estUsd = (inTok * rate.in + outTok * rate.out) / 1_000_000;
+            recordSpend({ calcUsd: estUsd, llmCalls: 1 });
+          }
+          if (data?._serverCost) applyServerCostSnapshot(data._serverCost);
+          const rawContent = String(data?.choices?.[0]?.message?.content || "").trim();
+          const cleanedJson = rawContent.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+          return JSON.parse(cleanedJson);
         }
-
-        const res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(bodyObj) });
-        if (!res.ok) {
-          const errText = await res.text().catch(() => "");
-          throw new Error(`AI HTTP ${res.status}${errText ? ": " + errText.slice(0, 60) : ""}`);
-        }
-        const data = await res.json();
-
-        // Honest provenance: OpenRouter usage.cost = actual billed; fallback token formula = calculated estimate
-        const exactBilled = Number(data?.usage?.cost);
-        if (Number.isFinite(exactBilled) && exactBilled > 0) {
-          recordSpend({ billedUsd: exactBilled, llmCalls: 1 });
-        } else {
-          const inTok = Number(data?.usage?.prompt_tokens || 0);
-          const outTok = Number(data?.usage?.completion_tokens || 0);
-          const rate = MODEL_RATES_PER_M[model] || MODEL_RATES_PER_M["openai/gpt-4o-mini"];
-          const estUsd = (inTok * rate.in + outTok * rate.out) / 1_000_000;
-          recordSpend({ calcUsd: estUsd, llmCalls: 1 });
-        }
-        if (data?._serverCost) applyServerCostSnapshot(data._serverCost);
-
-        const rawContent = String(data?.choices?.[0]?.message?.content || "").trim();
-        const cleanedJson = rawContent.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-        const parsed = JSON.parse(cleanedJson);
-        if (!parsed?.tracks?.length) throw new Error("Empty AI chapter");
 
         function normLoc(raw) {
           const r = String(raw || "").trim();
@@ -2370,7 +2414,7 @@
             if (code.toLowerCase() === s) return code;
           }
           const prefix = s.split("-")[0];
-          if (forBridge && forBridge !== "none" && forBridge.toLowerCase().startsWith(prefix + "-")) return forBridge;
+          if (isThreeLang && forBridge.toLowerCase().startsWith(prefix + "-")) return forBridge;
           if (forLang.toLowerCase().startsWith(prefix + "-")) return forLang;
           for (const code of Object.keys(VOICE_PAIRS)) {
             if (code.toLowerCase().startsWith(prefix + "-")) return code;
@@ -2379,41 +2423,281 @@
         }
         function normSpans(arr) {
           if (!Array.isArray(arr)) return [];
-          const allowed = new Set(["en", baseTag, forLang, ...(forBridge && forBridge !== "none" ? [forBridge] : [])]);
+          const allowed = new Set(["en", baseTag, forLang, ...(isThreeLang ? [forBridge] : [])]);
           return arr
             .filter((x) => Array.isArray(x) && x.length >= 2 && String(x[1] || "").trim())
             .map(([l, txt]) => [normLoc(l), String(txt).trim()])
             .filter(([l]) => allowed.has(l));
         }
 
-        const tracks = parsed.tracks.map((t, i) => {
-          const lvObj = t.levels || {};
-          const l0 = normSpans(lvObj["0"] || lvObj[0]);
-          const l1 = normSpans(lvObj["1"] || lvObj[1]);
-          const l2 = normSpans(lvObj["2"] || lvObj[2]);
-          const fallback = l0.length ? l0 : l1.length ? l1 : l2;
-          if (!fallback.length) return null;
-          const chunks = Array.isArray(t.chunks)
-            ? t.chunks.filter((c) => c && c.p).map((c) => ({ p: String(c.p).trim(), m: String(c.m || "").trim() }))
-            : null;
-          return {
-            id: `${nextNum}-${i + 1}`,
-            title: String(t.title || `Episode ${i + 1}`).trim(),
-            focus: String(t.focus || parsed.subtitle || "").trim(),
-            vocab: String(t.vocab || (chunks ? chunks.map((c) => c.p).join(" · ") : t.title) || "").trim(),
-            chunks,
-            levels: {
-              0: l0.length ? l0 : fallback,
-              1: l1.length ? l1 : fallback,
-              2: l2.length ? l2 : fallback,
+        // ── STEP 1: Compact Lesson Plan Call (Theme + Pattern Tip + Scenario + 10 Candidate Chunks) ──
+        if ($("ch-sub")) $("ch-sub").textContent = "✦ Planning fresh words…";
+        const planSys = [
+          `You are planning ONE fresh ~10-minute audio lesson for Language Stream.`,
+          `Pick a clear, engaging everyday theme and provide 10 fresh, high-utility short words/chunks in ${langLabel} appropriate for ${startTier.label}${isThreeLang ? ` PLUS 6 fresh chunks in ${bLabel} appropriate for ${bStartTier.label}` : ""}.`,
+          `Also write:`,
+          `- "patternTip": 1-2 chill, plain-${baseLabel} sentences about a helpful sentence pattern (ZERO foreign words inside patternTip!).`,
+          `- "scenarioPremise": 1 vivid sentence starting with "you are..." describing the real-life scenario for Part 2 (talking to "you", NEVER fictional 3rd-person characters like Sam/Maya/Leo!).`,
+          `Return ONLY valid JSON: ${isThreeLang
+            ? `{"title":"2-4 word theme","why":"short calm summary","patternTip":"plain ${baseLabel} tip","scenarioPremise":"you are ...","chunks":[{"p":"${langLabel} chunk","m":"short ${baseLabel} meaning"}],"chunks2":[{"p":"${bLabel} chunk","m":"short ${baseLabel} meaning"}]}`
+            : `{"title":"2-4 word theme","why":"short calm summary","patternTip":"plain ${baseLabel} tip","scenarioPremise":"you are ...","chunks":[{"p":"${langLabel} chunk","m":"short ${baseLabel} meaning"}]}`}`,
+        ].join(" ");
+        const planUser = [
+          `Lesson ${nextNum} in ${langLabel} (${startTier.code}→${goalTier.code})${isThreeLang ? ` + ${bLabel} (${bStartTier.code}→${bGoalTier.code})` : ""}.`,
+          `Requested topic: ${topic || "pick a fresh everyday theme (e.g. street market & cooking, taking the train, rainy day walk, meeting a neighbor, checking into a hotel, weekend plans, visiting a pharmacy, or coastal travel)"}.`,
+          recentTitles ? `Do not repeat these recent themes: ${recentTitles}.` : "",
+          topMasteredHint.length ? `The listener has already mastered these words — DO NOT include them in chunks: ${topMasteredHint.join(", ")}.` : "",
+          stillLearningHint.length ? `Optional (at most 1): ${stillLearningHint.join(", ")}.` : "",
+        ].filter(Boolean).join(" ");
+
+        let plan = {};
+        try {
+          plan = await postAiJson([
+            { role: "system", content: planSys },
+            { role: "user", content: planUser },
+          ], 1000);
+        } catch (err) {
+          throw err;
+        }
+
+        // ── Client-Side Vocab Firewall: scrub banned/known words & top up deterministically to 6 fresh chunks ──
+        function sanitizeChunksWithFirewall(rawList, targetCode, bannedSet, targetCount, bandForCode) {
+          const out = [];
+          const seen = new Set();
+          if (Array.isArray(rawList)) {
+            for (const c of rawList) {
+              if (!c || !c.p || !c.m) continue;
+              const pStr = String(c.p).trim();
+              const mStr = String(c.m).trim();
+              const nk = normVocabKey(pStr);
+              if (!pStr || !mStr || !nk || seen.has(nk)) continue;
+              if (isBannedPhrase(pStr, bannedSet)) continue;
+              seen.add(nk);
+              out.push({ p: pStr, m: mStr, lang: targetCode });
+              if (out.length >= targetCount) break;
+            }
+          }
+          if (out.length < targetCount && window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.pickChunksForUser === "function") {
+            const topUp = window.LS_SCAFFOLD_ENGINE.pickChunksForUser({
+              lang: targetCode,
+              startIdx: bandForCode,
+              heardConcepts,
+              chapterNum: nextNum,
+              sessionSeed: sessionSeed + nextNum + 17,
+              maxChunks: targetCount + 8,
+            });
+            for (const c of (topUp?.picked || [])) {
+              const nk = normVocabKey(c.p);
+              if (!nk || seen.has(nk) || isBannedPhrase(c.p, bannedSet)) continue;
+              seen.add(nk);
+              out.push({ p: String(c.p).trim(), m: String(c.m).trim(), lang: targetCode });
+              if (out.length >= targetCount) break;
+            }
+          }
+          return out.slice(0, targetCount);
+        }
+
+        const verifiedChunks = sanitizeChunksWithFirewall(plan.chunks, forLang, bannedPrimary, 6, sIdx);
+        const verifiedChunks2 = isThreeLang ? sanitizeChunksWithFirewall(plan.chunks2, forBridge, bannedSecondary, 4, bSIdx) : [];
+        if (!verifiedChunks.length) throw new Error("AI plan returned no valid vocabulary");
+
+        const planTitle = String(plan.title || topic || `Fresh Lesson ${nextNum}`).trim();
+        const planPatternTip = String(plan.patternTip || "You do not need long textbook sentences to sound natural — pairing two short, clear chunks carries most everyday moments.").trim();
+        const planScenario = String(plan.scenarioPremise || `you are out in town having a relaxed everyday moment around ${planTitle.toLowerCase()}`).trim().replace(/^imagine\s+/i, "");
+
+        const chunkSpecText = verifiedChunks.map((c, idx) => `${idx + 1}. "${c.p}" = "${c.m}"`).join(" | ");
+        const chunk2SpecText = verifiedChunks2.map((c, idx) => `${idx + 1}. "${c.p}" = "${c.m}"`).join(" | ");
+
+        // Build deterministic backstop theme object (used ONLY if a single part fails even after retry — NEVER clones another part!)
+        const aiThemeObj = {
+          id: `ai-${Date.now().toString(36)}`,
+          title: planTitle,
+          introLead: `everyday words around ${planTitle.toLowerCase()}`,
+          scenarioPivot: planScenario,
+          scenarioPlace: "in this moment",
+          shortDesc: planTitle,
+        };
+
+        function buildThreeLangPartBackstop(partIdx) {
+          const spans = [];
+          const sayBase = (t) => spans.push([baseTag, t]);
+          const say1 = (t) => spans.push([forLang, t]);
+          const say2 = (t) => spans.push([forBridge, t]);
+          const c1 = verifiedChunks;
+          const c2 = verifiedChunks2.length ? verifiedChunks2 : verifiedChunks;
+          if (partIdx === 0) {
+            sayBase(`Alright, let's get started. Today we're exploring ${planTitle.toLowerCase()} across both ${langLabel} and ${bLabel}, keeping them cleanly separated so your ear switches effortlessly.`);
+            for (let i = 0; i < Math.min(4, c1.length); i++) {
+              sayBase(`In ${langLabel}, "${c1[i].m}" is:`);
+              say1(c1[i].p);
+              sayBase(`Again, that means "${c1[i].m}" in ${langLabel}.`);
+              say1(c1[i].p);
+            }
+            sayBase(`Now let's switch ears cleanly over to ${bLabel} for the companion words.`);
+            for (let i = 0; i < Math.min(4, c2.length); i++) {
+              sayBase(`In ${bLabel}, "${c2[i].m}" is:`);
+              say2(c2[i].p);
+              sayBase(`Once more, "${c2[i].m}" in ${bLabel}.`);
+              say2(c2[i].p);
+            }
+            sayBase(`${planPatternTip} Next up, let's bring both sets into a relaxed scenario.`);
+            return spans;
+          }
+          if (partIdx === 1) {
+            sayBase(`Okay, now that those words are clear, let's walk through a real scenario together. Imagine ${planScenario}.`);
+            for (let i = 0; i < Math.min(4, c1.length); i++) {
+              const partner = c1[(i + 1) % c1.length];
+              sayBase(`First in ${langLabel}, "${c1[i].m}" comes up right away.`);
+              say1(c1[i].p);
+              sayBase(`You pair it naturally with "${partner.m}".`);
+              say1(`${c1[i].p}, ${partner.p}`);
+            }
+            sayBase(`Now switch channels cleanly to ${bLabel} for the next stretch of the moment.`);
+            for (let i = 0; i < Math.min(4, c2.length); i++) {
+              const partner = c2[(i + 1) % c2.length];
+              sayBase(`In ${bLabel}, here is "${c2[i].m}".`);
+              say2(c2[i].p);
+              sayBase(`And alongside "${partner.m}".`);
+              say2(`${c2[i].p}, ${partner.p}`);
+            }
+            sayBase(`Clean switch between both languages. In the last part, we'll run a relaxed ear check on all of them.`);
+            return spans;
+          }
+          sayBase(`Alright, last stretch for today's lesson. Let's do a quick, relaxed ear check switching cleanly between ${langLabel} and ${bLabel}.`);
+          for (let i = 0; i < Math.min(4, c1.length); i++) {
+            sayBase(`First in ${langLabel}, catch what this means:`);
+            say1(c1[i].p);
+            sayBase(`That was "${c1[i].m}".`);
+          }
+          sayBase(`Now over to ${bLabel}:`);
+          for (let i = 0; i < Math.min(4, c2.length); i++) {
+            sayBase(`Catch this one in ${bLabel}:`);
+            say2(c2[i].p);
+            sayBase(`Right, "${c2[i].m}".`);
+          }
+          sayBase(`Solid session today across both ${langLabel} and ${bLabel}.`);
+          return spans;
+        }
+
+        // ── STEP 2: 3 Focused Parallel Part Calls (Guarantees 3 genuinely distinct ~3-3.5 min parts!) ──
+        if ($("ch-sub")) $("ch-sub").textContent = "✦ Writing 3-part ~10 min lesson…";
+
+        const commonRules = [
+          `You are a calm, chill, grounded normal-person audio host talking directly to "you" (the listener).`,
+          `NORMAL-PERSON TONE: Relaxed, warm, unhurried human friend talking into a mic. ZERO infomercial hype, ZERO cheerleading ("Awesome!!", "Amazing job!!"), almost zero exclamation marks.`,
+          `HARD BANS: (1) NO 3rd-person stories about fictional characters ("Sam", "Maya", "Leo", "Clara"). (2) NEVER repeat the same sentence mechanically across languages. (3) Spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO foreign words inside "${baseTag}" spans!). Every ${langLabel} word/phrase MUST be its own span tagged "${forLang}"${isThreeLang ? ` and every ${bLabel} word/phrase its own span tagged "${forBridge}"` : ""}.`,
+          sIdx <= 1
+            ? `STRICT COMPREHENSIBLE INPUT (${startTier.label}): ONLY use the verified target words listed below — NEVER drop unexplained foreign words or unanchored sentences!`
+            : `LEVEL ANCHOR (${startTier.label}→${goalTier.label}): Keep phrasing natural for ${startTier.label} and anchor all 6 focus words cleanly.`,
+          `VERIFIED ${langLabel} WORDS FOR TODAY (use ONLY these focus words; do NOT introduce old mastered words): ${chunkSpecText}.`,
+          isThreeLang
+            ? `VERIFIED ${bLabel} WORDS FOR TODAY (separate cleanly with a ${baseLabel} bridge, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}): ${chunk2SpecText}.`
+            : "",
+          `OUTPUT FORMAT: Return ONLY valid JSON: {"spans":[["${baseTag}","..."],["${forLang}","..."], ...]} with 30 to 42 natural conversational spans (~3-3.5 minutes spoken audio). NEVER return fewer than 26 spans!`,
+        ].filter(Boolean).join(" ");
+
+        const partDirectives = [
+          [
+            `YOU ARE WRITING PART 1 OF 3 ("${lvLabels[0]}"): INTRO, VOCAB ("X means Y") & QUICK PATTERN.`,
+            `Role: ${l0Rule}`,
+            `Open calmly by greeting the listener ("Alright, let's get started...") and naming today's theme ("${planTitle}").`,
+            `Walk through ALL 6 verified ${langLabel} words ONE BY ONE${isThreeLang ? ` (and the ${bLabel} words cleanly bridged)` : ""}, explicitly stating what EVERY single word means in ${baseLabel} BEFORE AND AFTER saying it ("That means '...'").`,
+            `Halfway through, share this relaxed pattern note in your own natural words: "${planPatternTip}"`,
+            `Finish Part 1 with a smooth recap of all 6 words and a natural handoff ("Next up, let's step into a real scenario together using these exact words.").`,
+          ].join(" "),
+          [
+            `YOU ARE WRITING PART 2 OF 3 ("${lvLabels[1]}"): WALKTHROUGH SCENARIO (MUST BE COMPLETELY DIFFERENT FROM PART 1!).`,
+            `Role: ${l1Rule}`,
+            `Open by pivoting into the scenario ("Okay, now that those six words are sitting comfortably, let's walk through a real scenario together. Imagine ${planScenario}...").`,
+            `Guide "you" beat by beat through the scenario using ONLY today's verified words in realistic 2-chunk combinations and mini-exchanges (confirming meanings cleanly at ${startTier.label}).`,
+            `Near the end, replay the mini-scenario smoothly so the listener hears how effortlessly they follow it, then hand off to Part 3.`,
+          ].join(" "),
+          [
+            `YOU ARE WRITING PART 3 OF 3 ("${lvLabels[2]}"): FLOW, RECALL & LOCK-IN (MUST BE COMPLETELY DIFFERENT FROM PARTS 1 & 2!).`,
+            `Role: ${l2Rule}`,
+            `Open calmly ("Alright, last stretch for today's lesson...").`,
+            sIdx >= 3
+              ? `Deliver a sustained, natural ${langLabel} flow weaving all 6 focus words into varied fresh conversational turns (${isThreeLang ? `switching cleanly to ${bLabel} for complementary turns` : "staying predominantly in " + langLabel}).`
+              : `Run a super relaxed two-way ear check: first say each target word and pause a beat before confirming its ${baseLabel} meaning ("What does this one mean?" -> target -> "Right, ..."), then flip it (${baseLabel} first -> target), then weave fresh 2-word pairs the listener has not heard yet, and close warmly.`,
+          ].join(" "),
+        ];
+
+        async function generatePart(partIdx, extraCorrection = "") {
+          const messages = [
+            { role: "system", content: commonRules },
+            {
+              role: "user",
+              content: [
+                `Theme: "${planTitle}". Level: ${startTier.code}→${goalTier.code}.`,
+                partDirectives[partIdx],
+                extraCorrection,
+                `Remember: emit 30 to 42 distinct spans inside {"spans":[...]}!`,
+              ].filter(Boolean).join(" "),
             },
-          };
-        }).filter(Boolean);
+          ];
+          try {
+            const parsed = await postAiJson(messages, 3200);
+            return normSpans(parsed?.spans || parsed?.levels?.[String(partIdx)] || parsed?.levels?.[partIdx]);
+          } catch {
+            return [];
+          }
+        }
 
-        if (!tracks.length) throw new Error("AI returned no playable spans");
+        const partOpts = (idx) => ({
+          baseTag,
+          requireBaseStart: idx === 0 && sIdx <= 1,
+          minBaseRatio: idx === 0 && sIdx <= 1 ? 0.35 : 0,
+        });
 
+        let [l0, l1, l2] = await Promise.all([generatePart(0), generatePart(1), generatePart(2)]);
+
+        // Validate length AND cross-part distinctness; retry ONLY any failed part ONCE!
+        const retryTasks = [];
+        if (!isValidAiPartSpans(l0, [], partOpts(0))) {
+          retryTasks.push(
+            generatePart(0, "CORRECTION: Your previous draft was too short. Write at least 32 full conversational spans introducing all 6 words with explicit meanings and a recap.")
+              .then((res) => { if (res.length) l0 = res; })
+          );
+        }
+        if (!isValidAiPartSpans(l1, [l0], partOpts(1))) {
+          retryTasks.push(
+            generatePart(1, "CORRECTION: Your previous draft was too short or too similar to Part 1. Write 32 completely distinct spans walking through the real-life scenario.")
+              .then((res) => { if (res.length) l1 = res; })
+          );
+        }
+        if (!isValidAiPartSpans(l2, [l0, l1], partOpts(2))) {
+          retryTasks.push(
+            generatePart(2, "CORRECTION: Your previous draft was too short or repeated Part 1/2. Write 32 completely distinct spans doing active ear-check recall and fresh combinations.")
+              .then((res) => { if (res.length) l2 = res; })
+          );
+        }
+        if (retryTasks.length) await Promise.all(retryTasks);
+
+        // Deterministic per-part backstop if any single part STILL fails — NEVER clone l0 into l1 or l2!
+        const backstopPart = (partIdx) => {
+          if (isThreeLang) return buildThreeLangPartBackstop(partIdx);
+          if (window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.compileLessonPart === "function") {
+            return window.LS_SCAFFOLD_ENGINE.compileLessonPart(
+              aiThemeObj,
+              { tip: planPatternTip, chunks: verifiedChunks },
+              forLang,
+              verifiedChunks,
+              sIdx,
+              partIdx,
+              sessionSeed + nextNum
+            );
+          }
+          return buildThreeLangPartBackstop(partIdx);
+        };
+
+        if (!isValidAiPartSpans(l0, [], partOpts(0))) l0 = backstopPart(0);
+        if (!isValidAiPartSpans(l1, [l0], partOpts(1))) l1 = backstopPart(1);
+        if (!isValidAiPartSpans(l2, [l0, l1], partOpts(2))) l2 = backstopPart(2);
+
+        const allChunks = isThreeLang ? [...verifiedChunks, ...verifiedChunks2] : verifiedChunks;
+        const vocabStr = allChunks.map((c) => c.p).join(" · ");
         const rangeCode = startTier.code === goalTier.code ? startTier.code : `${startTier.code}→${goalTier.code}`;
-        const rawWhy = String(parsed.why || "").trim();
+        const rawWhy = String(plan.why || "").trim();
         const cleanWhy = rawWhy
           ? (/^why\b/i.test(rawWhy) ? rawWhy : `Why ${rangeCode}: ${rawWhy}`)
           : `Why ${rangeCode}: ${bMeta.why}`;
@@ -2424,12 +2708,23 @@
           bandProf: sIdx,
           goalProf: gIdx,
           isAi: true,
-          title: String(parsed.title || topic || `Chapter ${nextNum}`).trim(),
+          title: planTitle,
           why: cleanWhy,
-          subtitle: `✦ AI · ${rangeCode} · ${parsed.subtitle || "Live generated"}`,
+          subtitle: `✦ AI · ${rangeCode} · ${planTitle}`,
           customTopic: topic || null,
           profCode: startTier.code,
-          tracks,
+          tracks: [{
+            id: `${nextNum}-1`,
+            title: planTitle,
+            focus: vocabStr,
+            vocab: vocabStr,
+            chunks: allChunks,
+            levels: {
+              0: l0,
+              1: l1,
+              2: l2,
+            },
+          }],
         };
       }
 

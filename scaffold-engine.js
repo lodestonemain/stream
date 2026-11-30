@@ -885,6 +885,7 @@
   const api = {
     compileChapter,
     compileLesson: compileChapter,
+    compileLessonPart,
     pickChunksForUser,
     SCENES: FALLBACK_THEMES,
   };
