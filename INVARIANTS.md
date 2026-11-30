@@ -8,18 +8,18 @@
 1. **ONE Continuous Audio Player — Playing or Paused:**
    - No lesson switching, no `1 · Intro / 2 · Scenario / 3 · Flow` tabs, no chapter arrows (`‹ ›`), no chapter dots, no multi-card swipe deck, no `Next ›` tape skipping.
    - One person talking to you continuously: Beat `N` silently prefetches Beat `N+1` (both text & audio) so the conversation flows infinitely with zero gaps until you pause.
-2. **In YOUR World Right Now (Day, Time of Day, What You're Up To):**
+2. **Open Immediately in the Target Language Using What You Know (In YOUR World Right Now):**
+   - Beat 0 MUST open immediately in the target language (`spans[0][0] === lang`, NEVER 15 seconds of pure English small talk first!), greeting you using words you ALREADY know from `heardConcepts` (without re-teaching or lecturing them) — or a warm 1-word target greeting immediately translated if you have 0 words yet.
    - `getWorldContext()` reads real device day of week (`Monday`…`Sunday`), local time of day (`early morning`, `morning`, `midday`, `afternoon`, `evening`, `night`), and the `"Right now"` context bar (1-tap activity chips + optional freeform note, ready for future Meta glasses / visual context).
-   - Beat 0 greets your actual moment naturally; Beat 1+ continues mid-conversation using rolling `lastThought` memory without ever re-greeting or resetting.
+   - Beat 1+ continues mid-conversation using rolling `lastThought` memory without ever re-greeting or resetting.
 3. **Zero Pimsleur Drills & Zero 3rd-Person Stories:**
    - NEVER use drill phrasing (`"Number one..."`, `"Number four means..."`, `"Let's do an ear check"`, `"Before we jump into our scenario"`, `"Solid work today"`, `"Lesson 2"`).
    - NEVER invent 3rd-person stories about fictional characters (`Sam`, `Maya`, `Leo`, `Clara`). Talk directly to `"you"` like a real human friend beside you.
-4. **One Natural Human Companion Voice (NEVER two-speaker switching or DSP pitch-warping):**
-   - Primary voice MUST be **one single fluent multilingual `DragonHDOmniLatestNeural` voice** (`en-US-Emma:DragonHDOmniLatestNeural` / `en-US-Brian:DragonHDOmniLatestNeural`) with `<mstts:express-as style="calm">` and inline `<lang xml:lang="...">` inside natural `<p>` paragraphs — ONE person across all languages!
-   - NEVER switch `<voice>` tags mid-conversation between two different speakers.
-   - NEVER use `<prosody pitch="...">` DSP pitch-shifting or choppy `<break time="...">` silences.
+4. **Same-Person Native-Target + Omni-Base Voice (NEVER English Pronouncer on Foreign Words!):**
+   - Every target-language span MUST ALWAYS use the **100% native target voice** (`es-AR-ElenaNeural` / `es-AR-TomasNeural` for authentic Rioplatense `"la plasha"` / `"la cashe"`, `zh-CN-XiaoxiaoNeural` / `zh-CN-YunxiNeural` `style="chat"`, `sv-SE-SofieNeural` / `sv-SE-MattiasNeural`, etc.) — **NEVER** an `en-US-*` voice reading foreign words!
+   - Base-language (`en-US`) spans use **the exact same person's `:DragonHDOmniLatestNeural` voice** (e.g. `es-AR-Elena:DragonHDOmniLatestNeural` with `<lang xml:lang="en-US">`) so it is ONE human companion speaking both languages authentically.
+   - NEVER wrap foreign `<lang>` tags inside `<mstts:express-as style="calm">`, NEVER use `<prosody pitch="...">` DSP warping, and NEVER insert artificial `<break time="...">` cuts.
    - Optional BYOK OpenAI `gpt-4o-mini-tts` (`coral`/`ash`) supported cleanly.
-   - Zero hype cheerleading (`"Awesome!!"`, `"Amazing job!!"`), zero `"--"` double-hyphens, almost zero exclamation marks.
 5. **Strict Comprehensible Input at Starting Levels (`0` / `A1` / `HSK1` / `N5` / `TOPIK1`):**
    - Every new word woven into conversation has its natural meaning right beside it in plain English — **zero unexplained foreign words** at Band 0 and Band 1 across all 18 languages.
    - Gradually shifts from majority base language (Band 0/1) → balanced mix (Band 2) → fluent target-language companionship (Band 3+).

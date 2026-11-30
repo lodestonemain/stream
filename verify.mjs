@@ -35,7 +35,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-console.log("\nLanguage Stream — Automated Invariant Verification (v28)\n" + "=".repeat(56));
+console.log("\nLanguage Stream — Automated Invariant Verification (v30)\n" + "=".repeat(56));
 
 const htmlFile = fs.existsSync(path.join(__dirname, "index.html")) ? "index.html" : "argentinian-stream.html";
 const html = read(htmlFile);
@@ -79,7 +79,7 @@ check("1. Inline JS syntax valid & cache-busters (?v=NN) consistent", () => {
   const versions = new Set(tags.map((m) => m[2]));
   assert(versions.size === 1, `Mismatched cache-buster versions: ${[...versions].join(", ")}`);
   const ver = Number([...versions][0]);
-  assert(ver >= 29, `Expected cache-buster version >= 29, got v=${ver}`);
+  assert(ver >= 30, `Expected cache-buster version >= 30, got v=${ver}`);
 });
 
 // ── 2. Default Playback Speed = 1x ──────────────────────────────────────────
@@ -91,16 +91,60 @@ check("2. Default playback speed is strictly 1× (RATES[0]===1, rateIdx===0, bas
   assert(!/\brateIdx\s*=/.test(apMatch[0]), "applyProficiency must NOT override user/default rateIdx");
 });
 
-// ── 3. Single-Person Natural Human Voice (DragonHDOmni calm, zero pitch DSP) ─
-check("3. Single-person DragonHDOmni calm voice (inline <lang>, zero multi-voice cuts, zero pitch DSP)", () => {
-  assert(/en-US-Emma:DragonHDOmniLatestNeural/.test(html), "Primary female voice must be en-US-Emma:DragonHDOmniLatestNeural");
-  assert(/en-US-Brian:DragonHDOmniLatestNeural/.test(html), "Primary male voice must be en-US-Brian:DragonHDOmniLatestNeural");
-  assert(/mstts:express-as\s+style="calm"/.test(html), "DragonHDOmni must use calm conversational style");
-  assert(/function\s+buildSingleVoiceSsml\s*\(/.test(html), "buildSingleVoiceSsml() single-person renderer must exist");
+// ── 3. Same-Person Native-Target + Omni-Base Voice (NEVER English pronouncer on foreign words) ─
+check("3. Same-person Native-Target + Omni-Base SSML (zero English pronouncer on foreign words, zero calm/pitch DSP)", () => {
+  assert(/function\s+nativeVoiceFor\s*\(/.test(html), "nativeVoiceFor() must exist");
+  assert(/function\s+samePersonBaseVoice\s*\(/.test(html), "samePersonBaseVoice() must exist");
+  assert(/const\s+NATIVE_CHAT_VOICES\s*=/.test(html), "NATIVE_CHAT_VOICES must exist");
+  assert(/function\s+buildSingleVoiceSsml\s*\(/.test(html), "buildSingleVoiceSsml() renderer must exist");
+  assert(!/mstts:express-as\s+style="calm"/.test(html), "Forbidden English-only style=\"calm\" must NOT wrap SSML");
   assert(!/pitch="/.test(html), "SSML must NOT apply robotic <prosody pitch=...> DSP warping");
   assert(!/DragonHDLatestNeural/.test(html), "Legacy infomercial DragonHDLatestNeural must not be used");
   assert(!/zh-CN-YunyangNeural/.test(curriculumSrc), "News-anchor zh-CN-YunyangNeural must not be present");
   assert(/gpt-4o-mini-tts/.test(html), "Optional OpenAI gpt-4o-mini-tts BYOK engine must be wired");
+
+  // Live VM execution proof: target spans ALWAYS use native target voice; base spans use same person's Omni voice
+  const ssmlBlock = html.match(/(const NATIVE_CHAT_VOICES[\s\S]*?function samePersonBaseVoice[\s\S]*?\n      \})/);
+  const buildBlock = html.match(/(function buildSingleVoiceSsml[\s\S]*?\n      \})/);
+  assert(ssmlBlock && buildBlock, "Could not extract SSML builder functions from HTML");
+
+  const runSsml = (targetLang, voicePair, spans) => {
+    const sBox = {
+      lang: targetLang,
+      baseLang: "en-US",
+      voicePair,
+      COMPANION_FALLBACK_VOICES: { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" },
+      voiceSpecFor: (loc) => {
+        const map = {
+          "es-AR": { f: "es-AR-ElenaNeural", m: "es-AR-TomasNeural" },
+          "zh-CN": { f: "zh-CN-XiaoxiaoNeural", m: "zh-CN-YunxiNeural" },
+          "sv-SE": { f: "sv-SE-SofieNeural", m: "sv-SE-MattiasNeural" },
+        };
+        return map[loc] || { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" };
+      },
+      xmlEsc: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+    };
+    vm.createContext(sBox);
+    vm.runInContext(ssmlBlock[1] + "\n" + buildBlock[1], sBox);
+    return sBox.buildSingleVoiceSsml(spans, true);
+  };
+
+  const esSsml = runSsml("es-AR", "pair-f", [
+    ["es-AR", "la calle."],
+    ["en", "And the beach is"],
+    ["es-AR", "la playa."],
+  ]);
+  assert(esSsml.includes('<voice name="es-AR-ElenaNeural">la calle.</voice>'), `es-AR target span MUST use native es-AR-ElenaNeural, got: ${esSsml}`);
+  assert(esSsml.includes('<voice name="es-AR-Elena:DragonHDOmniLatestNeural"><lang xml:lang="en-US">And the beach is</lang></voice>'), `Base en span MUST use same-person es-AR-Elena:DragonHDOmniLatestNeural, got: ${esSsml}`);
+  assert(esSsml.includes('<voice name="es-AR-ElenaNeural">la playa.</voice>'), `Second es-AR target span MUST use native es-AR-ElenaNeural, got: ${esSsml}`);
+  assert(!/name="en-US-[^"]*">[^<]*la calle/.test(esSsml), "English voice must NEVER pronounce Spanish words!");
+
+  const zhSsml = runSsml("zh-CN", "pair-f", [
+    ["zh-CN", "你好。"],
+    ["en", "That means hello."],
+  ]);
+  assert(zhSsml.includes('<voice name="zh-CN-XiaoxiaoNeural"><mstts:express-as style="chat">你好。</mstts:express-as></voice>'), `zh-CN target span must use native XiaoxiaoNeural chat style, got: ${zhSsml}`);
+  assert(zhSsml.includes('<voice name="zh-CN-Xiaoxiao:DragonHDOmniLatestNeural"><lang xml:lang="en-US">That means hello.</lang></voice>'), `zh-CN base span must use same-person Xiaoxiao Omni voice, got: ${zhSsml}`);
 });
 
 // ── 4. Live Script Always Visible & Synced ──────────────────────────────────
@@ -244,7 +288,11 @@ check("14. Zero unexplained foreign words at Band 0 & Band 1 across all 18 langu
         sessionSeed: 42,
         worldContext: { dayName: "Monday", timeOfDay: "morning", activity: "walking", customNote: "" },
       });
-      const allowedFragments = beat.chunks.map((c) => norm(c.p)).filter(Boolean);
+      const allowedFragments = [
+        ...beat.chunks.map((c) => norm(c.p)),
+        norm(beat.openerGreeting),
+        ...(beat.openerKnown || []).map(norm),
+      ].filter(Boolean);
       assert(beat.spans.length >= 26, `${code} band ${band} beat too short (${beat.spans.length})`);
       for (const [spLang, spTxt] of beat.spans) {
         if (spLang === "en") continue;
@@ -301,16 +349,17 @@ check("16. Zero Pimsleur drills, zero 3rd-person stories (Sam/Maya/Leo/Clara) & 
   }
 });
 
-// ── 17. Live Day/Time/Moment Companion Proof (Beat 0 greets moment, Beat 1 continues)
-check("17. Companion speaks directly into your day, time & custom moment and continues seamlessly", () => {
+// ── 17. Live Day/Time/Moment Companion Proof (Beat 0 opens in target + greets moment, Beat 1 continues)
+check("17. Companion opens in target language, speaks into your day/time/moment & continues seamlessly", () => {
   const engine = sandbox.LS_SCAFFOLD_ENGINE;
   const world = { dayName: "Monday", timeOfDay: "morning", clockStr: "9:24 AM", activity: "walking", customNote: "walking the dog in the rain" };
   const b0 = engine.compileCompanionBeat({ lang: "es-AR", startIdx: 0, beatNum: 0, sessionSeed: 7, worldContext: world });
   const b1 = engine.compileCompanionBeat({ lang: "es-AR", startIdx: 0, beatNum: 1, sessionSeed: 7, worldContext: world, excludePhrases: b0.chunks.map((c) => c.p) });
-  const opener0 = b0.spans[0][1];
+  assert(b0.spans[0][0] === "es-AR", `Beat 0 span 0 MUST be in target language es-AR, got ${b0.spans[0][0]}: "${b0.spans[0][1]}"`);
+  const momentSpan = b0.spans[1][1];
   const opener1 = b1.spans[0][1];
-  assert(/Monday/i.test(opener0) && /morning/i.test(opener0) && /walking the dog in the rain/i.test(opener0), `Beat 0 opener missed user's moment: "${opener0}"`);
-  assert(opener0 !== opener1, "Beat 1 must continue conversation instead of repeating Beat 0 opener");
+  assert(/Monday/i.test(momentSpan) && /morning/i.test(momentSpan) && /walking the dog in the rain/i.test(momentSpan), `Beat 0 moment span missed user's moment: "${momentSpan}"`);
+  assert(b0.spans[0][1] !== opener1 && momentSpan !== opener1, "Beat 1 must continue conversation instead of repeating Beat 0 opener");
   assert(!/^Hey, happy/i.test(opener1), `Beat 1 must NOT re-greet like a fresh tape: "${opener1}"`);
 });
 
@@ -331,6 +380,37 @@ check("18. Zero committed API keys, Bearer tokens, or private secrets in repo", 
       assert(!rx.test(txt), `Potential secret matching ${rx} found in ${f}`);
     }
   }
+});
+
+// ── 19. Opens Immediately in Target Language Using What You Already Know ────
+check("19. Beat 0 opens immediately in target language using what you know (without re-teaching)", () => {
+  const engine = sandbox.LS_SCAFFOLD_ENGINE;
+  const heardConcepts = {
+    "es-AR::tranqui": { lang: "es-AR", phrase: "tranqui", count: 7, status: "learning" },
+    "es-AR::un café": { lang: "es-AR", phrase: "un café", count: 4, status: "known" },
+    "es-AR::hoy": { lang: "es-AR", phrase: "hoy", count: 3, status: "learning" },
+  };
+  const b0 = engine.compileCompanionBeat({
+    lang: "es-AR",
+    startIdx: 0,
+    goalIdx: 3,
+    beatNum: 0,
+    heardConcepts,
+    sessionSeed: 123,
+    worldContext: { dayName: "Monday", timeOfDay: "afternoon", activity: "coffee", customNote: "" },
+  });
+  assert(b0.spans[0][0] === "es-AR", `Beat 0 must open in target language es-AR, got ${b0.spans[0][0]}`);
+  const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const span0Norm = norm(b0.spans[0][1]);
+  assert(
+    span0Norm.includes("tranqui") || span0Norm.includes("un cafe") || span0Norm.includes("hoy"),
+    `Beat 0 target opener should weave in what you already know, got: "${b0.spans[0][1]}"`
+  );
+  const chunkNorms = b0.chunks.map((c) => norm(c.p));
+  for (const known of ["tranqui", "un cafe", "hoy"]) {
+    assert(!chunkNorms.includes(known), `Known phrase "${known}" must NEVER be re-taught in Beat 0 chunks!`);
+  }
+  assert(/knownToOpenWith/.test(html), "Live AI prompt must pass knownToOpenWith so AI mode opens in target language using what you know");
 });
 
 console.log("=".repeat(56));

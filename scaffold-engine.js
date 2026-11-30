@@ -52,7 +52,7 @@
   }
 
   function sanitizeEnglish(str) {
-    return toPureAscii(str).replace(/\s+([,.;!?])/g, "$1").replace(/\s{2,}/g, " ").trim();
+    return toPureAscii(str).replace(/\bto\s+to\b/gi, "to").replace(/\s+([,.;!?])/g, "$1").replace(/\s{2,}/g, " ").trim();
   }
 
   function enGloss(chunk, useAlt) {
@@ -529,23 +529,82 @@
     }
   }
 
-  function companionOpener(world, seed) {
+  const WARM_GREETINGS = {
+    "es-AR": { p: "¡Buenas!", m: "hey" },
+    "es-ES": { p: "¡Hola!", m: "hey" },
+    "es-MX": { p: "¡Hola!", m: "hey" },
+    "zh-CN": { p: "你好！", m: "hello" },
+    "zh-TW": { p: "你好！", m: "hello" },
+    "sv-SE": { p: "Hej!", m: "hey" },
+    "fr-FR": { p: "Salut !", m: "hey" },
+    "de-DE": { p: "Hallo!", m: "hey" },
+    "it-IT": { p: "Ciao!", m: "hey" },
+    "pt-BR": { p: "Oi!", m: "hey" },
+    "ja-JP": { p: "こんにちは。", m: "hello" },
+    "ko-KR": { p: "안녕!", m: "hey" },
+    "nl-NL": { p: "Hoi!", m: "hey" },
+    "ru-RU": { p: "Привет!", m: "hey" },
+    "ar-SA": { p: "مرحبا!", m: "hello" },
+    "hi-IN": { p: "नमस्ते।", m: "hello" },
+    "tr-TR": { p: "Merhaba!", m: "hello" },
+    "pl-PL": { p: "Cześć!", m: "hey" },
+    "vi-VN": { p: "Chào bạn!", m: "hey" },
+    "en-US": { p: "Hey!", m: "hey" },
+  };
+
+  function greetingForLang(lang) {
+    if (WARM_GREETINGS[lang]) return WARM_GREETINGS[lang];
+    const pref = String(lang || "").split("-")[0].toLowerCase();
+    for (const [k, v] of Object.entries(WARM_GREETINGS)) {
+      if (k.toLowerCase().startsWith(pref + "-")) return v;
+    }
+    return { p: "Hola!", m: "hey" };
+  }
+
+  function pickKnownOpenerPhrases(heardConcepts, lang, maxCount = 3) {
+    if (!heardConcepts || typeof heardConcepts !== "object") return [];
+    const list = [];
+    for (const [rawKey, val] of Object.entries(heardConcepts)) {
+      if (!val || typeof val !== "object") continue;
+      const cLang = val.lang || (rawKey.includes("|") ? rawKey.split("|")[0] : "");
+      if (cLang !== lang) continue;
+      const count = Number(val.count || 0);
+      if (val.status === "known" || count >= 3) {
+        const phrase = String(val.phrase || "").trim();
+        if (phrase && phrase.length <= 28) list.push({ phrase, count });
+      }
+    }
+    list.sort((a, b) => b.count - a.count);
+    const out = [];
+    const seen = new Set();
+    for (const item of list) {
+      const k = normPhraseKey(item.phrase);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      out.push(item.phrase);
+      if (out.length >= maxCount) break;
+    }
+    return out;
+  }
+
+  function companionOpener(world, seed, hasKnownOpener, greetGloss) {
     const day = sanitizeEnglish(world.dayName || "today");
     const tod = sanitizeEnglish(world.timeOfDay || "morning");
     const custom = sanitizeEnglish(world.customNote || "");
     const act = activityPhrase(world.activity, tod);
+    const glossBit = hasKnownOpener ? "" : `That's just ${greetGloss}. `;
     if (custom) {
       const customLines = [
-        `Hey, happy ${day} ${tod}. Sounds like you're ${custom} right now. Just keep doing your thing, I'll hang out with you and slip a few natural words into the chat as we go.`,
-        `Hey, good ${tod}. Since you're ${custom} this ${day}, just leave me on in the background while we talk.`,
-        `Hey there, happy ${day} ${tod}. Nice that you're ${custom} right now. I'm right here with you.`,
+        `${glossBit}Happy ${day} ${tod}. Sounds like you're ${custom} right now, so let's keep rolling with a few fresh ones.`,
+        `${glossBit}Good ${tod} on a ${day}. Since you're ${custom}, let's weave in a few new words while we hang out.`,
+        `${glossBit}Happy ${day} ${tod}. Nice that you're ${custom} right now, I'm right here with you.`,
       ];
       return customLines[seed % customLines.length];
     }
     const baseLines = [
-      `Hey, happy ${day} ${tod}. Hope you're having a good one while you're ${act}. Just leave me on in the background and I'll talk with you for a bit.`,
-      `Hey, good ${tod}. Happy ${day}. Whether you're ${act} or just taking it easy, I'm right here with you.`,
-      `Hey there, ${day} ${tod} already. While you're ${act}, let's hang out for a few minutes and chat.`,
+      `${glossBit}Happy ${day} ${tod}. Good to hang out while you're ${act}. Let's jump right into a few fresh ones.`,
+      `${glossBit}Good ${tod}. Happy ${day}. While you're ${act}, let's bring a few new phrases into the mix.`,
+      `${glossBit}${day} ${tod} already. While you're ${act}, let's build right off what you already know.`,
     ];
     return baseLines[seed % baseLines.length];
   }
@@ -634,6 +693,8 @@
     const tod = sanitizeEnglish(world.timeOfDay || "morning");
     const custom = sanitizeEnglish(world.customNote || "");
     const moment = custom || activityPhrase(world.activity, tod);
+    const greet = greetingForLang(lang);
+    const knownOpeners = pickKnownOpenerPhrases(heardConcepts, lang, 3);
 
     const spans = [];
     const sayEn = (txt) => spans.push(["en", sanitizeEnglish(txt)]);
@@ -661,10 +722,24 @@
       }
     };
 
+    // Open IMMEDIATELY in the target language using what the user already knows!
+    function emitTargetOpener() {
+      if (knownOpeners.length > 0) {
+        const joined = knownOpeners.length === 1
+          ? joinTargetSentences(lang, greet.p, capFirstTarget(lang, knownOpeners[0]))
+          : joinTargetSentences(lang, greet.p, joinTargetPair(lang, knownOpeners[0], knownOpeners[1]));
+        sayTg(joined);
+      } else {
+        sayTg(greet.p);
+      }
+    }
+
     if (isB1Plus) {
       if (beatNum === 0) {
-        sayEn(`Hey, happy ${day} ${tod}. While you're ${moment}, let's stay mostly in the language and keep it easy.`);
+        emitTargetOpener();
+        sayEn(`Happy ${day} ${tod}. While you're ${moment}, let's stay mostly in the language and keep it easy.`);
       } else {
+        sayTg(knownOpeners.length ? ensureSentencePunct(lang, capFirstTarget(lang, knownOpeners[0])) : greet.p);
         sayEn(`Still with you this ${day} ${tod}, let's keep going.`);
       }
       const turns = [
@@ -682,9 +757,10 @@
       }
       sayEn(`Just take it easy while you're ${moment}.`);
     } else {
-      // Band 0, 1, 2: Natural spoken friend phrasing flowing inline into target words (ZERO robot clichés!)
+      // Band 0, 1, 2: Open immediately in target language + what you know, then weave 5 fresh words naturally!
       if (beatNum === 0) {
-        sayEn(companionOpener(world, seed));
+        emitTargetOpener();
+        sayEn(companionOpener(world, seed, knownOpeners.length > 0, greet.m));
       } else {
         sayEn(companionContinuation(world, beatNum, seed));
       }
@@ -758,6 +834,8 @@
       focus: vocab,
       vocab,
       chunks: focusChunks,
+      openerGreeting: greet.p,
+      openerKnown: knownOpeners,
       spans,
       lastThought: spans.slice(-3).map((s) => s[1]).join(" "),
     };

@@ -969,10 +969,10 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=29"></script>
-  <script src="themes-db.js?v=29"></script>
-  <script src="scaffold-engine.js?v=29"></script>
-  <script src="curriculum.js?v=29"></script>
+  <script src="lexicon-db.js?v=30"></script>
+  <script src="themes-db.js?v=30"></script>
+  <script src="scaffold-engine.js?v=30"></script>
+  <script src="curriculum.js?v=30"></script>
   <script>
     (function () {
       "use strict";
@@ -2558,10 +2558,16 @@
           return out;
         }
 
+        const knownToOpenWith = Object.values(heardConcepts)
+          .filter((c) => c && c.lang === forLang && (c.status === "known" || (c.count || 0) >= 3) && c.phrase)
+          .sort((a, b) => (b.count || 0) - (a.count || 0))
+          .slice(0, 8)
+          .map((c) => c.phrase);
+
         const chunkSpecText = verifiedChunks.map((c) => `"${c.p}" (${c.m})`).join(", ");
         const chunk2SpecText = verifiedChunks2.map((c) => `"${c.p}" (${c.m})`).join(", ");
         const densityRule = sIdx <= 1
-          ? `LEVEL (${startTier.label}): Majority ${baseLabel} (~65-75%). STRICT COMPREHENSIBLE INPUT: NEVER drop unexplained foreign words or untranslated sentences! Every single ${langLabel} word or short phrase you weave into conversation MUST have its natural ${baseLabel} meaning woven right beside it casually.`
+          ? `LEVEL (${startTier.label}): Majority ${baseLabel} (~65-75%). STRICT COMPREHENSIBLE INPUT: NEVER drop unexplained foreign words or untranslated sentences! Every single NEW ${langLabel} word or short phrase you introduce MUST have its natural ${baseLabel} meaning woven right beside it casually.`
           : sIdx === 2
           ? `LEVEL (${startTier.label}): Balanced ~50% ${baseLabel} / 50% ${langLabel}, weaving natural everyday sentences and clarifying new phrases gently in passing.`
           : `LEVEL (${startTier.label}→${goalTier.label}): Predominantly natural ${langLabel} (~75-90% target language) like a fluent friend talking directly to you in your day, dipping into ${baseLabel} only briefly if a fresh phrase pops up.`;
@@ -2573,23 +2579,25 @@
           `HARD BAN ON STORIES: NEVER invent 3rd-person stories about fictional characters ("Sam", "Maya", "Leo", "Clara"). Speak ONLY to "you" in YOUR real world right now!`,
           `BE IN THEIR WORLD RIGHT NOW: Naturally acknowledge the actual day (${world.dayName}), time of day (${world.timeOfDay}, ${world.clockStr}), and what they're doing (${momentTopic || world.activity}). Riff like a thoughtful friend on the vibe of a ${world.dayName} ${world.timeOfDay}, what's around them, and let 4-5 fresh ${langLabel} phrases drift organically into the conversation — explaining what each means effortlessly in passing rather than drilling them.`,
           beatNum === 0
-            ? `OPENING BEAT: Open naturally like a friend greeting you right now ("Hey, happy ${world.dayName} ${world.timeOfDay}..." — warm, unhurried, matching the energy of ${world.timeOfDay}).`
+            ? (knownToOpenWith.length
+                ? `OPEN IMMEDIATELY IN ${langLabel} (SPAN 0 MUST BE TAG "${forLang}")! Do NOT open with 15 seconds of pure ${baseLabel} small talk. Greet the listener right away in ${langLabel} using words they ALREADY know (${knownToOpenWith.join(", ")}) plus a simple greeting — e.g. "¡Buenas! ¿Todo bien hoy? Tranqui con un café." NEVER lecture or re-explain those already-known words; just USE them naturally to get things going in ${langLabel}, then smoothly flow into today's 5 brand-new fresh words!`
+                : `OPEN IMMEDIATELY IN ${langLabel} (SPAN 0 MUST BE TAG "${forLang}")! Start with a warm 1-2 word greeting in ${langLabel} (immediately giving its meaning in ${baseLabel} in Span 1), then warmly step into their ${world.dayName} ${world.timeOfDay}.`)
             : `CONTINUATION BEAT #${beatNum + 1} (MID-CONVERSATION!): DO NOT re-greet, DO NOT say "Hey welcome back" or "Alright let's get started". Pick up seamlessly mid-hangout from what you just said: "${String(lastThought || "").slice(0, 220)}".`,
           densityRule,
-          `FRESH ${langLabel} WORDS TO WEAVE IN NATURALLY (use these or super-relevant words for what they're doing right now — NEVER lecture old mastered words): ${chunkSpecText}.`,
+          `FRESH ${langLabel} WORDS TO WEAVE IN NATURALLY (NEVER put old mastered words in the "chunks" output array — only fresh words!): ${chunkSpecText}.`,
           isThreeLang
             ? `TRILINGUAL COMPANION: Also weave ${bLabel} (tag "${forBridge}", at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) using fresh words (${chunk2SpecText}). NEVER translate the exact same sentence into 3 languages — switch cleanly with a warm ${baseLabel} bridge.`
             : "",
-          `SPOKEN HUMAN FLOW: Write strictly how a real person talks out loud — natural contractions ("it's", "you're", "that's", "don't"), short relaxed thoughts, ZERO double hyphens ("--"), ZERO weird meditation/teacher clichés ("let it land softly", "let your ear catch the cadence", "without trying to memorize"). Flow your ${baseLabel} sentence right into the ${langLabel} phrase so ONE bilingual voice glides seamlessly across both languages (e.g. ["${baseTag}","If you wanted to say the sea, it's"],["${forLang}","el mar."]).`,
+          `SPOKEN HUMAN FLOW: Write strictly how a real person talks out loud — natural contractions ("it's", "you're", "that's", "don't"), short relaxed thoughts, ZERO double hyphens ("--"), ZERO weird meditation/teacher clichés ("let it land softly", "let your ear catch the cadence", "without trying to memorize").`,
           `STRICT NATIVE-VOICE TAG RULE: Spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO foreign words inside "${baseTag}" spans!). Every ${langLabel} phrase MUST be its own span tagged "${forLang}"${isThreeLang ? ` and every ${bLabel} phrase tagged "${forBridge}"` : ""}.`,
-          `Return ONLY valid JSON: {"spans":[["${baseTag}","..."],["${forLang}","..."], ...],"chunks":[{"p":"target phrase","m":"short ${baseLabel} meaning"}]} with 26 to 38 natural conversational spans (~2.5 minutes of relaxed speech). NEVER return fewer than 22 spans!`,
+          `Return ONLY valid JSON: {"spans":[["${forLang}","..."],["${baseTag}","..."], ...],"chunks":[{"p":"target phrase","m":"short ${baseLabel} meaning"}]} with 26 to 38 natural conversational spans (~2.5 minutes of relaxed speech). NEVER return fewer than 22 spans!`,
         ].filter(Boolean).join(" ");
 
         const userPrompt = [
           `Right now: ${world.summary}.`,
           momentTopic ? `What they're up to right now: "${momentTopic}". Speak directly into this moment!` : "",
           `Language: ${langLabel} (${startTier.code}→${goalTier.code})${isThreeLang ? ` + ${bLabel}` : ""}.`,
-          beatNum > 0 ? `Continue the exact same conversation seamlessly (beat ${beatNum + 1}) without resetting.` : `Start talking naturally right into their ${world.dayName} ${world.timeOfDay}.`,
+          beatNum > 0 ? `Continue the exact same conversation seamlessly (beat ${beatNum + 1}) without resetting.` : `Open right in ${langLabel} using what they know and speak into their ${world.dayName} ${world.timeOfDay}.`,
         ].filter(Boolean).join(" ");
 
         async function runBeatCall(extraNote = "") {
@@ -2605,8 +2613,8 @@
 
         const valOpts = {
           baseTag,
-          requireBaseStart: sIdx <= 1,
-          minBaseRatio: sIdx <= 1 ? 0.35 : 0,
+          requireBaseStart: false,
+          minBaseRatio: sIdx <= 1 ? 0.30 : 0,
         };
         const comparePrev = Array.isArray(prevSpans) && prevSpans.length ? [prevSpans] : [];
 
@@ -3099,9 +3107,22 @@
           .filter(([l]) => allowed.has(l));
       }
 
-      function companionVoiceName(useOmni = true) {
-        const pair = useOmni ? COMPANION_OMNI_VOICES : COMPANION_FALLBACK_VOICES;
-        return voicePair === "pair-m" ? pair.m : pair.f;
+      const NATIVE_CHAT_VOICES = new Set(["zh-CN-XiaoxiaoNeural", "zh-CN-YunxiNeural"]);
+
+      function nativeVoiceFor(loc) {
+        const info = voiceSpecFor(loc === "en" ? "en-US" : loc);
+        return voicePair === "pair-m" ? info.m : info.f;
+      }
+
+      // Same-person Omni persona for base-language spans (e.g. es-AR-ElenaNeural -> es-AR-Elena:DragonHDOmniLatestNeural)
+      function samePersonBaseVoice(targetLoc, useOmni = true) {
+        if (useOmni && targetLoc && targetLoc !== "en" && targetLoc !== "en-US") {
+          const targetNative = nativeVoiceFor(targetLoc);
+          if (targetNative && /Neural$/.test(targetNative) && !/:/.test(targetNative)) {
+            return targetNative.replace(/Neural$/, ":DragonHDOmniLatestNeural");
+          }
+        }
+        return voicePair === "pair-m" ? COMPANION_FALLBACK_VOICES.m : COMPANION_FALLBACK_VOICES.f;
       }
 
       function ratePctForLocale() {
@@ -3114,10 +3135,10 @@
         const chId = curChapters()[cIdx]?.id || cIdx;
         const sIdx = effectiveStartIdx(lang);
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
-        return `v29|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
+        return `v30|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
       }
 
-      // Split spans into ~650-char batches cleanly on sentence boundaries for fast parallel HD Omni synthesis
+      // Split spans into ~650-char batches cleanly on sentence boundaries (keeping <= 28 voice groups per Azure cap)
       function splitSpanBatches(spans, maxChars = 650) {
         const batches = [];
         let cur = [], curChars = 0;
@@ -3127,7 +3148,7 @@
           const len = txt.length;
           const prevTxt = cur.length ? String(cur[cur.length - 1][1] || "").trim() : "";
           const prevEndedSentence = /[.?!。？！]$/.test(prevTxt);
-          if (cur.length && curChars + len > maxChars && prevEndedSentence) {
+          if (cur.length && (cur.length >= 24 || (curChars + len > maxChars && prevEndedSentence))) {
             batches.push(cur);
             cur = [];
             curChars = 0;
@@ -3139,39 +3160,37 @@
         return batches;
       }
 
-      // Render spans as ONE single fluent human voice flowing naturally inside <p> paragraphs with inline <lang> switches!
-      // ZERO two-speaker switching, ZERO <prosody pitch> DSP warping, ZERO robotic <break> silences!
+      // Ear-verified Same-Person Native-Target + Omni-Base SSML:
+      // - Target spans ALWAYS use the 100% NATIVE target voice (e.g. es-AR-ElenaNeural -> true "la plasha" / "la cashe"!)
+      // - Base-language spans use THE EXACT SAME PERSON's :DragonHDOmniLatestNeural voice (e.g. es-AR-Elena:DragonHDOmniLatestNeural)!
+      // - ZERO English pronouncer on foreign words, ZERO <prosody pitch> DSP, ZERO robotic <break> cuts!
       function buildSingleVoiceSsml(spans, useOmni = true) {
-        const vName = companionVoiceName(useOmni);
         const baseXmlLang = baseLang === "en" ? "en-US" : (baseLang || "en-US");
-        const paragraphs = [];
-        let curPara = [];
-        let sentencesInPara = 0;
-
+        const baseVoice = samePersonBaseVoice(lang, useOmni);
+        const groups = [];
         for (const [loc, rawTxt] of spans) {
           const txt = String(rawTxt || "").trim().replace(/\s*--\s*/g, ", ");
           if (!txt) continue;
           const xmlLang = loc === "en" ? "en-US" : loc;
-          const piece = xmlLang === baseXmlLang
-            ? xmlEsc(txt)
-            : `<lang xml:lang="${xmlLang}">${xmlEsc(txt)}</lang>`;
-          curPara.push(piece);
-          if (/[.?!。？！]$/.test(txt)) {
-            sentencesInPara += 1;
-            if (sentencesInPara >= 3) {
-              paragraphs.push(`<p>${curPara.join(" ")}</p>`);
-              curPara = [];
-              sentencesInPara = 0;
-            }
+          if (groups.length && groups[groups.length - 1].xmlLang === xmlLang) {
+            groups[groups.length - 1].parts.push(txt);
+          } else {
+            groups.push({ loc, xmlLang, parts: [txt] });
           }
         }
-        if (curPara.length) paragraphs.push(`<p>${curPara.join(" ")}</p>`);
-        const inner = paragraphs.join("");
-
-        if (useOmni) {
-          return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${baseXmlLang}"><voice name="${vName}" parameters="temperature=0.75;top_p=0.75;cfg_scale=1.2"><mstts:express-as style="calm">${inner}</mstts:express-as></voice></speak>`;
-        }
-        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${baseXmlLang}"><voice name="${vName}">${inner}</voice></speak>`;
+        const body = groups.map((g) => {
+          const joined = xmlEsc(g.parts.join(" "));
+          const isBase = g.xmlLang === baseXmlLang;
+          if (isBase) {
+            return `<voice name="${baseVoice}"><lang xml:lang="${baseXmlLang}">${joined}</lang></voice>`;
+          }
+          const targetVoice = nativeVoiceFor(g.loc);
+          if (NATIVE_CHAT_VOICES.has(targetVoice)) {
+            return `<voice name="${targetVoice}"><mstts:express-as style="chat">${joined}</mstts:express-as></voice>`;
+          }
+          return `<voice name="${targetVoice}">${joined}</voice>`;
+        }).join("");
+        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${lang}">${body}</speak>`;
       }
 
       // Strip leading ID3v2 tag (if present) so concatenated MPEG-1/2 Layer III frames play seamlessly as 1 MP3
