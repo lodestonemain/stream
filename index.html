@@ -831,7 +831,8 @@
             <label class="field">
               <span class="label">Audio Billing / Engine</span>
               <select id="tts-mode" class="inp">
-                <option value="azure-s0">Azure S0 (calc est.)</option>
+                <option value="azure-s0">Azure HD Omni (Default)</option>
+                <option value="openai-tts">OpenAI Voice (gpt-4o-mini-tts · BYOK)</option>
                 <option value="azure-f0">Azure Free F0 ($0 · 500k/mo)</option>
                 <option value="local-kokoro">Local · Kokoro/Piper ($0)</option>
               </select>
@@ -968,10 +969,10 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=28"></script>
-  <script src="themes-db.js?v=28"></script>
-  <script src="scaffold-engine.js?v=28"></script>
-  <script src="curriculum.js?v=28"></script>
+  <script src="lexicon-db.js?v=29"></script>
+  <script src="themes-db.js?v=29"></script>
+  <script src="scaffold-engine.js?v=29"></script>
+  <script src="curriculum.js?v=29"></script>
   <script>
     (function () {
       "use strict";
@@ -1687,8 +1688,10 @@
       }
 
       const MAX_ACTIVE_LANGS = 6;
-      // Grounded, calm, normal-person podcast voices (replacing high-energy infomercial voices)
-      const EN_VOICE_SPEC = { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural", tag: "en-US", label: "English (US)", scale: "CEFR" };
+      // Single-person fluent multilingual companion voices (Azure Dragon HD Omni -> calm natural human voice across ALL languages!)
+      const COMPANION_OMNI_VOICES = { f: "en-US-Emma:DragonHDOmniLatestNeural", m: "en-US-Brian:DragonHDOmniLatestNeural" };
+      const COMPANION_FALLBACK_VOICES = { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" };
+      const EN_VOICE_SPEC = { f: COMPANION_OMNI_VOICES.f, m: COMPANION_OMNI_VOICES.m, tag: "en-US", label: "English (US)", scale: "CEFR" };
       let baseLang = "en-US";
 
       function voiceSpecFor(code) {
@@ -1906,7 +1909,7 @@
           bridgeLang = (c.bridgeLang && (c.bridgeLang === "none" || VOICE_PAIRS[c.bridgeLang])) ? c.bridgeLang : (old6.bridgeLang || "none");
           if (bridgeLang === lang || bridgeLang === baseLang) bridgeLang = "none";
           bridgeMix = c.bridgeMix !== undefined ? Number(c.bridgeMix) : 1;
-          ttsMode = ["azure-s0", "azure-f0", "local-kokoro"].includes(c.ttsMode) ? c.ttsMode : "azure-s0";
+          ttsMode = ["azure-s0", "openai-tts", "azure-f0", "local-kokoro"].includes(c.ttsMode) ? c.ttsMode : "azure-s0";
           if (c.profByLang && typeof c.profByLang === "object") {
             profByLang = { ...profByLang, ...c.profByLang };
           } else if (old6.profIdx !== undefined) {
@@ -2577,6 +2580,7 @@
           isThreeLang
             ? `TRILINGUAL COMPANION: Also weave ${bLabel} (tag "${forBridge}", at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) using fresh words (${chunk2SpecText}). NEVER translate the exact same sentence into 3 languages — switch cleanly with a warm ${baseLabel} bridge.`
             : "",
+          `SPOKEN HUMAN FLOW: Write strictly how a real person talks out loud — natural contractions ("it's", "you're", "that's", "don't"), short relaxed thoughts, ZERO double hyphens ("--"), ZERO weird meditation/teacher clichés ("let it land softly", "let your ear catch the cadence", "without trying to memorize"). Flow your ${baseLabel} sentence right into the ${langLabel} phrase so ONE bilingual voice glides seamlessly across both languages (e.g. ["${baseTag}","If you wanted to say the sea, it's"],["${forLang}","el mar."]).`,
           `STRICT NATIVE-VOICE TAG RULE: Spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO foreign words inside "${baseTag}" spans!). Every ${langLabel} phrase MUST be its own span tagged "${forLang}"${isThreeLang ? ` and every ${bLabel} phrase tagged "${forBridge}"` : ""}.`,
           `Return ONLY valid JSON: {"spans":[["${baseTag}","..."],["${forLang}","..."], ...],"chunks":[{"p":"target phrase","m":"short ${baseLabel} meaning"}]} with 26 to 38 natural conversational spans (~2.5 minutes of relaxed speech). NEVER return fewer than 22 spans!`,
         ].filter(Boolean).join(" ");
@@ -3095,85 +3099,79 @@
           .filter(([l]) => allowed.has(l));
       }
 
-      function voiceForLocale(loc) {
-        const info = voiceSpecFor(loc === "en" ? "en-US" : loc);
-        return voicePair === "pair-m" ? info.m : info.f;
+      function companionVoiceName(useOmni = true) {
+        const pair = useOmni ? COMPANION_OMNI_VOICES : COMPANION_FALLBACK_VOICES;
+        return voicePair === "pair-m" ? pair.m : pair.f;
       }
 
-      function ratePctForLocale(loc) {
-        const isBase = loc === "en" || loc === baseLang;
-        if (isBase) return 0;
-        const isSecond = bridgeLang !== "none" && loc === bridgeLang;
-        const idx = isSecond ? effectiveStartIdx(bridgeLang) : effectiveStartIdx(lang);
-        return idx <= 1 ? -2 : 0;
+      function ratePctForLocale() {
+        // Never warp neural voice speed/pitch with SSML DSP — natural 1x pacing!
+        return 0;
       }
-
-      const CHAT_STYLE_VOICES = new Set([
-        "zh-CN-XiaoxiaoNeural",
-        "zh-CN-YunxiNeural",
-        "en-US-JennyNeural",
-        "en-US-DavisNeural",
-      ]);
 
       function cacheKeyFor(cIdx, tIdx, lv) {
         const region = ($("az-region").value.trim() || "eastus").toLowerCase();
         const chId = curChapters()[cIdx]?.id || cIdx;
         const sIdx = effectiveStartIdx(lang);
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
-        return `${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
+        return `v29|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
       }
 
-      // Split long 40-60 span narrations into <= 30 <voice> batches (Azure caps single SSML at 50 <voice> elements!)
-      function splitVoiceBatches(spans, maxVoices = 30, maxChars = 2400) {
-        const groups = [];
-        for (const [loc, txt] of spans) {
-          if (groups.length && groups[groups.length - 1].loc === loc) groups[groups.length - 1].parts.push(txt);
-          else groups.push({ loc, parts: [txt] });
-        }
+      // Split spans into ~650-char batches cleanly on sentence boundaries for fast parallel HD Omni synthesis
+      function splitSpanBatches(spans, maxChars = 650) {
         const batches = [];
         let cur = [], curChars = 0;
-        for (const g of groups) {
-          const gChars = g.parts.reduce((acc, p) => acc + p.length, 0);
-          if (cur.length && (cur.length >= maxVoices || curChars + gChars > maxChars)) {
+        for (let i = 0; i < spans.length; i++) {
+          const sp = spans[i];
+          const txt = String(sp[1] || "").trim();
+          const len = txt.length;
+          const prevTxt = cur.length ? String(cur[cur.length - 1][1] || "").trim() : "";
+          const prevEndedSentence = /[.?!。？！]$/.test(prevTxt);
+          if (cur.length && curChars + len > maxChars && prevEndedSentence) {
             batches.push(cur);
             cur = [];
             curChars = 0;
           }
-          cur.push(g);
-          curChars += gChars;
+          cur.push(sp);
+          curChars += len;
         }
         if (cur.length) batches.push(cur);
         return batches;
       }
 
-      function buildSsmlFromGroups(groups) {
-        const body = groups.map((g) => {
-          const vName = voiceForLocale(g.loc);
-          const xmlLang = g.loc === "en" ? "en-US" : g.loc;
-          const ratePct = ratePctForLocale(g.loc);
-          const rate = `${ratePct}%`;
-          const isEn = xmlLang === "en-US";
-          const pitchAttr = isEn ? ` pitch="${voicePair === "pair-m" ? "-2%" : "-1%"}"` : "";
-          const inner = g.parts.map((txt) => {
-            const brk = /[.?!。？！]$/.test(txt) ? "280ms" : "80ms";
-            return `${xmlEsc(txt)}<break time="${brk}"/>`;
-          }).join(" ");
-          const prosody = `<prosody rate="${rate}"${pitchAttr}>${inner}</prosody>`;
-          const styled = CHAT_STYLE_VOICES.has(vName)
-            ? `<mstts:express-as style="chat">${prosody}</mstts:express-as>`
-            : prosody;
-          return `<voice name="${vName}"><lang xml:lang="${xmlLang}">${styled}</lang></voice>`;
-        }).join("");
-        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="en-US">${body}</speak>`;
-      }
+      // Render spans as ONE single fluent human voice flowing naturally inside <p> paragraphs with inline <lang> switches!
+      // ZERO two-speaker switching, ZERO <prosody pitch> DSP warping, ZERO robotic <break> silences!
+      function buildSingleVoiceSsml(spans, useOmni = true) {
+        const vName = companionVoiceName(useOmni);
+        const baseXmlLang = baseLang === "en" ? "en-US" : (baseLang || "en-US");
+        const paragraphs = [];
+        let curPara = [];
+        let sentencesInPara = 0;
 
-      function buildSsml(spans) {
-        const groups = [];
-        for (const [loc, txt] of spans) {
-          if (groups.length && groups[groups.length - 1].loc === loc) groups[groups.length - 1].parts.push(txt);
-          else groups.push({ loc, parts: [txt] });
+        for (const [loc, rawTxt] of spans) {
+          const txt = String(rawTxt || "").trim().replace(/\s*--\s*/g, ", ");
+          if (!txt) continue;
+          const xmlLang = loc === "en" ? "en-US" : loc;
+          const piece = xmlLang === baseXmlLang
+            ? xmlEsc(txt)
+            : `<lang xml:lang="${xmlLang}">${xmlEsc(txt)}</lang>`;
+          curPara.push(piece);
+          if (/[.?!。？！]$/.test(txt)) {
+            sentencesInPara += 1;
+            if (sentencesInPara >= 3) {
+              paragraphs.push(`<p>${curPara.join(" ")}</p>`);
+              curPara = [];
+              sentencesInPara = 0;
+            }
+          }
         }
-        return buildSsmlFromGroups(groups);
+        if (curPara.length) paragraphs.push(`<p>${curPara.join(" ")}</p>`);
+        const inner = paragraphs.join("");
+
+        if (useOmni) {
+          return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${baseXmlLang}"><voice name="${vName}" parameters="temperature=0.75;top_p=0.75;cfg_scale=1.2"><mstts:express-as style="calm">${inner}</mstts:express-as></voice></speak>`;
+        }
+        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${baseXmlLang}"><voice name="${vName}">${inner}</voice></speak>`;
       }
 
       // Strip leading ID3v2 tag (if present) so concatenated MPEG-1/2 Layer III frames play seamlessly as 1 MP3
@@ -3197,11 +3195,16 @@
 
       async function fetchTrackAudio(cIdx, tIdx, lv) {
         const key = $("az-key").value.trim();
+        const llmKey = $("llm-key").value.trim();
         const srv = activeBackendUrl();
         const tok = activeSessionToken();
         const useLocalTts = ttsMode === "local-kokoro";
+        const useOpenAiTts = ttsMode === "openai-tts";
+        if (useOpenAiTts && (!llmKey || !llmKey.startsWith("sk-") || llmKey.startsWith("sk-or-"))) {
+          throw new Error("Add a direct OpenAI key (sk-…) in Advanced for OpenAI Voice");
+        }
         if (useLocalTts && !srv) throw new Error("Set Local Server URL in Advanced for Kokoro/Piper");
-        if (!useLocalTts && !key && !(srv && tok)) throw new Error("Sign in above (or add Azure key in Advanced)");
+        if (!useLocalTts && !useOpenAiTts && !key && !(srv && tok)) throw new Error("Sign in above (or add Azure key in Advanced)");
         const region = ($("az-region").value.trim() || "eastus").toLowerCase();
         const ck = cacheKeyFor(cIdx, tIdx, lv);
         if (blobCache.has(ck)) return blobCache.get(ck);
@@ -3210,28 +3213,58 @@
         const job = (async () => {
           const spans = buildTrackSpans(cIdx, tIdx, lv);
           if (!spans.length) throw new Error("No playable spans in track");
-          const batches = splitVoiceBatches(spans, 30, 2400);
           const spokenChars = spans.reduce((acc, [, txt]) => acc + String(txt || "").length, 0);
           const equivUsd = spokenChars * AZURE_USD_PER_CHAR;
 
-          async function synthBatch(groups) {
-            const ssml = buildSsmlFromGroups(groups);
-            let res;
+          if (useOpenAiTts) {
+            const plainText = spans.map(([, txt]) => String(txt || "").trim().replace(/\s*--\s*/g, ", ")).filter(Boolean).join(" ");
+            const res = await fetch("https://api.openai.com/v1/audio/speech", {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${llmKey}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                model: "gpt-4o-mini-tts",
+                voice: voicePair === "pair-m" ? "ash" : "coral",
+                response_format: "mp3",
+                instructions: "Speak like a warm, relaxed, completely natural real human friend sitting beside the listener. No announcer, infomercial, or teacher cadence. Pronounce any foreign words effortlessly in their native accent inside the flow of the sentence.",
+                input: plainText,
+              }),
+            });
+            if (!res.ok) throw new Error(`OpenAI Voice HTTP ${res.status}`);
+            const buf = await res.arrayBuffer();
+            recordSpend({ calcUsd: spokenChars * (15 / 1_000_000), ttsChars: spokenChars });
+            const entry = { url: URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" })), spans };
+            blobCache.set(ck, entry);
+            return entry;
+          }
+
+          const batches = splitSpanBatches(spans, 650);
+
+          async function postSsml(ssml) {
             if (useLocalTts || (!key && srv && tok)) {
               const headers = { "Content-Type": "application/ssml+xml", "X-User-Id": userId };
               if (tok) headers.Authorization = `Bearer ${tok}`;
               if (useLocalTts) headers["X-TTS-Engine"] = "local-kokoro";
-              res = await fetch(`${srv}/v1/tts`, { method: "POST", headers, body: ssml });
-            } else {
-              res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
-                method: "POST",
-                headers: {
-                  "Ocp-Apim-Subscription-Key": key,
-                  "Content-Type": "application/ssml+xml",
-                  "X-Microsoft-OutputFormat": "audio-24khz-96kbitrate-mono-mp3",
-                },
-                body: ssml,
-              });
+              return fetch(`${srv}/v1/tts`, { method: "POST", headers, body: ssml });
+            }
+            return fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+              method: "POST",
+              headers: {
+                "Ocp-Apim-Subscription-Key": key,
+                "Content-Type": "application/ssml+xml",
+                "X-Microsoft-OutputFormat": "audio-24khz-96kbitrate-mono-mp3",
+              },
+              body: ssml,
+            });
+          }
+
+          async function synthBatch(batchSpans) {
+            let res = await postSsml(buildSingleVoiceSsml(batchSpans, !useLocalTts));
+            // Graceful fallback if a BYOK region doesn't have DragonHDOmni yet (still 1 single voice!)
+            if (!res.ok && !useLocalTts && (res.status === 400 || res.status === 404)) {
+              res = await postSsml(buildSingleVoiceSsml(batchSpans, false));
             }
             if (!res.ok) throw new Error(`Audio HTTP ${res.status}`);
             const srvTrackUsd = Number(res.headers.get("X-Track-Tts-Usd"));

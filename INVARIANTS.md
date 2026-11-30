@@ -14,10 +14,12 @@
 3. **Zero Pimsleur Drills & Zero 3rd-Person Stories:**
    - NEVER use drill phrasing (`"Number one..."`, `"Number four means..."`, `"Let's do an ear check"`, `"Before we jump into our scenario"`, `"Solid work today"`, `"Lesson 2"`).
    - NEVER invent 3rd-person stories about fictional characters (`Sam`, `Maya`, `Leo`, `Clara`). Talk directly to `"you"` like a real human friend beside you.
-4. **Normal-Person Chill Voices (NEVER infomercial / news-anchor voices):**
-   - English host MUST use `en-US-EmmaMultilingualNeural` / `en-US-BrianMultilingualNeural` (never DragonHD infomercial tone).
-   - Mandarin MUST use `zh-CN-XiaoxiaoNeural` / `zh-CN-YunxiNeural` wrapped in `<mstts:express-as style="chat">` (never news-anchor `Yunyang`).
-   - Zero hype cheerleading (`"Awesome!!"`, `"Amazing job!!"`), almost zero exclamation marks.
+4. **One Natural Human Companion Voice (NEVER two-speaker switching or DSP pitch-warping):**
+   - Primary voice MUST be **one single fluent multilingual `DragonHDOmniLatestNeural` voice** (`en-US-Emma:DragonHDOmniLatestNeural` / `en-US-Brian:DragonHDOmniLatestNeural`) with `<mstts:express-as style="calm">` and inline `<lang xml:lang="...">` inside natural `<p>` paragraphs — ONE person across all languages!
+   - NEVER switch `<voice>` tags mid-conversation between two different speakers.
+   - NEVER use `<prosody pitch="...">` DSP pitch-shifting or choppy `<break time="...">` silences.
+   - Optional BYOK OpenAI `gpt-4o-mini-tts` (`coral`/`ash`) supported cleanly.
+   - Zero hype cheerleading (`"Awesome!!"`, `"Amazing job!!"`), zero `"--"` double-hyphens, almost zero exclamation marks.
 5. **Strict Comprehensible Input at Starting Levels (`0` / `A1` / `HSK1` / `N5` / `TOPIK1`):**
    - Every new word woven into conversation has its natural meaning right beside it in plain English — **zero unexplained foreign words** at Band 0 and Band 1 across all 18 languages.
    - Gradually shifts from majority base language (Band 0/1) → balanced mix (Band 2) → fluent target-language companionship (Band 3+).

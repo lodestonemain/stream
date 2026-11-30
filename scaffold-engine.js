@@ -40,7 +40,7 @@
   function toPureAscii(str) {
     if (!str) return "";
     return String(str)
-      .replace(/[\u2014\u2013\u2212]/g, " -- ")
+      .replace(/[\u2014\u2013\u2212]/g, ", ")
       .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
       .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
       .replace(/\u2026/g, "...")
@@ -536,16 +536,16 @@
     const act = activityPhrase(world.activity, tod);
     if (custom) {
       const customLines = [
-        `Hey, happy ${day} ${tod}. Sounds like you're ${custom} right now. Just keep doing your thing -- I'll walk alongside you and drop a few natural words into the mix as we go.`,
-        `Hey there, good ${tod}. Since you're ${custom} this ${day}, just leave me in the background and let the rhythm wash over you while we hang out.`,
-        `Good ${tod} on a ${day}. I love that you're ${custom} right now. No classroom vibe here -- I'm just going to talk with you and weave a few useful phrases into the moment.`,
+        `Hey, happy ${day} ${tod}. Sounds like you're ${custom} right now. Just keep doing your thing, I'll hang out with you and slip a few natural words into the chat as we go.`,
+        `Hey, good ${tod}. Since you're ${custom} this ${day}, just leave me on in the background while we talk.`,
+        `Hey there, happy ${day} ${tod}. Nice that you're ${custom} right now. I'm right here with you.`,
       ];
       return customLines[seed % customLines.length];
     }
     const baseLines = [
-      `Hey, happy ${day} ${tod}. Looks like you're ${act} right now. Take your time -- I'll just talk with you and drop a handful of real phrases naturally into the conversation.`,
-      `Good ${tod}. Happy ${day} -- whether you're ${act} or just letting the day unfold, keep me in the background like a friend walking beside you.`,
-      `Hey there, ${day} ${tod} already. While you're ${act}, let's just hang out for a bit and let a few fresh expressions drift naturally into your ear.`,
+      `Hey, happy ${day} ${tod}. Hope you're having a good one while you're ${act}. Just leave me on in the background and I'll talk with you for a bit.`,
+      `Hey, good ${tod}. Happy ${day}. Whether you're ${act} or just taking it easy, I'm right here with you.`,
+      `Hey there, ${day} ${tod} already. While you're ${act}, let's hang out for a few minutes and chat.`,
     ];
     return baseLines[seed % baseLines.length];
   }
@@ -556,21 +556,21 @@
     const custom = sanitizeEnglish(world.customNote || "");
     const act = custom || activityPhrase(world.activity, tod);
     const bridges = [
-      `Still hanging out with you while you're ${act}. Another thought that always fits a ${day} ${tod} like this just popped into my head.`,
-      `Staying right in this ${day} ${tod} groove with you. As you keep ${act}, here are a few more real-world phrases that come up all the time.`,
-      `Oh, that actually reminds me -- while you're ${act} this ${tod}, there is a whole other side of everyday conversation worth letting float by.`,
-      `Still right here with you this ${day} ${tod}. Let's drift smoothly into a few fresh pieces you can actually picture using out in the world.`,
+      `Still here with you while you're ${act}. Something else that comes up all the time on a ${day} ${tod} just crossed my mind.`,
+      `Anyway, as you keep ${act} this ${day} ${tod}, here are a few more everyday words worth knowing.`,
+      `Oh, and that actually reminds me, while we're hanging out this ${tod}, there are a few other really common phrases you'll hear everywhere.`,
+      `Still walking along with you this ${day} ${tod}. Let's drift into a few fresh ones.`,
     ];
     return bridges[(seed + beatNum) % bridges.length];
   }
 
   function defaultCompanionNote(lang) {
-    if (/^zh/i.test(lang)) return "One cool thing as you listen: Mandarin does not twist verb endings around for who is talking or past versus present, so words just stack cleanly in the order you think of them.";
-    if (/^es/i.test(lang)) return "One thing you'll feel right away in Spanish is how easily two short everyday chunks sit right next to each other without needing a stiff textbook sentence.";
-    if (/^sv/i.test(lang)) return "Nice little quirk in Swedish: the core words stay clean and steady no matter who is speaking, so once a phrase feels familiar, it works almost anywhere.";
-    if (/^ja/i.test(lang)) return "Notice how calm Japanese rhythm feels -- it leaves out what is already obvious in the moment and lands softly on the feeling at the end.";
-    if (/^ko/i.test(lang)) return "You'll notice Korean likes to set the scene first and drop the main feeling right at the end, which makes casual replies flow really naturally.";
-    return "You never need long stiff sentences to sound human -- dropping two short, honest chunks together carries almost any real conversation.";
+    if (/^zh/i.test(lang)) return "One nice thing about Mandarin is that words don't change endings for who's talking or for past and present, so you just line them up in order.";
+    if (/^es/i.test(lang)) return "What's great about Spanish is how easily two short phrases sit right next to each other without needing a long formal sentence.";
+    if (/^sv/i.test(lang)) return "One cool thing about Swedish is that the verbs stay the same no matter who's talking, so once a phrase clicks, you can use it anywhere.";
+    if (/^ja/i.test(lang)) return "Japanese stays super clean by leaving out whatever's already obvious and putting the main feeling right at the end.";
+    if (/^ko/i.test(lang)) return "Korean usually sets up the context first and lands on the reaction at the end, which makes quick everyday replies really smooth.";
+    return "You really don't need long textbook sentences to sound natural, just putting two short honest phrases together carries most real conversations.";
   }
 
   function compileCompanionBeat(cfg) {
@@ -663,9 +663,9 @@
 
     if (isB1Plus) {
       if (beatNum === 0) {
-        sayEn(`Hey, happy ${day} ${tod}. While you're ${moment}, let's stay mostly in the language and let these flow naturally.`);
+        sayEn(`Hey, happy ${day} ${tod}. While you're ${moment}, let's stay mostly in the language and keep it easy.`);
       } else {
-        sayEn(`Staying with you this ${day} ${tod} -- let's keep the thread moving.`);
+        sayEn(`Still with you this ${day} ${tod}, let's keep going.`);
       }
       const turns = [
         [0, 1], [2, 3], [4, 0], [1, 2], [3, 4],
@@ -675,66 +675,66 @@
       for (let i = 0; i < turns.length; i++) {
         const [a, b] = turns[i];
         if (i === 4 || i === 10) {
-          sayEn(`Catch "${m[a]}" and "${m[b]}" slipping right into the moment.`);
+          sayEn(`You'll hear ${m[a]} and ${m[b]} right in there.`);
         }
         sayNatural(a, b);
         sayNatural(b);
       }
-      sayEn(`Just let that sit while you keep ${moment}.`);
+      sayEn(`Just take it easy while you're ${moment}.`);
     } else {
-      // Band 0, 1, 2: Warm, grounded, conversational companion — ZERO Pimsleur drills!
+      // Band 0, 1, 2: Natural spoken friend phrasing flowing inline into target words (ZERO robot clichés!)
       if (beatNum === 0) {
         sayEn(companionOpener(world, seed));
       } else {
         sayEn(companionContinuation(world, beatNum, seed));
       }
 
-      sayEn(`Think about the vibe of ${moment}. If "${m[0]}" came up right now while we're talking, here is how it actually sounds.`);
+      sayEn(`So if ${m[0]} came up right now while we're talking, you'd just say`);
       sayTg(p[0]);
-      sayEn(`Just "${m[0]}". Let it land softly one more time.`);
+      sayEn(`Yeah, ${m[0]} is just`);
       sayTg(p[0]);
 
-      sayEn(`And right alongside "${m[0]}", people reach for "${m[1]}" all the time.`);
+      sayEn(`And right next to ${m[0]}, people say ${m[1]} all the time, which is`);
       sayTg(p[1]);
-      sayEn(`That's "${m[1]}". Hear how smooth it sounds when you drop "${m[0]}" and "${m[1]}" right next to each other.`);
+      sayEn(`Put ${m[0]} and ${m[1]} together and it's`);
       sayNatural(0, 1);
 
-      sayEn(`Now picture the ${day} ${tod} unfolding a little further and "${m[2]}" enters the picture.`);
+      sayEn(`Then if ${m[2]} comes up later this ${tod}, that's`);
       sayTg(p[2]);
-      sayEn(`Again, that just means "${m[2]}". Listen once more while you keep doing your thing.`);
+      sayEn(`Again, ${m[2]} is`);
       sayTg(p[2]);
 
-      sayEn(`Notice how you don't have to force anything -- even putting "${m[1]}" right beside "${m[2]}" feels completely natural.`);
+      sayEn(`And honestly it sounds super smooth when you put ${m[1]} right next to ${m[2]}:`);
       sayNatural(1, 2);
-      sayEn(`Right, "${m[1]}, ${m[2]}". And back to "${m[0]}" with "${m[2]}".`);
+      sayEn(`Or ${m[0]} with ${m[2]}:`);
       sayNatural(0, 2);
 
       sayEn(tip);
 
-      sayEn(`Speaking of real moments like this ${tod}, another expression worth having in your pocket is "${m[3]}".`);
+      sayEn(`Oh, another useful one to have in the back of your mind is ${m[3]}, which is`);
       sayTg(p[3]);
-      sayEn(`That means "${m[3]}". Hear it again without trying too hard to memorize it.`);
+      sayEn(`Just ${m[3]},`);
       sayTg(p[3]);
-      sayEn(`And see how easily "${m[3]}" connects right back to "${m[0]}" -- "${m[3]}, ${m[0]}".`);
+      sayEn(`And you can tie ${m[3]} straight back to ${m[0]}:`);
       sayNatural(3, 0);
 
-      sayEn(`One more natural piece that fits right into a ${day} ${tod} when you're ${moment} is "${m[4]}".`);
+      sayEn(`And one more everyday one that fits a ${day} ${tod} like this is ${m[4]},`);
       sayTg(p[4]);
-      sayEn(`Just "${m[4]}". Once more so your ear catches the cadence.`);
+      sayEn(`Right, ${m[4]} is`);
       sayTg(p[4]);
-      sayEn(`Pair that straight with "${m[3]}" -- "${m[3]}, ${m[4]}".`);
+      sayEn(`So ${m[3]} and ${m[4]} together sound like`);
       sayNatural(3, 4);
 
-      sayEn(`Just let those drift together for a second while you're ${moment}. Here's "${m[0]}" and "${m[1]}" again.`);
+      sayEn(`Hear how natural those sound when they drift together. Here's ${m[0]} and ${m[1]} again:`);
       sayNatural(0, 1);
-      sayEn(`And "${m[2]}" flowing right into "${m[4]}".`);
+      sayEn(`Then ${m[2]} and ${m[4]}:`);
       sayNatural(2, 4);
-      sayEn(`One last easy pass with "${m[1]}" and "${m[3]}".`);
+      sayEn(`Here's ${m[1]} with ${m[3]}:`);
       sayNatural(1, 3);
-      sayEn(`And "${m[0]}" with "${m[4]}".`);
+      sayEn(`And ${m[0]} with ${m[4]}:`);
       sayNatural(0, 4);
 
-      sayEn(`No rush at all -- keep ${moment}, and I'll keep talking with you as the ${tod} rolls on.`);
+      sayEn(`No rush at all, just keep ${moment}, and I'll stay right here with you.`);
     }
 
     const focusChunks = picked.slice(0, pickResult.picked.length || 5).map((c) => ({

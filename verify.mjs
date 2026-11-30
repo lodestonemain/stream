@@ -79,7 +79,7 @@ check("1. Inline JS syntax valid & cache-busters (?v=NN) consistent", () => {
   const versions = new Set(tags.map((m) => m[2]));
   assert(versions.size === 1, `Mismatched cache-buster versions: ${[...versions].join(", ")}`);
   const ver = Number([...versions][0]);
-  assert(ver >= 28, `Expected cache-buster version >= 28, got v=${ver}`);
+  assert(ver >= 29, `Expected cache-buster version >= 29, got v=${ver}`);
 });
 
 // ── 2. Default Playback Speed = 1x ──────────────────────────────────────────
@@ -91,15 +91,16 @@ check("2. Default playback speed is strictly 1× (RATES[0]===1, rateIdx===0, bas
   assert(!/\brateIdx\s*=/.test(apMatch[0]), "applyProficiency must NOT override user/default rateIdx");
 });
 
-// ── 3. Chill Normal-Person Voices ───────────────────────────────────────────
-check("3. Normal-person voices (Emma/Brian Multilingual EN + Xiaoxiao/Yunxi chat ZH)", () => {
-  assert(/en-US-EmmaMultilingualNeural/.test(html), "EN female voice must be en-US-EmmaMultilingualNeural");
-  assert(/en-US-BrianMultilingualNeural/.test(html), "EN male voice must be en-US-BrianMultilingualNeural");
-  assert(!/DragonHDLatestNeural/.test(html), "Legacy infomercial DragonHD EN voices must not be present");
-  assert(/zh-CN-XiaoxiaoNeural/.test(curriculumSrc), "ZH female voice must be zh-CN-XiaoxiaoNeural");
-  assert(/zh-CN-YunxiNeural/.test(curriculumSrc), "ZH male voice must be zh-CN-YunxiNeural");
+// ── 3. Single-Person Natural Human Voice (DragonHDOmni calm, zero pitch DSP) ─
+check("3. Single-person DragonHDOmni calm voice (inline <lang>, zero multi-voice cuts, zero pitch DSP)", () => {
+  assert(/en-US-Emma:DragonHDOmniLatestNeural/.test(html), "Primary female voice must be en-US-Emma:DragonHDOmniLatestNeural");
+  assert(/en-US-Brian:DragonHDOmniLatestNeural/.test(html), "Primary male voice must be en-US-Brian:DragonHDOmniLatestNeural");
+  assert(/mstts:express-as\s+style="calm"/.test(html), "DragonHDOmni must use calm conversational style");
+  assert(/function\s+buildSingleVoiceSsml\s*\(/.test(html), "buildSingleVoiceSsml() single-person renderer must exist");
+  assert(!/pitch="/.test(html), "SSML must NOT apply robotic <prosody pitch=...> DSP warping");
+  assert(!/DragonHDLatestNeural/.test(html), "Legacy infomercial DragonHDLatestNeural must not be used");
   assert(!/zh-CN-YunyangNeural/.test(curriculumSrc), "News-anchor zh-CN-YunyangNeural must not be present");
-  assert(/mstts:express-as\s+style="chat"/.test(html), "Mandarin SSML must wrap in conversational style='chat'");
+  assert(/gpt-4o-mini-tts/.test(html), "Optional OpenAI gpt-4o-mini-tts BYOK engine must be wired");
 });
 
 // ── 4. Live Script Always Visible & Synced ──────────────────────────────────
