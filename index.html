@@ -845,9 +845,11 @@
     </div>
   </main>
 
-  <script src="tracks-es-zh.js?v=18"></script>
-  <script src="tracks-dual-sv.js?v=18"></script>
-  <script src="curriculum.js?v=18"></script>
+  <script src="lexicon-db.js?v=19"></script>
+  <script src="scaffold-engine.js?v=19"></script>
+  <script src="tracks-es-zh.js?v=19"></script>
+  <script src="tracks-dual-sv.js?v=19"></script>
+  <script src="curriculum.js?v=19"></script>
   <script>
     (function () {
       "use strict";
@@ -1125,37 +1127,74 @@
         return `${l}|${clamped}`;
       }
 
+      function compileScaffoldForBand(l = lang, sIdx = effectiveStartIdx(lang), bLang = bridgeLang, chapterNum = 1) {
+        if (!window.LS_SCAFFOLD_ENGINE || typeof window.LS_SCAFFOLD_ENGINE.compileChapter !== "function") return null;
+        const clamped = Math.max(0, Math.min(6, Number(sIdx) || 0));
+        const hasSecond = Boolean(bLang && bLang !== "none" && bLang !== l && VOICE_PAIRS[bLang]);
+        const gIdx = Math.max(clamped, Math.min(6, Number(profByLang[l] ?? profIdx ?? clamped)));
+        return window.LS_SCAFFOLD_ENGINE.compileChapter({
+          lang: l,
+          langLabel: VOICE_PAIRS[l]?.label || l,
+          startIdx: clamped,
+          goalIdx: gIdx,
+          secondLang: hasSecond ? bLang : "none",
+          secondLabel: hasSecond ? (VOICE_PAIRS[bLang]?.label || bLang) : "",
+          secondStartIdx: hasSecond ? effectiveStartIdx(bLang) : 0,
+          secondMix: bridgeMix,
+          heardConcepts,
+          chapterNum,
+          seedSpec: LANGUAGE_CATALOG[l] || VOICE_PAIRS[l],
+          secondSeedSpec: hasSecond ? (LANGUAGE_CATALOG[bLang] || VOICE_PAIRS[bLang]) : null,
+          tierCode: profTier(l, clamped).code,
+          goalCode: profTier(l, gIdx).code,
+        });
+      }
+
+      function hasUserKnowledgeFor(l, bLang = "none") {
+        const vals = Object.values(heardConcepts || {});
+        return vals.some((c) => c && (c.lang === l || (bLang !== "none" && c.lang === bLang)) && (c.status === "known" || (c.count || 0) >= 1));
+      }
+
       function chaptersForBand(l = lang, pIdx = effectiveStartIdx(lang), bLang = bridgeLang) {
         const hasSecond = Boolean(bLang && bLang !== "none" && bLang !== l && VOICE_PAIRS[bLang]);
-        const bk = bandKey(l, pIdx, hasSecond ? bLang : "none");
+        const bKeyLang = hasSecond ? bLang : "none";
+        const bk = bandKey(l, pIdx, bKeyLang);
         if (chaptersByBand[bk]) return chaptersByBand[bk];
 
         const tier = profTier(l, pIdx);
         const meta = bandMetaFor(pIdx);
         const dualPool = hasSecond ? (DUAL_TARGET_CHAPTERS[dualPairKey(l, bLang)] || []) : [];
         const basePool = chaptersByLang[l] || [];
-        const allBuiltIn = dualPool.length ? dualPool : [...basePool, ...(EXPANSIONS[l] || [])];
+        const exactHandcrafted = (hasSecond ? dualPool : basePool).find((c) => Number(c.minProf ?? -1) === Number(pIdx));
 
-        // Pick the closest handcrafted starter chapter for this STARTING band and renumber it cleanly as Ch 1!
-        let seedSrc = allBuiltIn[0];
-        if (allBuiltIn.length > 1) {
-          let best = allBuiltIn[0], bestDist = 99;
-          for (const c of allBuiltIn) {
-            const cMin = Number(c.minProf ?? (c.num ? c.num - 1 : 2));
-            const dist = Math.abs(cMin - Number(pIdx));
-            if (dist < bestDist) { bestDist = dist; best = c; }
-          }
-          seedSrc = best;
-        }
         const deckList = [];
-        if (seedSrc) {
-          const clone = structuredClone(seedSrc);
+        // Prefer universal personalized Scaffold-Script whenever:
+        // (1) no exact handcrafted chapter exists for this language / level / dual-target pair (works for ALL 18+ languages & custom locales!), OR
+        // (2) the system already knows chunks about this user (so we skip mastered chunks and reinforce learning chunks!)
+        const useScaffold = !exactHandcrafted || hasUserKnowledgeFor(l, bKeyLang);
+        const compiled = useScaffold ? compileScaffoldForBand(l, pIdx, bKeyLang, 1) : null;
+        if (compiled && compiled.tracks && compiled.tracks.length) {
+          deckList.push(compiled);
+        } else if (exactHandcrafted) {
+          const clone = structuredClone(exactHandcrafted);
           clone.id = `${bk}-ch1`;
           clone.num = 1;
           clone.bandProf = Number(pIdx);
           clone.why = clone.why || `Why ${tier.code}: ${meta.why}`;
           clone.tracks = (clone.tracks || []).map((t, i) => ({ ...t, id: `1-${i + 1}` }));
           deckList.push(clone);
+        } else {
+          const fallbackCompiled = compileScaffoldForBand(l, pIdx, bKeyLang, 1);
+          if (fallbackCompiled) deckList.push(fallbackCompiled);
+          else if (basePool[0]) {
+            const clone = structuredClone(basePool[0]);
+            clone.id = `${bk}-ch1`;
+            clone.num = 1;
+            clone.bandProf = Number(pIdx);
+            clone.why = clone.why || `Why ${tier.code}: ${meta.why}`;
+            clone.tracks = (clone.tracks || []).map((t, i) => ({ ...t, id: `1-${i + 1}` }));
+            deckList.push(clone);
+          }
         }
 
         // Attach any saved AI/custom chapters generated specifically for this (lang[+second], startIdx) band!
@@ -2165,15 +2204,15 @@
         const pill = $("ai-pill");
         if (!pill) return;
         const live = hasLiveAiConfigured();
-        pill.classList.toggle("live", live);
+        pill.classList.toggle("live", true);
         if (aiGeneratingManual) {
           pill.textContent = "✦ Generating…";
         } else if (live) {
-          pill.textContent = "✦ Fresh Ch";
-          pill.title = "Tap to generate a fresh live AI chapter for your Start → Goal setup";
+          pill.textContent = "✦ AI Fresh";
+          pill.title = "Tap to generate a fresh bespoke AI chapter for your Start → Goal setup";
         } else {
-          pill.textContent = "Static";
-          pill.title = "Tap to add an OpenRouter key in Advanced for infinite AI chapters";
+          pill.textContent = "✦ Fresh Ch";
+          pill.title = "Tap to compile a fresh personalized scaffold chapter based on what you know";
         }
       }
 
@@ -2200,7 +2239,7 @@
           const rem = info?.data?.limit_remaining;
           const remText = Number.isFinite(Number(rem)) ? ` · $${Number(rem).toFixed(2)} left` : "";
           if (statusEl) {
-            statusEl.textContent = `✦ OpenRouter connected${remText} — tap "✦ Fresh Ch" or "Apply & Regenerate"!`;
+            statusEl.textContent = `✦ OpenRouter connected${remText} — tap "✦ AI Fresh" or "Apply & Regenerate"!`;
             statusEl.classList.remove("err");
           }
           renderAiPill();
@@ -2210,16 +2249,29 @@
         }
       }
 
+      function compileFreshScaffoldChapterNow(autoScrollToStream = false) {
+        const targetLang = lang;
+        const targetBridge = bridgeLang;
+        const targetStart = effectiveStartIdx(targetLang);
+        const list = chaptersForBand(targetLang, targetStart, targetBridge);
+        const nextNum = list.length + 1;
+        const ch = compileScaffoldForBand(targetLang, targetStart, targetBridge, nextNum);
+        if (!ch) return false;
+        list.push(ch);
+        chIdx = list.length - 1;
+        trIdx = 0;
+        level = 0;
+        triggerHaptic();
+        renderDeck(true, "smooth");
+        if (autoScrollToStream) $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" });
+        setPlaying(true);
+        return true;
+      }
+
       async function generateLiveAiChapterNow(autoScrollToStream = false) {
         if (!hasLiveAiConfigured()) {
-          if (autoScrollToStream) {
-            $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" });
-            renderDeck(true, "instant");
-            return;
-          }
-          $("byok-drawer").open = true;
-          $("byok-drawer").scrollIntoView({ behavior: "smooth", block: "start" });
-          setTimeout(() => $("llm-key").focus(), 360);
+          // Compile a brand-new personalized Scaffold-Script chapter instantaneously based on what the system knows!
+          compileFreshScaffoldChapterNow(autoScrollToStream);
           return;
         }
         if (aiGeneratingManual) return;
@@ -2269,6 +2321,9 @@
         saveCfg();
         renderLanguageSelectors();
         renderProfOptions();
+        // Clear cached starter for this band so Fresh Start re-compiles cleanly with the latest heardConcepts!
+        const bk = bandKey(lang, effectiveStartIdx(lang), bridgeLang);
+        delete chaptersByBand[bk];
         applyProficiency(profIdx, true);
         renderFluencyBar();
         renderDeck(true, "instant");
@@ -2296,7 +2351,7 @@
         if (!item || item.status === "generating" || item.status === "ready") return;
         if (!hasLiveAiConfigured()) {
           item.status = "needs_key";
-          item.error = "Add OpenRouter key in Advanced to generate";
+          item.error = "Add OpenRouter key in Advanced for custom topics";
           saveQueue();
           renderHistory();
           return;
@@ -2384,7 +2439,7 @@
         }
       }
 
-      // ── Band-Isolated Automatic Next-Chapter Generator ────────────────────
+      // ── Band-Isolated Automatic Next-Chapter Generator (Live AI → Universal Scaffold Compiler) ──
       let genInFlight = null;
       async function ensureNextChapterExists(forLang = lang, forBandIdx = effectiveStartIdx(lang), forBridge = bridgeLang) {
         if (genInFlight) return genInFlight;
@@ -2413,6 +2468,11 @@
               persistCustomChapter(forLang, sIdx, ch, bKeyLang);
               return ch;
             } catch {}
+          }
+          const compiled = compileScaffoldForBand(forLang, sIdx, bKeyLang, nextNum);
+          if (compiled && compiled.tracks && compiled.tracks.length) {
+            list.push(compiled);
+            return compiled;
           }
           const tier = profTier(forLang, sIdx);
           const bMeta = bandMetaFor(sIdx);
