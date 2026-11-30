@@ -969,10 +969,10 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=30"></script>
-  <script src="themes-db.js?v=30"></script>
-  <script src="scaffold-engine.js?v=30"></script>
-  <script src="curriculum.js?v=30"></script>
+  <script src="lexicon-db.js?v=31"></script>
+  <script src="themes-db.js?v=31"></script>
+  <script src="scaffold-engine.js?v=31"></script>
+  <script src="curriculum.js?v=31"></script>
   <script>
     (function () {
       "use strict";
@@ -1259,9 +1259,93 @@
         const denom = Math.max(1, Math.min(setA.size, setB.size));
         return inter / denom >= 0.65;
       }
+      function parseTaggedThoughtsToSpans(thoughts, baseTag, targetLang, bridgeLang = "") {
+        if (!Array.isArray(thoughts) || !thoughts.length) return [];
+        const bTag = baseTag || "en";
+        const out = [];
+        const tagRx = /<(t|b2)>([\s\S]*?)<\/\1>/gi;
+        for (const rawItem of thoughts) {
+          const para = String(rawItem || "").trim();
+          if (!para) continue;
+          let lastIdx = 0;
+          tagRx.lastIndex = 0;
+          let m;
+          while ((m = tagRx.exec(para)) !== null) {
+            const before = para.slice(lastIdx, m.index).replace(/\s+/g, " ").trim();
+            if (before) out.push([bTag, before]);
+            const kind = m[1].toLowerCase();
+            const inner = String(m[2] || "").replace(/\s+/g, " ").trim();
+            if (inner) {
+              out.push([kind === "b2" && bridgeLang ? bridgeLang : targetLang, inner]);
+            }
+            lastIdx = m.index + m[0].length;
+          }
+          const tail = para.slice(lastIdx).replace(/\s+/g, " ").trim();
+          if (tail) out.push([bTag, tail]);
+        }
+        return out;
+      }
+      function isPingPongTranslation(spans, baseTag = "en") {
+        if (!Array.isArray(spans) || spans.length < 4) return false;
+        const bLow = String(baseTag || "en").toLowerCase();
+        const isBaseLoc = (loc) => {
+          const l = String(loc || "").toLowerCase();
+          return l === bLow || (bLow === "en" && l.startsWith("en"));
+        };
+        const isFullSentence = (txt) => {
+          const s = String(txt || "").trim();
+          if (!s || !/[.?!。？！]$/.test(s)) return false;
+          const words = s.split(/\s+/).filter(Boolean).length;
+          const cjkChars = (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length;
+          return words >= 4 || cjkChars >= 12;
+        };
+
+        // 1. Detect flashcard / dictionary echo patterns ("Yeah, X is just", "Again, X is", "Put X and Y together")
+        const flashcardRxs = [
+          /^(yeah|right|again|just),?\s+.+\s+is(\s+just)?\b/i,
+          /\bput\s+.+\s+and\s+.+\s+together\b/i,
+          /\bhere'?s\s+.+\s+(and|with)\s+.+\s+again\b/i,
+          /\bin\s+[a-z\s]+,\s*["“].+["”]\s+sounds\s+like\s+this/i,
+        ];
+        let flashcardHits = 0;
+        let backToBackTargetEchoes = 0;
+        for (let i = 0; i < spans.length; i++) {
+          const [loc, txt] = spans[i] || [];
+          const s = String(txt || "").trim();
+          if (isBaseLoc(loc)) {
+            if (flashcardRxs.some((rx) => rx.test(s))) flashcardHits++;
+          } else if (i >= 2 && isBaseLoc(spans[i - 1]?.[0]) && !isBaseLoc(spans[i - 2]?.[0])) {
+            const prevTarget = normVocabKey(spans[i - 2]?.[1]);
+            const curTarget = normVocabKey(s);
+            const midBaseLen = String(spans[i - 1]?.[1] || "").trim().length;
+            if (prevTarget && prevTarget === curTarget && midBaseLen <= 48) {
+              backToBackTargetEchoes++;
+            }
+          }
+        }
+        if (flashcardHits >= 2 || backToBackTargetEchoes >= 2) return true;
+
+        // 2. Detect alternating full-sentence parallel translation ("target sentence -> en translation -> target sentence -> en translation")
+        let totalSwitches = 0;
+        let fullSentenceSwitches = 0;
+        for (let i = 0; i < spans.length - 1; i++) {
+          const aBase = isBaseLoc(spans[i]?.[0]);
+          const bBase = isBaseLoc(spans[i + 1]?.[0]);
+          if (aBase === bBase) continue;
+          totalSwitches++;
+          if (isFullSentence(spans[i]?.[1]) && isFullSentence(spans[i + 1]?.[1])) {
+            fullSentenceSwitches++;
+          }
+        }
+        if (fullSentenceSwitches >= 4 && totalSwitches > 0 && fullSentenceSwitches / totalSwitches >= 0.5) {
+          return true;
+        }
+        return false;
+      }
       function isValidAiPartSpans(spans, otherParts = [], opts = {}) {
         if (!Array.isArray(spans) || spans.length < 18) return false;
         if (totalSpanChars(spans) < 550) return false;
+        if (isPingPongTranslation(spans, opts.baseTag || "en")) return false;
         for (const other of otherParts) {
           if (partsTooSimilar(spans, other)) return false;
         }
@@ -1281,7 +1365,7 @@
         return true;
       }
 
-      // Automatically purge old tiny (<18 spans or <500 chars) or duplicate-part legacy/broken AI chapters on boot!
+      // Automatically purge old tiny, duplicate-part, or ping-pong legacy AI chapters on boot!
       (function pruneTinySavedChapters() {
         let dirty = false;
         for (const [bk, arr] of Object.entries(savedCustomChapters)) {
@@ -1290,11 +1374,16 @@
             if (!ch || !Array.isArray(ch.tracks) || !ch.tracks.length) return false;
             return ch.tracks.every((t) => {
               const lv0 = t?.levels?.[0] || t?.levels?.["0"] || [];
-              const lv1 = t?.levels?.[1] || t?.levels?.["1"] || [];
-              const lv2 = t?.levels?.[2] || t?.levels?.["2"] || [];
-              if (lv0.length < 18 || lv1.length < 18 || lv2.length < 18) return false;
-              if (totalSpanChars(lv0) < 500 || totalSpanChars(lv1) < 500 || totalSpanChars(lv2) < 500) return false;
-              if (partsTooSimilar(lv0, lv1) || partsTooSimilar(lv1, lv2) || partsTooSimilar(lv0, lv2)) return false;
+              if (lv0.length < 18 || totalSpanChars(lv0) < 500) return false;
+              if (isPingPongTranslation(lv0, "en")) return false;
+              const lv1 = t?.levels?.[1] || t?.levels?.["1"];
+              const lv2 = t?.levels?.[2] || t?.levels?.["2"];
+              if (Array.isArray(lv1) && lv1.length) {
+                if (lv1.length < 18 || totalSpanChars(lv1) < 500 || partsTooSimilar(lv0, lv1) || isPingPongTranslation(lv1, "en")) return false;
+              }
+              if (Array.isArray(lv2) && lv2.length) {
+                if (lv2.length < 18 || totalSpanChars(lv2) < 500 || partsTooSimilar(lv0, lv2) || isPingPongTranslation(lv2, "en")) return false;
+              }
               return true;
             });
           });
@@ -2574,30 +2663,31 @@
 
         const sysPrompt = [
           `You are ONE warm, grounded, observant human companion talking directly to your friend ("you") in real time — like walking beside them or sitting across the table while they go about their day.`,
-          `THIS IS NOT A PIMSLEUR TAPE OR CLASSROOM LESSON!`,
-          `HARD ANTI-PIMSLEUR BANS: NEVER say "Number one", "Number two", "Let's pause and recap", "What does this one mean?", "Listen and repeat", "Let's do an ear check", "Part 1", "Lesson", "Scenario", "Solid work today", "Awesome!", "Amazing job!", or any quiz/drill/flashcard language. Almost ZERO exclamation marks!`,
+          `THIS IS NOT A PIMSLEUR TAPE, FLASHCARD DRILL, OR TRANSLATION TAPE!`,
+          `HARD BAN ON PING-PONG / PARALLEL TRANSLATION: NEVER say a sentence in ${langLabel} and then say or translate that exact same sentence in ${baseLabel} (or vice versa)! NEVER echo a phrase twice in a row ("Yeah, X is just Y. Again, X is Y."). Every single sentence MUST move the conversation FORWARD with a brand-new thought.`,
+          `HARD ANTI-PIMSLEUR BANS: NEVER say "Number one", "Number two", "Let's pause and recap", "What does this one mean?", "Listen and repeat", "Let's do an ear check", "Part 1", "Lesson", "Scenario", "Solid work today", "Awesome!", "Amazing job!", or any quiz/drill language. Almost ZERO exclamation marks!`,
           `HARD BAN ON STORIES: NEVER invent 3rd-person stories about fictional characters ("Sam", "Maya", "Leo", "Clara"). Speak ONLY to "you" in YOUR real world right now!`,
-          `BE IN THEIR WORLD RIGHT NOW: Naturally acknowledge the actual day (${world.dayName}), time of day (${world.timeOfDay}, ${world.clockStr}), and what they're doing (${momentTopic || world.activity}). Riff like a thoughtful friend on the vibe of a ${world.dayName} ${world.timeOfDay}, what's around them, and let 4-5 fresh ${langLabel} phrases drift organically into the conversation — explaining what each means effortlessly in passing rather than drilling them.`,
+          `BE IN THEIR WORLD RIGHT NOW: Naturally acknowledge the actual day (${world.dayName}), time of day (${world.timeOfDay}, ${world.clockStr}), and what they're doing (${momentTopic || world.activity}). Riff like a thoughtful friend on the vibe of a ${world.dayName} ${world.timeOfDay} and let 4-5 fresh ${langLabel} phrases drift organically INLINE inside your ongoing thoughts — casually tucking a 1-3 word ${baseLabel} gloss right beside a brand-new word without breaking the thought (example: "I was thinking how good it feels to step outside onto <t>la calle,</t> the street, and just notice <t>el viento,</t> the wind, without rushing anywhere.").`,
           beatNum === 0
             ? (knownToOpenWith.length
-                ? `OPEN IMMEDIATELY IN ${langLabel} (SPAN 0 MUST BE TAG "${forLang}")! Do NOT open with 15 seconds of pure ${baseLabel} small talk. Greet the listener right away in ${langLabel} using words they ALREADY know (${knownToOpenWith.join(", ")}) plus a simple greeting — e.g. "¡Buenas! ¿Todo bien hoy? Tranqui con un café." NEVER lecture or re-explain those already-known words; just USE them naturally to get things going in ${langLabel}, then smoothly flow into today's 5 brand-new fresh words!`
-                : `OPEN IMMEDIATELY IN ${langLabel} (SPAN 0 MUST BE TAG "${forLang}")! Start with a warm 1-2 word greeting in ${langLabel} (immediately giving its meaning in ${baseLabel} in Span 1), then warmly step into their ${world.dayName} ${world.timeOfDay}.`)
+                ? `OPEN IMMEDIATELY IN ${langLabel}: Start thoughts[0] with <t>...</t> right at character 0! Greet the listener in ${langLabel} using words they ALREADY know (${knownToOpenWith.join(", ")}) plus a simple greeting (e.g. "<t>¡Buenas! Tranqui con un café.</t> Happy ${world.dayName} ${world.timeOfDay}..."). NEVER lecture or re-explain those already-known words; just USE them naturally, then move straight into today's conversation with 5 fresh new words!`
+                : `OPEN IMMEDIATELY IN ${langLabel}: Start thoughts[0] with a warm 1-2 word greeting in <t>...</t> (casually noting its ${baseLabel} meaning right after), then warmly step into their ${world.dayName} ${world.timeOfDay}.`)
             : `CONTINUATION BEAT #${beatNum + 1} (MID-CONVERSATION!): DO NOT re-greet, DO NOT say "Hey welcome back" or "Alright let's get started". Pick up seamlessly mid-hangout from what you just said: "${String(lastThought || "").slice(0, 220)}".`,
           densityRule,
-          `FRESH ${langLabel} WORDS TO WEAVE IN NATURALLY (NEVER put old mastered words in the "chunks" output array — only fresh words!): ${chunkSpecText}.`,
+          `FRESH ${langLabel} WORDS TO WEAVE INLINE NATURALLY (NEVER put old mastered words in the "chunks" output array — only fresh words!): ${chunkSpecText}.`,
           isThreeLang
-            ? `TRILINGUAL COMPANION: Also weave ${bLabel} (tag "${forBridge}", at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) using fresh words (${chunk2SpecText}). NEVER translate the exact same sentence into 3 languages — switch cleanly with a warm ${baseLabel} bridge.`
+            ? `TRILINGUAL COMPANION: Wrap ${langLabel} phrases in <t>...</t> and ${bLabel} phrases in <b2>...</b2> (at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) using fresh ${bLabel} words (${chunk2SpecText}). NEVER translate the same sentence across languages.`
             : "",
-          `SPOKEN HUMAN FLOW: Write strictly how a real person talks out loud — natural contractions ("it's", "you're", "that's", "don't"), short relaxed thoughts, ZERO double hyphens ("--"), ZERO weird meditation/teacher clichés ("let it land softly", "let your ear catch the cadence", "without trying to memorize").`,
-          `STRICT NATIVE-VOICE TAG RULE: Spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO foreign words inside "${baseTag}" spans!). Every ${langLabel} phrase MUST be its own span tagged "${forLang}"${isThreeLang ? ` and every ${bLabel} phrase tagged "${forBridge}"` : ""}.`,
-          `Return ONLY valid JSON: {"spans":[["${forLang}","..."],["${baseTag}","..."], ...],"chunks":[{"p":"target phrase","m":"short ${baseLabel} meaning"}]} with 26 to 38 natural conversational spans (~2.5 minutes of relaxed speech). NEVER return fewer than 22 spans!`,
+          `SPOKEN HUMAN FLOW: Write strictly how a real person talks out loud — natural contractions ("it's", "you're", "that's", "don't"), relaxed flowing paragraphs, ZERO double hyphens ("--"), ZERO meditation/teacher clichés ("let it land softly", "let your ear catch the cadence", "without trying to memorize").`,
+          `STRICT NATIVE-VOICE INLINE TAG RULE: Wrap EVERY ${langLabel} word or phrase in <t>...</t>${isThreeLang ? ` and EVERY ${bLabel} word or phrase in <b2>...</b2>` : ""}. NEVER leave ANY foreign word untagged outside <t>...</t>${isThreeLang ? "/<b2>...</b2>" : ""}! Everything outside tags MUST be 100% pure ${baseLabel}.`,
+          `Return ONLY valid JSON: {"thoughts":["<t>...</t> Natural flowing thought 1 weaving <t>fresh phrase,</t> quick gloss, and moving forward...", "Natural flowing thought 2...", ...],"chunks":[{"p":"target phrase","m":"short ${baseLabel} meaning"}]} with 9 to 13 rich flowing conversational paragraphs (~2.5 minutes of relaxed speech, producing 24-38 inline spans). NEVER return fewer than 8 paragraphs!`,
         ].filter(Boolean).join(" ");
 
         const userPrompt = [
           `Right now: ${world.summary}.`,
           momentTopic ? `What they're up to right now: "${momentTopic}". Speak directly into this moment!` : "",
           `Language: ${langLabel} (${startTier.code}→${goalTier.code})${isThreeLang ? ` + ${bLabel}` : ""}.`,
-          beatNum > 0 ? `Continue the exact same conversation seamlessly (beat ${beatNum + 1}) without resetting.` : `Open right in ${langLabel} using what they know and speak into their ${world.dayName} ${world.timeOfDay}.`,
+          beatNum > 0 ? `Continue the exact same conversation seamlessly (beat ${beatNum + 1}) without resetting.` : `Open right in ${langLabel} using what they know, weave fresh phrases inline with <t>...</t>, and NEVER translate sentences back and forth.`,
         ].filter(Boolean).join(" ");
 
         async function runBeatCall(extraNote = "") {
@@ -2605,8 +2695,15 @@
             { role: "system", content: sysPrompt },
             { role: "user", content: extraNote ? `${userPrompt} ${extraNote}` : userPrompt },
           ], 2800);
+          let spans = [];
+          if (Array.isArray(parsed?.thoughts) && parsed.thoughts.length) {
+            spans = normSpans(parseTaggedThoughtsToSpans(parsed.thoughts, baseTag, forLang, isThreeLang ? forBridge : ""));
+          }
+          if (!spans.length) {
+            spans = normSpans(parsed?.spans || parsed?.levels?.["0"] || parsed?.levels?.[0]);
+          }
           return {
-            spans: normSpans(parsed?.spans || parsed?.levels?.["0"] || parsed?.levels?.[0]),
+            spans,
             rawChunks: Array.isArray(parsed?.chunks) ? parsed.chunks : [],
           };
         }
@@ -2626,8 +2723,11 @@
         }
 
         if (!isValidAiPartSpans(result.spans, comparePrev, valOpts)) {
+          const wasPingPong = isPingPongTranslation(result.spans, baseTag);
           try {
-            result = await runBeatCall("CORRECTION: Your previous draft was too short or too similar to what you already said. Write 28-36 genuinely fresh, warm conversational spans continuing naturally.");
+            result = await runBeatCall(wasPingPong
+              ? "CORRECTION: Your previous draft sounded like ping-pong parallel translation (saying the same sentence in one language and then repeating it in the other). DO NOT translate sentences back and forth! Write 10-12 flowing spoken paragraphs in thoughts[] using inline <t>...</t> tags where every sentence moves the conversation forward."
+              : "CORRECTION: Your previous draft was too short or too similar to what you already said. Write 10-12 rich flowing conversational paragraphs in thoughts[] using inline <t>...</t> tags.");
           } catch {}
         }
 
@@ -2649,26 +2749,26 @@
             });
             finalSpans = fb.spans;
           } else {
-            const fbSpans = [];
-            fbSpans.push([baseTag, beatNum === 0
-              ? `Hey, happy ${world.dayName} ${world.timeOfDay}. While you're ${momentTopic || "moving through your day"}, let's hang out across ${langLabel} and ${bLabel}.`
-              : `Staying right with you this ${world.dayName} ${world.timeOfDay}. Let's drift into a few more natural phrases across ${langLabel} and ${bLabel}.`]);
-            for (const c of finalChunks1.slice(0, 4)) {
-              fbSpans.push([baseTag, `In ${langLabel}, "${c.m}" sounds like this:`]);
-              fbSpans.push([forLang, c.p]);
-              fbSpans.push([baseTag, `Just "${c.m}", super easy to drop into conversation.`]);
-              fbSpans.push([forLang, c.p]);
-            }
-            if (isThreeLang) {
-              fbSpans.push([baseTag, `Now switching ears softly over to ${bLabel} for a moment.`]);
-              for (const c of verifiedChunks2.slice(0, 3)) {
-                fbSpans.push([baseTag, `For "${c.m}" in ${bLabel}, you'd say:`]);
-                fbSpans.push([forBridge, c.p]);
-                fbSpans.push([baseTag, `Again, "${c.m}" in ${bLabel}.`]);
-                fbSpans.push([forBridge, c.p]);
-              }
-            }
-            finalSpans = fbSpans;
+            const fbThoughts = [
+              beatNum === 0
+                ? `<t>${finalChunks1[0]?.p || "Hola"},</t> happy ${world.dayName} ${world.timeOfDay}. While you're ${momentTopic || "moving through your day"}, let's drift casually between ${langLabel} and ${bLabel} without making it feel like a lesson.`
+                : `Staying right with you this ${world.dayName} ${world.timeOfDay} while you're ${momentTopic || "moving through your day"}.`,
+              ...finalChunks1.slice(0, 4).map((c, idx) =>
+                idx === 0
+                  ? `I was just thinking how easily a phrase like <t>${c.p},</t> ${c.m}, slides straight into an ordinary ${world.dayName} moment.`
+                  : `And right along that same train of thought sits <t>${c.p},</t> ${c.m}, one of those natural everyday expressions locals use without thinking twice.`
+              ),
+              ...(isThreeLang
+                ? [
+                    `Shifting gears smoothly over to ${bLabel} for the second half of this thought.`,
+                    ...verifiedChunks2.slice(0, 3).map((c) =>
+                      `Over in ${bLabel}, when you want the vibe of ${c.m}, you just weave in <b2>${c.p},</b2> keeping the whole conversation moving forward.`
+                    ),
+                  ]
+                : []),
+              `No rush at all while you're ${momentTopic || "going about your day"}, I'll stay right here with you.`,
+            ];
+            finalSpans = normSpans(parseTaggedThoughtsToSpans(fbThoughts, baseTag, forLang, isThreeLang ? forBridge : ""));
           }
         }
 
@@ -3135,7 +3235,7 @@
         const chId = curChapters()[cIdx]?.id || cIdx;
         const sIdx = effectiveStartIdx(lang);
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
-        return `v30|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
+        return `v31|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
       }
 
       // Split spans into ~650-char batches cleanly on sentence boundaries (keeping <= 28 voice groups per Azure cap)

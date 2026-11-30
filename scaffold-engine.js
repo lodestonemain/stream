@@ -683,7 +683,6 @@
         });
 
     const picked = slotChunks(pickResult.picked, 5);
-    const p = picked.map((c) => soloTarget(lang, c));
     const m = picked.map((c) => enGloss(c, false));
     const seed = Math.abs(sessionSeed + beatNum * 13);
     const isBeginner = startIdx <= 1;
@@ -697,30 +696,42 @@
     const knownOpeners = pickKnownOpenerPhrases(heardConcepts, lang, 3);
 
     const spans = [];
-    const sayEn = (txt) => spans.push(["en", sanitizeEnglish(txt)]);
-    const sayTg = (txt) => spans.push([lang, txt]);
-
-    // Strict Band 0/1 rule: emit ONLY anchored chunks or 2-chunk combos (ZERO unexplained foreign words!).
-    const sayNatural = (idx, partnerIdx) => {
-      if (isBeginner) {
-        if (partnerIdx !== undefined && partnerIdx !== null) {
-          sayTg(joinTargetPair(lang, picked[idx].p, picked[partnerIdx].p));
-        } else {
-          sayTg(p[idx]);
-        }
-        return;
-      }
-      const lA = picked[idx].line || picked[idx].p;
-      if (partnerIdx !== undefined && partnerIdx !== null) {
-        if (lA.toLowerCase() !== picked[idx].p.toLowerCase()) {
-          sayTg(joinTargetSentences(lang, lA, picked[partnerIdx].p));
-        } else {
-          sayTg(joinTargetPair(lang, picked[idx].p, picked[partnerIdx].p));
-        }
-      } else {
-        sayTg(ensureSentencePunct(lang, lA));
-      }
+    const sayEn = (txt) => {
+      const clean = sanitizeEnglish(txt);
+      if (clean) spans.push(["en", clean]);
     };
+    const sayTg = (txt) => {
+      const clean = String(txt || "").trim();
+      if (clean) spans.push([lang, clean]);
+    };
+
+    // Format a target phrase so it flows inline inside a spoken sentence with natural intonation
+    function inlineTg(rawPhrase, withComma = true) {
+      let s = String(rawPhrase || "").trim();
+      if (!s) return "";
+      if (withComma && !/[.?!。？！,，、]$/.test(s)) {
+        s += isCjk(lang) ? "，" : ",";
+      }
+      return s;
+    }
+
+    // Classify English gloss so inline English grammar around every target word sounds 100% human
+    function classifyGloss(chunk, gloss) {
+      const g = String(gloss || "").trim().toLowerCase();
+      const role = String(chunk?.role || "").toLowerCase();
+      if (/\?$/.test(chunk?.m || "") || /^(where is|how are|do you|shall we|could |can |is now|got a|are you|hey, what is)/.test(g)) {
+        return "question";
+      }
+      if (/^to\s+[a-z]/.test(g)) return "infinitive";
+      if (
+        role === "noun" || role === "noun2" ||
+        /^(the |a |an |some |one )/.test(g) ||
+        /^(water|coffee|tea|bread|food|work|home|today|tomorrow|tonight|morning|evening|night|rain)$/.test(g)
+      ) {
+        return "noun";
+      }
+      return "expression";
+    }
 
     // Open IMMEDIATELY in the target language using what the user already knows!
     function emitTargetOpener() {
@@ -734,30 +745,251 @@
       }
     }
 
+    // Weave one fresh chunk INLINE inside a forward-moving real-world companion thought
+    // (ZERO back-to-back flashcard repeats, ZERO parallel sentence translation!)
+    function emitIntroThought(idx, slot) {
+      const c = picked[idx];
+      const gloss = m[idx];
+      const kind = classifyGloss(c, gloss);
+      const tg = inlineTg(c.p, true);
+      const v = (seed + slot + beatNum) % 3;
+
+      if (kind === "noun") {
+        if (slot === 0) {
+          if (v === 0) {
+            sayEn(`I was just thinking about how weirdly grounding it is on a ${day} ${tod} to slow down for a second and actually notice`);
+            sayTg(tg);
+            sayEn(`${gloss}, just taking a breath instead of rushing straight into the next thing.`);
+          } else if (v === 1) {
+            sayEn(`Honestly, whenever a ${day} ${tod} starts feeling a little busy, my mind always drifts straight to`);
+            sayTg(tg);
+            sayEn(`${gloss}, and everything immediately feels a notch calmer.`);
+          } else {
+            sayEn(`Funny how while you're ${moment}, something simple like`);
+            sayTg(tg);
+            sayEn(`${gloss}, can totally reset the pace of your ${tod}.`);
+          }
+        } else if (slot === 1) {
+          if (v === 0) {
+            sayEn(`And right along with that, you start picturing`);
+            sayTg(tg);
+            sayEn(`${gloss}, the kind of everyday detail you barely notice until you actually pause for a minute.`);
+          } else if (v === 1) {
+            sayEn(`Then half a minute later you end up thinking about`);
+            sayTg(tg);
+            sayEn(`${gloss}, which is one of those words you hear people drop constantly in casual conversation.`);
+          } else {
+            sayEn(`And if we're just drifting through the ${tod}, it's super easy to bring up`);
+            sayTg(tg);
+            sayEn(`${gloss}, without overthinking a single word of grammar.`);
+          }
+        } else if (slot === 2) {
+          sayEn(`Later on, once this ${tod} opens up a bit, you might even run into`);
+          sayTg(tg);
+          sayEn(`${gloss}, and it'll already sound completely familiar in your ear.`);
+        } else if (slot === 3) {
+          sayEn(`Oh, and speaking of everyday stuff that pops up out of nowhere on a ${day}, there's`);
+          sayTg(tg);
+          sayEn(`${gloss}, super handy to keep tucked in the back of your head.`);
+        } else {
+          sayEn(`And before this ${tod} wraps up, one more everyday word that fits right into the scene is`);
+          sayTg(tg);
+          sayEn(`${gloss}, easy to catch the moment someone says it nearby.`);
+        }
+        return;
+      }
+
+      if (kind === "infinitive") {
+        const bareVerb = gloss.replace(/^to\s+/i, "");
+        if (slot === 0) {
+          sayEn(`Even on an ordinary ${day} ${tod}, part of me always starts daydreaming about getting a little space`);
+          sayTg(tg);
+          sayEn(`to ${bareVerb}, without staring at a screen or checking the clock once.`);
+        } else if (slot === 1) {
+          sayEn(`And honestly, half the fun of a slower ${tod} is just feeling in the mood`);
+          sayTg(tg);
+          sayEn(`to ${bareVerb}, whenever the window opens up.`);
+        } else if (slot === 2) {
+          sayEn(`It's funny how quickly your head clears when you give yourself twenty minutes`);
+          sayTg(tg);
+          sayEn(`to ${bareVerb}, just moving at your own pace.`);
+        } else if (slot === 3) {
+          sayEn(`Another super useful action word that locals reach for all the time is`);
+          sayTg(tg);
+          sayEn(`to ${bareVerb}, especially when you're chatting about what sounds good later.`);
+        } else {
+          sayEn(`And if the mood hits later this ${day} ${tod}`);
+          sayTg(tg);
+          sayEn(`to ${bareVerb}, you've got that exact verb sitting right on the tip of your tongue.`);
+        }
+        return;
+      }
+
+      if (kind === "question") {
+        const qClean = gloss.replace(/\?+$/, "");
+        if (slot % 2 === 0) {
+          sayEn(`If you're actually out chatting with someone today and want to ask ${qClean}, you just lean in and say`);
+          sayTg(ensureSentencePunct(lang, c.p));
+          sayEn(`Super relaxed, zero stiffness, just how people actually ask it out loud.`);
+        } else {
+          sayEn(`Or say you're checking in casually and want to ask ${qClean}, locals basically just toss out`);
+          sayTg(ensureSentencePunct(lang, c.p));
+          sayEn(`It opens the conversation right up without sounding like a phrasebook.`);
+        }
+        return;
+      }
+
+      // Natural everyday expressions / reactions / descriptors
+      if (slot === 0) {
+        sayEn(`You know that relaxed moment on a ${day} ${tod} when you just look around and think`);
+        sayTg(tg);
+        sayEn(`${gloss}, the exact kind of phrase people drop ten times a day without even trying.`);
+      } else if (slot === 1) {
+        sayEn(`And when the vibe is easy like that, it feels totally natural to toss out`);
+        sayTg(tg);
+        sayEn(`${gloss}, right in the middle of hanging out.`);
+      } else if (slot === 2) {
+        sayEn(`What I really like is how a short little phrase like`);
+        sayTg(tg);
+        sayEn(`${gloss}, carries so much warmth on its own without needing a whole formal speech.`);
+      } else if (slot === 3) {
+        sayEn(`Oh, and if you're talking with a friend later today and want to say ${gloss}, you just drop`);
+        sayTg(tg);
+        sayEn(`and keep right on talking.`);
+      } else {
+        sayEn(`And one last everyday expression that fits a ${day} ${tod} effortlessly is`);
+        sayTg(tg);
+        sayEn(`${gloss}, super natural whenever you want to keep things light.`);
+      }
+    }
+
+    // Organic second-pass callback: brings words back inside BRAND-NEW forward-moving thoughts
+    // (NEVER "Here's X and Y again: X, Y"!)
+    function emitCallbackArc() {
+      const k0 = classifyGloss(picked[0], m[0]);
+      const k1 = classifyGloss(picked[1], m[1]);
+      const k2 = classifyGloss(picked[2], m[2]);
+      const k3 = classifyGloss(picked[3], m[3]);
+      const k4 = classifyGloss(picked[4], m[4]);
+
+      // Callback 1: weave chunk 0 & chunk 1 into a new forward-looking reflection on the day
+      sayEn(`Funny how five minutes ago we were just settling in while you're ${moment}, and now your ear is already catching`);
+      sayTg(inlineTg(picked[0].p, true));
+      sayEn(`without even pausing to translate it, and right beside that thought sits`);
+      sayTg(inlineTg(picked[1].p, true));
+      sayEn(k1 === "noun" ? `just blending straight into the ${tod}.` : `sounding way more natural the second time around.`);
+
+      // Callback 2: weave chunk 2 & chunk 3 into a later-today mental picture
+      if (k2 === "infinitive" || k3 === "infinitive") {
+        sayEn(`Even if today stays pretty low-key, it's nice imagining having a little pocket of time later for`);
+        sayTg(inlineTg(picked[2].p, true));
+        sayEn(`or just keeping`);
+        sayTg(inlineTg(picked[3].p, true));
+        sayEn(`somewhere on the radar for the rest of the week.`);
+      } else {
+        sayEn(`If you step outside for a few minutes later this ${day}, notice how easily`);
+        sayTg(inlineTg(picked[2].p, true));
+        sayEn(`and`);
+        sayTg(inlineTg(picked[3].p, true));
+        sayEn(`pop right back into your head when you're not even trying to study.`);
+      }
+
+      // Callback 3: Band 2 gets a single natural full target sentence (from lexicon .line if available & distinct),
+      // while Band 0/1 weaves chunk 4 cleanly inline with zero unexplained foreign words!
+      if (!isBeginner && picked[4].line && picked[4].line.toLowerCase() !== picked[4].p.toLowerCase()) {
+        sayEn(`Here's how someone around here might actually drop ${m[4]} in the wild:`);
+        sayTg(ensureSentencePunct(lang, picked[4].line));
+        sayEn(`Nothing forced about it, just real everyday rhythm.`);
+      } else {
+        sayEn(`And whether the rest of this ${day} ${tod} stays chill or picks up speed, you've already got`);
+        sayTg(inlineTg(picked[4].p, true));
+        sayEn(k4 === "question" ? `ready whenever you feel like opening a quick chat.` : `sitting right there in your pocket.`);
+      }
+
+      // Warm closing back into their real moment
+      if (k0 !== "question") {
+        sayEn(`Take it easy for a bit, no rush at all while you're ${moment}, and I'm right here with you.`);
+      } else {
+        sayEn(`No rush at all while you're ${moment}, I'll stay right here with you as the ${tod} rolls on.`);
+      }
+    }
+
     if (isB1Plus) {
+      // B1+ Continuous Companion: rich, non-repeating real target lines woven with light companion bridges!
+      const extraPick = pickChunksForUser({
+        lang,
+        startIdx,
+        heardConcepts,
+        chapterNum: beatNum + 2,
+        sessionSeed: sessionSeed + beatNum * 29 + 5,
+        themePack: pack,
+        seedSpec: cfg && cfg.seedSpec ? cfg.seedSpec : null,
+        maxChunks: 10,
+        excludePhrases: [...excludePhrases, ...picked.map((c) => c.p)],
+      });
+      const richPool = [...picked];
+      const seenPool = new Set(picked.map((c) => normPhraseKey(c.p)));
+      for (const c of (extraPick?.picked || [])) {
+        const k = normPhraseKey(c.p);
+        if (!k || seenPool.has(k)) continue;
+        seenPool.add(k);
+        richPool.push(c);
+        if (richPool.length >= 10) break;
+      }
+
       if (beatNum === 0) {
         emitTargetOpener();
-        sayEn(`Happy ${day} ${tod}. While you're ${moment}, let's stay mostly in the language and keep it easy.`);
+        sayEn(`Happy ${day} ${tod}, while you're ${moment}, let's stay mostly in the language and keep it flowing.`);
       } else {
         sayTg(knownOpeners.length ? ensureSentencePunct(lang, capFirstTarget(lang, knownOpeners[0])) : greet.p);
-        sayEn(`Still with you this ${day} ${tod}, let's keep going.`);
+        sayEn(`Still hanging out with you this ${day} ${tod} while you're ${moment}.`);
       }
-      const turns = [
-        [0, 1], [2, 3], [4, 0], [1, 2], [3, 4],
-        [0, 2], [1, 3], [2, 4], [3, 0], [4, 1],
-        [0, 3], [1, 4], [2, 0], [3, 1], [4, 2],
+
+      const bridges = [
+        `Keeping the conversation moving, listen for`,
+        `And when things shift a bit, you'll catch`,
+        `Right along that same vibe, notice`,
+        `And here's another natural one with`,
       ];
-      for (let i = 0; i < turns.length; i++) {
-        const [a, b] = turns[i];
-        if (i === 4 || i === 10) {
-          sayEn(`You'll hear ${m[a]} and ${m[b]} right in there.`);
+      const emittedLines = new Set();
+      for (let i = 0; i < richPool.length; i++) {
+        const c = richPool[i];
+        const lineTxt = ensureSentencePunct(lang, (c.line && c.line.trim()) || c.p);
+        const sig = normPhraseKey(lineTxt);
+        if (emittedLines.has(sig)) continue;
+        emittedLines.add(sig);
+        if (i === 2 || i === 5 || i === 8) {
+          sayEn(`${bridges[i % bridges.length]} ${enGloss(c, false)} right inside this line.`);
         }
-        sayNatural(a, b);
-        sayNatural(b);
+        sayTg(lineTxt);
+        if (i === 4) {
+          sayEn(tip);
+        }
       }
-      sayEn(`Just take it easy while you're ${moment}.`);
+      // Varied natural closing reflections weaving core chunks inline (zero repeated boilerplate!)
+      const b1Leads = [
+        `Nice rhythm through all of those, notice how effortlessly`,
+        `And right next to that,`,
+        `Plus everyday connectors like`,
+        `Or quick natural reactions like`,
+        `And even casual phrases like`,
+      ];
+      const b1Tails = [
+        `lands cleanly when you hear it at full speed.`,
+        `keeps a real conversation moving without feeling stiff.`,
+        `glue two thoughts together the way locals actually speak.`,
+        `carry half the warmth of a quick hangout.`,
+        `blend right into your ${day} ${tod} without slowing you down.`,
+      ];
+      for (let j = 0; j < Math.min(5, richPool.length); j++) {
+        const c = richPool[j];
+        sayEn(b1Leads[j]);
+        sayTg(inlineTg(c.p, true));
+        sayEn(b1Tails[j]);
+      }
+      sayEn(`No rush at all while you're ${moment}, just stay with the flow.`);
     } else {
-      // Band 0, 1, 2: Open immediately in target language + what you know, then weave 5 fresh words naturally!
+      // Band 0, 1, 2: Open immediately in target language + what you know, then flow through 5 real thoughts!
       if (beatNum === 0) {
         emitTargetOpener();
         sayEn(companionOpener(world, seed, knownOpeners.length > 0, greet.m));
@@ -765,52 +997,17 @@
         sayEn(companionContinuation(world, beatNum, seed));
       }
 
-      sayEn(`So if ${m[0]} came up right now while we're talking, you'd just say`);
-      sayTg(p[0]);
-      sayEn(`Yeah, ${m[0]} is just`);
-      sayTg(p[0]);
+      emitIntroThought(0, 0);
+      emitIntroThought(1, 1);
+      emitIntroThought(2, 2);
 
-      sayEn(`And right next to ${m[0]}, people say ${m[1]} all the time, which is`);
-      sayTg(p[1]);
-      sayEn(`Put ${m[0]} and ${m[1]} together and it's`);
-      sayNatural(0, 1);
-
-      sayEn(`Then if ${m[2]} comes up later this ${tod}, that's`);
-      sayTg(p[2]);
-      sayEn(`Again, ${m[2]} is`);
-      sayTg(p[2]);
-
-      sayEn(`And honestly it sounds super smooth when you put ${m[1]} right next to ${m[2]}:`);
-      sayNatural(1, 2);
-      sayEn(`Or ${m[0]} with ${m[2]}:`);
-      sayNatural(0, 2);
-
+      // One chilled, natural companion pattern observation mid-beat
       sayEn(tip);
 
-      sayEn(`Oh, another useful one to have in the back of your mind is ${m[3]}, which is`);
-      sayTg(p[3]);
-      sayEn(`Just ${m[3]},`);
-      sayTg(p[3]);
-      sayEn(`And you can tie ${m[3]} straight back to ${m[0]}:`);
-      sayNatural(3, 0);
+      emitIntroThought(3, 3);
+      emitIntroThought(4, 4);
 
-      sayEn(`And one more everyday one that fits a ${day} ${tod} like this is ${m[4]},`);
-      sayTg(p[4]);
-      sayEn(`Right, ${m[4]} is`);
-      sayTg(p[4]);
-      sayEn(`So ${m[3]} and ${m[4]} together sound like`);
-      sayNatural(3, 4);
-
-      sayEn(`Hear how natural those sound when they drift together. Here's ${m[0]} and ${m[1]} again:`);
-      sayNatural(0, 1);
-      sayEn(`Then ${m[2]} and ${m[4]}:`);
-      sayNatural(2, 4);
-      sayEn(`Here's ${m[1]} with ${m[3]}:`);
-      sayNatural(1, 3);
-      sayEn(`And ${m[0]} with ${m[4]}:`);
-      sayNatural(0, 4);
-
-      sayEn(`No rush at all, just keep ${moment}, and I'll stay right here with you.`);
+      emitCallbackArc();
     }
 
     const focusChunks = picked.slice(0, pickResult.picked.length || 5).map((c) => ({

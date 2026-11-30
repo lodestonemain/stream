@@ -35,7 +35,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-console.log("\nLanguage Stream — Automated Invariant Verification (v30)\n" + "=".repeat(56));
+console.log("\nLanguage Stream — Automated Invariant Verification (v31)\n" + "=".repeat(56));
 
 const htmlFile = fs.existsSync(path.join(__dirname, "index.html")) ? "index.html" : "argentinian-stream.html";
 const html = read(htmlFile);
@@ -79,7 +79,7 @@ check("1. Inline JS syntax valid & cache-busters (?v=NN) consistent", () => {
   const versions = new Set(tags.map((m) => m[2]));
   assert(versions.size === 1, `Mismatched cache-buster versions: ${[...versions].join(", ")}`);
   const ver = Number([...versions][0]);
-  assert(ver >= 30, `Expected cache-buster version >= 30, got v=${ver}`);
+  assert(ver >= 31, `Expected cache-buster version >= 31, got v=${ver}`);
 });
 
 // ── 2. Default Playback Speed = 1x ──────────────────────────────────────────
@@ -225,11 +225,21 @@ check("12. Anti-stub & anti-duplicate validator rejects 10-sec stubs and repeate
   ];
   assert(!vBox.isValidAiPartSpans(stub10s, [], { baseTag: "en", requireBaseStart: true }), "Validator MUST reject 2-span 10-second stub");
 
-  const beat0 = Array.from({ length: 24 }, (_, i) => [i % 2 === 0 ? "en" : "es-AR", `Monday morning coffee companion line ${i} chatting naturally in your moment.`]);
-  const beat1 = Array.from({ length: 24 }, (_, i) => [i % 2 === 0 ? "en" : "es-AR", `Continuing the walk outside on beat one line ${i} with fresh words and ideas.`]);
-  assert(vBox.isValidAiPartSpans(beat0, [], { baseTag: "en", requireBaseStart: true, minBaseRatio: 0.35 }), "Validator should accept rich Beat 0");
+  const beat0 = Array.from({ length: 24 }, (_, i) => [
+    i % 2 === 0 ? "en" : "es-AR",
+    i % 2 === 0
+      ? `Monday morning coffee companion thought ${i} flowing forward naturally while you ease into your day`
+      : `la calle ${i},`,
+  ]);
+  const beat1 = Array.from({ length: 24 }, (_, i) => [
+    i % 2 === 0 ? "en" : "es-AR",
+    i % 2 === 0
+      ? `Continuing the afternoon walk outside on beat one thought ${i} with genuinely fresh ideas`
+      : `el viento ${i},`,
+  ]);
+  assert(vBox.isValidAiPartSpans(beat0, [], { baseTag: "en", requireBaseStart: true, minBaseRatio: 0.35 }), "Validator should accept rich inline Beat 0");
   assert(!vBox.isValidAiPartSpans(beat0, [beat0]), "Validator MUST reject duplicate Beat 0 === Beat 1");
-  assert(vBox.isValidAiPartSpans(beat1, [beat0]), "Validator should accept distinct rich Beat 1");
+  assert(vBox.isValidAiPartSpans(beat1, [beat0]), "Validator should accept distinct rich inline Beat 1");
 });
 
 // ── 13. Vocab-Awareness Proof (Skips tranqui 7x, hoy/dale/mañana 3x) ────────
@@ -411,6 +421,80 @@ check("19. Beat 0 opens immediately in target language using what you know (with
     assert(!chunkNorms.includes(known), `Known phrase "${known}" must NEVER be re-taught in Beat 0 chunks!`);
   }
   assert(/knownToOpenWith/.test(html), "Live AI prompt must pass knownToOpenWith so AI mode opens in target language using what you know");
+});
+
+// ── 20. Zero Ping-Pong Parallel Translation & Inline <t>...</t> JSON Enforced
+check("20. Zero ping-pong parallel translation & zero flashcard echoes (inline <t> JSON + all bands verified)", () => {
+  assert(/function\s+parseTaggedThoughtsToSpans\s*\(/.test(html), "parseTaggedThoughtsToSpans() must exist");
+  assert(/function\s+isPingPongTranslation\s*\(/.test(html), "isPingPongTranslation() must exist");
+  assert(/HARD BAN ON PING-PONG \/ PARALLEL TRANSLATION/.test(html), "Live AI prompt must hard-ban ping-pong parallel translation");
+  assert(/"thoughts":\[/.test(html), "Live AI underlying JSON must request flowing thoughts[] with inline <t>...</t> tags");
+
+  const fnBlockMatch = html.match(/(function normVocabKey[\s\S]*?function isValidAiPartSpans[\s\S]*?\n      \})/);
+  assert(fnBlockMatch, "Could not extract ping-pong validator & thoughts parser from HTML");
+  const vBox = {};
+  vm.createContext(vBox);
+  vm.runInContext(fnBlockMatch[1], vBox);
+
+  // 20a. MUST reject alternating full-sentence parallel translation ("same thing in lang A, then lang B")
+  const pingPongParallel = [
+    ["es-AR", "Hace una linda tarde de lunes para salir a caminar."],
+    ["en", "It is a nice Monday afternoon to go out for a walk."],
+    ["es-AR", "Me encanta tomar un café tranquilo en la esquina."],
+    ["en", "I love having a quiet coffee on the corner."],
+    ["es-AR", "El viento se siente súper fresco cerca del agua."],
+    ["en", "The wind feels super fresh near the water."],
+    ["es-AR", "Siempre es bueno descansar un poco después del trabajo."],
+    ["en", "It is always good to rest a little after work."],
+    ["es-AR", "A veces solo queremos viajar sin mirar el reloj."],
+    ["en", "Sometimes we just want to travel without checking the clock."],
+  ];
+  assert(vBox.isPingPongTranslation(pingPongParallel, "en"), "isPingPongTranslation MUST flag alternating sentence-by-sentence translation!");
+  assert(!vBox.isValidAiPartSpans(pingPongParallel, [], { baseTag: "en" }), "isValidAiPartSpans MUST reject ping-pong parallel translation!");
+
+  // 20b. MUST reject old dictionary flashcard echoes ("Yeah, X is just Y", "Put X and Y together")
+  const flashcardEcho = [
+    ["en", "So if the water came up right now you'd say"],
+    ["es-AR", "El agua."],
+    ["en", "Yeah, the water is just"],
+    ["es-AR", "El agua."],
+    ["en", "Put the water and the boat together and it's"],
+    ["es-AR", "El agua, el barco."],
+    ["en", "Again, to travel is"],
+    ["es-AR", "Viajar."],
+  ];
+  assert(vBox.isPingPongTranslation(flashcardEcho, "en"), "isPingPongTranslation MUST flag flashcard echo loops!");
+
+  // 20c. MUST accept natural inline code-switched monologue parsed from thoughts[] with <t>...</t>
+  const naturalThoughts = [
+    "<t>¡Buenas! Tranqui, un café.</t> Honestly Monday afternoons always have that slightly slow vibe while you ease into things.",
+    "I was thinking about how refreshing it feels to step onto <t>la calle,</t> the street, and catch <t>el viento,</t> that cool breeze, without rushing anywhere.",
+    "Even if today stays pretty low-key, part of me always daydreams about getting down near <t>el mar,</t> the sea, and just sitting on <t>la playa,</t> the beach, watching boats drift by.",
+    "Later on once work wraps up, you might even feel like going out <t>caminar,</t> to walk around the neighborhood while the sky shifts.",
+    "Notice how easily <t>la calle,</t> and <t>el viento,</t> come right back into your head without pausing to translate a single word.",
+    "And whether you stay in or step outside, you already have <t>el mar,</t> and <t>la playa,</t> sitting right there in your pocket for the next time it comes up.",
+    "No rush at all while you keep making coffee, just stay relaxed and let <t>caminar,</t> sit naturally in your ear as the afternoon rolls on.",
+  ];
+  const parsedSpans = vBox.parseTaggedThoughtsToSpans(naturalThoughts, "en", "es-AR");
+  assert(parsedSpans[0][0] === "es-AR", `First parsed span should be es-AR, got ${parsedSpans[0][0]}`);
+  assert(!vBox.isPingPongTranslation(parsedSpans, "en"), "Natural inline code-switched thoughts MUST NOT be flagged as ping-pong!");
+  assert(vBox.isValidAiPartSpans(parsedSpans, [], { baseTag: "en", minBaseRatio: 0.30 }), "Natural inline thoughts MUST pass isValidAiPartSpans!");
+
+  // 20d. Every Built-in companion band (0, 1, 2, 3) MUST pass !isPingPongTranslation with zero flashcard echoes
+  const engine = sandbox.LS_SCAFFOLD_ENGINE;
+  for (const band of [0, 1, 2, 3]) {
+    const b = engine.compileCompanionBeat({
+      lang: "es-AR",
+      startIdx: band,
+      goalIdx: 4,
+      beatNum: 0,
+      sessionSeed: 42,
+      heardConcepts: { "es-AR::tranqui": { lang: "es-AR", phrase: "tranqui", count: 7, status: "learning" } },
+      worldContext: { dayName: "Monday", timeOfDay: "afternoon", activity: "coffee", customNote: "" },
+    });
+    assert(!vBox.isPingPongTranslation(b.spans, "en"), `Built-in Band ${band} failed anti-ping-pong check!`);
+  }
+  assert(!/Yeah,\s+\$\{m\[|Again,\s+\$\{m\[|Put\s+\$\{m\[|Here's\s+\$\{m\[/i.test(scaffoldSrc), "Old flashcard echo templates must NOT exist in scaffold-engine.js!");
 });
 
 console.log("=".repeat(56));

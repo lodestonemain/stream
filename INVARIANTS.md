@@ -28,9 +28,11 @@
 6. **Hard Client-Side Vocab Firewall (Standard AND Live AI):**
    - Any word with `status === "known"` OR `count >= 3` (e.g., `tranqui` at `7×!`, `hoy`/`dale` at `3×!`) is **strictly skipped** in both Standard companion beats AND Live AI beats (scrubbed programmatically in JS so small models cannot leak banned words via the Pink-Elephant effect).
    - `mergeRemotePayload()` refreshes Beat 0 once Cloud vocab finishes syncing (when not playing).
-7. **Anti-Stub & Anti-Duplicate Beat Validation:**
-   - Every AI beat must have `>= 18` spans, `>= 550` spoken chars, and `< 65%` overlap with the previous beat (`!partsTooSimilar`).
-   - Failing beats get 1 targeted retry and otherwise fall back seamlessly to `compileCompanionBeat` — never repeating or cloning audio.
+7. **Anti-Stub, Anti-Duplicate & Anti-Ping-Pong Validation (Underlying Inline `<t>...</t>` JSON):**
+   - Live AI uses flowing conversational `thoughts[]` with inline `<t>...</t>` (and `<b2>...</b2>`) tags parsed by `parseTaggedThoughtsToSpans()` — NEVER alternating `[["es-AR","..."],["en","..."]]` parallel translation pairs!
+   - NEVER say one sentence in one language and then say or translate that exact same sentence in the other language, and NEVER emit flashcard echoes (`"Yeah, X is just Y. Again, X is Y. Put X and Y together"`).
+   - `isPingPongTranslation()` runs automatically inside `isValidAiPartSpans()` (rejecting ping-pong drafts + triggering retry) AND inside `pruneTinySavedChapters()` (purging stale ping-pong chapters from `localStorage`).
+   - Every AI beat must have `>= 18` spans, `>= 550` spoken chars, `< 65%` overlap with the previous beat (`!partsTooSimilar`), and pass `!isPingPongTranslation()`.
 8. **Honest 3-Language Companion Mode:**
    - Never repeat the exact same sentence mechanically in 3 languages.
    - 3-language mode cleanly requires Live AI (never silently plays broken/unsynced static tracks).
