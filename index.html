@@ -596,6 +596,29 @@
     }
     .ch-card.live-ai-gate { border-color: rgba(245, 158, 11, 0.45); }
     .ch-card.live-ai-gate .focus-line { color: var(--amber); }
+    .ai-pill.ai-on {
+      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(0,229,153,0.22));
+      color: var(--accent);
+      border-color: rgba(0, 229, 153, 0.55);
+      font-weight: 700;
+    }
+    .ai-modal-backdrop {
+      position: fixed; inset: 0; z-index: 999;
+      background: rgba(5, 8, 14, 0.78); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .ai-modal-backdrop.open { display: flex; }
+    .ai-modal {
+      width: 100%; max-width: 390px;
+      background: var(--surface); border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 16px; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    }
+    .ai-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ai-modal-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .ai-modal-sub { font-size: 11.5px; color: var(--dim); line-height: 1.4; }
+    .ai-modal-acts { display: flex; gap: 7px; margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -622,6 +645,13 @@
                 <button type="button" data-voice="pair-f" class="active">Female</button>
                 <button type="button" data-voice="pair-m">Male</button>
               </div>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label">Lesson Mode</span>
+            <div id="ai-mode-seg" class="voice-seg" role="group" aria-label="Lesson generation mode">
+              <button type="button" data-aimode="standard" class="active">Standard ($0)</button>
+              <button type="button" data-aimode="ai">✦ Live AI</button>
             </div>
           </div>
         </div>
@@ -811,8 +841,9 @@
       <div class="top-bar">
         <span id="scroll-up-cue" class="scroll-cue">↑ Setup</span>
         <div class="top-bar-right">
-          <button id="ai-pill" class="ai-pill" type="button" title="Generate a live AI chapter or configure OpenRouter">Static</button>
-          <span id="mix-badge" class="micro" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:118px;">es-AR</span>
+          <button id="ai-mode-btn" class="ai-pill" type="button" title="Switch between Standard and Live AI mode">AI: Off</button>
+          <button id="ai-pill" class="ai-pill" type="button" title="Start a fresh ~10 min lesson">↻ New</button>
+          <span id="mix-badge" class="micro" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:104px;">es-AR</span>
           <button id="rate" class="micro" type="button">1×</button>
           <span id="clock" class="micro">00:00</span>
           <button id="reload-app" class="micro" type="button" title="Reload latest">↻</button>
@@ -878,12 +909,43 @@
 
       <audio id="player" playsinline preload="auto"></audio>
     </div>
+
+    <!-- 1-Tap AI Mode Quick-Connect Sheet -->
+    <div id="ai-quick-modal" class="ai-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
+      <div class="ai-modal">
+        <div class="ai-modal-head">
+          <span id="ai-modal-title" class="ai-modal-title">✦ Switch to Live AI Mode</span>
+          <button id="ai-modal-close" class="micro" type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="ai-modal-sub">Live AI generates custom ~10 min lessons on any topic (and unlocks 3-language mode) for ~$0.002/lesson.</div>
+        <label class="field">
+          <span class="label">
+            <span>OpenRouter or OpenAI Key</span>
+            <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Get key ↗</a>
+          </span>
+          <input id="quick-llm-key" class="inp mono" type="password" placeholder="sk-or-v1-… or sk-…" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span class="label">AI Model</span>
+          <select id="quick-llm-model" class="inp">
+            <option value="openai/gpt-4o-mini">GPT-4o mini (~$0.002/lesson)</option>
+            <option value="google/gemini-2.5-flash">Gemini 2.5 Flash (~$0.002/lesson)</option>
+            <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku (~$0.008/lesson)</option>
+          </select>
+        </label>
+        <div id="quick-llm-msg" class="acct-msg"></div>
+        <div class="ai-modal-acts">
+          <button id="quick-ai-enable" class="btn-auth primary" type="button" style="flex:1;height:36px;">✦ Turn On Live AI</button>
+          <button id="quick-ai-standard" class="btn-auth" type="button" style="height:36px;padding:0 10px;">Standard ($0)</button>
+        </div>
+      </div>
+    </div>
   </main>
 
-  <script src="lexicon-db.js?v=24"></script>
-  <script src="themes-db.js?v=24"></script>
-  <script src="scaffold-engine.js?v=24"></script>
-  <script src="curriculum.js?v=24"></script>
+  <script src="lexicon-db.js?v=25"></script>
+  <script src="themes-db.js?v=25"></script>
+  <script src="scaffold-engine.js?v=25"></script>
+  <script src="curriculum.js?v=25"></script>
   <script>
     (function () {
       "use strict";
@@ -1177,12 +1239,31 @@
         return Boolean(bLang && bLang !== "none" && bLang !== l && bLang !== baseLang && VOICE_PAIRS[bLang]);
       }
 
+      let aiModeEnabled = true;
+
       function openAiKeyDrawer() {
-        const drawer = $("byok-drawer");
-        if (!drawer) return;
-        drawer.open = true;
-        drawer.scrollIntoView({ behavior: "smooth", block: "start" });
-        setTimeout(() => { try { $("llm-key").focus(); } catch {} }, 360);
+        const modal = $("ai-quick-modal");
+        if (!modal) return;
+        const curKey = $("llm-key")?.value?.trim() || "";
+        const curModel = $("llm-model")?.value || "openai/gpt-4o-mini";
+        if ($("quick-llm-key")) $("quick-llm-key").value = curKey;
+        if ($("quick-llm-model")) $("quick-llm-model").value = curModel;
+        const msg = $("quick-llm-msg");
+        if (msg) {
+          msg.classList.remove("err");
+          msg.textContent = (isSignedInCloud() && cloudHasLlm)
+            ? "Cloud AI is ready — tap Turn On Live AI below."
+            : curKey
+              ? "Key saved — tap Turn On Live AI to switch modes."
+              : "";
+        }
+        modal.classList.add("open");
+        setTimeout(() => { try { $("quick-llm-key").focus(); } catch {} }, 80);
+      }
+
+      function closeAiQuickModal() {
+        const modal = $("ai-quick-modal");
+        if (modal) modal.classList.remove("open");
       }
 
       function buildThreeLangGateChapter(l, pIdx, bLang) {
@@ -1673,6 +1754,7 @@
           $("gh-token").value = c.ghToken || old6.ghToken || "";
           $("llm-key").value = c.llmKey || old6.llmKey || "";
           $("llm-model").value = c.llmModel || "openai/gpt-4o-mini";
+          aiModeEnabled = c.aiModeEnabled !== undefined ? Boolean(c.aiModeEnabled) : true;
           $("tts-mode").value = ttsMode;
           renderLanguageSelectors();
           renderVoiceToggle();
@@ -1871,6 +1953,7 @@
           ghToken: $("gh-token").value.trim(),
           llmKey: $("llm-key").value.trim(),
           llmModel: $("llm-model").value,
+          aiModeEnabled,
         });
       }
       loadCfg();
@@ -2097,10 +2180,13 @@
         }
       }
 
-      // ── OpenRouter / Signed-In Cloud Live Chapter Generator ───────────────
-      function hasLiveAiConfigured() {
+      // ── OpenRouter / Signed-In Cloud Live Lesson Generator ────────────────
+      function hasLiveAiCredentials() {
         const k = $("llm-key").value.trim();
         return Boolean((isSignedInCloud() && cloudHasLlm) || (k && k.length > 10));
+      }
+      function hasLiveAiConfigured() {
+        return Boolean(aiModeEnabled && hasLiveAiCredentials());
       }
 
       async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum }) {
@@ -2330,22 +2416,58 @@
 
       function renderAiPill() {
         const pill = $("ai-pill");
-        if (!pill) return;
+        const modeBtn = $("ai-mode-btn");
         const live = hasLiveAiConfigured();
         renderSecondAiNotice();
-        pill.classList.toggle("live", true);
+        if (modeBtn) {
+          modeBtn.classList.toggle("ai-on", live);
+          modeBtn.textContent = live ? "✦ AI On" : "AI: Off";
+          modeBtn.title = live
+            ? "Live AI mode active — tap to switch back to Standard ($0)"
+            : hasLiveAiCredentials()
+              ? "Tap to turn on Live AI mode"
+              : "Tap to connect an OpenRouter / OpenAI key and switch to Live AI mode";
+        }
+        const seg = $("ai-mode-seg");
+        if (seg) {
+          seg.querySelectorAll("button").forEach((b) => {
+            const wantAi = b.dataset.aimode === "ai";
+            b.classList.toggle("active", wantAi === live);
+          });
+        }
+        if (!pill) return;
+        pill.classList.toggle("live", live);
         if (aiGeneratingManual) {
           pill.textContent = "Generating…";
         } else if (live) {
-          pill.textContent = "✦ New Lesson";
-          pill.title = "Generate a fresh ~10 min lesson on a new theme";
-        } else if (isSecondTargetActive()) {
-          pill.textContent = "✦ Connect AI";
-          pill.title = "3-language mode requires an OpenRouter or OpenAI key in Advanced";
+          pill.textContent = "✦ New";
+          pill.title = "Generate a fresh ~10 min Live AI lesson";
         } else {
           pill.textContent = "↻ New";
-          pill.title = "Spin up a fresh ~10 min lesson on a new theme";
+          pill.title = "Start a fresh ~10 min lesson on a new theme";
         }
+      }
+
+      async function toggleAiMode(wantAi) {
+        if (!wantAi) {
+          aiModeEnabled = false;
+          saveCfg();
+          closeAiQuickModal();
+          renderAiPill();
+          refreshThreeLangGateIfLive();
+          if (isSecondTargetActive()) renderDeck(false);
+          return;
+        }
+        if (!hasLiveAiCredentials()) {
+          openAiKeyDrawer();
+          return;
+        }
+        aiModeEnabled = true;
+        saveCfg();
+        closeAiQuickModal();
+        renderAiPill();
+        refreshThreeLangGateIfLive();
+        await generateLiveAiChapterNow(false);
       }
 
       let verifyTimer = null;
@@ -3861,9 +3983,7 @@
         if (retryBtn) {
           const q = upcomingQueue.find((x) => x.id === retryBtn.dataset.queueRetry);
           if (q && q.status === "needs_key" && !hasLiveAiConfigured()) {
-            $("byok-drawer").open = true;
-            $("byok-drawer").scrollIntoView({ behavior: "smooth", block: "start" });
-            setTimeout(() => $("llm-key").focus(), 360);
+            openAiKeyDrawer();
             return;
           }
           if (q) { q.status = "queued"; void processQueueItem(q.id); }
@@ -4167,12 +4287,52 @@
         player.playbackRate = RATES[rateIdx];
       });
 
+      $("ai-mode-btn").addEventListener("click", () => void toggleAiMode(!hasLiveAiConfigured()));
+      $("ai-mode-seg").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-aimode]");
+        if (!b) return;
+        void toggleAiMode(b.dataset.aimode === "ai");
+      });
+      $("ai-modal-close").addEventListener("click", () => closeAiQuickModal());
+      $("ai-quick-modal").addEventListener("click", (e) => {
+        if (e.target === $("ai-quick-modal")) closeAiQuickModal();
+      });
+      $("quick-ai-standard").addEventListener("click", () => void toggleAiMode(false));
+      async function submitQuickAiConnect() {
+        const key = ($("quick-llm-key")?.value || "").trim();
+        const model = $("quick-llm-model")?.value || "openai/gpt-4o-mini";
+        const msg = $("quick-llm-msg");
+        if (key) $("llm-key").value = key;
+        $("llm-model").value = model;
+        if (!hasLiveAiCredentials()) {
+          if (msg) {
+            msg.classList.add("err");
+            msg.textContent = "Paste an OpenRouter (sk-or-…) or OpenAI (sk-…) key first.";
+          }
+          try { $("quick-llm-key").focus(); } catch {}
+          return;
+        }
+        aiModeEnabled = true;
+        saveCfg();
+        renderAccountUI();
+        renderAiPill();
+        closeAiQuickModal();
+        if (key) void verifyOpenRouterKey();
+        refreshThreeLangGateIfLive();
+        await generateLiveAiChapterNow(false);
+      }
+      $("quick-ai-enable").addEventListener("click", () => void submitQuickAiConnect());
+      $("quick-llm-key").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); void submitQuickAiConnect(); }
+      });
+
       $("ai-pill").addEventListener("click", () => void generateLiveAiChapterNow(false));
       $("auth-login").addEventListener("click", () => void doAuth("login"));
       $("auth-register").addEventListener("click", () => void doAuth("register"));
       $("auth-logout").addEventListener("click", () => { doLogout(); renderAiPill(); });
 
       $("llm-key").addEventListener("input", () => {
+        if ($("llm-key").value.trim().length > 10) aiModeEnabled = true;
         saveCfg();
         renderAccountUI();
         renderAiPill();
