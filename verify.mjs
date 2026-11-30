@@ -37,7 +37,8 @@ function assert(cond, msg) {
 
 console.log("\nLanguage Stream — Automated Invariant Verification\n" + "=".repeat(52));
 
-const html = read("index.html");
+const htmlFile = fs.existsSync(path.join(__dirname, "index.html")) ? "index.html" : "argentinian-stream.html";
+const html = read(htmlFile);
 const lexiconSrc = read("lexicon-db.js");
 const themesSrc = read("themes-db.js");
 const scaffoldSrc = read("scaffold-engine.js");
