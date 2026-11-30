@@ -595,10 +595,10 @@
           </div>
         </div>
 
-        <!-- 2. Target Language + Starting Point + Goal -->
+        <!-- 2. Target Language 1 + Starting Point + Goal -->
         <div class="setup-card target">
           <label class="field">
-            <span class="label">Target Language</span>
+            <span class="label">Target Language 1</span>
             <select id="lang-select" class="inp"></select>
           </label>
           <div class="grid-2">
@@ -614,26 +614,26 @@
           <div id="start-hint" class="start-hint">Starts from Proven 0 → builds gently toward B1</div>
         </div>
 
-        <!-- 3. Bridge 3rd Language + Bridge Start/Goal + Mix -->
+        <!-- 3. Second Target Language (Optional) + Start/Goal + Mix -->
         <div class="setup-card bridge">
           <label class="field">
-            <span class="label">Bridge 3rd Language (Optional)</span>
+            <span class="label">Second Target Language (Optional)</span>
             <select id="bridge-select" class="inp"></select>
           </label>
           <div id="bridge-controls" style="display:none;flex-direction:column;gap:7px;">
             <div class="grid-2">
               <label class="field">
-                <span class="label" id="bridge-start-label">Bridge Start</span>
+                <span class="label" id="bridge-start-label">Second Target Start</span>
                 <select id="bridge-start" class="inp"></select>
               </label>
               <label class="field">
-                <span class="label" id="bridge-prof-label">Bridge Goal</span>
+                <span class="label" id="bridge-prof-label">Second Target Goal</span>
                 <select id="bridge-prof" class="inp"></select>
               </label>
             </div>
             <div class="field">
-              <span class="label">Bridge Mix</span>
-              <div id="bridge-mix-seg" class="mix-seg" role="group" aria-label="Bridge mix share">
+              <span class="label">Second Target Mix</span>
+              <div id="bridge-mix-seg" class="mix-seg" role="group" aria-label="Second target mix share">
                 <button type="button" data-bmix="0">Light</button>
                 <button type="button" data-bmix="1" class="active">3-Way</button>
                 <button type="button" data-bmix="2">Heavy</button>
@@ -1333,7 +1333,7 @@
 
         const bridgeCodes = activeCodes.filter((c) => c !== baseLang && c !== lang);
         if (bridgeLang !== "none" && !bridgeCodes.includes(bridgeLang)) bridgeLang = "none";
-        $("bridge-select").innerHTML = `<option value="none" ${bridgeLang === "none" ? "selected" : ""}>None (${baseShortCode()} + Target)</option>` +
+        $("bridge-select").innerHTML = `<option value="none" ${bridgeLang === "none" ? "selected" : ""}>None (${baseShortCode()} + Target 1 only)</option>` +
           bridgeCodes.map((c) => `<option value="${c}" ${c === bridgeLang ? "selected" : ""}>${htmlEsc(VOICE_PAIRS[c].label)} (${c})</option>`).join("");
 
         const atMax = activeCodes.length >= MAX_ACTIVE_LANGS;
@@ -1378,9 +1378,9 @@
         const sc = scaleFor(bridgeLang);
         const bProf = Math.max(0, Math.min(6, Number(profByLang[bridgeLang] ?? 2)));
         profByLang[bridgeLang] = bProf;
-        $("bridge-start-label").textContent = `Bridge Start (${VOICE_PAIRS[bridgeLang].tag})`;
+        $("bridge-start-label").textContent = `Start From (${VOICE_PAIRS[bridgeLang].tag})`;
         renderStartOptions($("bridge-start"), bridgeLang);
-        $("bridge-prof-label").textContent = `Bridge Goal (${sc.name})`;
+        $("bridge-prof-label").textContent = `Working Toward (${sc.name})`;
         $("bridge-prof").innerHTML = sc.tiers.map((t, i) =>
           `<option value="${i}" ${i === bProf ? "selected" : ""}>${t.label}</option>`
         ).join("");
@@ -1957,11 +1957,11 @@
           const bGoalTier = profTier(forBridge, bGIdx);
           const bMix = Number(forBridgeMix ?? bridgeMix);
           const mixRule = bMix === 2
-            ? `HEAVY 3-way co-host mix (~35-50% of spans): let the ${bLabel} voice co-narrate and echo ${langLabel} moments naturally across stages "0", "1", and "2".`
+            ? `HEAVY 3-way mix (~35-50% of spans): weave ${bLabel} chunks & short exchanges equally alongside ${langLabel} across stages "0", "1", and "2".`
             : bMix === 1
-            ? `BALANCED 3-way mix (~25% of spans): weave 5-6 fresh, non-repeating ${bLabel} story reactions tagged "${forBridge}" across stages "0", "1", and "2".`
-            : `LIGHT bridge (~15% of spans): weave 2-3 fresh ${bLabel} friend reactions tagged "${forBridge}" in stages "0" and "1".`;
-          bridgeInstruction = `3rd-language bridge active: ${bLabel} (tag "${forBridge}"). CRITICAL: keep ${bLabel} phrases strictly at the listener's STARTING level ${bStartTier.label} (working gently toward ${bGoalTier.label}) — NEVER dump ${bGoalTier.code} firehose if they start at ${bStartTier.code}! ${mixRule}`;
+            ? `BALANCED 3-way mix (~25% of spans): weave 5-6 fresh, non-repeating ${bLabel} chunks & story reactions tagged "${forBridge}" across stages "0", "1", and "2".`
+            : `LIGHT second-target mix (~15% of spans): weave 2-3 fresh ${bLabel} chunks/reactions tagged "${forBridge}" in stages "0" and "1".`;
+          bridgeInstruction = `Second target language active (also being learned by the listener!): ${bLabel} (tag "${forBridge}"). CRITICAL: keep ${bLabel} chunks strictly at the listener's STARTING level ${bStartTier.label} (working gently toward ${bGoalTier.label}) — NEVER dump ${bGoalTier.code} firehose if they start at ${bStartTier.code}! ${mixRule}`;
         }
 
         const baseSpec = voiceSpecFor(baseLang);
