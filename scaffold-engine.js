@@ -498,394 +498,304 @@
   }
 
   // ════════════════════════════════════════════════════════════════════════
-  // ~10-MINUTE CHILL THEMATIC LESSON COMPILER (3 SEAMLESS PARTS)
+  // LIVE COMPANION BEAT COMPILER (v28)
   //
-  // Tone: Calm, normal-person podcast friend. ZERO infomercial hype.
-  //       ZERO exclamation-mark cheerleading. ZERO unexplained words at Band 0/1.
+  // One human friend talking with you in YOUR actual moment — knowing the day,
+  // time of day, and what you're up to right now.
   //
-  // Part 1 (stage 0): Intro + 6 Words ("X means Y") + Quick Pattern Tip (~3.5 min)
-  // Part 2 (stage 1): Natural Pivot into Real-World Scenario (~3.5 min)
-  // Part 3 (stage 2): Relaxed Recall, Fresh Combos & Flow (~3.5 min)
+  // ZERO Pimsleur tape drills, numbered word lists, ear-check quizzes,
+  // multi-part lesson announcements, or fake classroom sign-offs.
+  // Still 100% comprehensible at Band 0 & Band 1 (zero unexplained foreign words!)
+  // and 100% vocab-aware (skips known / 3+ heard words!).
   // ════════════════════════════════════════════════════════════════════════
 
-  const OPENERS = [
-    (lead) => `Alright, let's get started. Today we're going to spend about ten minutes on ${lead}, plus a quick bit of how sentences fit together. Once those words feel comfortable, we'll walk through a real scenario together.`,
-    (lead) => `Hey, welcome in. For the next ten minutes or so, we're going to go through a useful handful of ${lead}, touch on one simple pattern, and then put everything to work in a relaxed scenario.`,
-    (lead) => `Okay, let's ease into today's session. We're focusing on ${lead}. I'll walk you through what every word means first so nothing feels random, and then we'll bring them all into a real conversation.`,
-    (lead) => `Let's get right into it. Today's focus is ${lead}. We'll take a few minutes to unpack six solid words and a quick pattern, and then we'll step into an everyday scenario using those exact pieces.`,
-  ];
-
-  function defaultPatternTip(lang) {
-    if (/^zh/i.test(lang)) return "Quick little pattern here: Mandarin words do not change endings for who is speaking or for past and present. You just stack the words cleanly in order.";
-    if (/^es/i.test(lang)) return "Quick little pattern here: Spanish puts a short 'the' right in front of most things, and you can pair two short chunks back to back without overthinking the sentence.";
-    if (/^sv/i.test(lang)) return "Quick little pattern here: Swedish words stay the same no matter who is speaking, so once you know a chunk, you can drop it straight into conversation.";
-    if (/^ja/i.test(lang)) return "Quick little pattern here: Japanese usually leaves out 'I' when it is obvious and drops the action or feeling right at the end.";
-    if (/^ko/i.test(lang)) return "Quick little pattern here: Korean drops the main action or reaction at the end of the thought, which makes short everyday replies super clean.";
-    return "Quick little pattern here: you do not need long textbook sentences to sound natural. Pairing two short, clear chunks carries most everyday moments.";
+  function activityPhrase(activity, timeOfDay) {
+    switch (String(activity || "auto").toLowerCase()) {
+      case "coffee": return "making coffee and easing in";
+      case "walking": return "out for a walk";
+      case "commuting": return "on the move commuting";
+      case "cooking": return "in the kitchen cooking";
+      case "working": return "taking a quick breather from work";
+      case "winding_down": return "winding down for the day";
+      default: {
+        const tod = String(timeOfDay || "morning").toLowerCase();
+        if (tod.includes("early")) return "easing into the early morning";
+        if (tod.includes("morning")) return "getting your morning rolling";
+        if (tod.includes("midday")) return "right in the middle of the day";
+        if (tod.includes("afternoon")) return "moving through the afternoon";
+        if (tod.includes("evening")) return "settling into the evening";
+        return "taking it easy late tonight";
+      }
+    }
   }
 
-  function compileLessonPart(theme, pack, lang, picked, band, stage, sessionSeed) {
-    const [c0, c1, c2, c3, c4, c5] = slotChunks(picked, 6);
-    const p = [c0, c1, c2, c3, c4, c5].map((c) => soloTarget(lang, c));
-    const m = [c0, c1, c2, c3, c4, c5].map((c) => enGloss(c, false));
-    const raw = [c0, c1, c2, c3, c4, c5];
-    const tip = sanitizeEnglish((pack && pack.tip) || defaultPatternTip(lang));
-    const isBeginner = Number(band) <= 1;
-    const isB1Plus = Number(band) >= 3;
-    const seed = Math.abs(Number(sessionSeed) || 0);
+  function companionOpener(world, seed) {
+    const day = sanitizeEnglish(world.dayName || "today");
+    const tod = sanitizeEnglish(world.timeOfDay || "morning");
+    const custom = sanitizeEnglish(world.customNote || "");
+    const act = activityPhrase(world.activity, tod);
+    if (custom) {
+      const customLines = [
+        `Hey, happy ${day} ${tod}. Sounds like you're ${custom} right now. Just keep doing your thing -- I'll walk alongside you and drop a few natural words into the mix as we go.`,
+        `Hey there, good ${tod}. Since you're ${custom} this ${day}, just leave me in the background and let the rhythm wash over you while we hang out.`,
+        `Good ${tod} on a ${day}. I love that you're ${custom} right now. No classroom vibe here -- I'm just going to talk with you and weave a few useful phrases into the moment.`,
+      ];
+      return customLines[seed % customLines.length];
+    }
+    const baseLines = [
+      `Hey, happy ${day} ${tod}. Looks like you're ${act} right now. Take your time -- I'll just talk with you and drop a handful of real phrases naturally into the conversation.`,
+      `Good ${tod}. Happy ${day} -- whether you're ${act} or just letting the day unfold, keep me in the background like a friend walking beside you.`,
+      `Hey there, ${day} ${tod} already. While you're ${act}, let's just hang out for a bit and let a few fresh expressions drift naturally into your ear.`,
+    ];
+    return baseLines[seed % baseLines.length];
+  }
+
+  function companionContinuation(world, beatNum, seed) {
+    const day = sanitizeEnglish(world.dayName || "today");
+    const tod = sanitizeEnglish(world.timeOfDay || "morning");
+    const custom = sanitizeEnglish(world.customNote || "");
+    const act = custom || activityPhrase(world.activity, tod);
+    const bridges = [
+      `Still hanging out with you while you're ${act}. Another thought that always fits a ${day} ${tod} like this just popped into my head.`,
+      `Staying right in this ${day} ${tod} groove with you. As you keep ${act}, here are a few more real-world phrases that come up all the time.`,
+      `Oh, that actually reminds me -- while you're ${act} this ${tod}, there is a whole other side of everyday conversation worth letting float by.`,
+      `Still right here with you this ${day} ${tod}. Let's drift smoothly into a few fresh pieces you can actually picture using out in the world.`,
+    ];
+    return bridges[(seed + beatNum) % bridges.length];
+  }
+
+  function defaultCompanionNote(lang) {
+    if (/^zh/i.test(lang)) return "One cool thing as you listen: Mandarin does not twist verb endings around for who is talking or past versus present, so words just stack cleanly in the order you think of them.";
+    if (/^es/i.test(lang)) return "One thing you'll feel right away in Spanish is how easily two short everyday chunks sit right next to each other without needing a stiff textbook sentence.";
+    if (/^sv/i.test(lang)) return "Nice little quirk in Swedish: the core words stay clean and steady no matter who is speaking, so once a phrase feels familiar, it works almost anywhere.";
+    if (/^ja/i.test(lang)) return "Notice how calm Japanese rhythm feels -- it leaves out what is already obvious in the moment and lands softly on the feeling at the end.";
+    if (/^ko/i.test(lang)) return "You'll notice Korean likes to set the scene first and drop the main feeling right at the end, which makes casual replies flow really naturally.";
+    return "You never need long stiff sentences to sound human -- dropping two short, honest chunks together carries almost any real conversation.";
+  }
+
+  function compileCompanionBeat(cfg) {
+    const lang = (cfg && cfg.lang) || "es-AR";
+    const startIdx = Math.max(0, Math.min(6, Number(cfg && cfg.startIdx) || 0));
+    const goalIdx = Math.max(startIdx, Math.min(6, Number(cfg && cfg.goalIdx) || startIdx));
+    const secondLang = (cfg && cfg.secondLang && cfg.secondLang !== "none" && cfg.secondLang !== lang) ? cfg.secondLang : "none";
+    const heardConcepts = (cfg && cfg.heardConcepts) || {};
+    const beatNum = Math.max(0, Number(cfg && cfg.beatNum) || 0);
+    const sessionSeed = Number.isFinite(Number(cfg && cfg.sessionSeed)) ? Number(cfg.sessionSeed) : Math.floor(Date.now() / 1000);
+    const recentThemeIds = Array.isArray(cfg && cfg.recentThemeIds) ? cfg.recentThemeIds : [];
+    const excludePhrases = Array.isArray(cfg && cfg.excludePhrases) ? cfg.excludePhrases : [];
+    const world = (cfg && cfg.worldContext) || {
+      dayName: "today",
+      timeOfDay: "morning",
+      clockStr: "",
+      activity: "auto",
+      customNote: "",
+    };
+
+    if (secondLang !== "none") {
+      return {
+        requiresLiveAi: true,
+        isThreeLangGate: true,
+        id: `live-ai-gate-${lang}+${secondLang}-b${startIdx}`,
+        beatNum,
+        lang,
+        secondLang,
+        bandProf: startIdx,
+        goalProf: goalIdx,
+        title: "Live 3-Language Companion",
+        spans: [],
+        chunks: [],
+      };
+    }
+
+    const { theme, pack } = pickThemeForSession(lang, sessionSeed + beatNum, recentThemeIds, heardConcepts);
+    const customChunks = Array.isArray(cfg && cfg.verifiedChunks) && cfg.verifiedChunks.length ? cfg.verifiedChunks : null;
+    const pickResult = customChunks
+      ? { picked: customChunks, skippedKnownCount: 0, reinforcedCount: 0, freshCount: customChunks.length }
+      : pickChunksForUser({
+          lang,
+          startIdx,
+          heardConcepts,
+          chapterNum: beatNum + 1,
+          sessionSeed: sessionSeed + beatNum * 7,
+          themePack: pack,
+          seedSpec: cfg && cfg.seedSpec ? cfg.seedSpec : null,
+          maxChunks: 5,
+          excludePhrases,
+        });
+
+    const picked = slotChunks(pickResult.picked, 5);
+    const p = picked.map((c) => soloTarget(lang, c));
+    const m = picked.map((c) => enGloss(c, false));
+    const seed = Math.abs(sessionSeed + beatNum * 13);
+    const isBeginner = startIdx <= 1;
+    const isB1Plus = startIdx >= 3;
+    const tip = sanitizeEnglish((cfg && cfg.patternTip) || (pack && pack.tip) || defaultCompanionNote(lang));
+    const day = sanitizeEnglish(world.dayName || "today");
+    const tod = sanitizeEnglish(world.timeOfDay || "morning");
+    const custom = sanitizeEnglish(world.customNote || "");
+    const moment = custom || activityPhrase(world.activity, tod);
 
     const spans = [];
     const sayEn = (txt) => spans.push(["en", sanitizeEnglish(txt)]);
     const sayTg = (txt) => spans.push([lang, txt]);
 
-    // Helper: at Band 0/1 strictly emit ONLY anchored chunks or 2-chunk combos (ZERO mystery words!).
-    // At Band 2+, allow the chunk's authentic full .line utterance once anchored.
+    // Strict Band 0/1 rule: emit ONLY anchored chunks or 2-chunk combos (ZERO unexplained foreign words!).
     const sayNatural = (idx, partnerIdx) => {
       if (isBeginner) {
         if (partnerIdx !== undefined && partnerIdx !== null) {
-          sayTg(joinTargetPair(lang, raw[idx].p, raw[partnerIdx].p));
+          sayTg(joinTargetPair(lang, picked[idx].p, picked[partnerIdx].p));
         } else {
           sayTg(p[idx]);
         }
         return;
       }
-      const lA = raw[idx].line || raw[idx].p;
+      const lA = picked[idx].line || picked[idx].p;
       if (partnerIdx !== undefined && partnerIdx !== null) {
-        const lB = raw[partnerIdx].line || raw[partnerIdx].p;
-        if (lA.toLowerCase() !== raw[idx].p.toLowerCase()) {
-          sayTg(joinTargetSentences(lang, lA, raw[partnerIdx].p));
+        if (lA.toLowerCase() !== picked[idx].p.toLowerCase()) {
+          sayTg(joinTargetSentences(lang, lA, picked[partnerIdx].p));
         } else {
-          sayTg(joinTargetPair(lang, raw[idx].p, raw[partnerIdx].p));
+          sayTg(joinTargetPair(lang, picked[idx].p, picked[partnerIdx].p));
         }
       } else {
         sayTg(ensureSentencePunct(lang, lA));
       }
     };
 
-    // ======================================================================
-    // PART 1 (stage 0): INTRO, VOCAB ("X means Y") & QUICK PATTERN (~3.5 min)
-    // ======================================================================
-    if (stage === 0) {
-      const openerFn = OPENERS[seed % OPENERS.length];
-      sayEn(openerFn(theme.introLead));
-
-      // Cluster 1: Words 1, 2, 3 (each clearly translated before & after)
-      sayEn(`So to start, let's look at the word for "${m[0]}."`);
-      sayTg(p[0]);
-      sayEn(`That means "${m[0]}." Hear it one more time.`);
-      sayTg(p[0]);
-
-      sayEn(`Next up, right next to "${m[0]}", we have "${m[1]}."`);
-      sayTg(p[1]);
-      sayEn(`That's "${m[1]}." Let's hear "${m[1]}" once more.`);
-      sayTg(p[1]);
-
-      sayEn(`And the third piece in this first group is "${m[2]}."`);
-      sayTg(p[2]);
-      sayEn(`Again, that means "${m[2]}."`);
-      sayTg(p[2]);
-
-      // Quick recap of Cluster 1
-      sayEn(`Let's pause for a second and hear those first three back to back so they stay clear. First, "${m[0]}".`);
-      sayTg(p[0]);
-      sayEn(`Second, "${m[1]}".`);
-      sayTg(p[1]);
-      sayEn(`And third, "${m[2]}".`);
-      sayTg(p[2]);
-
-      // Quick chill grammar / pattern note right in the middle
-      sayEn(`${tip} So even with just the words we have right now, you can already put "${m[0]}" and "${m[1]}" right together.`);
-      sayTg(joinTargetPair(lang, raw[0].p, raw[1].p));
-      sayEn(`Easy enough, right? That's literally "${m[0]}, ${m[1]}".`);
-
-      // Cluster 2: Words 4, 5, 6 (clearly translated before & after)
-      sayEn(`Now let's grab three more useful pieces to round out today's set. Number four means "${m[3]}."`);
-      sayTg(p[3]);
-      sayEn(`That means "${m[3]}." One more time.`);
-      sayTg(p[3]);
-
-      sayEn(`Number five is "${m[4]}."`);
-      sayTg(p[4]);
-      sayEn(`Right, "${m[4]}." Hear it again.`);
-      sayTg(p[4]);
-
-      sayEn(`And number six, the last new one for today, means "${m[5]}."`);
-      sayTg(p[5]);
-      sayEn(`That's "${m[5]}." Once more so it settles.`);
-      sayTg(p[5]);
-
-      // Put Cluster 2 together + quick pattern link
-      sayEn(`Now listen to how cleanly "${m[3]}" and "${m[4]}" sit next to each other.`);
-      sayTg(joinTargetPair(lang, raw[3].p, raw[4].p));
-      sayEn(`And "${m[4]}" paired with "${m[5]}".`);
-      sayTg(joinTargetPair(lang, raw[4].p, raw[5].p));
-
-      // Calm full-6 walkthrough before transitioning to Part 2 Scenario
-      sayEn(`Before we jump into our scenario, let's do one relaxed pass through all six words with their meanings right beside them. One: "${m[0]}".`);
-      sayTg(p[0]);
-      sayEn(`Two: "${m[1]}".`);
-      sayTg(p[1]);
-      sayEn(`Three: "${m[2]}".`);
-      sayTg(p[2]);
-      sayEn(`Four: "${m[3]}".`);
-      sayTg(p[3]);
-      sayEn(`Five: "${m[4]}".`);
-      sayTg(p[4]);
-      sayEn(`Six: "${m[5]}".`);
-      sayTg(p[5]);
-      sayEn(`And one smooth pair using the start and end of today's set -- "${m[0]}, ${m[5]}".`);
-      sayTg(joinTargetPair(lang, raw[0].p, raw[5].p));
-      sayEn(`Alright, you know all six pieces now. Next up, let's make it interesting and walk through a real scenario together using these exact words.`);
-      return spans;
-    }
-
-    // ======================================================================
-    // PART 2 (stage 1): WALKTHROUGH SCENARIO (~3.5 min)
-    // Natural pivot AFTER vocab is clear. Strict comprehensible input at Band 0/1!
-    // ======================================================================
-    if (stage === 1) {
-      sayEn(`Okay, now that those six words are sitting comfortably in your ear, let's walk through a real scenario together. Imagine ${theme.scenarioPivot}.`);
-      sayEn(`First thing that comes up right when you arrive ${theme.scenarioPlace} is "${m[0]}". Listen.`);
-      sayNatural(0);
-      sayEn(`You point right toward "${m[1]}" too -- "${m[0]}, ${m[1]}".`);
-      sayNatural(0, 1);
-
-      sayEn(`A moment later, "${m[2]}" enters the picture. Remember that means "${m[2]}".`);
-      sayNatural(2);
-      sayEn(`Put that right alongside "${m[1]}" -- "${m[1]}, ${m[2]}".`);
-      sayNatural(1, 2);
-
-      sayEn(`Now someone turns to you and brings up "${m[3]}". Hear how natural it sounds in the middle of the moment.`);
-      sayNatural(3);
-      sayEn(`Right, "${m[3]}". And you tie it straight to "${m[0]}" -- "${m[3]}, ${m[0]}".`);
-      sayNatural(3, 0);
-
-      sayEn(`Stay with the scene ${theme.scenarioPlace}. Now you react with "${m[4]}".`);
-      sayNatural(4);
-      sayEn(`Notice how easy it is to link "${m[4]}" and "${m[5]}" right together -- "${m[4]}, ${m[5]}".`);
-      sayNatural(4, 5);
-
-      sayEn(`Let's replay that little exchange without stopping to translate before each piece, and I'll confirm right after. First:`);
-      sayNatural(0, 1);
-      sayEn(`That was "${m[0]}, ${m[1]}". Next turn:`);
-      sayNatural(2, 3);
-      sayEn(`That was "${m[2]}, ${m[3]}". And the reply:`);
-      sayNatural(4, 5);
-      sayEn(`That was "${m[4]}, ${m[5]}".`);
-
-      sayEn(`Now imagine the scene moves along a few minutes later ${theme.scenarioPlace}. You bring up "${m[0]}" and "${m[2]}" together.`);
-      sayNatural(0, 2);
-      sayEn(`And add "${m[5]}" right onto the end -- "${m[2]}, ${m[5]}".`);
-      sayNatural(2, 5);
-
-      sayEn(`Let's hear how "${m[3]}" connects with "${m[4]}" in the same conversation.`);
-      sayNatural(3, 4);
-      sayEn(`Right, "${m[3]}, ${m[4]}". And one more pass on "${m[1]}" with "${m[5]}".`);
-      sayNatural(1, 5);
-
-      sayEn(`Now let's run the whole mini-scenario cleanly from top to bottom -- just listen and notice how much you understand automatically.`);
-      sayNatural(0);
-      sayNatural(0, 1);
-      sayNatural(2, 3);
-      sayNatural(4, 5);
-      sayEn(`That whole stretch was just your six words from today -- "${m[0]}", "${m[1]}", "${m[2]}", "${m[3]}", "${m[4]}", and "${m[5]}". In this last part, we'll mix them around and lock them in.`);
-      return spans;
-    }
-
-    // ======================================================================
-    // PART 3 (stage 2): FLOW, RECALL & LOCK-IN (~3.5 min)
-    // Band 0/1: relaxed recall + fresh combos (still 100% comprehensible!)
-    // Band 2: ~15-20% EN touchpoints; Band 3+: pure target flow!
-    // ======================================================================
     if (isB1Plus) {
-      // B1+ Stage 2: pure target conversational immersion on today's 6 anchored words!
-      const flowPairs = [
-        [0, 1], [2, 3], [4, 5], [0, 2], [1, 3],
-        [2, 4], [3, 5], [4, 0], [5, 1], [0, 3],
-        [1, 4], [2, 5], [3, 0], [4, 1], [5, 2],
-        [0, 5], [1, 2], [3, 4], [2, 0], [5, 4],
-      ];
-      for (let i = 0; i < flowPairs.length; i++) {
-        const [a, b] = flowPairs[i];
-        sayNatural(a, b);
-        sayNatural(b);
+      if (beatNum === 0) {
+        sayEn(`Hey, happy ${day} ${tod}. While you're ${moment}, let's stay mostly in the language and let these flow naturally.`);
+      } else {
+        sayEn(`Staying with you this ${day} ${tod} -- let's keep the thread moving.`);
       }
-      return spans;
-    }
-
-    if (Number(band) === 2) {
-      sayEn(`Last stretch ${theme.scenarioPlace}. Same six words, much less English now -- just relax and follow the rhythm.`);
-      const flowPairs = [
-        [0, 1], [2, 3], [4, 5], [0, 2], [1, 3],
-        [2, 4], [3, 5], [4, 0], [5, 1], [0, 3],
-        [1, 4], [2, 5], [3, 0], [4, 1], [5, 2],
+      const turns = [
+        [0, 1], [2, 3], [4, 0], [1, 2], [3, 4],
+        [0, 2], [1, 3], [2, 4], [3, 0], [4, 1],
+        [0, 3], [1, 4], [2, 0], [3, 1], [4, 2],
       ];
-      for (let i = 0; i < flowPairs.length; i++) {
-        const [a, b] = flowPairs[i];
-        if (i === 3 || i === 7 || i === 11 || i === 14) {
-          sayEn(`Catch "${m[a]}" and "${m[b]}" right here.`);
+      for (let i = 0; i < turns.length; i++) {
+        const [a, b] = turns[i];
+        if (i === 4 || i === 10) {
+          sayEn(`Catch "${m[a]}" and "${m[b]}" slipping right into the moment.`);
         }
         sayNatural(a, b);
         sayNatural(b);
       }
-      sayEn(`Solid work today. Whenever you're ready, we'll roll straight into a fresh topic next.`);
-      return spans;
+      sayEn(`Just let that sit while you keep ${moment}.`);
+    } else {
+      // Band 0, 1, 2: Warm, grounded, conversational companion — ZERO Pimsleur drills!
+      if (beatNum === 0) {
+        sayEn(companionOpener(world, seed));
+      } else {
+        sayEn(companionContinuation(world, beatNum, seed));
+      }
+
+      sayEn(`Think about the vibe of ${moment}. If "${m[0]}" came up right now while we're talking, here is how it actually sounds.`);
+      sayTg(p[0]);
+      sayEn(`Just "${m[0]}". Let it land softly one more time.`);
+      sayTg(p[0]);
+
+      sayEn(`And right alongside "${m[0]}", people reach for "${m[1]}" all the time.`);
+      sayTg(p[1]);
+      sayEn(`That's "${m[1]}". Hear how smooth it sounds when you drop "${m[0]}" and "${m[1]}" right next to each other.`);
+      sayNatural(0, 1);
+
+      sayEn(`Now picture the ${day} ${tod} unfolding a little further and "${m[2]}" enters the picture.`);
+      sayTg(p[2]);
+      sayEn(`Again, that just means "${m[2]}". Listen once more while you keep doing your thing.`);
+      sayTg(p[2]);
+
+      sayEn(`Notice how you don't have to force anything -- even putting "${m[1]}" right beside "${m[2]}" feels completely natural.`);
+      sayNatural(1, 2);
+      sayEn(`Right, "${m[1]}, ${m[2]}". And back to "${m[0]}" with "${m[2]}".`);
+      sayNatural(0, 2);
+
+      sayEn(tip);
+
+      sayEn(`Speaking of real moments like this ${tod}, another expression worth having in your pocket is "${m[3]}".`);
+      sayTg(p[3]);
+      sayEn(`That means "${m[3]}". Hear it again without trying too hard to memorize it.`);
+      sayTg(p[3]);
+      sayEn(`And see how easily "${m[3]}" connects right back to "${m[0]}" -- "${m[3]}, ${m[0]}".`);
+      sayNatural(3, 0);
+
+      sayEn(`One more natural piece that fits right into a ${day} ${tod} when you're ${moment} is "${m[4]}".`);
+      sayTg(p[4]);
+      sayEn(`Just "${m[4]}". Once more so your ear catches the cadence.`);
+      sayTg(p[4]);
+      sayEn(`Pair that straight with "${m[3]}" -- "${m[3]}, ${m[4]}".`);
+      sayNatural(3, 4);
+
+      sayEn(`Just let those drift together for a second while you're ${moment}. Here's "${m[0]}" and "${m[1]}" again.`);
+      sayNatural(0, 1);
+      sayEn(`And "${m[2]}" flowing right into "${m[4]}".`);
+      sayNatural(2, 4);
+      sayEn(`One last easy pass with "${m[1]}" and "${m[3]}".`);
+      sayNatural(1, 3);
+      sayEn(`And "${m[0]}" with "${m[4]}".`);
+      sayNatural(0, 4);
+
+      sayEn(`No rush at all -- keep ${moment}, and I'll keep talking with you as the ${tod} rolls on.`);
     }
 
-    // Band 0 & Band 1 Part 3: Calm active recall + fresh combos (ZERO unexplained words!)
-    sayEn(`Okay, last few minutes of today's lesson. Let's do a super relaxed ear check on our six words, mix them into a few fresh pairs, and let them settle in.`);
-
-    // Reverse ear checks: target first -> pause -> confirm English meaning
-    sayEn(`I'll say one first and give you a beat to feel what it means. Ready?`);
-    sayTg(p[0]);
-    sayEn(`That was "${m[0]}." Next one:`);
-    sayTg(p[3]);
-    sayEn(`That means "${m[3]}." How about this one?`);
-    sayTg(p[1]);
-    sayEn(`That's "${m[1]}." Next:`);
-    sayTg(p[4]);
-    sayEn(`Right, "${m[4]}." Two more:`);
-    sayTg(p[2]);
-    sayEn(`That was "${m[2]}." And last one:`);
-    sayTg(p[5]);
-    sayEn(`That's "${m[5]}."`);
-
-    // Forward recall: English first -> pause -> target
-    sayEn(`Now let's flip it -- I'll give you the English first, and see if the sound pops into your head right before I say it. First, "${m[1]}".`);
-    sayTg(p[1]);
-    sayEn(`Next, "${m[4]}".`);
-    sayTg(p[4]);
-    sayEn(`How about "${m[0]}"?`);
-    sayTg(p[0]);
-    sayEn(`And "${m[5]}"?`);
-    sayTg(p[5]);
-    sayEn(`How about "${m[2]}"?`);
-    sayTg(p[2]);
-    sayEn(`And "${m[3]}"?`);
-    sayTg(p[3]);
-
-    // Fresh playful combinations of today's exact 6 words
-    sayEn(`Now just sit back and listen to a few fresh combinations of those exact same words -- zero new vocabulary.`);
-    sayTg(joinTargetPair(lang, raw[0].p, raw[3].p));
-    sayEn(`"${m[0]}, ${m[3]}".`);
-    sayTg(joinTargetPair(lang, raw[1].p, raw[4].p));
-    sayEn(`"${m[1]}, ${m[4]}".`);
-    sayTg(joinTargetPair(lang, raw[2].p, raw[5].p));
-    sayEn(`"${m[2]}, ${m[5]}".`);
-    sayTg(joinTargetPair(lang, raw[0].p, raw[4].p));
-    sayTg(joinTargetPair(lang, raw[3].p, raw[5].p));
-    sayEn(`That was "${m[0]}, ${m[4]}" followed by "${m[3]}, ${m[5]}".`);
-
-    // Calm final sweep of all 6
-    sayEn(`One last clean run through all six words from today -- "${m[0]}", "${m[1]}", "${m[2]}", "${m[3]}", "${m[4]}", "${m[5]}".`);
-    for (let i = 0; i < 6; i++) sayTg(p[i]);
-    sayEn(`That's a wrap on ${theme.title.toLowerCase()}. Next lesson will pull up a completely fresh topic automatically.`);
-    return spans;
-  }
-
-  // ════════════════════════════════════════════════════════════════════════
-  // MAIN ENTRYPOINT (compileLesson / compileChapter)
-  // ════════════════════════════════════════════════════════════════════════
-
-  function buildWhySummary(opts) {
-    const { theme, skippedKnown, reinforced, fresh, startIdx } = opts;
-    const parts = [];
-    if (skippedKnown > 0) parts.push(`Skipped ${skippedKnown} known`);
-    if (reinforced > 0) parts.push(`${reinforced} review`);
-    if (fresh > 0) parts.push(`${fresh} fresh words`);
-    if (!parts.length) parts.push(`${theme.shortDesc}`);
-    parts.push("~10 min");
-    if (Number(startIdx) <= 1) return `${theme.shortDesc} · ${parts.join(" · ")}`;
-    return parts.join(" · ");
-  }
-
-  function compileChapter(opts) {
-    const cfg = opts || {};
-    const lang = cfg.lang || "es-AR";
-    const langLabel = cfg.langLabel || (cfg.seedSpec && cfg.seedSpec.label) || lang;
-    const startIdx = Math.max(0, Math.min(6, Number(cfg.startIdx) || 0));
-    const goalIdx = Math.max(startIdx, Math.min(6, Number(cfg.goalIdx ?? startIdx) || startIdx));
-    const secondLangRaw = cfg.secondLang && cfg.secondLang !== "none" && cfg.secondLang !== lang ? cfg.secondLang : "none";
-    const secondActive = secondLangRaw !== "none";
-    const secondLabel = secondActive ? (cfg.secondLabel || (cfg.secondSeedSpec && cfg.secondSeedSpec.label) || secondLangRaw) : "";
-    const heardConcepts = cfg.heardConcepts && typeof cfg.heardConcepts === "object" ? cfg.heardConcepts : {};
-    const chapterNum = Math.max(1, Number(cfg.chapterNum) || 1);
-    const sessionSeed = Number.isFinite(Number(cfg.sessionSeed)) ? Number(cfg.sessionSeed) : Math.floor(Date.now() / 1000);
-    const recentThemeIds = Array.isArray(cfg.recentThemeIds) ? cfg.recentThemeIds : [];
-
-    // 3-Language (Second Target) requires Live AI
-    if (secondActive) {
-      return {
-        id: `live-ai-req-${lang}+${secondLangRaw}-b${startIdx}`,
-        num: chapterNum,
-        minProf: startIdx,
-        bandProf: startIdx,
-        goalProf: goalIdx,
-        requiresLiveAi: true,
-        dualPair: `${lang}|${secondLangRaw}`,
-        title: `3-Language Mode · Live AI Required`,
-        why: `3-language mode (${langLabel} + ${secondLabel}) requires an OpenRouter or OpenAI key in Advanced`,
-        subtitle: `Connect an AI key for live 3-language sessions, or switch to 2-language mode`,
-        tracks: [],
-      };
-    }
-
-    const { theme, pack } = pickThemeForSession(lang, sessionSeed + chapterNum - 1, recentThemeIds, heardConcepts);
-
-    const pick1 = pickChunksForUser({
-      lang,
-      startIdx,
-      heardConcepts,
-      chapterNum,
-      sessionSeed,
-      themePack: pack,
-      seedSpec: cfg.seedSpec || null,
-      maxChunks: 6,
-    });
-
-    const levels = {
-      0: compileLessonPart(theme, pack, lang, pick1.picked, startIdx, 0, sessionSeed),
-      1: compileLessonPart(theme, pack, lang, pick1.picked, startIdx, 1, sessionSeed),
-      2: compileLessonPart(theme, pack, lang, pick1.picked, startIdx, 2, sessionSeed),
-    };
-
-    const vocab = pick1.picked.map((c) => c.p).join(" · ");
-    const tracks = [{
-      id: `${chapterNum}-1`,
-      title: theme.title,
-      focus: vocab,
-      vocab,
-      chunks: pick1.picked.map((c) => ({ p: c.p, m: c.m, lang: c.lang || lang })),
-      levels,
-    }];
-
-    const why = buildWhySummary({
-      theme,
-      skippedKnown: pick1.skippedKnownCount,
-      reinforced: pick1.reinforcedCount,
-      fresh: pick1.freshCount,
-      startIdx,
-    });
+    const focusChunks = picked.slice(0, pickResult.picked.length || 5).map((c) => ({
+      p: c.p,
+      m: c.m,
+      lang: c.lang || lang,
+    }));
+    const vocab = focusChunks.map((c) => c.p).join(" · ");
 
     return {
-      id: `lesson-${lang}-b${startIdx}-${theme.id}-${(sessionSeed % 100000).toString(36)}`,
-      num: chapterNum,
+      id: `beat-${lang}-b${startIdx}-${beatNum}-${(sessionSeed % 100000).toString(36)}`,
+      beatNum,
       themeId: theme.id,
-      minProf: startIdx,
+      lang,
       bandProf: startIdx,
       goalProf: goalIdx,
+      isCompanion: true,
       isScaffold: true,
-      title: theme.title,
-      why,
-      subtitle: theme.shortDesc,
-      tracks,
+      title: `${day} · ${tod}`,
+      subtitle: custom || activityPhrase(world.activity, tod),
+      focus: vocab,
+      vocab,
+      chunks: focusChunks,
+      spans,
+      lastThought: spans.slice(-3).map((s) => s[1]).join(" "),
+    };
+  }
+
+  // Thin backwards-compatible wrapper if anything still calls compileChapter
+  function compileChapter(opts) {
+    const cfg = opts || {};
+    const beat0 = compileCompanionBeat({ ...cfg, beatNum: 0 });
+    if (beat0.requiresLiveAi) return beat0;
+    const beat1 = compileCompanionBeat({ ...cfg, beatNum: 1, excludePhrases: beat0.chunks.map((c) => c.p) });
+    const beat2 = compileCompanionBeat({ ...cfg, beatNum: 2, excludePhrases: [...beat0.chunks, ...beat1.chunks].map((c) => c.p) });
+    return {
+      id: beat0.id,
+      num: Math.max(1, Number(cfg.chapterNum) || 1),
+      themeId: beat0.themeId,
+      minProf: beat0.bandProf,
+      bandProf: beat0.bandProf,
+      goalProf: beat0.goalProf,
+      isScaffold: true,
+      title: beat0.title,
+      why: beat0.subtitle,
+      subtitle: beat0.subtitle,
+      tracks: [{
+        id: `${Math.max(1, Number(cfg.chapterNum) || 1)}-1`,
+        title: beat0.title,
+        focus: beat0.focus,
+        vocab: beat0.vocab,
+        chunks: beat0.chunks,
+        levels: { 0: beat0.spans, 1: beat1.spans, 2: beat2.spans },
+      }],
     };
   }
 
   const api = {
+    compileCompanionBeat,
     compileChapter,
     compileLesson: compileChapter,
-    compileLessonPart,
     pickChunksForUser,
     SCENES: FALLBACK_THEMES,
   };

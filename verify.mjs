@@ -35,7 +35,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-console.log("\nLanguage Stream — Automated Invariant Verification\n" + "=".repeat(52));
+console.log("\nLanguage Stream — Automated Invariant Verification (v28)\n" + "=".repeat(56));
 
 const htmlFile = fs.existsSync(path.join(__dirname, "index.html")) ? "index.html" : "argentinian-stream.html";
 const html = read(htmlFile);
@@ -44,7 +44,6 @@ const themesSrc = read("themes-db.js");
 const scaffoldSrc = read("scaffold-engine.js");
 const curriculumSrc = read("curriculum.js");
 
-// Load browser globals into isolated VM sandbox to execute real module logic
 const sandbox = {
   window: {},
   globalThis: {},
@@ -73,29 +72,26 @@ vm.runInContext(curriculumSrc, sandbox, { filename: "curriculum.js" });
 check("1. Inline JS syntax valid & cache-busters (?v=NN) consistent", () => {
   const inlineMatch = html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i);
   assert(inlineMatch && inlineMatch[1], "Could not locate main inline <script> block");
-  // Throws SyntaxError if any syntax mistake exists in index.html
-  new vm.Script(inlineMatch[1], { filename: "index.html#inline" });
+  new vm.Script(inlineMatch[1], { filename: `${htmlFile}#inline` });
 
   const tags = [...html.matchAll(/<script\s+src="([^"]+)\?v=(\d+)"><\/script>/g)];
   assert(tags.length === 4, `Expected 4 versioned script tags, found ${tags.length}`);
   const versions = new Set(tags.map((m) => m[2]));
   assert(versions.size === 1, `Mismatched cache-buster versions: ${[...versions].join(", ")}`);
   const ver = Number([...versions][0]);
-  assert(ver >= 27, `Expected cache-buster version >= 27, got v=${ver}`);
+  assert(ver >= 28, `Expected cache-buster version >= 28, got v=${ver}`);
 });
 
 // ── 2. Default Playback Speed = 1x ──────────────────────────────────────────
 check("2. Default playback speed is strictly 1× (RATES[0]===1, rateIdx===0, base SSML 0%)", () => {
   assert(/const\s+RATES\s*=\s*\[\s*1\s*,/.test(html), "RATES must start with 1");
   assert(/let\s+rateIdx\s*=\s*0\s*;/.test(html), "rateIdx must initialize to 0 (1×)");
-  assert(!/rateIdx\s*=\s*[12]\s*;[\s\S]{0,120}applyProficiency/.test(html), "applyProficiency must not force non-1x rate");
-  // Ensure applyProficiency doesn't overwrite rateIdx
   const apMatch = html.match(/function\s+applyProficiency[\s\S]*?\n\s{6}\}/);
   assert(apMatch, "applyProficiency not found");
   assert(!/\brateIdx\s*=/.test(apMatch[0]), "applyProficiency must NOT override user/default rateIdx");
 });
 
-// ── 3. Chill Normal-Person Voices (No Infomercial DragonHD / News Anchor) ───
+// ── 3. Chill Normal-Person Voices ───────────────────────────────────────────
 check("3. Normal-person voices (Emma/Brian Multilingual EN + Xiaoxiao/Yunxi chat ZH)", () => {
   assert(/en-US-EmmaMultilingualNeural/.test(html), "EN female voice must be en-US-EmmaMultilingualNeural");
   assert(/en-US-BrianMultilingualNeural/.test(html), "EN male voice must be en-US-BrianMultilingualNeural");
@@ -136,27 +132,44 @@ check("7. 1-tap AI mode toggle (#ai-mode-btn, #ai-mode-seg, #ai-quick-modal)", (
   assert(/id="ai-quick-modal"/.test(html), "1-field #ai-quick-modal sheet must exist");
 });
 
-// ── 8. Beta Join Key Label ("Join key (for beta only)") ─────────────────────
+// ── 8. Beta Join Key Label ──────────────────────────────────────────────────
 check("8. Join key label says 'Join key (for beta only)' (no 'invite code')", () => {
   assert(/Join key \(for beta only\)/i.test(html), "Missing 'Join key (for beta only)' label");
   assert(!/invite code/i.test(html), "Legacy 'invite code' wording must not appear");
 });
 
-// ── 9. AI Mode Anti-Duplicate & Anti-Stub Architecture ──────────────────────
-check("9. AI Mode uses 4-call parallel Plan+3-Parts & NEVER clones l0 into l1/l2", () => {
+// ── 9. ONE Single Continuous Companion Player (No Pimsleur Tabs/Arrows/Dots) ─
+check("9. ONE single continuous audio player (no 3-part tabs, no lesson arrows/dots, no Next button)", () => {
+  assert(!/id="ch-prev"/.test(html), "Chapter prev arrow must NOT exist in single-player companion");
+  assert(!/id="ch-next"/.test(html), "Chapter next arrow must NOT exist in single-player companion");
+  assert(!/id="ch-dots"/.test(html), "Chapter dots must NOT exist in single-player companion");
+  assert(!/data-lv="1"/.test(html), "3-part Pimsleur lesson tabs (data-lv) must NOT exist");
+  assert(!/data-action="next"/.test(html), "Lesson-skipping Next button must NOT exist");
+  assert(/id="live-dot"/.test(html), "Live pulsing companion indicator dot must exist");
+});
+
+// ── 10. Real-Time World Context (Day, Time of Day, What You're Up To) ───────
+check("10. Real-time day/time/activity world context wired into single companion player", () => {
+  assert(/function\s+getWorldContext\s*\(/.test(html), "getWorldContext() must exist");
+  assert(/WORLD_ACTIVITIES/.test(html), "WORLD_ACTIVITIES chips must exist");
+  assert(/id="world-note-input"/.test(html), "'What are you up to?' note input must exist");
+  assert(/data-world-act/.test(html), "Activity chip selector must be wired");
+});
+
+// ── 11. Continuous AI Companion Architecture & Anti-Duplicate Guard ─────────
+check("11. Live AI uses continuous rolling-memory beats + Vocab Firewall + anti-duplicate guard", () => {
   assert(!/0:\s*l0\.length\s*\?\s*l0\s*:\s*fallback/.test(html), "Forbidden fallback cloning (l0 -> l1/l2) detected!");
-  assert(/Promise\.all\(\[generatePart\(0\),\s*generatePart\(1\),\s*generatePart\(2\)\]\)/.test(html), "AI must run 3 parallel distinct part calls");
+  assert(/lastThought/.test(html) && /prevSpans/.test(html), "AI beat generator must carry rolling lastThought & prevSpans memory");
   assert(/function\s+partsTooSimilar\s*\(/.test(html), "partsTooSimilar() anti-duplicate guard must exist");
   assert(/function\s+isValidAiPartSpans\s*\(/.test(html), "isValidAiPartSpans() anti-stub guard must exist");
   assert(/sanitizeChunksWithFirewall/.test(html), "Client-side Vocab Firewall must exist in AI generator");
-  assert(/compileLessonPart/.test(html), "Deterministic per-part backstop must be wired");
+  assert(/compileCompanionBeat/.test(html), "Companion backstop must be wired");
 });
 
-// ── 10. Simulate Broken Stub / Cloned AI Parts Against Validator ──────────────
-check("10. Anti-stub & anti-duplicate validator rejects 10-sec stubs and cloned parts", () => {
-  // Extract validator functions directly from index.html and test them live!
+// ── 12. Simulate Broken Stub / Duplicate AI Beat Against Validator ──────────
+check("12. Anti-stub & anti-duplicate validator rejects 10-sec stubs and repeated beats", () => {
   const fnBlockMatch = html.match(/(function normVocabKey[\s\S]*?function isValidAiPartSpans[\s\S]*?\n      \})/);
-  assert(fnBlockMatch, "Could not extract validator functions from index.html");
+  assert(fnBlockMatch, "Could not extract validator functions from HTML");
   const vBox = {};
   vm.createContext(vBox);
   vm.runInContext(fnBlockMatch[1], vBox);
@@ -167,18 +180,17 @@ check("10. Anti-stub & anti-duplicate validator rejects 10-sec stubs and cloned 
   ];
   assert(!vBox.isValidAiPartSpans(stub10s, [], { baseTag: "en", requireBaseStart: true }), "Validator MUST reject 2-span 10-second stub");
 
-  const richPart0 = Array.from({ length: 24 }, (_, i) => [i % 2 === 0 ? "en" : "es-AR", `Distinct part zero sentence number ${i} with plenty of natural words to reach audio length.`]);
-  const richPart1 = Array.from({ length: 24 }, (_, i) => [i % 2 === 0 ? "en" : "es-AR", `Scenario walkthrough beat number ${i} walking you through a real moment step by step.`]);
-  assert(vBox.isValidAiPartSpans(richPart0, [], { baseTag: "en", requireBaseStart: true, minBaseRatio: 0.35 }), "Validator should accept valid rich Part 0");
-  assert(!vBox.isValidAiPartSpans(richPart0, [richPart0]), "Validator MUST reject cloned Part 0 === Part 1");
-  assert(vBox.isValidAiPartSpans(richPart1, [richPart0]), "Validator should accept distinct rich Part 1");
+  const beat0 = Array.from({ length: 24 }, (_, i) => [i % 2 === 0 ? "en" : "es-AR", `Monday morning coffee companion line ${i} chatting naturally in your moment.`]);
+  const beat1 = Array.from({ length: 24 }, (_, i) => [i % 2 === 0 ? "en" : "es-AR", `Continuing the walk outside on beat one line ${i} with fresh words and ideas.`]);
+  assert(vBox.isValidAiPartSpans(beat0, [], { baseTag: "en", requireBaseStart: true, minBaseRatio: 0.35 }), "Validator should accept rich Beat 0");
+  assert(!vBox.isValidAiPartSpans(beat0, [beat0]), "Validator MUST reject duplicate Beat 0 === Beat 1");
+  assert(vBox.isValidAiPartSpans(beat1, [beat0]), "Validator should accept distinct rich Beat 1");
 });
 
-// ── 11. Vocab-Awareness Proof (Skips tranqui 7x, hoy/dale/mañana 3x) ────────
-check("11. Vocab-awareness skips ALL known/3x+ words (tranqui, hoy, dale, mañana) across 6 lessons", () => {
+// ── 13. Vocab-Awareness Proof (Skips tranqui 7x, hoy/dale/mañana 3x) ────────
+check("13. Vocab-awareness skips ALL known/3x+ words (tranqui, hoy, dale, mañana) across 6 beats", () => {
   const engine = sandbox.LS_SCAFFOLD_ENGINE;
-  assert(engine && typeof engine.compileChapter === "function", "LS_SCAFFOLD_ENGINE missing");
-  assert(typeof engine.compileLessonPart === "function", "LS_SCAFFOLD_ENGINE.compileLessonPart must be exported");
+  assert(engine && typeof engine.compileCompanionBeat === "function", "LS_SCAFFOLD_ENGINE.compileCompanionBeat missing");
 
   const heardConcepts = {
     "es-AR::tranqui": { lang: "es-AR", phrase: "tranqui", count: 7, status: "learning" },
@@ -192,36 +204,29 @@ check("11. Vocab-awareness skips ALL known/3x+ words (tranqui, hoy, dale, mañan
   const banned = new Set(["tranqui", "hoy", "manana", "un rato", "tenes ganas", "dale", "un cafe"]);
   const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 
-  const seenThemes = new Set();
+  const exclude = [];
   for (let i = 0; i < 6; i++) {
-    const ch = engine.compileChapter({
+    const beat = engine.compileCompanionBeat({
       lang: "es-AR",
       startIdx: 0,
       goalIdx: 3,
-      chapterNum: i + 1,
+      beatNum: i,
       heardConcepts,
       sessionSeed: 1000 + i * 37,
-      recentThemeIds: [...seenThemes],
+      excludePhrases: exclude,
+      worldContext: { dayName: "Monday", timeOfDay: "morning", activity: "coffee", customNote: "" },
     });
-    seenThemes.add(ch.themeId);
-    const track = ch.tracks[0];
-    assert(track && Array.isArray(track.chunks) && track.chunks.length === 6, `Lesson ${i + 1} must have 6 chunks`);
-    for (const c of track.chunks) {
-      assert(!banned.has(norm(c.p)), `Banned/known phrase "${c.p}" leaked into Lesson ${i + 1}!`);
+    assert(Array.isArray(beat.chunks) && beat.chunks.length === 5, `Beat ${i} must have 5 chunks`);
+    assert(Array.isArray(beat.spans) && beat.spans.length >= 26, `Beat ${i} too short (${beat.spans.length} spans)`);
+    for (const c of beat.chunks) {
+      assert(!banned.has(norm(c.p)), `Banned/known phrase "${c.p}" leaked into Beat ${i}!`);
+      exclude.push(c.p);
     }
-    // Verify all 3 parts are rich (~3 min each) and distinct!
-    for (const lv of [0, 1, 2]) {
-      const spans = track.levels[lv];
-      assert(spans.length >= 30, `Lesson ${i + 1} part ${lv} too short (${spans.length} spans)`);
-    }
-    assert(track.levels[0][0][1] !== track.levels[1][0][1], "Part 0 and Part 1 openings must differ");
-    assert(track.levels[1][0][1] !== track.levels[2][0][1], "Part 1 and Part 2 openings must differ");
   }
-  assert(seenThemes.size >= 4, `Expected fresh theme rotation across 6 opens, got only ${seenThemes.size} themes`);
 });
 
-// ── 12. Strict Comprehensible Input at Band 0 & Band 1 Across ALL 18 Languages
-check("12. Zero unexplained foreign words at Band 0 & Band 1 across all 18 languages", () => {
+// ── 14. Strict Comprehensible Input at Band 0 & Band 1 Across ALL 18 Languages
+check("14. Zero unexplained foreign words at Band 0 & Band 1 across all 18 languages", () => {
   const engine = sandbox.LS_SCAFFOLD_ENGINE;
   const lex = sandbox.LS_LEXICON_DB;
   const langs = Object.keys(lex);
@@ -230,32 +235,32 @@ check("12. Zero unexplained foreign words at Band 0 & Band 1 across all 18 langu
   const norm = (s) => String(s || "").toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, "");
   for (const code of langs) {
     for (const band of [0, 1]) {
-      const ch = engine.compileChapter({ lang: code, startIdx: band, goalIdx: 3, chapterNum: 1, sessionSeed: 42 });
-      const tr = ch.tracks[0];
-      const allowedFragments = tr.chunks.map((c) => norm(c.p)).filter(Boolean);
-      for (const lv of [0, 1, 2]) {
-        const spans = tr.levels[lv];
-        assert(spans.length >= 30, `${code} band ${band} part ${lv} too short (${spans.length})`);
-        for (const [spLang, spTxt] of spans) {
-          if (spLang === "en") continue;
-          // Every target span at Band 0/1 must be composed ONLY of today's 6 taught chunks!
-          let rem = norm(spTxt);
-          const sorted = [...allowedFragments].sort((a, b) => b.length - a.length);
-          for (const frag of sorted) {
-            rem = rem.split(frag).join("");
-          }
-          assert(rem.length === 0, `${code} band ${band} part ${lv} emitted unexplained target text "${spTxt}" (leftover: "${rem}")`);
-        }
+      const beat = engine.compileCompanionBeat({
+        lang: code,
+        startIdx: band,
+        goalIdx: 3,
+        beatNum: 0,
+        sessionSeed: 42,
+        worldContext: { dayName: "Monday", timeOfDay: "morning", activity: "walking", customNote: "" },
+      });
+      const allowedFragments = beat.chunks.map((c) => norm(c.p)).filter(Boolean);
+      assert(beat.spans.length >= 26, `${code} band ${band} beat too short (${beat.spans.length})`);
+      for (const [spLang, spTxt] of beat.spans) {
+        if (spLang === "en") continue;
+        let rem = norm(spTxt);
+        const sorted = [...allowedFragments].sort((a, b) => b.length - a.length);
+        for (const frag of sorted) rem = rem.split(frag).join("");
+        assert(rem.length === 0, `${code} band ${band} emitted unexplained target text "${spTxt}" (leftover: "${rem}")`);
       }
     }
   }
 });
 
-// ── 13. Simulated AI Pink-Elephant Attack Blocked by Client-Side Vocab Firewall
-check("13. Client-side Vocab Firewall blocks LLM Pink-Elephant leak of known/3x+ words", () => {
+// ── 15. Simulated AI Pink-Elephant Attack Blocked by Client-Side Vocab Firewall
+check("15. Client-side Vocab Firewall blocks LLM Pink-Elephant leak of known/3x+ words", () => {
   const normKeyMatch = html.match(/(function normVocabKey[\s\S]*?\n      \})/);
   const banFnMatch = html.match(/(function buildBannedSet[\s\S]*?function isBannedPhrase[\s\S]*?\n        \})/);
-  assert(normKeyMatch && banFnMatch, "Could not extract Vocab Firewall helpers from index.html");
+  assert(normKeyMatch && banFnMatch, "Could not extract Vocab Firewall helpers from HTML");
   const fwBox = {
     heardConcepts: {
       "es-AR::tranqui": { lang: "es-AR", phrase: "tranqui", count: 7, status: "learning" },
@@ -278,16 +283,38 @@ check("13. Client-side Vocab Firewall blocks LLM Pink-Elephant leak of known/3x+
   }
 });
 
-// ── 14. Zero 3rd-Person Fictional Stories or Infomercial Hype Copy ──────────
-check("14. Zero 3rd-person stories (Sam/Maya/Leo/Clara) & zero cheerleading hype", () => {
+// ── 16. Zero Pimsleur Drills, Zero 3rd-Person Stories, Zero Hype Copy ───────
+check("16. Zero Pimsleur drills, zero 3rd-person stories (Sam/Maya/Leo/Clara) & zero hype", () => {
+  const pimsleurBans = [
+    /Number four means/i,
+    /Let's do a super relaxed ear check/i,
+    /Before we jump into our scenario/i,
+    /Solid work today/i,
+    /Awesome!!|Amazing job!!|You are doing great!!/i,
+  ];
   for (const [fname, content] of [["scaffold-engine.js", scaffoldSrc], ["themes-db.js", themesSrc]]) {
     assert(!/\b(Sam|Maya|Leo|Clara)\b/.test(content), `Found banned 3rd-person fictional character in ${fname}`);
-    assert(!/(Awesome!!|Amazing job!!|You are doing great!!)/i.test(content), `Found banned infomercial hype in ${fname}`);
+    for (const rx of pimsleurBans) {
+      assert(!rx.test(content), `Found banned Pimsleur/hype phrase matching ${rx} in ${fname}`);
+    }
   }
 });
 
-// ── 15. Security Hygiene: Zero Committed Secrets / API Keys / Tokens ────────
-check("15. Zero committed API keys, Bearer tokens, or private secrets in repo", () => {
+// ── 17. Live Day/Time/Moment Companion Proof (Beat 0 greets moment, Beat 1 continues)
+check("17. Companion speaks directly into your day, time & custom moment and continues seamlessly", () => {
+  const engine = sandbox.LS_SCAFFOLD_ENGINE;
+  const world = { dayName: "Monday", timeOfDay: "morning", clockStr: "9:24 AM", activity: "walking", customNote: "walking the dog in the rain" };
+  const b0 = engine.compileCompanionBeat({ lang: "es-AR", startIdx: 0, beatNum: 0, sessionSeed: 7, worldContext: world });
+  const b1 = engine.compileCompanionBeat({ lang: "es-AR", startIdx: 0, beatNum: 1, sessionSeed: 7, worldContext: world, excludePhrases: b0.chunks.map((c) => c.p) });
+  const opener0 = b0.spans[0][1];
+  const opener1 = b1.spans[0][1];
+  assert(/Monday/i.test(opener0) && /morning/i.test(opener0) && /walking the dog in the rain/i.test(opener0), `Beat 0 opener missed user's moment: "${opener0}"`);
+  assert(opener0 !== opener1, "Beat 1 must continue conversation instead of repeating Beat 0 opener");
+  assert(!/^Hey, happy/i.test(opener1), `Beat 1 must NOT re-greet like a fresh tape: "${opener1}"`);
+});
+
+// ── 18. Security Hygiene: Zero Committed Secrets / API Keys / Tokens ────────
+check("18. Zero committed API keys, Bearer tokens, or private secrets in repo", () => {
   const files = fs.readdirSync(__dirname).filter((f) => /\.(html|js|mjs|json|md)$/.test(f));
   const secretPatterns = [
     /sk-or-v1-[a-zA-Z0-9]{20,}/,
@@ -305,7 +332,7 @@ check("15. Zero committed API keys, Bearer tokens, or private secrets in repo", 
   }
 });
 
-console.log("=".repeat(52));
+console.log("=".repeat(56));
 if (failed === 0) {
   console.log(`ALL ${passed} INVARIANTS PASSED ✓  Safe to mirror & push to main!\n`);
   process.exit(0);

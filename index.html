@@ -150,84 +150,93 @@
       white-space: nowrap; flex-shrink: 0;
     }
     .ch-outer {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
       padding: 0 2px; width: 100%; min-width: 0;
     }
     .ch-outer-mid { flex: 1; min-width: 0; text-align: center; }
     .ch-outer-title {
-      font-size: 14.5px; font-weight: 700; color: var(--text);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-size: 15px; font-weight: 700; color: var(--text);
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.22);
+      display: inline-block; flex-shrink: 0; transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .live-dot.on {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(0, 229, 153, 0.75);
+      animation: livePulse 1.8s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.48; transform: scale(0.86); }
     }
     .ch-outer-sub {
       font-family: var(--mono); font-size: 10px; color: var(--muted);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-top: 1px;
     }
-    .ch-arrow {
-      width: 30px; height: 30px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface); color: var(--dim); font-size: 16px; cursor: pointer;
-      display: grid; place-items: center; flex-shrink: 0;
-    }
-    .ch-arrow:hover { border-color: var(--border-hi); color: var(--text); }
-    .ch-dots { display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; }
-    .ch-dot {
-      width: 6px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.16);
-      transition: width 0.2s ease, background 0.2s ease;
-    }
-    .ch-dot.active { width: 18px; background: var(--accent); }
 
-    /* ── Horizontally Swipeable Chapter Card Deck ─────────────────────────── */
+    /* ── Single Continuous Companion Player ─────────────────────────────── */
     .deck {
       width: 100%;
       max-width: 100%;
       min-width: 0;
-      display: flex;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      -webkit-overflow-scrolling: touch;
-      gap: 12px;
-      scrollbar-width: none;
+      display: block;
       padding: 2px 0;
     }
-    .deck::-webkit-scrollbar { display: none; }
 
     .ch-card {
-      flex: 0 0 100%;
       width: 100%;
       max-width: 100%;
       min-width: 0;
-      scroll-snap-align: center;
-      scroll-snap-stop: always;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
       overflow: hidden;
     }
     .ch-card.active-card { border-color: rgba(0, 229, 153, 0.30); }
     .ch-card.ai-card { border-color: rgba(56, 189, 248, 0.40); }
 
-    .seg {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px;
-      height: 31px; width: 100%; min-width: 0; padding: 3px; background: var(--bg);
-      border: 1px solid var(--border); border-radius: 8px;
+    .world-bar {
+      display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0;
     }
-    .seg button {
-      border: 0; border-radius: 6px; background: transparent;
-      color: var(--dim); font-size: 11px; font-weight: 600; cursor: pointer;
+    .world-chips {
+      display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none;
+      -webkit-overflow-scrolling: touch; padding-bottom: 1px;
     }
-    .seg button.active { background: var(--accent); color: #04130d; }
-
-    .orbits { display: flex; gap: 4px; flex-wrap: wrap; width: 100%; min-width: 0; }
-    .orb-chip {
-      font-family: var(--mono); font-size: 10px; padding: 3px 7px; border-radius: 5px;
-      border: 1px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer;
-      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    .world-chips::-webkit-scrollbar { display: none; }
+    .world-chip {
+      flex-shrink: 0; border: 1px solid var(--border); background: var(--bg);
+      color: var(--dim); font-size: 11px; font-weight: 600; padding: 5px 9px;
+      border-radius: 999px; cursor: pointer; white-space: nowrap;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
     }
-    .orb-chip.done { color: var(--dim); border-color: rgba(56, 189, 248, 0.35); }
-    .orb-chip.active { color: var(--accent); border-color: rgba(0, 229, 153, 0.55); background: var(--accent-dim); }
+    .world-chip:hover { border-color: var(--border-hi); color: var(--text); }
+    .world-chip.active {
+      border-color: rgba(0, 229, 153, 0.55); background: var(--accent-dim); color: var(--accent);
+    }
+    .world-input-row {
+      display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0;
+    }
+    .world-input {
+      flex: 1; min-width: 0; height: 32px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      padding: 0 10px; font-size: 12px; outline: none;
+    }
+    .world-input::placeholder { color: var(--muted); }
+    .world-input:focus { border-color: rgba(0, 229, 153, 0.55); }
+    .world-go {
+      height: 32px; padding: 0 11px; border-radius: 9px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+      color: var(--text); font-size: 11px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+    }
+    .world-go:hover { border-color: var(--border-hi); }
 
     .stage {
       width: 100%; max-width: 100%; min-width: 0;
@@ -861,8 +870,7 @@
       <div class="top-bar">
         <span id="scroll-up-cue" class="scroll-cue">↑ Setup</span>
         <div class="top-bar-right">
-          <button id="ai-mode-btn" class="ai-pill" type="button" title="Switch between Standard and Live AI mode">AI: Off</button>
-          <button id="ai-pill" class="ai-pill" type="button" title="Start a fresh ~10 min lesson">↻ New</button>
+          <button id="ai-mode-btn" class="ai-pill" type="button" title="Switch between Standard and Live AI companion">AI: Off</button>
           <span id="mix-badge" class="micro" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:104px;">es-AR</span>
           <button id="rate" class="micro" type="button">1×</button>
           <span id="clock" class="micro">00:00</span>
@@ -870,19 +878,16 @@
         </div>
       </div>
 
-      <!-- Lesson Title OUTSIDE on top of the player -->
+      <!-- Companion Header -->
       <div class="ch-outer">
-        <button id="ch-prev" class="ch-arrow" type="button" aria-label="Previous lesson" style="display:none;">‹</button>
         <div class="ch-outer-mid">
-          <div id="ch-title" class="ch-outer-title">Today's Lesson</div>
-          <div id="ch-sub" class="ch-outer-sub">Fresh ~10 min session ready</div>
+          <div id="ch-title" class="ch-outer-title"><span id="live-dot" class="live-dot"></span><span id="ch-title-text">Your Companion</span></div>
+          <div id="ch-sub" class="ch-outer-sub">Live companion ready</div>
         </div>
-        <button id="ch-next" class="ch-arrow" type="button" aria-label="Next lesson" style="display:none;">›</button>
       </div>
-      <div id="ch-dots" class="ch-dots" aria-hidden="true" style="display:none;"></div>
 
-      <!-- Lesson Card Deck -->
-      <div id="deck" class="deck" aria-label="Today's lesson"></div>
+      <!-- Single Continuous Companion Player -->
+      <div id="deck" class="deck" aria-label="Live language companion"></div>
 
       <!-- Proven Proficiency Heatmap Bar (fills strictly from proven knowledge, NOT selector!) -->
       <div class="fluency" id="fluency-card" aria-label="Proven proficiency heatmap">
@@ -922,7 +927,7 @@
           </div>
         </div>
         <div id="history-list" class="history-list">
-          <div class="hist-empty">Queued topics &amp; finished lessons appear here.</div>
+          <div class="hist-empty">Your recent companion moments appear here.</div>
         </div>
         <div id="vocab-panel" class="history-list" style="display:none;"></div>
       </section>
@@ -934,10 +939,10 @@
     <div id="ai-quick-modal" class="ai-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
       <div class="ai-modal">
         <div class="ai-modal-head">
-          <span id="ai-modal-title" class="ai-modal-title">✦ Switch to Live AI Mode</span>
+          <span id="ai-modal-title" class="ai-modal-title">✦ Switch to Live AI Companion</span>
           <button id="ai-modal-close" class="micro" type="button" aria-label="Close">✕</button>
         </div>
-        <div class="ai-modal-sub">Live AI generates custom ~10 min lessons on any topic (and unlocks 3-language mode) for ~$0.002/lesson.</div>
+        <div class="ai-modal-sub">Live AI speaks directly to your day, time of day, and what you're doing right now (and unlocks 3-language mode) for ~$0.001/beat.</div>
         <label class="field">
           <span class="label">
             <span>OpenRouter or OpenAI Key</span>
@@ -948,9 +953,9 @@
         <label class="field">
           <span class="label">AI Model</span>
           <select id="quick-llm-model" class="inp">
-            <option value="openai/gpt-4o-mini">GPT-4o mini (~$0.002/lesson)</option>
-            <option value="google/gemini-2.5-flash">Gemini 2.5 Flash (~$0.002/lesson)</option>
-            <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku (~$0.008/lesson)</option>
+            <option value="openai/gpt-4o-mini">GPT-4o mini (~$0.001/beat)</option>
+            <option value="google/gemini-2.5-flash">Gemini 2.5 Flash (~$0.001/beat)</option>
+            <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku (~$0.004/beat)</option>
           </select>
         </label>
         <div id="quick-llm-msg" class="acct-msg"></div>
@@ -963,10 +968,10 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=27"></script>
-  <script src="themes-db.js?v=27"></script>
-  <script src="scaffold-engine.js?v=27"></script>
-  <script src="curriculum.js?v=27"></script>
+  <script src="lexicon-db.js?v=28"></script>
+  <script src="themes-db.js?v=28"></script>
+  <script src="scaffold-engine.js?v=28"></script>
+  <script src="curriculum.js?v=28"></script>
   <script>
     (function () {
       "use strict";
@@ -1303,8 +1308,92 @@
       const RECENT_THEMES_KEY = "ls_v7_recent_themes";
       let recentThemesByLang = loadJson(RECENT_THEMES_KEY, {});
       if (!recentThemesByLang || typeof recentThemesByLang !== "object") recentThemesByLang = {};
-      // Fresh randomized seed on EVERY open so you never repeat the same opening lesson twice in a row!
+      // Fresh randomized seed on EVERY open so the companion feels genuinely alive!
       let sessionSeed = (Date.now() % 100000) ^ Math.floor(Math.random() * 65535);
+
+      // ── Real-Time World Context (Day of Week, Time of Day, What You're Up To) ──
+      const WORLD_CTX_KEY = "ls_v8_world_ctx";
+      const WORLD_ACTIVITIES = [
+        { id: "auto", label: "Auto" },
+        { id: "coffee", label: "☕ Coffee" },
+        { id: "walking", label: "🚶 Walking" },
+        { id: "commuting", label: "🚗 Commuting" },
+        { id: "cooking", label: "🍳 Cooking" },
+        { id: "working", label: "💻 Break" },
+        { id: "winding_down", label: "🌙 Winding down" },
+      ];
+      let savedWorldCtx = loadJson(WORLD_CTX_KEY, {});
+      if (!savedWorldCtx || typeof savedWorldCtx !== "object") savedWorldCtx = {};
+      // Expire saved activity/note after 4 hours so yesterday's moment doesn't linger!
+      const worldAgeMs = Date.now() - Number(savedWorldCtx.updatedAt || 0);
+      let worldActivity = (worldAgeMs < 4 * 3600 * 1000 && savedWorldCtx.activity) ? String(savedWorldCtx.activity) : "auto";
+      let worldNote = (worldAgeMs < 4 * 3600 * 1000 && savedWorldCtx.note) ? String(savedWorldCtx.note).trim() : "";
+
+      function saveWorldState() {
+        saveJson(WORLD_CTX_KEY, { activity: worldActivity, note: worldNote, updatedAt: Date.now() });
+      }
+
+      function getWorldContext() {
+        const now = new Date();
+        const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        const dayName = days[now.getDay()] || "today";
+        const isWeekend = now.getDay() === 0 || now.getDay() === 6;
+        const hour = now.getHours();
+        const mins = String(now.getMinutes()).padStart(2, "0");
+        const h12 = ((hour + 11) % 12) + 1;
+        const ampm = hour >= 12 ? "PM" : "AM";
+        const clockStr = `${h12}:${mins} ${ampm}`;
+        let timeOfDay = "morning";
+        if (hour >= 5 && hour <= 8) timeOfDay = "early morning";
+        else if (hour >= 9 && hour <= 11) timeOfDay = "morning";
+        else if (hour >= 12 && hour <= 14) timeOfDay = "midday";
+        else if (hour >= 15 && hour <= 17) timeOfDay = "afternoon";
+        else if (hour >= 18 && hour <= 20) timeOfDay = "evening";
+        else if (hour >= 21 && hour <= 23) timeOfDay = "night";
+        else timeOfDay = "late night";
+        const actObj = WORLD_ACTIVITIES.find((a) => a.id === worldActivity);
+        const actShort = worldNote || (worldActivity !== "auto" && actObj ? actObj.label.replace(/^[^\w]+/, "").trim().toLowerCase() : timeOfDay);
+        return {
+          dayName,
+          isWeekend,
+          hour,
+          clockStr,
+          timeOfDay,
+          activity: worldActivity,
+          customNote: worldNote,
+          summary: `${dayName} ${timeOfDay} (${clockStr})${worldNote ? " — " + worldNote : worldActivity !== "auto" ? " — " + actShort : ""}`,
+        };
+      }
+
+      function applyWorldContextChange(pivotImmediately = false) {
+        saveWorldState();
+        const bk = bandKey(lang, effectiveStartIdx(lang), bridgeLang);
+        const list = chaptersByBand[bk];
+        if (Array.isArray(list) && list.length > chIdx + 1) {
+          // Drop any stale prefetched future beats so the very next beat speaks to the new moment!
+          list.splice(chIdx + 1);
+        }
+        if (!playing) {
+          // Not playing right now -> refresh current ready beat immediately so Play speaks to this moment
+          delete chaptersByBand[bk];
+          chIdx = 0;
+          trIdx = 0;
+          level = 0;
+          renderDeck(false);
+        } else if (pivotImmediately) {
+          // User explicitly typed what they're up to while playing -> queue fresh beat right now!
+          const card = activeCardEl();
+          if (card) {
+            const st = card.querySelector('[data-slot="status"]');
+            if (st) st.textContent = "Got it — bringing that up next…";
+          }
+          renderOuterHeader();
+          void prefetchAhead();
+        } else {
+          renderDeck(false);
+          void prefetchAhead();
+        }
+      }
 
       function recordRecentTheme(forLang, themeId) {
         if (!forLang || !themeId) return;
@@ -1357,31 +1446,32 @@
         return {
           id: `live-ai-gate-${l}+${bLang}-b${pIdx}`,
           num: 1,
+          beatNum: 0,
           minProf: Number(pIdx),
           bandProf: Number(pIdx),
           isThreeLangGate: true,
           requiresLiveAi: !live,
           dualPair: `${l}|${bLang}`,
-          title: live ? `${l1} + ${l2} Live Lesson` : `3-Language Mode · Live AI Required`,
+          title: live ? `${l1} + ${l2} Companion` : `3-Language Companion · Live AI Required`,
           why: live
-            ? `Live trilingual lesson ready for ${l1} (${tier.code}) + ${l2}`
-            : `3-language mode (${l1} + ${l2}) requires an OpenRouter or OpenAI key in Advanced`,
+            ? `Live trilingual companion ready for ${l1} (${tier.code}) + ${l2}`
+            : `3-language companion (${l1} + ${l2}) requires Live AI`,
           subtitle: live
-            ? `Tap Play to generate today's live 3-language lesson`
-            : `Connect an OpenRouter / OpenAI key, or switch to 2-language mode for instant audio`,
+            ? `Tap Play to start talking across ${l1} & ${l2}`
+            : `Connect an OpenRouter / OpenAI key, or switch to 2-language mode`,
           tracks: [{
             id: "1-1",
-            title: `${l1} + ${l2} Lesson`,
+            title: `${l1} + ${l2} Companion`,
             focus: live
-              ? `Live AI will craft a fresh ~10 min trilingual lesson`
-              : `Requires OpenRouter / OpenAI key in Advanced`,
+              ? `Live AI companion weaving ${l1} & ${l2} into your moment`
+              : `Requires OpenRouter / OpenAI key`,
             vocab: `${l1} + ${l2}`,
-            levels: { 0: [], 1: [], 2: [] },
+            levels: { 0: [] },
           }],
         };
       }
 
-      // Build or retrieve the lesson deck for (lang, startIdx, optional secondTarget)
+      // Build or retrieve the continuous companion beat stream for (lang, startIdx, optional secondTarget)
       function bandKey(l = lang, pIdx = effectiveStartIdx(lang), bLang = bridgeLang) {
         const clamped = Math.max(0, Math.min(6, Number(pIdx) || 0));
         if (bLang && bLang !== "none" && bLang !== l && VOICE_PAIRS[bLang]) {
@@ -1390,29 +1480,56 @@
         return `${l}|${clamped}`;
       }
 
-      function compileScaffoldForBand(l = lang, sIdx = effectiveStartIdx(lang), bLang = bridgeLang, chapterNum = 1) {
-        if (!window.LS_SCAFFOLD_ENGINE || typeof window.LS_SCAFFOLD_ENGINE.compileChapter !== "function") return null;
+      function wrapCompanionBeatAsStreamItem(beat, beatNum = 0) {
+        if (!beat) return null;
+        return {
+          id: beat.id,
+          num: beatNum + 1,
+          beatNum,
+          themeId: beat.themeId,
+          bandProf: beat.bandProf,
+          goalProf: beat.goalProf,
+          isCompanion: true,
+          isScaffold: Boolean(beat.isScaffold),
+          isAi: Boolean(beat.isAi),
+          title: beat.title,
+          why: beat.subtitle,
+          subtitle: beat.subtitle,
+          lastThought: beat.lastThought || "",
+          tracks: [{
+            id: `beat-${beatNum + 1}`,
+            title: beat.title,
+            focus: beat.focus || beat.vocab || "",
+            vocab: beat.vocab || "",
+            chunks: beat.chunks || [],
+            levels: { 0: beat.spans || [] },
+          }],
+        };
+      }
+
+      function compileScaffoldForBand(l = lang, sIdx = effectiveStartIdx(lang), bLang = bridgeLang, beatNum = 0, excludePhrases = []) {
+        if (!window.LS_SCAFFOLD_ENGINE || typeof window.LS_SCAFFOLD_ENGINE.compileCompanionBeat !== "function") return null;
         const clamped = Math.max(0, Math.min(6, Number(sIdx) || 0));
         const hasSecond = isSecondTargetActive(bLang, l);
         if (hasSecond) return null; // 3-language mode requires Live AI
         const gIdx = Math.max(clamped, Math.min(6, Number(profByLang[l] ?? profIdx ?? clamped)));
         const recentIds = Array.isArray(recentThemesByLang[l]) ? recentThemesByLang[l] : [];
-        const compiled = window.LS_SCAFFOLD_ENGINE.compileChapter({
+        const beat = window.LS_SCAFFOLD_ENGINE.compileCompanionBeat({
           lang: l,
           langLabel: VOICE_PAIRS[l]?.label || l,
           startIdx: clamped,
           goalIdx: gIdx,
           secondLang: "none",
           heardConcepts,
-          chapterNum,
+          beatNum,
           sessionSeed,
           recentThemeIds: recentIds,
+          excludePhrases,
+          worldContext: getWorldContext(),
           seedSpec: LANGUAGE_CATALOG[l] || VOICE_PAIRS[l],
-          tierCode: profTier(l, clamped).code,
-          goalCode: profTier(l, gIdx).code,
         });
-        if (compiled && compiled.themeId) recordRecentTheme(l, compiled.themeId);
-        return compiled;
+        if (beat && beat.themeId) recordRecentTheme(l, beat.themeId);
+        return wrapCompanionBeatAsStreamItem(beat, beatNum);
       }
 
       function chaptersForBand(l = lang, pIdx = effectiveStartIdx(lang), bLang = bridgeLang) {
@@ -1421,39 +1538,11 @@
         const bk = bandKey(l, pIdx, bKeyLang);
         if (chaptersByBand[bk]) return chaptersByBand[bk];
 
-        const tier = profTier(l, pIdx);
-        const meta = bandMetaFor(pIdx);
         const deckList = [];
-
         if (!hasSecond) {
-          // ALWAYS compile ONE fresh ~10-minute themed lesson for today!
-          const compiled = compileScaffoldForBand(l, pIdx, "none", 1);
-          if (compiled && compiled.tracks && compiled.tracks.length) {
-            deckList.push(compiled);
-          } else {
-            const basePool = chaptersByLang[l] || [];
-            if (basePool[0]) {
-              const clone = structuredClone(basePool[0]);
-              clone.id = `${bk}-l1`;
-              clone.num = 1;
-              clone.bandProf = Number(pIdx);
-              clone.why = clone.why || meta.why;
-              clone.tracks = (clone.tracks || []).map((t, i) => ({ ...t, id: `1-${i + 1}` }));
-              deckList.push(clone);
-            }
-          }
-        }
-
-        // Attach only explicitly queued/custom Live AI lessons for this band (if any)
-        const savedForBand = Array.isArray(savedCustomChapters[bk]) ? savedCustomChapters[bk] : [];
-        for (const ch of savedForBand) {
-          if (ch && ch.id && (hasSecond || ch.customTopic) && !deckList.some((x) => x.id === ch.id)) {
-            const c = structuredClone(ch);
-            c.num = deckList.length + 1;
-            c.bandProf = Number(pIdx);
-            c.why = c.why || meta.why;
-            c.tracks = (c.tracks || []).map((t, i) => ({ ...t, id: `${c.num}-${i + 1}` }));
-            deckList.push(c);
+          const beat0 = compileScaffoldForBand(l, pIdx, "none", 0, []);
+          if (beat0 && beat0.tracks && beat0.tracks.length) {
+            deckList.push(beat0);
           }
         }
 
@@ -2282,7 +2371,7 @@
         return Boolean(aiModeEnabled && hasLiveAiCredentials());
       }
 
-      async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum }) {
+      async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum, beatNum = 0, lastThought = "", prevSpans = null, excludePhrases = [] }) {
         const llmKey = $("llm-key").value.trim();
         const srv = activeBackendUrl();
         const tok = activeSessionToken();
@@ -2295,11 +2384,8 @@
         const gIdx = Math.max(sIdx, Math.min(6, Number(forGoalIdx ?? profByLang[forLang] ?? sIdx)));
         const startTier = profTier(forLang, sIdx);
         const goalTier = profTier(forLang, gIdx);
-        const bMeta = bandMetaFor(sIdx);
-        const lvLabels = levelLabelsFor(sIdx);
-        const l0Rule = bMeta.aiL0.replace(/BASE/g, baseLabel);
-        const l1Rule = bMeta.aiL1.replace(/BASE/g, baseLabel);
-        const l2Rule = bMeta.aiL2.replace(/BASE/g, baseLabel);
+        const world = getWorldContext();
+        const momentTopic = String(topic || world.customNote || "").trim();
 
         const isThreeLang = Boolean(forBridge && forBridge !== "none" && forBridge !== forLang && VOICE_PAIRS[forBridge]);
         const bLabel = isThreeLang ? VOICE_PAIRS[forBridge].label : "";
@@ -2309,9 +2395,7 @@
         const bGoalTier = isThreeLang ? profTier(forBridge, bGIdx) : null;
         const bMix = Number(forBridgeMix ?? bridgeMix);
 
-        const recentTitles = trackHistory.filter((h) => h.lang === forLang).slice(0, 8).map((h) => h.title).join(", ");
-
-        // Build HARD Client-Side Vocab Firewall (kills LLM Pink-Elephant bug where prompt-listed banned words get copied!)
+        // HARD Client-Side Vocab Firewall (blocks known / 3+ heard words like "tranqui" from ever being re-taught!)
         function buildBannedSet(targetCode) {
           const banned = new Set();
           for (const c of Object.values(heardConcepts)) {
@@ -2327,7 +2411,6 @@
           const nk = normVocabKey(phrase);
           if (!nk) return true;
           if (bannedSet.has(nk)) return true;
-          // Also block exact token match for single-word banned terms (e.g. "tranqui" inside "¡Tranqui!")
           for (const b of bannedSet) {
             if (!b) continue;
             if (nk === b) return true;
@@ -2341,16 +2424,33 @@
         const bannedPrimary = buildBannedSet(forLang);
         const bannedSecondary = isThreeLang ? buildBannedSet(forBridge) : new Set();
 
-        const topMasteredHint = Object.values(heardConcepts)
-          .filter((c) => c && c.lang === forLang && (c.status === "known" || (c.count || 0) >= 3))
-          .sort((a, b) => (b.count || 0) - (a.count || 0))
-          .slice(0, 12)
-          .map((c) => c.phrase);
-        const stillLearningHint = Object.values(heardConcepts)
-          .filter((c) => c && c.lang === forLang && c.status !== "known" && (c.count || 0) >= 1 && (c.count || 0) <= 2)
-          .sort((a, b) => (b.count || 0) - (a.count || 0))
-          .slice(0, 4)
-          .map((c) => c.phrase);
+        // Pre-pick 5 Firewall-verified fresh words so the companion always brings genuinely new vocab into your moment!
+        function pickFreshForCompanion(targetCode, bannedSet, bandForCode, count) {
+          const out = [];
+          const seen = new Set((excludePhrases || []).map(normVocabKey).filter(Boolean));
+          if (window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.pickChunksForUser === "function") {
+            const res = window.LS_SCAFFOLD_ENGINE.pickChunksForUser({
+              lang: targetCode,
+              startIdx: bandForCode,
+              heardConcepts,
+              chapterNum: (beatNum || 0) + (nextNum || 1),
+              sessionSeed: sessionSeed + (beatNum || 0) * 19 + 7,
+              excludePhrases,
+              maxChunks: count + 10,
+            });
+            for (const c of (res?.picked || [])) {
+              const nk = normVocabKey(c.p);
+              if (!nk || seen.has(nk) || isBannedPhrase(c.p, bannedSet)) continue;
+              seen.add(nk);
+              out.push({ p: String(c.p).trim(), m: String(c.m).trim(), lang: targetCode });
+              if (out.length >= count) break;
+            }
+          }
+          return out;
+        }
+
+        const verifiedChunks = pickFreshForCompanion(forLang, bannedPrimary, sIdx, 5);
+        const verifiedChunks2 = isThreeLang ? pickFreshForCompanion(forBridge, bannedSecondary, bSIdx, 4) : [];
 
         async function postAiJson(messages, maxTokens) {
           let endpoint = "";
@@ -2430,38 +2530,7 @@
             .filter(([l]) => allowed.has(l));
         }
 
-        // ── STEP 1: Compact Lesson Plan Call (Theme + Pattern Tip + Scenario + 10 Candidate Chunks) ──
-        if ($("ch-sub")) $("ch-sub").textContent = "✦ Planning fresh words…";
-        const planSys = [
-          `You are planning ONE fresh ~10-minute audio lesson for Language Stream.`,
-          `Pick a clear, engaging everyday theme and provide 10 fresh, high-utility short words/chunks in ${langLabel} appropriate for ${startTier.label}${isThreeLang ? ` PLUS 6 fresh chunks in ${bLabel} appropriate for ${bStartTier.label}` : ""}.`,
-          `Also write:`,
-          `- "patternTip": 1-2 chill, plain-${baseLabel} sentences about a helpful sentence pattern (ZERO foreign words inside patternTip!).`,
-          `- "scenarioPremise": 1 vivid sentence starting with "you are..." describing the real-life scenario for Part 2 (talking to "you", NEVER fictional 3rd-person characters like Sam/Maya/Leo!).`,
-          `Return ONLY valid JSON: ${isThreeLang
-            ? `{"title":"2-4 word theme","why":"short calm summary","patternTip":"plain ${baseLabel} tip","scenarioPremise":"you are ...","chunks":[{"p":"${langLabel} chunk","m":"short ${baseLabel} meaning"}],"chunks2":[{"p":"${bLabel} chunk","m":"short ${baseLabel} meaning"}]}`
-            : `{"title":"2-4 word theme","why":"short calm summary","patternTip":"plain ${baseLabel} tip","scenarioPremise":"you are ...","chunks":[{"p":"${langLabel} chunk","m":"short ${baseLabel} meaning"}]}`}`,
-        ].join(" ");
-        const planUser = [
-          `Lesson ${nextNum} in ${langLabel} (${startTier.code}→${goalTier.code})${isThreeLang ? ` + ${bLabel} (${bStartTier.code}→${bGoalTier.code})` : ""}.`,
-          `Requested topic: ${topic || "pick a fresh everyday theme (e.g. street market & cooking, taking the train, rainy day walk, meeting a neighbor, checking into a hotel, weekend plans, visiting a pharmacy, or coastal travel)"}.`,
-          recentTitles ? `Do not repeat these recent themes: ${recentTitles}.` : "",
-          topMasteredHint.length ? `The listener has already mastered these words — DO NOT include them in chunks: ${topMasteredHint.join(", ")}.` : "",
-          stillLearningHint.length ? `Optional (at most 1): ${stillLearningHint.join(", ")}.` : "",
-        ].filter(Boolean).join(" ");
-
-        let plan = {};
-        try {
-          plan = await postAiJson([
-            { role: "system", content: planSys },
-            { role: "user", content: planUser },
-          ], 1000);
-        } catch (err) {
-          throw err;
-        }
-
-        // ── Client-Side Vocab Firewall: scrub banned/known words & top up deterministically to 6 fresh chunks ──
-        function sanitizeChunksWithFirewall(rawList, targetCode, bannedSet, targetCount, bandForCode) {
+        function sanitizeChunksWithFirewall(rawList, targetCode, bannedSet, fallbackList) {
           const out = [];
           const seen = new Set();
           if (Array.isArray(rawList)) {
@@ -2470,260 +2539,151 @@
               const pStr = String(c.p).trim();
               const mStr = String(c.m).trim();
               const nk = normVocabKey(pStr);
-              if (!pStr || !mStr || !nk || seen.has(nk)) continue;
-              if (isBannedPhrase(pStr, bannedSet)) continue;
+              if (!pStr || !mStr || !nk || seen.has(nk) || isBannedPhrase(pStr, bannedSet)) continue;
               seen.add(nk);
               out.push({ p: pStr, m: mStr, lang: targetCode });
-              if (out.length >= targetCount) break;
+              if (out.length >= 5) break;
             }
           }
-          if (out.length < targetCount && window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.pickChunksForUser === "function") {
-            const topUp = window.LS_SCAFFOLD_ENGINE.pickChunksForUser({
-              lang: targetCode,
-              startIdx: bandForCode,
-              heardConcepts,
-              chapterNum: nextNum,
-              sessionSeed: sessionSeed + nextNum + 17,
-              maxChunks: targetCount + 8,
-            });
-            for (const c of (topUp?.picked || [])) {
-              const nk = normVocabKey(c.p);
-              if (!nk || seen.has(nk) || isBannedPhrase(c.p, bannedSet)) continue;
-              seen.add(nk);
-              out.push({ p: String(c.p).trim(), m: String(c.m).trim(), lang: targetCode });
-              if (out.length >= targetCount) break;
-            }
+          for (const c of (fallbackList || [])) {
+            if (out.length >= 5) break;
+            const nk = normVocabKey(c.p);
+            if (!nk || seen.has(nk) || isBannedPhrase(c.p, bannedSet)) continue;
+            seen.add(nk);
+            out.push(c);
           }
-          return out.slice(0, targetCount);
+          return out;
         }
 
-        const verifiedChunks = sanitizeChunksWithFirewall(plan.chunks, forLang, bannedPrimary, 6, sIdx);
-        const verifiedChunks2 = isThreeLang ? sanitizeChunksWithFirewall(plan.chunks2, forBridge, bannedSecondary, 4, bSIdx) : [];
-        if (!verifiedChunks.length) throw new Error("AI plan returned no valid vocabulary");
+        const chunkSpecText = verifiedChunks.map((c) => `"${c.p}" (${c.m})`).join(", ");
+        const chunk2SpecText = verifiedChunks2.map((c) => `"${c.p}" (${c.m})`).join(", ");
+        const densityRule = sIdx <= 1
+          ? `LEVEL (${startTier.label}): Majority ${baseLabel} (~65-75%). STRICT COMPREHENSIBLE INPUT: NEVER drop unexplained foreign words or untranslated sentences! Every single ${langLabel} word or short phrase you weave into conversation MUST have its natural ${baseLabel} meaning woven right beside it casually.`
+          : sIdx === 2
+          ? `LEVEL (${startTier.label}): Balanced ~50% ${baseLabel} / 50% ${langLabel}, weaving natural everyday sentences and clarifying new phrases gently in passing.`
+          : `LEVEL (${startTier.label}→${goalTier.label}): Predominantly natural ${langLabel} (~75-90% target language) like a fluent friend talking directly to you in your day, dipping into ${baseLabel} only briefly if a fresh phrase pops up.`;
 
-        const planTitle = String(plan.title || topic || `Fresh Lesson ${nextNum}`).trim();
-        const planPatternTip = String(plan.patternTip || "You do not need long textbook sentences to sound natural — pairing two short, clear chunks carries most everyday moments.").trim();
-        const planScenario = String(plan.scenarioPremise || `you are out in town having a relaxed everyday moment around ${planTitle.toLowerCase()}`).trim().replace(/^imagine\s+/i, "");
-
-        const chunkSpecText = verifiedChunks.map((c, idx) => `${idx + 1}. "${c.p}" = "${c.m}"`).join(" | ");
-        const chunk2SpecText = verifiedChunks2.map((c, idx) => `${idx + 1}. "${c.p}" = "${c.m}"`).join(" | ");
-
-        // Build deterministic backstop theme object (used ONLY if a single part fails even after retry — NEVER clones another part!)
-        const aiThemeObj = {
-          id: `ai-${Date.now().toString(36)}`,
-          title: planTitle,
-          introLead: `everyday words around ${planTitle.toLowerCase()}`,
-          scenarioPivot: planScenario,
-          scenarioPlace: "in this moment",
-          shortDesc: planTitle,
-        };
-
-        function buildThreeLangPartBackstop(partIdx) {
-          const spans = [];
-          const sayBase = (t) => spans.push([baseTag, t]);
-          const say1 = (t) => spans.push([forLang, t]);
-          const say2 = (t) => spans.push([forBridge, t]);
-          const c1 = verifiedChunks;
-          const c2 = verifiedChunks2.length ? verifiedChunks2 : verifiedChunks;
-          if (partIdx === 0) {
-            sayBase(`Alright, let's get started. Today we're exploring ${planTitle.toLowerCase()} across both ${langLabel} and ${bLabel}, keeping them cleanly separated so your ear switches effortlessly.`);
-            for (let i = 0; i < Math.min(4, c1.length); i++) {
-              sayBase(`In ${langLabel}, "${c1[i].m}" is:`);
-              say1(c1[i].p);
-              sayBase(`Again, that means "${c1[i].m}" in ${langLabel}.`);
-              say1(c1[i].p);
-            }
-            sayBase(`Now let's switch ears cleanly over to ${bLabel} for the companion words.`);
-            for (let i = 0; i < Math.min(4, c2.length); i++) {
-              sayBase(`In ${bLabel}, "${c2[i].m}" is:`);
-              say2(c2[i].p);
-              sayBase(`Once more, "${c2[i].m}" in ${bLabel}.`);
-              say2(c2[i].p);
-            }
-            sayBase(`${planPatternTip} Next up, let's bring both sets into a relaxed scenario.`);
-            return spans;
-          }
-          if (partIdx === 1) {
-            sayBase(`Okay, now that those words are clear, let's walk through a real scenario together. Imagine ${planScenario}.`);
-            for (let i = 0; i < Math.min(4, c1.length); i++) {
-              const partner = c1[(i + 1) % c1.length];
-              sayBase(`First in ${langLabel}, "${c1[i].m}" comes up right away.`);
-              say1(c1[i].p);
-              sayBase(`You pair it naturally with "${partner.m}".`);
-              say1(`${c1[i].p}, ${partner.p}`);
-            }
-            sayBase(`Now switch channels cleanly to ${bLabel} for the next stretch of the moment.`);
-            for (let i = 0; i < Math.min(4, c2.length); i++) {
-              const partner = c2[(i + 1) % c2.length];
-              sayBase(`In ${bLabel}, here is "${c2[i].m}".`);
-              say2(c2[i].p);
-              sayBase(`And alongside "${partner.m}".`);
-              say2(`${c2[i].p}, ${partner.p}`);
-            }
-            sayBase(`Clean switch between both languages. In the last part, we'll run a relaxed ear check on all of them.`);
-            return spans;
-          }
-          sayBase(`Alright, last stretch for today's lesson. Let's do a quick, relaxed ear check switching cleanly between ${langLabel} and ${bLabel}.`);
-          for (let i = 0; i < Math.min(4, c1.length); i++) {
-            sayBase(`First in ${langLabel}, catch what this means:`);
-            say1(c1[i].p);
-            sayBase(`That was "${c1[i].m}".`);
-          }
-          sayBase(`Now over to ${bLabel}:`);
-          for (let i = 0; i < Math.min(4, c2.length); i++) {
-            sayBase(`Catch this one in ${bLabel}:`);
-            say2(c2[i].p);
-            sayBase(`Right, "${c2[i].m}".`);
-          }
-          sayBase(`Solid session today across both ${langLabel} and ${bLabel}.`);
-          return spans;
-        }
-
-        // ── STEP 2: 3 Focused Parallel Part Calls (Guarantees 3 genuinely distinct ~3-3.5 min parts!) ──
-        if ($("ch-sub")) $("ch-sub").textContent = "✦ Writing 3-part ~10 min lesson…";
-
-        const commonRules = [
-          `You are a calm, chill, grounded normal-person audio host talking directly to "you" (the listener).`,
-          `NORMAL-PERSON TONE: Relaxed, warm, unhurried human friend talking into a mic. ZERO infomercial hype, ZERO cheerleading ("Awesome!!", "Amazing job!!"), almost zero exclamation marks.`,
-          `HARD BANS: (1) NO 3rd-person stories about fictional characters ("Sam", "Maya", "Leo", "Clara"). (2) NEVER repeat the same sentence mechanically across languages. (3) Spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO foreign words inside "${baseTag}" spans!). Every ${langLabel} word/phrase MUST be its own span tagged "${forLang}"${isThreeLang ? ` and every ${bLabel} word/phrase its own span tagged "${forBridge}"` : ""}.`,
-          sIdx <= 1
-            ? `STRICT COMPREHENSIBLE INPUT (${startTier.label}): ONLY use the verified target words listed below — NEVER drop unexplained foreign words or unanchored sentences!`
-            : `LEVEL ANCHOR (${startTier.label}→${goalTier.label}): Keep phrasing natural for ${startTier.label} and anchor all 6 focus words cleanly.`,
-          `VERIFIED ${langLabel} WORDS FOR TODAY (use ONLY these focus words; do NOT introduce old mastered words): ${chunkSpecText}.`,
+        const sysPrompt = [
+          `You are ONE warm, grounded, observant human companion talking directly to your friend ("you") in real time — like walking beside them or sitting across the table while they go about their day.`,
+          `THIS IS NOT A PIMSLEUR TAPE OR CLASSROOM LESSON!`,
+          `HARD ANTI-PIMSLEUR BANS: NEVER say "Number one", "Number two", "Let's pause and recap", "What does this one mean?", "Listen and repeat", "Let's do an ear check", "Part 1", "Lesson", "Scenario", "Solid work today", "Awesome!", "Amazing job!", or any quiz/drill/flashcard language. Almost ZERO exclamation marks!`,
+          `HARD BAN ON STORIES: NEVER invent 3rd-person stories about fictional characters ("Sam", "Maya", "Leo", "Clara"). Speak ONLY to "you" in YOUR real world right now!`,
+          `BE IN THEIR WORLD RIGHT NOW: Naturally acknowledge the actual day (${world.dayName}), time of day (${world.timeOfDay}, ${world.clockStr}), and what they're doing (${momentTopic || world.activity}). Riff like a thoughtful friend on the vibe of a ${world.dayName} ${world.timeOfDay}, what's around them, and let 4-5 fresh ${langLabel} phrases drift organically into the conversation — explaining what each means effortlessly in passing rather than drilling them.`,
+          beatNum === 0
+            ? `OPENING BEAT: Open naturally like a friend greeting you right now ("Hey, happy ${world.dayName} ${world.timeOfDay}..." — warm, unhurried, matching the energy of ${world.timeOfDay}).`
+            : `CONTINUATION BEAT #${beatNum + 1} (MID-CONVERSATION!): DO NOT re-greet, DO NOT say "Hey welcome back" or "Alright let's get started". Pick up seamlessly mid-hangout from what you just said: "${String(lastThought || "").slice(0, 220)}".`,
+          densityRule,
+          `FRESH ${langLabel} WORDS TO WEAVE IN NATURALLY (use these or super-relevant words for what they're doing right now — NEVER lecture old mastered words): ${chunkSpecText}.`,
           isThreeLang
-            ? `VERIFIED ${bLabel} WORDS FOR TODAY (separate cleanly with a ${baseLabel} bridge, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}): ${chunk2SpecText}.`
+            ? `TRILINGUAL COMPANION: Also weave ${bLabel} (tag "${forBridge}", at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) using fresh words (${chunk2SpecText}). NEVER translate the exact same sentence into 3 languages — switch cleanly with a warm ${baseLabel} bridge.`
             : "",
-          `OUTPUT FORMAT: Return ONLY valid JSON: {"spans":[["${baseTag}","..."],["${forLang}","..."], ...]} with 30 to 42 natural conversational spans (~3-3.5 minutes spoken audio). NEVER return fewer than 26 spans!`,
+          `STRICT NATIVE-VOICE TAG RULE: Spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO foreign words inside "${baseTag}" spans!). Every ${langLabel} phrase MUST be its own span tagged "${forLang}"${isThreeLang ? ` and every ${bLabel} phrase tagged "${forBridge}"` : ""}.`,
+          `Return ONLY valid JSON: {"spans":[["${baseTag}","..."],["${forLang}","..."], ...],"chunks":[{"p":"target phrase","m":"short ${baseLabel} meaning"}]} with 26 to 38 natural conversational spans (~2.5 minutes of relaxed speech). NEVER return fewer than 22 spans!`,
         ].filter(Boolean).join(" ");
 
-        const partDirectives = [
-          [
-            `YOU ARE WRITING PART 1 OF 3 ("${lvLabels[0]}"): INTRO, VOCAB ("X means Y") & QUICK PATTERN.`,
-            `Role: ${l0Rule}`,
-            `Open calmly by greeting the listener ("Alright, let's get started...") and naming today's theme ("${planTitle}").`,
-            `Walk through ALL 6 verified ${langLabel} words ONE BY ONE${isThreeLang ? ` (and the ${bLabel} words cleanly bridged)` : ""}, explicitly stating what EVERY single word means in ${baseLabel} BEFORE AND AFTER saying it ("That means '...'").`,
-            `Halfway through, share this relaxed pattern note in your own natural words: "${planPatternTip}"`,
-            `Finish Part 1 with a smooth recap of all 6 words and a natural handoff ("Next up, let's step into a real scenario together using these exact words.").`,
-          ].join(" "),
-          [
-            `YOU ARE WRITING PART 2 OF 3 ("${lvLabels[1]}"): WALKTHROUGH SCENARIO (MUST BE COMPLETELY DIFFERENT FROM PART 1!).`,
-            `Role: ${l1Rule}`,
-            `Open by pivoting into the scenario ("Okay, now that those six words are sitting comfortably, let's walk through a real scenario together. Imagine ${planScenario}...").`,
-            `Guide "you" beat by beat through the scenario using ONLY today's verified words in realistic 2-chunk combinations and mini-exchanges (confirming meanings cleanly at ${startTier.label}).`,
-            `Near the end, replay the mini-scenario smoothly so the listener hears how effortlessly they follow it, then hand off to Part 3.`,
-          ].join(" "),
-          [
-            `YOU ARE WRITING PART 3 OF 3 ("${lvLabels[2]}"): FLOW, RECALL & LOCK-IN (MUST BE COMPLETELY DIFFERENT FROM PARTS 1 & 2!).`,
-            `Role: ${l2Rule}`,
-            `Open calmly ("Alright, last stretch for today's lesson...").`,
-            sIdx >= 3
-              ? `Deliver a sustained, natural ${langLabel} flow weaving all 6 focus words into varied fresh conversational turns (${isThreeLang ? `switching cleanly to ${bLabel} for complementary turns` : "staying predominantly in " + langLabel}).`
-              : `Run a super relaxed two-way ear check: first say each target word and pause a beat before confirming its ${baseLabel} meaning ("What does this one mean?" -> target -> "Right, ..."), then flip it (${baseLabel} first -> target), then weave fresh 2-word pairs the listener has not heard yet, and close warmly.`,
-          ].join(" "),
-        ];
+        const userPrompt = [
+          `Right now: ${world.summary}.`,
+          momentTopic ? `What they're up to right now: "${momentTopic}". Speak directly into this moment!` : "",
+          `Language: ${langLabel} (${startTier.code}→${goalTier.code})${isThreeLang ? ` + ${bLabel}` : ""}.`,
+          beatNum > 0 ? `Continue the exact same conversation seamlessly (beat ${beatNum + 1}) without resetting.` : `Start talking naturally right into their ${world.dayName} ${world.timeOfDay}.`,
+        ].filter(Boolean).join(" ");
 
-        async function generatePart(partIdx, extraCorrection = "") {
-          const messages = [
-            { role: "system", content: commonRules },
-            {
-              role: "user",
-              content: [
-                `Theme: "${planTitle}". Level: ${startTier.code}→${goalTier.code}.`,
-                partDirectives[partIdx],
-                extraCorrection,
-                `Remember: emit 30 to 42 distinct spans inside {"spans":[...]}!`,
-              ].filter(Boolean).join(" "),
-            },
-          ];
-          try {
-            const parsed = await postAiJson(messages, 3200);
-            return normSpans(parsed?.spans || parsed?.levels?.[String(partIdx)] || parsed?.levels?.[partIdx]);
-          } catch {
-            return [];
-          }
+        async function runBeatCall(extraNote = "") {
+          const parsed = await postAiJson([
+            { role: "system", content: sysPrompt },
+            { role: "user", content: extraNote ? `${userPrompt} ${extraNote}` : userPrompt },
+          ], 2800);
+          return {
+            spans: normSpans(parsed?.spans || parsed?.levels?.["0"] || parsed?.levels?.[0]),
+            rawChunks: Array.isArray(parsed?.chunks) ? parsed.chunks : [],
+          };
         }
 
-        const partOpts = (idx) => ({
+        const valOpts = {
           baseTag,
-          requireBaseStart: idx === 0 && sIdx <= 1,
-          minBaseRatio: idx === 0 && sIdx <= 1 ? 0.35 : 0,
-        });
-
-        let [l0, l1, l2] = await Promise.all([generatePart(0), generatePart(1), generatePart(2)]);
-
-        // Validate length AND cross-part distinctness; retry ONLY any failed part ONCE!
-        const retryTasks = [];
-        if (!isValidAiPartSpans(l0, [], partOpts(0))) {
-          retryTasks.push(
-            generatePart(0, "CORRECTION: Your previous draft was too short. Write at least 32 full conversational spans introducing all 6 words with explicit meanings and a recap.")
-              .then((res) => { if (res.length) l0 = res; })
-          );
-        }
-        if (!isValidAiPartSpans(l1, [l0], partOpts(1))) {
-          retryTasks.push(
-            generatePart(1, "CORRECTION: Your previous draft was too short or too similar to Part 1. Write 32 completely distinct spans walking through the real-life scenario.")
-              .then((res) => { if (res.length) l1 = res; })
-          );
-        }
-        if (!isValidAiPartSpans(l2, [l0, l1], partOpts(2))) {
-          retryTasks.push(
-            generatePart(2, "CORRECTION: Your previous draft was too short or repeated Part 1/2. Write 32 completely distinct spans doing active ear-check recall and fresh combinations.")
-              .then((res) => { if (res.length) l2 = res; })
-          );
-        }
-        if (retryTasks.length) await Promise.all(retryTasks);
-
-        // Deterministic per-part backstop if any single part STILL fails — NEVER clone l0 into l1 or l2!
-        const backstopPart = (partIdx) => {
-          if (isThreeLang) return buildThreeLangPartBackstop(partIdx);
-          if (window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.compileLessonPart === "function") {
-            return window.LS_SCAFFOLD_ENGINE.compileLessonPart(
-              aiThemeObj,
-              { tip: planPatternTip, chunks: verifiedChunks },
-              forLang,
-              verifiedChunks,
-              sIdx,
-              partIdx,
-              sessionSeed + nextNum
-            );
-          }
-          return buildThreeLangPartBackstop(partIdx);
+          requireBaseStart: sIdx <= 1,
+          minBaseRatio: sIdx <= 1 ? 0.35 : 0,
         };
+        const comparePrev = Array.isArray(prevSpans) && prevSpans.length ? [prevSpans] : [];
 
-        if (!isValidAiPartSpans(l0, [], partOpts(0))) l0 = backstopPart(0);
-        if (!isValidAiPartSpans(l1, [l0], partOpts(1))) l1 = backstopPart(1);
-        if (!isValidAiPartSpans(l2, [l0, l1], partOpts(2))) l2 = backstopPart(2);
+        let result = { spans: [], rawChunks: [] };
+        try {
+          result = await runBeatCall();
+        } catch (err) {
+          if (beatNum === 0) throw err;
+        }
 
-        const allChunks = isThreeLang ? [...verifiedChunks, ...verifiedChunks2] : verifiedChunks;
+        if (!isValidAiPartSpans(result.spans, comparePrev, valOpts)) {
+          try {
+            result = await runBeatCall("CORRECTION: Your previous draft was too short or too similar to what you already said. Write 28-36 genuinely fresh, warm conversational spans continuing naturally.");
+          } catch {}
+        }
+
+        let finalSpans = result.spans;
+        const finalChunks1 = sanitizeChunksWithFirewall(result.rawChunks, forLang, bannedPrimary, verifiedChunks);
+        const allChunks = isThreeLang ? [...finalChunks1, ...verifiedChunks2] : finalChunks1;
+
+        if (!isValidAiPartSpans(finalSpans, comparePrev, valOpts)) {
+          if (!isThreeLang && window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.compileCompanionBeat === "function") {
+            const fb = window.LS_SCAFFOLD_ENGINE.compileCompanionBeat({
+              lang: forLang,
+              startIdx: sIdx,
+              goalIdx: gIdx,
+              heardConcepts,
+              beatNum,
+              sessionSeed: sessionSeed + beatNum + 11,
+              verifiedChunks: finalChunks1,
+              worldContext: world,
+            });
+            finalSpans = fb.spans;
+          } else {
+            const fbSpans = [];
+            fbSpans.push([baseTag, beatNum === 0
+              ? `Hey, happy ${world.dayName} ${world.timeOfDay}. While you're ${momentTopic || "moving through your day"}, let's hang out across ${langLabel} and ${bLabel}.`
+              : `Staying right with you this ${world.dayName} ${world.timeOfDay}. Let's drift into a few more natural phrases across ${langLabel} and ${bLabel}.`]);
+            for (const c of finalChunks1.slice(0, 4)) {
+              fbSpans.push([baseTag, `In ${langLabel}, "${c.m}" sounds like this:`]);
+              fbSpans.push([forLang, c.p]);
+              fbSpans.push([baseTag, `Just "${c.m}", super easy to drop into conversation.`]);
+              fbSpans.push([forLang, c.p]);
+            }
+            if (isThreeLang) {
+              fbSpans.push([baseTag, `Now switching ears softly over to ${bLabel} for a moment.`]);
+              for (const c of verifiedChunks2.slice(0, 3)) {
+                fbSpans.push([baseTag, `For "${c.m}" in ${bLabel}, you'd say:`]);
+                fbSpans.push([forBridge, c.p]);
+                fbSpans.push([baseTag, `Again, "${c.m}" in ${bLabel}.`]);
+                fbSpans.push([forBridge, c.p]);
+              }
+            }
+            finalSpans = fbSpans;
+          }
+        }
+
         const vocabStr = allChunks.map((c) => c.p).join(" · ");
         const rangeCode = startTier.code === goalTier.code ? startTier.code : `${startTier.code}→${goalTier.code}`;
-        const rawWhy = String(plan.why || "").trim();
-        const cleanWhy = rawWhy
-          ? (/^why\b/i.test(rawWhy) ? rawWhy : `Why ${rangeCode}: ${rawWhy}`)
-          : `Why ${rangeCode}: ${bMeta.why}`;
 
         return {
-          id: `${bandKey(forLang, sIdx, forBridge)}-ai-${Date.now().toString(36)}`,
-          num: nextNum,
+          id: `${bandKey(forLang, sIdx, forBridge)}-ai-b${beatNum}-${Date.now().toString(36)}`,
+          num: (beatNum || 0) + 1,
+          beatNum,
           bandProf: sIdx,
           goalProf: gIdx,
+          isCompanion: true,
           isAi: true,
-          title: planTitle,
-          why: cleanWhy,
-          subtitle: `✦ AI · ${rangeCode} · ${planTitle}`,
+          title: `${world.dayName} · ${world.timeOfDay}`,
+          why: momentTopic || world.summary,
+          subtitle: `✦ Live AI · ${world.dayName} ${world.timeOfDay}`,
           customTopic: topic || null,
           profCode: startTier.code,
+          lastThought: finalSpans.slice(-3).map((s) => s[1]).join(" "),
           tracks: [{
-            id: `${nextNum}-1`,
-            title: planTitle,
+            id: `beat-${(beatNum || 0) + 1}`,
+            title: `${world.dayName} · ${world.timeOfDay}`,
             focus: vocabStr,
             vocab: vocabStr,
             chunks: allChunks,
-            levels: {
-              0: l0,
-              1: l1,
-              2: l2,
-            },
+            levels: { 0: finalSpans },
           }],
         };
       }
@@ -2781,7 +2741,7 @@
           closeAiQuickModal();
           renderAiPill();
           refreshThreeLangGateIfLive();
-          if (isSecondTargetActive()) renderDeck(false);
+          renderDeck();
           return;
         }
         if (!hasLiveAiCredentials()) {
@@ -2793,7 +2753,9 @@
         closeAiQuickModal();
         renderAiPill();
         refreshThreeLangGateIfLive();
-        await generateLiveAiChapterNow(false);
+        renderDeck();
+        if (playing) await generateLiveAiChapterNow(false);
+        else setPlaying(true);
       }
 
       let verifyTimer = null;
@@ -3047,7 +3009,7 @@
         }
       }
 
-      // ── Band-Isolated Automatic Next-Chapter Generator (Live AI → Direct-to-You Companion Compiler) ──
+      // ── Continuous Infinite Companion Beat Generator (Live AI → Companion Compiler) ──
       let genInFlight = null;
       async function ensureNextChapterExists(forLang = lang, forBandIdx = effectiveStartIdx(lang), forBridge = bridgeLang) {
         if (genInFlight) return genInFlight;
@@ -3055,9 +3017,14 @@
         const gIdx = Math.max(sIdx, Math.min(6, Number(profByLang[forLang] ?? profIdx)));
         const hasSecond = isSecondTargetActive(forBridge, forLang);
         const bKeyLang = hasSecond ? forBridge : "none";
-        const bk = bandKey(forLang, sIdx, bKeyLang);
         const list = chaptersForBand(forLang, sIdx, bKeyLang);
-        const nextNum = list.filter((c) => !c.isThreeLangGate).length + 1;
+        const realBeats = list.filter((c) => !c.isThreeLangGate);
+        const nextBeatNum = realBeats.length;
+        const prevBeat = realBeats[realBeats.length - 1] || null;
+        const prevSpans = prevBeat?.tracks?.[0]?.levels?.[0] || null;
+        const lastThought = prevBeat?.lastThought || (Array.isArray(prevSpans) ? prevSpans.slice(-3).map((s) => s[1]).join(" ") : "");
+        const recentExcludes = realBeats.slice(-3).flatMap((b) => (b?.tracks?.[0]?.chunks || []).map((c) => c.p)).filter(Boolean);
+
         genInFlight = (async () => {
           if (hasLiveAiConfigured()) {
             try {
@@ -3070,55 +3037,37 @@
                 forBridgeGoal: hasSecond ? (profByLang[forBridge] ?? 2) : undefined,
                 forBridgeMix: bridgeMix,
                 topic: "",
-                nextNum,
+                nextNum: nextBeatNum + 1,
+                beatNum: nextBeatNum,
+                lastThought,
+                prevSpans,
+                excludePhrases: recentExcludes,
               });
               for (let i = list.length - 1; i >= 0; i--) {
                 if (list[i] && list[i].isThreeLangGate) list.splice(i, 1);
               }
               ch.num = list.length + 1;
+              ch.beatNum = list.length;
               list.push(ch);
-              persistCustomChapter(forLang, sIdx, ch, bKeyLang);
               return ch;
             } catch {}
           }
           if (hasSecond) return list[0] || null;
           sessionSeed += 1;
-          const compiled = compileScaffoldForBand(forLang, sIdx, "none", nextNum);
+          const compiled = compileScaffoldForBand(forLang, sIdx, "none", nextBeatNum, recentExcludes);
           if (compiled && compiled.tracks && compiled.tracks.length) {
             list.push(compiled);
             return compiled;
           }
-          const tier = profTier(forLang, sIdx);
-          const bMeta = bandMetaFor(sIdx);
-          const builtInPool = [...(chaptersByLang[forLang] || []), ...(EXPANSIONS[forLang] || [])];
-          const usedTitles = new Set(list.map((c) => c.title));
-          const freshPool = builtInPool.filter((c) => c && !usedTitles.has(c.title));
-          const pool = freshPool.length ? freshPool : builtInPool;
-          const cur = Number(expCursorByLang[bk] || 0);
-          const pack = pool.length ? pool[cur % pool.length] : list[0];
-          expCursorByLang[bk] = cur + 1;
-          const ch = {
-            id: `${bk}-ch${nextNum}`,
-            num: nextNum,
-            bandProf: sIdx,
-            title: pack.title,
-            why: pack.why || `Why ${tier.code}: ${bMeta.why}`,
-            subtitle: pack.subtitle,
-            tracks: (pack.tracks || []).map((t, i) => ({ ...t, id: `${nextNum}-${i + 1}` })),
-          };
-          list.push(ch);
-          return ch;
+          return list[list.length - 1] || null;
         })();
         try { return await genInFlight; }
         finally { genInFlight = null; }
       }
 
-      // ── Exact Progression: Stage 1 → Stage 2 → Stage 3 → Next Episode → Next Chapter ──
+      // ── Continuous Single-Stream Progression (Beat N → Beat N+1, zero lesson switching!) ──
       function nextQueueStep(cIdx, tIdx, lv) {
         const list = curChapters();
-        if (lv < 2) return { cIdx, tIdx, lv: lv + 1 };
-        const ch = list[cIdx];
-        if (tIdx + 1 < ch.tracks.length) return { cIdx, tIdx: tIdx + 1, lv: 0 };
         const curBand = effectiveStartIdx(lang);
         const curB = bridgeLang || "none";
         const readyQ = upcomingQueue.find((q) => q.lang === lang && (q.bridgeLang || "none") === curB && Number(q.startIdx ?? q.profIdx ?? curBand) === curBand && q.status === "ready" && q.chapterId);
@@ -3132,13 +3081,15 @@
 
       // ── Strict Coherent Span Builder (ZERO random unsynced injection!) ──
       function buildTrackSpans(cIdx, tIdx, lv) {
-        const tr = curChapters()[cIdx].tracks[tIdx];
+        const tr = curChapters()[cIdx]?.tracks?.[tIdx] || curChapters()[cIdx]?.tracks?.[0];
+        if (!tr) return [];
         const baseTag = baseLang === "en-US" ? "en" : baseLang;
         const allowed = new Set(["en", baseTag, lang]);
         if (bridgeLang && bridgeLang !== "none" && bridgeLang !== lang && VOICE_PAIRS[bridgeLang]) {
           allowed.add(bridgeLang);
         }
-        return (tr.levels[lv] || [])
+        const rawSpans = tr.levels?.[lv] || tr.levels?.[0] || [];
+        return rawSpans
           .filter((x) => Array.isArray(x) && x.length >= 2 && String(x[1] || "").trim())
           .map(([l, txt]) => [l === "en" ? "en" : l, String(txt).trim()])
           .filter(([l]) => allowed.has(l));
@@ -3308,134 +3259,139 @@
         finally { inflight.delete(ck); }
       }
 
+      // Immediately prefetch the next continuous beat + audio so the companion NEVER stops or gaps!
       async function prefetchAhead() {
         try {
           const curBand = effectiveStartIdx(lang);
-          let s1 = nextQueueStep(chIdx, trIdx, level);
-          // Only generate the NEXT fresh lesson once you've actually reached Part 3 (level === 2)!
-          if (!s1 && level >= 2) {
+          let s1 = nextQueueStep(chIdx, 0, 0);
+          if (!s1) {
             await ensureNextChapterExists(lang, curBand);
-            renderDeck(false);
-            s1 = nextQueueStep(chIdx, trIdx, level);
+            s1 = nextQueueStep(chIdx, 0, 0);
           }
           if (s1) {
-            fetchTrackAudio(s1.cIdx, s1.tIdx, s1.lv).catch(() => {});
+            fetchTrackAudio(s1.cIdx, 0, 0).catch(() => {});
           }
         } catch {}
       }
 
-      // ── UI Rendering (Clean, Minimal Today's Lesson Viewport) ─────────────
+      // ── UI Rendering: ONE Continuous Live Companion Player ────────────────
       function renderOuterHeader() {
         const list = curChapters();
-        const ch = list[chIdx];
+        const ch = list[chIdx] || list[0];
         const sIdx = effectiveStartIdx(lang);
         const sCode = profTier(lang, sIdx).code;
         const gCode = profTier(lang, profIdx).code;
         const rangeCode = sCode === gCode ? sCode : `${sCode}→${gCode}`;
-        const prefix = chIdx === 0 ? "Today's Lesson" : `Lesson ${ch.num}`;
-        $("ch-title").textContent = ch.isThreeLangGate ? ch.title : `${prefix} · ${ch.title}`;
-        $("ch-sub").textContent = ch.why || bandMetaFor(sIdx).why;
-        const multi = list.length > 1;
-        $("ch-prev").style.display = multi ? "grid" : "none";
-        $("ch-next").style.display = multi ? "grid" : "none";
-        $("ch-dots").style.display = multi ? "flex" : "none";
-        $("ch-dots").innerHTML = multi
-          ? list.map((_, i) => `<span class="ch-dot ${i === chIdx ? "active" : ""}"></span>`).join("")
-          : "";
+        const world = getWorldContext();
+        const dot = $("live-dot");
+        if (dot) dot.classList.toggle("on", Boolean(playing && !waitingOnSilent));
+        const titleTxt = $("ch-title-text");
+        if (titleTxt) {
+          titleTxt.textContent = ch?.isThreeLangGate
+            ? ch.title
+            : `${world.dayName} · ${world.timeOfDay.charAt(0).toUpperCase() + world.timeOfDay.slice(1)}`;
+        }
+        const subEl = $("ch-sub");
+        if (subEl) {
+          const langName = VOICE_PAIRS[lang]?.label || lang;
+          const aiTag = hasLiveAiConfigured() ? "✦ AI Companion" : "Companion";
+          const rightNow = world.customNote ? `Right now: ${world.customNote}` : `${world.clockStr} · ${langName}`;
+          subEl.textContent = ch?.isThreeLangGate ? (ch.why || "Live AI required") : `${aiTag} · ${rightNow}`;
+        }
         $("mix-badge").textContent = bridgeLang !== "none" && bridgeLang !== lang
           ? `${VOICE_PAIRS[lang].tag}+${VOICE_PAIRS[bridgeLang].tag}`
           : `${VOICE_PAIRS[lang].tag} · ${rangeCode}`;
       }
 
-      function scrollDeckTo(index, behavior = "smooth") {
-        const card = deck.querySelector(`[data-ch-index="${index}"]`);
-        if (!card) return;
-        isProgrammaticScroll = true;
-        const left = card.offsetLeft - deck.offsetLeft;
-        deck.scrollTo({ left, behavior });
-        setTimeout(() => { isProgrammaticScroll = false; }, behavior === "smooth" ? 380 : 60);
+      function scrollDeckTo() {
+        // Single player — no horizontal lesson carousel scrolling!
       }
 
-      function renderDeck(snapToActive = false, snapBehavior = "smooth") {
+      function renderDeck() {
         const list = curChapters();
-        const sIdx = effectiveStartIdx(lang);
-        const lvLabels = levelLabelsFor(sIdx);
-        const doneKeys = new Set(
-          trackHistory
-            .filter((h) => h.lang === lang && (h.startIdx === undefined ? (h.profIdx === undefined || Number(h.profIdx) === sIdx) : Number(h.startIdx) === sIdx))
-            .map((h) => `${h.trackId}:${h.level}`)
-        );
-        deck.innerHTML = list.map((ch, ci) => {
-          const isCurCh = ci === chIdx;
-          const tIdx = isCurCh ? trIdx : 0;
-          const tr = ch.tracks[tIdx] || ch.tracks[0];
-          if (ch.isThreeLangGate) {
-            const liveReady = hasLiveAiConfigured();
-            const l1 = VOICE_PAIRS[lang]?.label || lang;
-            const l2 = VOICE_PAIRS[bridgeLang]?.label || bridgeLang;
-            return `
-              <article class="ch-card ${isCurCh ? "active-card" : ""} ${liveReady ? "ai-card" : "live-ai-gate"}" data-ch-index="${ci}">
-                <div class="stage">
-                  <div class="meta">
-                    <span data-slot="meta-left">3-Language Mode · ${htmlEsc(l1)} + ${htmlEsc(l2)}</span>
-                    <span data-slot="status">${liveReady ? "Live AI Ready" : "Live AI Needed"}</span>
-                  </div>
-                  <div class="focus-line" data-slot="focus">${liveReady ? `✦ Live 3-language lesson ready for ${htmlEsc(l1)} + ${htmlEsc(l2)}` : `✦ 3-language mode requires Live AI (OpenRouter / OpenAI key)`}</div>
-                  <div class="spoken" data-slot="spoken">${liveReady
-                    ? `Tap below to generate a fresh ~10 min lesson weaving ${htmlEsc(l1)} and ${htmlEsc(l2)} clearly.`
-                    : `Connect an OpenRouter or OpenAI key in Advanced for 3-language lessons, or switch to 2-language mode for instant audio.`}</div>
-                  <div class="bar-wrap"><div class="bar-fill" data-slot="bar"></div></div>
-                </div>
-                <div class="controls">
-                  ${liveReady
-                    ? `<button class="btn-play" type="button" data-action="gen-3lang">✦ Start 3-Lang Lesson</button>`
-                    : `<button class="btn-play" type="button" data-action="connect-ai">Connect AI Key</button>`}
-                  <button class="btn-sec" type="button" data-action="switch-2lang">2-Lang Mode</button>
-                </div>
-              </article>
-            `;
-          }
-          const showChips = ch.tracks.length > 1;
-          const chips = showChips
-            ? `<div class="orbits">${ch.tracks.map((t, ti) => {
-                const all3Done = doneKeys.has(`${t.id}:2`);
-                const cls = isCurCh && ti === trIdx ? "active" : all3Done ? "done" : "";
-                return `<button type="button" class="orb-chip ${cls}" data-card-ch="${ci}" data-card-tr="${ti}">${htmlEsc(t.title.split(" ")[0])}</button>`;
-              }).join("")}</div>`
-            : "";
-          return `
-            <article class="ch-card ${isCurCh ? "active-card" : ""} ${ch.isAi ? "ai-card" : ""}" data-ch-index="${ci}">
-              <div class="seg" role="group" aria-label="Lesson Part">
-                <button type="button" data-lv="0" class="${level === 0 ? "active" : ""}">${htmlEsc(lvLabels[0])}</button>
-                <button type="button" data-lv="1" class="${level === 1 ? "active" : ""}">${htmlEsc(lvLabels[1])}</button>
-                <button type="button" data-lv="2" class="${level === 2 ? "active" : ""}">${htmlEsc(lvLabels[2])}</button>
-              </div>
-              ${chips}
+        if (chIdx >= list.length) chIdx = Math.max(0, list.length - 1);
+        const ch = list[chIdx] || list[0];
+        if (!ch) return;
+        const tr = ch.tracks?.[0] || { title: ch.title, focus: "", vocab: "", levels: { 0: [] } };
+        const world = getWorldContext();
+        const prevInput = deck.querySelector("#world-note-input");
+        const hadFocus = Boolean(prevInput && document.activeElement === prevInput);
+        const draftVal = prevInput ? prevInput.value : worldNote;
+
+        const worldBarHtml = `
+          <div class="world-bar" aria-label="What you are up to right now">
+            <div class="world-chips">
+              ${WORLD_ACTIVITIES.map((a) => `<button type="button" class="world-chip ${worldActivity === a.id ? "active" : ""}" data-world-act="${a.id}">${a.label}</button>`).join("")}
+            </div>
+            <form class="world-input-row" data-world-form="1">
+              <input id="world-note-input" class="world-input" type="text" value="${htmlEsc(draftVal)}" placeholder="What are you up to? e.g. walking in the rain, getting coffee…" autocomplete="off" />
+              <button class="world-go" type="submit">Update</button>
+            </form>
+          </div>
+        `;
+
+        if (ch.isThreeLangGate) {
+          const liveReady = hasLiveAiConfigured();
+          const l1 = VOICE_PAIRS[lang]?.label || lang;
+          const l2 = VOICE_PAIRS[bridgeLang]?.label || bridgeLang;
+          deck.innerHTML = `
+            <article class="ch-card active-card ${liveReady ? "ai-card" : "live-ai-gate"}" data-ch-index="${chIdx}">
+              ${worldBarHtml}
               <div class="stage">
                 <div class="meta">
-                  <span data-slot="meta-left">${htmlEsc(lvLabels[level])} · ~10 min</span>
-                  <span data-slot="status">${isCurCh ? (playing ? "Playing" : "Ready") : "Swipe to switch"}</span>
+                  <span data-slot="meta-left">3-Language Companion · ${htmlEsc(l1)} + ${htmlEsc(l2)}</span>
+                  <span data-slot="status">${liveReady ? "Ready" : "Live AI Needed"}</span>
                 </div>
-                <div class="focus-line" data-slot="focus">${htmlEsc(tr.focus || tr.vocab)}</div>
-                <div class="spoken" data-slot="spoken">${isCurCh ? `Hit Play — walks through ${htmlEsc(lvLabels[0])}, ${htmlEsc(lvLabels[1])}, and ${htmlEsc(lvLabels[2])} seamlessly.` : htmlEsc(tr.vocab)}</div>
+                <div class="focus-line" data-slot="focus">${liveReady ? `✦ Live companion across ${htmlEsc(l1)} + ${htmlEsc(l2)}` : `✦ 3-language mode needs Live AI (OpenRouter / OpenAI key)`}</div>
+                <div class="spoken" data-slot="spoken">${liveReady
+                  ? `Tap Play to start talking across ${htmlEsc(l1)} and ${htmlEsc(l2)} right in your ${htmlEsc(world.dayName)} ${htmlEsc(world.timeOfDay)}.`
+                  : `Connect an OpenRouter or OpenAI key for 3-language mode, or switch to 2-language mode for instant audio.`}</div>
                 <div class="bar-wrap"><div class="bar-fill" data-slot="bar"></div></div>
               </div>
               <div class="controls">
-                <button class="btn-play ${isCurCh && playing ? "playing" : ""}" type="button" data-action="play">${isCurCh && playing ? "Pause" : "Play"}</button>
-                <button class="btn-sec" type="button" data-action="simpler">Simpler</button>
-                <button class="btn-sec" type="button" data-action="next">Next ›</button>
+                ${liveReady
+                  ? `<button class="btn-play" type="button" data-action="gen-3lang">Play</button>`
+                  : `<button class="btn-play" type="button" data-action="connect-ai">Connect AI Key</button>`}
+                <button class="btn-sec" type="button" data-action="switch-2lang">2-Lang Mode</button>
               </div>
             </article>
           `;
-        }).join("");
+        } else {
+          const langName = VOICE_PAIRS[lang]?.label || lang;
+          const statusLabel = playing ? "Live" : `Paused · ${world.clockStr}`;
+          const idlePrompt = world.customNote
+            ? `Hit Play — your companion is right here while you're ${world.customNote}.`
+            : `Hit Play — one continuous friend talking you through ${langName} this ${world.dayName} ${world.timeOfDay}.`;
+          deck.innerHTML = `
+            <article class="ch-card active-card ${hasLiveAiConfigured() ? "ai-card" : ""}" data-ch-index="${chIdx}">
+              ${worldBarHtml}
+              <div class="stage">
+                <div class="meta">
+                  <span data-slot="meta-left">${htmlEsc(langName)} · ${hasLiveAiConfigured() ? "✦ Live AI" : "Live"}</span>
+                  <span data-slot="status">${htmlEsc(statusLabel)}</span>
+                </div>
+                <div class="focus-line" data-slot="focus">${htmlEsc(tr.focus || tr.vocab || "")}</div>
+                <div class="spoken" data-slot="spoken">${htmlEsc(idlePrompt)}</div>
+                <div class="bar-wrap"><div class="bar-fill" data-slot="bar"></div></div>
+              </div>
+              <div class="controls">
+                <button class="btn-play ${playing ? "playing" : ""}" type="button" data-action="play">${playing ? "Pause" : "Play"}</button>
+                <button class="btn-sec" type="button" data-action="simpler" title="Ease back toward more English">Simpler</button>
+              </div>
+            </article>
+          `;
+        }
         renderOuterHeader();
         if (playing && activeSpans && activeSpans.length && !waitingOnSilent && typeof renderCurrentSpan === "function") {
           renderCurrentSpan();
         }
-        if (snapToActive) scrollDeckTo(chIdx, snapBehavior);
+        if (hadFocus) {
+          const nextInp = deck.querySelector("#world-note-input");
+          if (nextInp) { try { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); } catch {} }
+        }
       }
 
-      function activeCardEl() { return deck.querySelector(`[data-ch-index="${chIdx}"]`); }
+      function activeCardEl() { return deck.querySelector(".ch-card"); }
 
       // ── System-Proven Proficiency Heatmap (0..6 cells filled ONLY from proven knowledge!) ──
       function heatColor(h) {
@@ -4078,12 +4034,13 @@
         const p = player.play();
         if (p && p.catch) p.catch(() => {});
         const card = activeCardEl();
-        if (card) card.querySelector('[data-slot="status"]').textContent = `${lvLbl} · Live`;
+        if (card) card.querySelector('[data-slot="status"]').textContent = "Live";
+        renderOuterHeader();
         if ("mediaSession" in navigator) {
           navigator.mediaSession.metadata = new MediaMetadata({
-            title: `${tr.title} (${lvLbl})`,
+            title: `${tr.title}`,
             artist: `Language Stream · ${VOICE_PAIRS[lang].label}`,
-            album: `${rangeCode} · ${ch.title}`,
+            album: `Live Companion`,
           });
         }
         if (rafId) cancelAnimationFrame(rafId);
@@ -4095,24 +4052,28 @@
 
       async function playCurrent(snapBehavior = "smooth") {
         if (!playing) return;
-        const curCh = curChapters()[chIdx];
+        const list = curChapters();
+        let curCh = list[chIdx];
         if (curCh && curCh.isThreeLangGate) {
           playing = false;
           if (hasLiveAiConfigured()) {
             void generateLiveAiChapterNow(false);
           } else {
-            renderDeck(true, snapBehavior);
+            renderDeck();
           }
           return;
         }
         const token = ++activePlayToken;
         if (rafId) cancelAnimationFrame(rafId);
-        renderDeck(true, snapBehavior);
+        level = 0;
+        trIdx = 0;
+        renderDeck();
 
-        const ck = cacheKeyFor(chIdx, trIdx, level);
-        const cached = blobCache.get(ck);
-        if (cached) {
-          startEntrySync(cached, chIdx, trIdx, level);
+        // Keep iOS audio session alive while connecting/synthesizing
+        const ckBefore = cacheKeyFor(chIdx, 0, 0);
+        const cachedBefore = (!hasLiveAiConfigured() || curCh?.isAi) ? blobCache.get(ckBefore) : null;
+        if (cachedBefore) {
+          startEntrySync(cachedBefore, chIdx, 0, 0);
           return;
         }
 
@@ -4121,12 +4082,41 @@
         player.src = SILENT_URL;
         player.play().catch(() => {});
 
+        // If Live AI is ON and Beat 0 hasn't been generated by AI yet, generate it live right here!
+        if (hasLiveAiConfigured() && curCh && !curCh.isAi && chIdx === 0) {
+          const card0 = activeCardEl();
+          if (card0) card0.querySelector('[data-slot="status"]').textContent = "✦ Connecting to your companion…";
+          try {
+            const sIdx = effectiveStartIdx(lang);
+            const gIdx = Math.max(sIdx, Number(profByLang[lang] ?? profIdx ?? sIdx));
+            const hasSecond = isSecondTargetActive(bridgeLang, lang);
+            const aiBeat = await callLiveChapterLlm({
+              forLang: lang,
+              forBridge: hasSecond ? bridgeLang : "none",
+              forStartIdx: sIdx,
+              forGoalIdx: gIdx,
+              forBridgeStart: hasSecond ? effectiveStartIdx(bridgeLang) : undefined,
+              forBridgeGoal: hasSecond ? (profByLang[bridgeLang] ?? 2) : undefined,
+              forBridgeMix: bridgeMix,
+              topic: "",
+              nextNum: 1,
+              beatNum: 0,
+            });
+            if (!playing || token !== activePlayToken) return;
+            list[0] = aiBeat;
+            curCh = aiBeat;
+            renderDeck();
+          } catch {
+            // Smoothly continue with the ready Standard companion beat if AI had a transient hiccup
+          }
+        }
+
         const card = activeCardEl();
-        if (card) card.querySelector('[data-slot="status"]').textContent = "Synthesizing native audio…";
+        if (card) card.querySelector('[data-slot="status"]').textContent = "Synthesizing voice…";
         try {
-          const entry = await fetchTrackAudio(chIdx, trIdx, level);
+          const entry = await fetchTrackAudio(chIdx, 0, 0);
           if (!playing || token !== activePlayToken) return;
-          startEntrySync(entry, chIdx, trIdx, level);
+          startEntrySync(entry, chIdx, 0, 0);
         } catch (err) {
           waitingOnSilent = false;
           player.loop = false;
@@ -4146,20 +4136,8 @@
           if (rafId) cancelAnimationFrame(rafId);
           player.loop = false;
           player.pause();
-          renderDeck(false);
+          renderDeck();
         }
-      }
-
-      async function switchChapter(nextChIdx) {
-        if (nextChIdx < 0) return;
-        if (nextChIdx >= curChapters().length) await ensureNextChapterExists(lang, effectiveStartIdx(lang));
-        if (nextChIdx === chIdx) return;
-        chIdx = nextChIdx;
-        trIdx = 0;
-        level = 0;
-        triggerHaptic();
-        renderDeck(true, "smooth");
-        if (playing) void playCurrent("smooth");
       }
 
       function consumeQueueIfMatched(qId) {
@@ -4173,36 +4151,33 @@
       }
 
       async function advanceNextTrackStep() {
-        let nxt = nextQueueStep(chIdx, trIdx, level);
+        let nxt = nextQueueStep(chIdx, 0, 0);
         if (!nxt) {
           await ensureNextChapterExists(lang, effectiveStartIdx(lang));
-          nxt = nextQueueStep(chIdx, trIdx, level);
+          nxt = nextQueueStep(chIdx, 0, 0);
         }
-        const chapterChanged = nxt.cIdx !== chIdx;
+        if (!nxt) return;
         chIdx = nxt.cIdx;
-        trIdx = nxt.tIdx;
-        level = nxt.lv;
+        trIdx = 0;
+        level = 0;
         if (nxt.consumeQueueId) consumeQueueIfMatched(nxt.consumeQueueId);
-        if (chapterChanged) triggerHaptic();
         if (playing) void playCurrent("smooth");
-        else renderDeck(true, "smooth");
+        else renderDeck();
       }
 
       player.addEventListener("ended", () => {
         if (waitingOnSilent) return;
-        const finishedCh = chIdx, finishedTr = trIdx, finishedLv = level, dur = player.duration || 60;
-        recordFinished(finishedCh, finishedTr, finishedLv, dur);
+        const finishedCh = chIdx, dur = player.duration || 60;
+        recordFinished(finishedCh, 0, 0, dur);
         if (!playing) return;
-        const nxt = nextQueueStep(finishedCh, finishedTr, finishedLv);
+        const nxt = nextQueueStep(finishedCh, 0, 0);
         if (nxt) {
-          const chapterChanged = nxt.cIdx !== chIdx;
-          chIdx = nxt.cIdx; trIdx = nxt.tIdx; level = nxt.lv;
+          chIdx = nxt.cIdx; trIdx = 0; level = 0;
           if (nxt.consumeQueueId) consumeQueueIfMatched(nxt.consumeQueueId);
-          if (chapterChanged) triggerHaptic();
-          const cached = blobCache.get(cacheKeyFor(chIdx, trIdx, level));
+          const cached = blobCache.get(cacheKeyFor(chIdx, 0, 0));
           if (cached) {
-            renderDeck(true, "smooth");
-            startEntrySync(cached, chIdx, trIdx, level);
+            renderDeck();
+            startEntrySync(cached, chIdx, 0, 0);
             return;
           }
           void playCurrent("smooth");
@@ -4211,23 +4186,16 @@
         }
       });
 
-      deck.addEventListener("scroll", () => {
-        if (isProgrammaticScroll) return;
-        clearTimeout(scrollTimer);
-        scrollTimer = setTimeout(() => {
-          if (isProgrammaticScroll) return;
-          const cardW = deck.clientWidth || 1;
-          const snapped = Math.round(deck.scrollLeft / (cardW + 12));
-          if (snapped !== chIdx && snapped >= 0 && snapped < curChapters().length) {
-            chIdx = snapped;
-            trIdx = 0;
-            triggerHaptic();
-            renderOuterHeader();
-            deck.querySelectorAll(".ch-card").forEach((el, i) => el.classList.toggle("active-card", i === chIdx));
-            if (playing) void playCurrent("instant");
-          }
-        }, 140);
-      }, { passive: true });
+      deck.addEventListener("submit", (e) => {
+        const form = e.target.closest("[data-world-form]");
+        if (!form) return;
+        e.preventDefault();
+        const inp = form.querySelector("#world-note-input");
+        worldNote = String(inp?.value || "").trim();
+        if (inp) inp.blur();
+        triggerHaptic();
+        applyWorldContextChange(true);
+      });
 
       deck.addEventListener("click", (e) => {
         const barWrap = e.target.closest(".bar-wrap");
@@ -4240,27 +4208,33 @@
           }
           return;
         }
-        const lvBtn = e.target.closest("[data-lv]");
-        if (lvBtn) {
-          level = Number(lvBtn.dataset.lv);
-          renderDeck(false);
-          if (playing) void playCurrent("instant");
-          return;
-        }
-        const chip = e.target.closest("[data-card-tr]");
-        if (chip) {
-          chIdx = Number(chip.dataset.cardCh);
-          trIdx = Number(chip.dataset.cardTr);
-          renderDeck(false);
-          setPlaying(true);
+        const worldBtn = e.target.closest("[data-world-act]");
+        if (worldBtn) {
+          worldActivity = worldBtn.dataset.worldAct || "auto";
+          triggerHaptic();
+          applyWorldContextChange(false);
           return;
         }
         const act = e.target.closest("[data-action]");
         if (!act) return;
         const kind = act.dataset.action;
         if (kind === "play") setPlaying(!playing);
-        else if (kind === "simpler") { if (level > 0) level -= 1; renderDeck(false); if (playing) void playCurrent("instant"); }
-        else if (kind === "next") void advanceNextTrackStep();
+        else if (kind === "simpler") {
+          const curBand = effectiveStartIdx(lang);
+          if (curBand > 0) {
+            startByLang[lang] = curBand - 1;
+            saveCfg();
+            renderProfOptions();
+            const bk = bandKey(lang, curBand - 1, bridgeLang);
+            delete chaptersByBand[bk];
+            chIdx = 0; trIdx = 0; level = 0;
+            renderDeck();
+            if (playing) void playCurrent("instant");
+          } else {
+            const st = activeCardEl()?.querySelector('[data-slot="status"]');
+            if (st) st.textContent = "Already at gentlest level (0)";
+          }
+        }
         else if (kind === "connect-ai") openAiKeyDrawer();
         else if (kind === "gen-3lang") void generateLiveAiChapterNow(false);
         else if (kind === "switch-2lang") {
@@ -4270,7 +4244,7 @@
           renderAiPill();
           applyProficiency(profIdx, true);
           saveCfg();
-          renderDeck(true, "instant");
+          renderDeck();
           setPlaying(true);
         }
       });
@@ -4282,8 +4256,6 @@
         }
       }, 1000);
 
-      $("ch-prev").addEventListener("click", () => void switchChapter(chIdx - 1));
-      $("ch-next").addEventListener("click", () => void switchChapter(chIdx + 1));
       $("sync-now").addEventListener("click", () => void pullRemoteHistory());
 
       // Cost strip expand + reset session
@@ -4663,7 +4635,6 @@
         if (e.key === "Enter") { e.preventDefault(); void submitQuickAiConnect(); }
       });
 
-      $("ai-pill").addEventListener("click", () => void generateLiveAiChapterNow(false));
       $("auth-login").addEventListener("click", () => void doAuth("login"));
       $("auth-register").addEventListener("click", () => void doAuth("register"));
       $("auth-logout").addEventListener("click", () => { doLogout(); renderAiPill(); });

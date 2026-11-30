@@ -4,44 +4,44 @@
 
 ---
 
-## 1. Voice, Tone & Pedagogical Core
-1. **Direct-to-You Companion (NEVER 3rd-person stories):** The host always talks directly to `"you"` like a grounded, calm human friend into a mic — never narrating fictional stories about Sam, Maya, Leo, or Clara.
-2. **Normal-Person Chill Voices (NEVER infomercial / news-anchor voices):**
-   - English host MUST use `en-US-EmmaMultilingualNeural` / `en-US-BrianMultilingualNeural` (never DragonHD Ava/Andrew infomercial tone).
-   - Mandarin MUST use `zh-CN-XiaoxiaoNeural` / `zh-CN-YunxiNeural` with `<mstts:express-as style="chat">` (never news-anchor `Yunyang`).
+## 1. The Live Companion Core (NOT a Pimsleur Tape!)
+1. **ONE Continuous Audio Player — Playing or Paused:**
+   - No lesson switching, no `1 · Intro / 2 · Scenario / 3 · Flow` tabs, no chapter arrows (`‹ ›`), no chapter dots, no multi-card swipe deck, no `Next ›` tape skipping.
+   - One person talking to you continuously: Beat `N` silently prefetches Beat `N+1` (both text & audio) so the conversation flows infinitely with zero gaps until you pause.
+2. **In YOUR World Right Now (Day, Time of Day, What You're Up To):**
+   - `getWorldContext()` reads real device day of week (`Monday`…`Sunday`), local time of day (`early morning`, `morning`, `midday`, `afternoon`, `evening`, `night`), and the `"Right now"` context bar (1-tap activity chips + optional freeform note, ready for future Meta glasses / visual context).
+   - Beat 0 greets your actual moment naturally; Beat 1+ continues mid-conversation using rolling `lastThought` memory without ever re-greeting or resetting.
+3. **Zero Pimsleur Drills & Zero 3rd-Person Stories:**
+   - NEVER use drill phrasing (`"Number one..."`, `"Number four means..."`, `"Let's do an ear check"`, `"Before we jump into our scenario"`, `"Solid work today"`, `"Lesson 2"`).
+   - NEVER invent 3rd-person stories about fictional characters (`Sam`, `Maya`, `Leo`, `Clara`). Talk directly to `"you"` like a real human friend beside you.
+4. **Normal-Person Chill Voices (NEVER infomercial / news-anchor voices):**
+   - English host MUST use `en-US-EmmaMultilingualNeural` / `en-US-BrianMultilingualNeural` (never DragonHD infomercial tone).
+   - Mandarin MUST use `zh-CN-XiaoxiaoNeural` / `zh-CN-YunxiNeural` wrapped in `<mstts:express-as style="chat">` (never news-anchor `Yunyang`).
    - Zero hype cheerleading (`"Awesome!!"`, `"Amazing job!!"`), almost zero exclamation marks.
-3. **Strict Comprehensible Input at Starting Levels (`0` / `A1` / `HSK1` / `N5` / `TOPIK1`):**
-   - Introduce ~6 useful thematic words ONE BY ONE with explicit native-language meanings (`"X means Y"`) BEFORE and AFTER saying each word, plus 1 chill plain-English sentence pattern note.
-   - **Zero mystery words:** Never speak an unexplained target word or untranslated wall of foreign sentences at Band 0 or Band 1.
-4. **Fresh ~10-Minute 3-Part Lesson Every Open:**
-   - One focused ~10-minute session ("Today's Lesson") split into 3 distinct, substantial parts (~3–3.5 min each): `1 · Intro` → `2 · Scenario` → `3 · Flow`.
-   - No cluttered static "Chapters" book chrome or busy percentage badges (`75% English` / `60% English` / `45% English`).
-   - Randomize theme selection (`sessionSeed` + `recentThemesByLang`) so reopening the app gives a fresh lesson instead of repeating the same track.
+5. **Strict Comprehensible Input at Starting Levels (`0` / `A1` / `HSK1` / `N5` / `TOPIK1`):**
+   - Every new word woven into conversation has its natural meaning right beside it in plain English — **zero unexplained foreign words** at Band 0 and Band 1 across all 18 languages.
+   - Gradually shifts from majority base language (Band 0/1) → balanced mix (Band 2) → fluent target-language companionship (Band 3+).
 
-## 2. Live AI Mode Architecture (Zero Stubs, Zero Cloned Parts, Zero Pink-Elephant Leaks)
-5. **Plan + 3 Parallel Distinct Part Calls (NEVER single-shot 126-span JSON):**
-   - Step 1 generates a compact lesson plan (theme, `patternTip`, `scenarioPremise`, 10 candidate chunks).
-   - Step 2 runs 3 focused parallel calls (`Part 0 Intro`, `Part 1 Scenario`, `Part 2 Flow`) — each outputting `30–42` distinct spans.
-6. **NEVER Clone `Part 0` into `Part 1` or `Part 2`:**
-   - Every AI part is validated for minimum length (`>= 18` spans and `>= 550` spoken chars) AND cross-part distinctness (`!partsTooSimilar(a, b)` — head spans must differ and overlap `< 65%`).
-   - Any failing part gets a targeted single retry, and if it still fails, a deterministic **part-specific** backstop (`compileLessonPart` for 2-lang or `buildThreeLangPartBackstop` for 3-lang) using the AI's own theme & verified chunks.
-   - `pruneTinySavedChapters()` automatically purges any legacy/broken short or duplicate-part cached AI chapters from `localStorage` on boot.
-7. **Hard Client-Side Vocab Firewall (Standard AND Live AI):**
-   - Any word with `status === "known"` OR `count >= 3` (e.g., `tranqui` at `7×!`, `hoy`/`dale` at `3×!`) is **strictly skipped** in both Standard scaffold lessons AND Live AI lessons (scrubbed programmatically in JS after the AI Plan call so small models cannot leak banned words via the Pink-Elephant effect).
-   - `mergeRemotePayload()` re-compiles Today's Lesson once Cloud vocab finishes syncing (when not currently playing).
+## 2. Live AI Companion & Vocab Firewall
+6. **Hard Client-Side Vocab Firewall (Standard AND Live AI):**
+   - Any word with `status === "known"` OR `count >= 3` (e.g., `tranqui` at `7×!`, `hoy`/`dale` at `3×!`) is **strictly skipped** in both Standard companion beats AND Live AI beats (scrubbed programmatically in JS so small models cannot leak banned words via the Pink-Elephant effect).
+   - `mergeRemotePayload()` refreshes Beat 0 once Cloud vocab finishes syncing (when not playing).
+7. **Anti-Stub & Anti-Duplicate Beat Validation:**
+   - Every AI beat must have `>= 18` spans, `>= 550` spoken chars, and `< 65%` overlap with the previous beat (`!partsTooSimilar`).
+   - Failing beats get 1 targeted retry and otherwise fall back seamlessly to `compileCompanionBeat` — never repeating or cloning audio.
 8. **Honest 3-Language Companion Mode:**
    - Never repeat the exact same sentence mechanically in 3 languages.
    - 3-language mode cleanly requires Live AI (never silently plays broken/unsynced static tracks).
 
 ## 3. Player & UI Invariants
 9. **Live Script Always Visible While Playing:**
-   - `renderCurrentSpan()` + `loadedmetadata` / `playing` / `timeupdate` listeners keep the live transcript visible and synced at all times (never blank on `NaN` duration or cleared on `renderDeck()`).
+   - `renderCurrentSpan()` + `loadedmetadata` / `playing` / `timeupdate` listeners keep the live transcript visible and synced at all times.
 10. **Default Speed is Always `1×`:**
     - `RATES = [1, 1.15, 0.85]`, `rateIdx = 0`, base SSML rate `0%`, and `applyProficiency()` must never override `rateIdx`.
 11. **Real-Time Vocab Progress & Unclipped Vocab List:**
     - Heard counts increment live as spans play (`recordLiveHeardSpan`), highlight with `.live-hit`, and bubble newly heard words to the top.
-    - No `max-height` 7-line cutoff on `.history-list`.
-    - Visible, scrubbable audio progress bar with live elapsed/duration readout.
+    - No `max-height: 310px` 7-line cutoff on `.history-list`.
+    - Visible, scrubbable progress bar with live elapsed/duration readout.
 12. **Hover & Mobile-Tap Tooltips on Badges:**
     - Yellow `3×!` / `7×!` badges, `1×` counts, `imp` tags, and the `?` legend button all open `#ls-tooltip` on desktop hover and mobile tap.
 13. **1-Tap AI Mode Switch:**
