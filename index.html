@@ -609,7 +609,7 @@
     </div>
   </main>
 
-  <script src="curriculum.js?v=7"></script>
+  <script src="curriculum.js?v=10"></script>
   <script>
     (function () {
       "use strict";
@@ -1264,19 +1264,21 @@
           : "";
 
         const sysPrompt = [
-          `Write a deep, conversational ${langLabel} audio chapter (NOT a vocab list!) teaching core grammar, fringe grammar, and natural idioms through warm friend-to-friend talk.`,
+          `Write a vivid, warm, entertaining ${langLabel} audio story chapter designed for someone walking their dog with headphones in — NOT a language lesson and NEVER a grammar lecture.`,
+          `HARD BAN: NEVER explain grammar rules, NEVER use linguistic terms (verb, tense, infinitive, pronoun, subjunctive, imperative, preterite, imperfect, conjugation, particle, syllable, rule, voseo), and NEVER use teacher talk ("Notice how...", "Listen to how...", "To say X you...").`,
+          `Instead, weave rich natural tenses, subtle turns of phrase, and real street idioms INVISIBLY inside funny, relatable slice-of-life stories, café banter, travel mishaps, or late-night conversations where the listener absorbs the language purely by enjoying the story.`,
           `Strict native-voice rule: spans tagged "en" MUST contain ONLY pure English words (ZERO foreign words inside English spans!). Every ${langLabel} word, phrase, or sentence MUST be its own span tagged "${forLang}".`,
           bridgeInstruction,
-          `Return ONLY valid JSON: {"title":"Short chapter title","subtitle":"Core grammar & idiom focus","tracks":[{"title":"Track title","focus":"Specific grammar/idiom rule","vocab":"k1 · k2 · k3","levels":{"0":[["en","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
-          `Include 2 rich, long tracks (at least 14 spans per level so each level takes 90-150 seconds of relaxed spoken audio). Level 0 = English-led breakdown, Level 1 = balanced code-switching, Level 2 = 95%+ natural ${langLabel}.`,
+          `Return ONLY valid JSON: {"title":"Inviting story chapter title","subtitle":"Short vibe/scene summary","tracks":[{"title":"Story scene title","focus":"Story: 1-line scene hook","vocab":"phrase1 · phrase2 · phrase3","levels":{"0":[["en","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
+          `Include 2 rich, absorbing story tracks (14-20 spans per level). Level 0 = English storyteller narrating a vivid scene with natural ${langLabel} dialogue & effortless in-story English echoes (zero teaching!). Level 1 = 50/50 natural bilingual storytelling. Level 2 = 100% pure ${langLabel} native podcast/storytelling.`,
         ].filter(Boolean).join(" ");
 
         const userPrompt = [
           `Chapter ${nextNum} in ${langLabel}.`,
-          `Target proficiency: ${tier.label} (${scaleFor(forLang).name}).`,
-          `Topic: ${topic || "practical grammar, subtle tenses, and everyday street idioms"}.`,
-          recentTitles ? `Avoid repeating these recently finished tracks: ${recentTitles}.` : "",
-          wellHeard ? `Learner has already heard these 3+ times (build forward naturally): ${wellHeard}.` : "",
+          `Listener level: ${tier.label} (${scaleFor(forLang).name}) — match the natural complexity of the dialogue to this level without ever lecturing.`,
+          `Scene / topic: ${topic || "an entertaining slice-of-life city story, funny mishap, or warm café conversation with friends"}.`,
+          recentTitles ? `Avoid repeating these recent stories: ${recentTitles}.` : "",
+          wellHeard ? `Listener has already heard these phrases 3+ times (weave them in effortlessly without translating): ${wellHeard}.` : "",
         ].filter(Boolean).join(" ");
 
         let endpoint = "";
