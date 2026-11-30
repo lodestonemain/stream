@@ -1531,8 +1531,9 @@
         } catch {}
       }
 
-      const DEFAULT_CLOUD_URL = ""; // Set to deployed https://<worker>.workers.dev URL once live
+      const DEFAULT_CLOUD_URL = "https://language-stream-proxy.lodestonemain.workers.dev";
       const CONCEPTS_KEY = "ls_v7_concepts";
+      let cloudHasLlm = false;
       let heardConcepts = loadJson(CONCEPTS_KEY, {});
       if (!heardConcepts || typeof heardConcepts !== "object") heardConcepts = {};
 
@@ -1544,6 +1545,18 @@
       }
       function isSignedInCloud() {
         return Boolean(activeBackendUrl() && activeSessionToken());
+      }
+      async function checkCloudHealth() {
+        const srv = activeBackendUrl();
+        if (!srv) { cloudHasLlm = false; return; }
+        try {
+          const res = await fetch(`${srv}/health`, { cache: "no-store" });
+          if (res.ok) {
+            const h = await res.json().catch(() => ({}));
+            cloudHasLlm = Boolean(h.hasOpenRouter);
+            renderAiPill();
+          }
+        } catch {}
       }
 
       function setAcctMsg(text, isErr = false) {
@@ -1759,10 +1772,13 @@
             minsByLang[k] = Math.max(Number(minsByLang[k] || 0), Number(v || 0));
           }
         }
+        if (parsed?.startByLang && typeof parsed.startByLang === "object") {
+          startByLang = { ...startByLang, ...parsed.startByLang };
+        }
         if (parsed?.heardConcepts && typeof parsed.heardConcepts === "object") {
           for (const [k, v] of Object.entries(parsed.heardConcepts)) {
             const cur = heardConcepts[k];
-            if (!cur || (v.count || 0) > (cur.count || 0)) heardConcepts[k] = v;
+            if (!cur || (v.count || 0) > (cur.count || 0) || (v.status === "known" && cur.status !== "known")) heardConcepts[k] = v;
           }
           saveJson(CONCEPTS_KEY, heardConcepts);
         }
@@ -1774,6 +1790,7 @@
         saveJson(HIST_KEY, trackHistory);
         saveJson(MINS_KEY, minsByLang);
         saveJson(COST_KEY, usersCost);
+        renderProfOptions();
         renderHistory();
         renderFluencyBar();
         renderCostStrip();
@@ -1841,8 +1858,8 @@
             const url = newItem ? `${srv}/v1/me/finish` : `${srv}/v1/me/profile`;
             const method = newItem ? "POST" : "PUT";
             const body = newItem
-              ? { ...newItem, profByLang, upcomingQueue }
-              : { profByLang, upcomingQueue };
+              ? { ...newItem, profByLang, startByLang, heardConcepts, upcomingQueue }
+              : { profByLang, startByLang, heardConcepts, upcomingQueue };
             const res = await fetch(url, {
               method,
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-User-Id": userId },
@@ -1914,7 +1931,7 @@
       // ── OpenRouter / Signed-In Cloud Live Chapter Generator ───────────────
       function hasLiveAiConfigured() {
         const k = $("llm-key").value.trim();
-        return Boolean(isSignedInCloud() || (k && k.length > 10));
+        return Boolean((isSignedInCloud() && cloudHasLlm) || (k && k.length > 10));
       }
 
       async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum }) {
@@ -3670,6 +3687,7 @@
           saveCfg();
           renderAccountUI();
           renderAiPill();
+          if (id === "srv-url") void checkCloudHealth();
           if (id === "srv-url" || id === "gh-token") void pullRemoteHistory();
           if (id === "llm-key") void verifyOpenRouterKey();
           if (id === "llm-key" || id === "srv-url") retryPendingQueue();
@@ -3693,6 +3711,7 @@
       renderHistory();
       renderAiPill();
       if ($("llm-key").value.trim()) void verifyOpenRouterKey();
+      void checkCloudHealth();
       void pullRemoteHistory();
 
       // Guarantee #setup-top is 100% scrolled OFF-SCREEN above the viewport on load (iOS Safari + PWA)
