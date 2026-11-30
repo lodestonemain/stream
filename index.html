@@ -705,10 +705,10 @@
         </div>
       </details>
 
-      <!-- Separate Collapsible Drawer: Queue Upcoming Chapter -->
+      <!-- Separate Collapsible Drawer: Queue Custom Lesson -->
       <details id="queue-drawer" class="setup-drawer">
         <summary>
-          <span>Queue Custom Chapter</span>
+          <span>Queue Custom Lesson</span>
           <span id="queue-target-tag" class="target-tag">es-AR · 0→B1 ▾</span>
         </summary>
         <div class="drawer-body">
@@ -817,19 +817,19 @@
         </div>
       </div>
 
-      <!-- Chapter Title OUTSIDE on top of the player -->
+      <!-- Lesson Title OUTSIDE on top of the player -->
       <div class="ch-outer">
-        <button id="ch-prev" class="ch-arrow" type="button" aria-label="Previous chapter">‹</button>
+        <button id="ch-prev" class="ch-arrow" type="button" aria-label="Previous lesson" style="display:none;">‹</button>
         <div class="ch-outer-mid">
-          <div id="ch-title" class="ch-outer-title">Chapter 1</div>
-          <div id="ch-sub" class="ch-outer-sub">Swipe card left/right for chapters</div>
+          <div id="ch-title" class="ch-outer-title">Today's Lesson</div>
+          <div id="ch-sub" class="ch-outer-sub">Fresh ~10 min session ready</div>
         </div>
-        <button id="ch-next" class="ch-arrow" type="button" aria-label="Next chapter">›</button>
+        <button id="ch-next" class="ch-arrow" type="button" aria-label="Next lesson" style="display:none;">›</button>
       </div>
-      <div id="ch-dots" class="ch-dots" aria-hidden="true"></div>
+      <div id="ch-dots" class="ch-dots" aria-hidden="true" style="display:none;"></div>
 
-      <!-- Horizontally Swipeable Chapter Card Deck -->
-      <div id="deck" class="deck" aria-label="Swipeable chapter cards"></div>
+      <!-- Lesson Card Deck -->
+      <div id="deck" class="deck" aria-label="Today's lesson"></div>
 
       <!-- Proven Proficiency Heatmap Bar (fills strictly from proven knowledge, NOT selector!) -->
       <div class="fluency" id="fluency-card" aria-label="Proven proficiency heatmap">
@@ -869,7 +869,7 @@
           </div>
         </div>
         <div id="history-list" class="history-list">
-          <div class="hist-empty">Queued custom chapters &amp; finished tracks appear here.</div>
+          <div class="hist-empty">Queued topics &amp; finished lessons appear here.</div>
         </div>
         <div id="vocab-panel" class="history-list" style="display:none;"></div>
       </section>
@@ -878,9 +878,10 @@
     </div>
   </main>
 
-  <script src="lexicon-db.js?v=21"></script>
-  <script src="scaffold-engine.js?v=21"></script>
-  <script src="curriculum.js?v=21"></script>
+  <script src="lexicon-db.js?v=22"></script>
+  <script src="themes-db.js?v=22"></script>
+  <script src="scaffold-engine.js?v=22"></script>
+  <script src="curriculum.js?v=22"></script>
   <script>
     (function () {
       "use strict";
@@ -969,53 +970,53 @@
       // talking directly TO YOU and genuinely caring that you understand, seamlessly shifting into pure Target ONLY at B1+/B2+!
       const TIER_BAND_META = [
         {
-          why: "True Day-1 zero: 4 short phrases unpacked one-by-one with clear English meanings (zero mystery words)",
-          levels: (b) => [`1 · Unpack (85% ${b})`, `2 · Recall (70% ${b})`, `3 · Cement (55% ${b})`],
-          aiL0: "85% BASE / 15% TARGET — Introduce ONLY 4 ultra-short Day-1 chunks ONE BY ONE. Explicitly tell the listener what EVERY single chunk means in BASE before AND after saying it ('This means \"hello\"', 'That means \"thank you\"'). Repeat each chunk 3x solo before introducing the next. STRICT ZERO UNEXPLAINED WORDS — NEVER riff or include ANY target word the listener has not explicitly been told the meaning of!",
-          aiL1: "70% BASE / 30% TARGET — Stay strictly on those EXACT SAME 4 chunks (ZERO new or unexplained target words!). Do warm active recall ('Remember how to say \"hello\"?') and confirm the BASE meaning right after, then pair ONLY those 4 known chunks.",
-          aiL2: "55% BASE / 45% TARGET — NEVER jump to 100% target or throw in unknown sentences at Level 0! Let those EXACT 4 anchored chunks flow together in short 2-chunk combinations with warm BASE check-ins so the listener understands 100% of every word.",
+          why: "Starting from zero: 6 themed words unpacked clearly, a quick pattern, then a real scenario (~10 min)",
+          levels: () => ["1 · Intro", "2 · Scenario", "3 · Flow"],
+          aiL0: "PART 1 (~85% BASE / 15% TARGET) — Chill, normal-person host opening ('Alright, let's get started...'). Explain today's theme up front, introduce 6 short everyday words one by one explicitly saying what EVERY word means in BASE before AND after, plus 1 chill plain-English grammar/pattern note. ZERO unexplained target words!",
+          aiL1: "PART 2 (~70% BASE / 30% TARGET) — Smooth pivot ('Okay, now that those words are sitting comfortably, let's walk through a real scenario...'). Walk through an engaging scenario using STRICTLY those exact 6 anchored words (zero mystery words!).",
+          aiL2: "PART 3 (~55% BASE / 45% TARGET) — Relaxed recall checks, fresh combinations of those exact 6 words, and a calm wrap-up. NEVER jump to 100% target or throw unknown sentences at Level 0!",
         },
         {
-          why: "4 practical foundation phrases anchored clearly before combining — zero surprise words",
-          levels: (b) => [`1 · Unpack (75% ${b})`, `2 · Recall (60% ${b})`, `3 · Cement (45% ${b})`],
-          aiL0: "75% BASE / 25% TARGET — Introduce ONLY 4 practical chunks ONE BY ONE with explicit BASE meanings ('This means...', 'That's...') before and after hearing each solo. ZERO unexplained target words or untranslated riffing!",
-          aiL1: "60% BASE / 40% TARGET — Warm active recall and 2-chunk pairing strictly using ONLY those 4 anchored chunks (plus any explicitly known chunks from the listener's profile), confirming meanings in BASE.",
-          aiL2: "45% BASE / 55% TARGET — Natural flowing back-and-forth combining those 4 anchored chunks with warm BASE check-ins — NEVER flood the listener with untranslated new vocabulary.",
+          why: "6 practical themed words + simple sentence pattern, then a real scenario (~10 min)",
+          levels: () => ["1 · Intro", "2 · Scenario", "3 · Flow"],
+          aiL0: "PART 1 (~75% BASE / 25% TARGET) — Grounded host intro explaining today's theme, unpacking 6 useful words with clear BASE meanings before and after each, plus 1 practical pattern tip. ZERO unexplained words!",
+          aiL1: "PART 2 (~60% BASE / 40% TARGET) — Pivot smoothly into an everyday scenario combining ONLY those 6 anchored words (plus listener's proven known words), confirming meanings naturally.",
+          aiL2: "PART 3 (~45% BASE / 55% TARGET) — Relaxed ear checks and natural back-and-forth on those exact 6 words — zero walls of untranslated new vocabulary.",
         },
         {
-          why: "Sharing everyday moments, reacting naturally & keeping a chat moving",
-          levels: (b) => [`1 · Guided (55% ${b})`, `2 · Weave (35% ${b})`, `3 · Marinate (15% ${b})`],
-          aiL0: "55% BASE / 45% TARGET — Engaging 1-on-1 companion talking directly to YOU, weaving 5 everyday reaction & conversation chunks naturally.",
-          aiL1: "35% BASE / 65% TARGET — Rich majority-target conversation with YOU and occasional warm BASE check-ins.",
-          aiL2: "15% BASE / 85% TARGET — Deep playful immersion letting those chunks stew in direct conversation with YOU and minimal BASE touchpoints.",
+          why: "Everyday themed vocabulary, natural dialogue & smooth conversation (~10 min)",
+          levels: () => ["1 · Vocab", "2 · Dialogue", "3 · Immersion"],
+          aiL0: "PART 1 (~55% BASE / 45% TARGET) — Chill host intro unpacking 6 themed expressions with clear BASE meanings and a quick usage pattern.",
+          aiL1: "PART 2 (~35% BASE / 65% TARGET) — Pivot into a natural dialogue/scenario weaving those exact 6 expressions with occasional BASE check-ins.",
+          aiL2: "PART 3 (~15% BASE / 85% TARGET) — Deep relaxed immersion mixing those expressions naturally with minimal BASE touchpoints.",
         },
         {
-          why: "Handling unpredictable plans, opinions & real friend banter at natural rhythm",
-          levels: (b) => [`1 · Brief (35% ${b})`, `2 · Flow (15% ${b})`, "3 · Full Target"],
-          aiL0: "35% BASE / 65% TARGET — Warm companion talking directly with YOU, framing 5 natural opinion, wish & banter chunks.",
-          aiL1: "15% BASE / 85% TARGET — Fast, warm majority-target conversation directly with YOU.",
-          aiL2: "0% BASE / 100% TARGET — Full natural-speed target conversation directly with YOU, letting you marinate completely in the flow.",
+          why: "Natural conversation, opinions & real-world flow (~10 min)",
+          levels: () => ["1 · Vocab", "2 · Dialogue", "3 · Immersion"],
+          aiL0: "PART 1 (~35% BASE / 65% TARGET) — Conversational host framing 6 natural expressions and patterns around today's theme.",
+          aiL1: "PART 2 (~15% BASE / 85% TARGET) — Natural-paced scenario and dialogue weaving those expressions.",
+          aiL2: "PART 3 (0% BASE / 100% TARGET) — Full natural-speed target flow directly with the listener.",
         },
         {
-          why: "Street banter, subtle humor & fast social nuance locals actually use",
-          levels: (b) => [`1 · Brief (20% ${b})`, `2 · Flow (10% ${b})`, "3 · Full Target"],
-          aiL0: "20% BASE / 80% TARGET — Sharp, friendly BASE touchpoints unpacking 5 rich colloquial turns directly with YOU.",
-          aiL1: "10% BASE / 90% TARGET — Idiomatic native-paced conversation directly with YOU.",
-          aiL2: "0% BASE / 100% TARGET — Unfiltered local native riffing and playful conversation right with YOU.",
+          why: "Colloquial phrasing, subtle humor & everyday local rhythm (~10 min)",
+          levels: () => ["1 · Nuance", "2 · Natural", "3 · Native"],
+          aiL0: "PART 1 (~20% BASE / 80% TARGET) — Brief chill BASE framing on 6 colloquial turns and nuance.",
+          aiL1: "PART 2 (~10% BASE / 90% TARGET) — Idiomatic native-paced scenario and banter.",
+          aiL2: "PART 3 (0% BASE / 100% TARGET) — Unfiltered local native conversation directly with the listener.",
         },
         {
-          why: "Rapid colloquial flow, cultural subtext & effortless understatement",
-          levels: (b) => [`1 · Nuance (15% ${b})`, "2 · Native Flow", "3 · Pure Immersion"],
-          aiL0: "15% BASE / 85% TARGET — Brief BASE framing on subtle cultural & colloquial turns directly with YOU.",
-          aiL1: "5% BASE / 95% TARGET — Rich podcast-grade native conversation directly with YOU.",
-          aiL2: "0% BASE / 100% TARGET — Pure native flow with humor, understatement & local rhythm talking right to YOU.",
+          why: "Rapid colloquial flow, cultural subtext & effortless rhythm (~10 min)",
+          levels: () => ["1 · Nuance", "2 · Natural", "3 · Native"],
+          aiL0: "PART 1 (~15% BASE / 85% TARGET) — Brief BASE touchpoints on subtle cultural turns.",
+          aiL1: "PART 2 (~5% BASE / 95% TARGET) — Podcast-grade native conversation.",
+          aiL2: "PART 3 (0% BASE / 100% TARGET) — Pure native flow talking directly to the listener.",
         },
         {
-          why: "Native-grade wit, layered subtext & unscripted local rhythm",
-          levels: (b) => [`1 · Subtext (10% ${b})`, "2 · Native Flow", "3 · Pure Immersion"],
-          aiL0: "10% BASE / 90% TARGET — Ultra-brief BASE touchpoint on rare idioms & subtext directly with YOU.",
-          aiL1: "5% BASE / 95% TARGET — Effortless native conversation with wit directly with YOU.",
-          aiL2: "0% BASE / 100% TARGET — Unscripted-feeling native mastery — layered wit, callbacks & playful banter right with YOU.",
+          why: "Native-grade wit, layered subtext & unscripted local rhythm (~10 min)",
+          levels: () => ["1 · Nuance", "2 · Natural", "3 · Native"],
+          aiL0: "PART 1 (~10% BASE / 90% TARGET) — Ultra-brief BASE framing on rare idioms & subtext.",
+          aiL1: "PART 2 (~5% BASE / 95% TARGET) — Effortless native conversation.",
+          aiL2: "PART 3 (0% BASE / 100% TARGET) — Unscripted-feeling native mastery directly with the listener.",
         },
       ];
 
@@ -1131,6 +1132,40 @@
       if (!Array.isArray(upcomingQueue)) upcomingQueue = [];
       let savedCustomChapters = loadJson(CUSTOM_CH_KEY, {});
       if (!savedCustomChapters || typeof savedCustomChapters !== "object") savedCustomChapters = {};
+      // Automatically purge old tiny (<20 spans) legacy chapters from earlier builds so every lesson is rich ~10 min!
+      (function pruneTinySavedChapters() {
+        let dirty = false;
+        for (const [bk, arr] of Object.entries(savedCustomChapters)) {
+          if (!Array.isArray(arr)) { delete savedCustomChapters[bk]; dirty = true; continue; }
+          const kept = arr.filter((ch) => {
+            if (!ch || !Array.isArray(ch.tracks) || !ch.tracks.length) return false;
+            return ch.tracks.every((t) => {
+              const lv0 = t?.levels?.[0] || t?.levels?.["0"] || [];
+              const lv1 = t?.levels?.[1] || t?.levels?.["1"] || [];
+              return lv0.length >= 20 && lv1.length >= 20;
+            });
+          });
+          if (kept.length !== arr.length) {
+            savedCustomChapters[bk] = kept;
+            dirty = true;
+          }
+        }
+        if (dirty) saveJson(CUSTOM_CH_KEY, savedCustomChapters);
+      })();
+
+      const RECENT_THEMES_KEY = "ls_v7_recent_themes";
+      let recentThemesByLang = loadJson(RECENT_THEMES_KEY, {});
+      if (!recentThemesByLang || typeof recentThemesByLang !== "object") recentThemesByLang = {};
+      // Fresh randomized seed on EVERY open so you never repeat the same opening lesson twice in a row!
+      let sessionSeed = (Date.now() % 100000) ^ Math.floor(Math.random() * 65535);
+
+      function recordRecentTheme(forLang, themeId) {
+        if (!forLang || !themeId) return;
+        const prev = Array.isArray(recentThemesByLang[forLang]) ? recentThemesByLang[forLang] : [];
+        const next = [themeId, ...prev.filter((id) => id !== themeId)].slice(0, 5);
+        recentThemesByLang[forLang] = next;
+        saveJson(RECENT_THEMES_KEY, recentThemesByLang);
+      }
 
       let usersCost = loadJson(COST_KEY, {});
       if (!usersCost || typeof usersCost !== "object") usersCost = {};
@@ -1161,18 +1196,18 @@
           isThreeLangGate: true,
           requiresLiveAi: !live,
           dualPair: `${l}|${bLang}`,
-          title: live ? `Ready · ${l1} + ${l2} Live Companion` : `3-Language Mode · Live AI Required`,
+          title: live ? `${l1} + ${l2} Live Lesson` : `3-Language Mode · Live AI Required`,
           why: live
-            ? `Live AI trilingual companion ready for ${l1} (${tier.code}) + ${l2}`
-            : `3-language companion mode (${l1} + ${l2}) requires Live AI (OpenRouter or OpenAI key in Advanced)`,
+            ? `Live trilingual lesson ready for ${l1} (${tier.code}) + ${l2}`
+            : `3-language mode (${l1} + ${l2}) requires an OpenRouter or OpenAI key in Advanced`,
           subtitle: live
-            ? `Tap Play or ✦ AI Fresh to generate a direct-to-you trilingual walk`
-            : `Connect an OpenRouter / OpenAI key for live 3-language coaching, or set Second Target to None for instant 2-language audio`,
+            ? `Tap Play to generate today's live 3-language lesson`
+            : `Connect an OpenRouter / OpenAI key, or switch to 2-language mode for instant audio`,
           tracks: [{
             id: "1-1",
-            title: `${l1} + ${l2} Companion`,
+            title: `${l1} + ${l2} Lesson`,
             focus: live
-              ? `Live AI will craft a 1-on-1 trilingual guide tailored to you`
+              ? `Live AI will craft a fresh ~10 min trilingual lesson`
               : `Requires OpenRouter / OpenAI key in Advanced`,
             vocab: `${l1} + ${l2}`,
             levels: { 0: [], 1: [], 2: [] },
@@ -1180,7 +1215,7 @@
         };
       }
 
-      // Build or retrieve the dedicated chapter deck for (lang, startIdx, optional secondTarget)!
+      // Build or retrieve the lesson deck for (lang, startIdx, optional secondTarget)
       function bandKey(l = lang, pIdx = effectiveStartIdx(lang), bLang = bridgeLang) {
         const clamped = Math.max(0, Math.min(6, Number(pIdx) || 0));
         if (bLang && bLang !== "none" && bLang !== l && VOICE_PAIRS[bLang]) {
@@ -1195,7 +1230,8 @@
         const hasSecond = isSecondTargetActive(bLang, l);
         if (hasSecond) return null; // 3-language mode requires Live AI
         const gIdx = Math.max(clamped, Math.min(6, Number(profByLang[l] ?? profIdx ?? clamped)));
-        return window.LS_SCAFFOLD_ENGINE.compileChapter({
+        const recentIds = Array.isArray(recentThemesByLang[l]) ? recentThemesByLang[l] : [];
+        const compiled = window.LS_SCAFFOLD_ENGINE.compileChapter({
           lang: l,
           langLabel: VOICE_PAIRS[l]?.label || l,
           startIdx: clamped,
@@ -1203,10 +1239,14 @@
           secondLang: "none",
           heardConcepts,
           chapterNum,
+          sessionSeed,
+          recentThemeIds: recentIds,
           seedSpec: LANGUAGE_CATALOG[l] || VOICE_PAIRS[l],
           tierCode: profTier(l, clamped).code,
           goalCode: profTier(l, gIdx).code,
         });
+        if (compiled && compiled.themeId) recordRecentTheme(l, compiled.themeId);
+        return compiled;
       }
 
       function chaptersForBand(l = lang, pIdx = effectiveStartIdx(lang), bLang = bridgeLang) {
@@ -1220,7 +1260,7 @@
         const deckList = [];
 
         if (!hasSecond) {
-          // ALWAYS use the Direct-to-You Caring Companion Engine for 2-language mode!
+          // ALWAYS compile ONE fresh ~10-minute themed lesson for today!
           const compiled = compileScaffoldForBand(l, pIdx, "none", 1);
           if (compiled && compiled.tracks && compiled.tracks.length) {
             deckList.push(compiled);
@@ -1228,30 +1268,29 @@
             const basePool = chaptersByLang[l] || [];
             if (basePool[0]) {
               const clone = structuredClone(basePool[0]);
-              clone.id = `${bk}-ch1`;
+              clone.id = `${bk}-l1`;
               clone.num = 1;
               clone.bandProf = Number(pIdx);
-              clone.why = clone.why || `Why ${tier.code}: ${meta.why}`;
+              clone.why = clone.why || meta.why;
               clone.tracks = (clone.tracks || []).map((t, i) => ({ ...t, id: `1-${i + 1}` }));
               deckList.push(clone);
             }
           }
         }
 
-        // Attach any saved AI/custom chapters generated specifically for this (lang[+second], startIdx) band!
+        // Attach only explicitly queued/custom Live AI lessons for this band (if any)
         const savedForBand = Array.isArray(savedCustomChapters[bk]) ? savedCustomChapters[bk] : [];
         for (const ch of savedForBand) {
-          if (ch && ch.id && !deckList.some((x) => x.id === ch.id)) {
+          if (ch && ch.id && (hasSecond || ch.customTopic) && !deckList.some((x) => x.id === ch.id)) {
             const c = structuredClone(ch);
             c.num = deckList.length + 1;
             c.bandProf = Number(pIdx);
-            c.why = c.why || `Why ${tier.code}: ${meta.why}`;
+            c.why = c.why || meta.why;
             c.tracks = (c.tracks || []).map((t, i) => ({ ...t, id: `${c.num}-${i + 1}` }));
             deckList.push(c);
           }
         }
 
-        // For 3-language mode with no saved Live AI chapters yet, show honest Live-AI gate card
         if (hasSecond && deckList.length === 0) {
           deckList.push(buildThreeLangGateChapter(l, pIdx, bLang));
         }
@@ -1393,7 +1432,8 @@
       }
 
       const MAX_ACTIVE_LANGS = 6;
-      const EN_VOICE_SPEC = { f: "en-US-Ava:DragonHDLatestNeural", m: "en-US-Andrew:DragonHDLatestNeural", tag: "en-US", label: "English (US)", scale: "CEFR" };
+      // Grounded, calm, normal-person podcast voices (replacing high-energy infomercial voices)
+      const EN_VOICE_SPEC = { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural", tag: "en-US", label: "English (US)", scale: "CEFR" };
       let baseLang = "en-US";
 
       function voiceSpecFor(code) {
@@ -2097,38 +2137,37 @@
         const l1Rule = bMeta.aiL1.replace(/BASE/g, baseLabel);
         const l2Rule = bMeta.aiL2.replace(/BASE/g, baseLabel);
         const nudgeNote = sIdx === 0
-          ? `TRUE ABSOLUTE ZERO ANCHOR: The listener starts from LITERALLY ZERO (${startTier.label}, goal ${goalTier.label}). Introduce ONLY 4 ultra-short Day-1 chunks ONE BY ONE. You MUST explicitly tell the listener what each chunk means in ${baseLabel} BEFORE and AFTER saying it ("This means 'hello'", "That's 'thank you'"). STRICT ZERO MYSTERY WORDS: NEVER riff or speak ANY ${langLabel} word that you have not explicitly translated in ${baseLabel} first! NEVER jump to 100% target language in ANY stage — Stage 0 is ~85% ${baseLabel}, Stage 1 is ~70% ${baseLabel}, Stage 2 is ~55% ${baseLabel}!`
+          ? `TRUE ABSOLUTE ZERO ANCHOR: Listener starts from LITERALLY ZERO (${startTier.label}, goal ${goalTier.label}). Introduce 6 short thematic words ONE BY ONE in Part 1, explicitly saying what EVERY single word means in ${baseLabel} before AND after saying it ("That means 'the sea'"). STRICT ZERO MYSTERY WORDS: NEVER speak ANY ${langLabel} word in Part 1, 2, or 3 that you have not explicitly translated in ${baseLabel} first!`
           : sIdx === 1
-          ? `FOUNDATION ANCHOR (${startTier.label}): Introduce ONLY 4 practical chunks ONE BY ONE with explicit ${baseLabel} meanings before and after each solo pass. ONLY combine or riff on chunks you have explicitly translated in this session (or words listed in knownPhrases). ZERO walls of untranslated target sentences!`
+          ? `FOUNDATION ANCHOR (${startTier.label}): Introduce 6 practical themed words ONE BY ONE in Part 1 with explicit ${baseLabel} meanings before and after each, plus one quick plain-English sentence pattern. ONLY combine words explicitly translated in Part 1 (or in knownPhrases). ZERO walls of untranslated target sentences!`
           : sIdx < gIdx
-          ? `CRITICAL DIFFICULTY ANCHOR: Listener's ACTUAL STARTING LEVEL is ${startTier.label} (long-term goal ${goalTier.label}). Keep ALL vocabulary strictly anchored at ${startTier.label} (stretching at most 1 micro-step toward ${goalTier.label}). Always anchor every new focus chunk's ${baseLabel} meaning clearly in Stage 0 before weaving full sentences.`
-          : `Difficulty anchor: keep vocabulary and sentence flow comfortably at ${startTier.label}. Anchor focus chunks clearly in Stage 0 before opening into full flow.`;
+          ? `DIFFICULTY ANCHOR: Listener's actual starting level is ${startTier.label} (goal ${goalTier.label}). Keep vocabulary comfortably at ${startTier.label}. Always introduce today's theme & 6 focus words clearly in Part 1 before pivoting into the Part 2 scenario.`
+          : `Difficulty anchor: keep vocabulary comfortably at ${startTier.label}. Clearly introduce today's theme & 6 focus words in Part 1 before the Part 2 scenario.`;
 
         const sysPrompt = [
-          `You are a warm, patient, genuinely caring fluent friend walking RIGHT BESIDE THE LISTENER in Language Stream — a passive, long-form 1-on-1 immersion audio companion that guides YOU seamlessly from 0 to hero.`,
-          `MOST IMPORTANT VOICE RULE — DIRECT 2ND-PERSON COMPANIONSHIP: Talk DIRECTLY TO THE LISTENER ("you", "we", "me", "stay with me", "hear how clear that is?", "no rush, I've got you", "remember what that means?"). The listener must FEEL that you are talking personally TO THEM and genuinely care that they understand EVERY SINGLE WORD!`,
-          `COMPREHENSIBLE INPUT LAW (CRITICAL!): ONLY throw around or combine ${langLabel} words when you are 100% confident the listener already knows what they mean in ${baseLabel}! At starting levels (0 / A1 / HSK1 / N5 / TOPIK1), ALWAYS explicitly say what each new chunk means in ${baseLabel} ("This means '...'", "That's '...'") before and after saying it solo, repeat solo before combining, and NEVER include random untranslated extra words or riffing!`,
-          `HARD BANS: (1) ABSOLUTELY NO 3RD-PERSON STORIES ABOUT FICTIONAL CHARACTERS (NEVER write "Sam", "Maya", "Leo", "Clara" — ALWAYS talk directly to "YOU"!). (2) NEVER throw unexplained foreign sentences at a beginner! (3) NEVER explain grammar rules or use linguistic terms (verb, tense, infinitive, pronoun, subjunctive, imperative, conjugation, particle, syllable, voseo) or dry textbook lecturing. (4) NEVER write tiny 20-second clips!`,
-          `ORGANIC REPETITION & RECALL: Anchor each of the 4-5 focus chunks clearly in ${baseLabel}, repeat each chunk 5 to 8 times across every stage with caring recall checks ("Remember what '...' was? ... Yes, that means '...'"), so the listener absorbs them effortlessly with 100% comprehension.`,
+          `You are a calm, chill, grounded normal-person audio host in Language Stream — creating ONE ~10-minute lesson split into 3 continuous parts (Part 1 Intro & Vocab -> Part 2 Walkthrough Scenario -> Part 3 Flow & Lock-In).`,
+          `NORMAL-PERSON TONE (CRITICAL!): Sound like a relaxed, real human friend talking into a mic ("Alright, let's get started. Today we're going to talk through a good handful of words around... and a quick bit of how sentences fit together."). NEVER sound like a cheesy infomercial or pep-rally host — NO hype cheerleading ("Awesome!!", "You are doing great!!", "Amazing job!!"), almost zero exclamation marks!`,
+          `CLEAR STRUCTURE: Part 1 ("0") opens by telling you clearly what today's theme is, walks through 6 useful words explicitly saying what each means ("X means Y"), and gives 1 relaxed 1-sentence pattern/grammar note. Part 2 ("1") pivots smoothly ("Okay, now that those words are sitting comfortably, let's walk through a real scenario...") and uses ONLY those anchored words in an engaging scenario. Part 3 ("2") mixes those exact words in fresh combos and calm recall checks.`,
+          `COMPREHENSIBLE INPUT LAW: ONLY throw around or combine ${langLabel} words when you are 100% confident the listener knows what they mean in ${baseLabel}! At starting levels (0 / A1 / HSK1 / N5 / TOPIK1), ZERO unexplained foreign words!`,
+          `HARD BANS: (1) NO 3rd-person stories about fictional characters ("Sam", "Maya", "Leo", "Clara") — talk directly to "you". (2) NO tiny 1-sentence stages — EVERY part MUST be rich and substantial (38 to 46 spans per part, ~3-3.5 min each = ~10 min total!).`,
           nudgeNote,
-          `Why this chapter (${startTier.code}): ${bMeta.why}.`,
-          `3-STAGE IMMERSION PROGRESSION FOR EACH SESSION (RESPECT THE EXACT BASE/TARGET PERCENTAGES!):`,
-          `Stage 0 ("0" = ${lvLabels[0]}): ${l0Rule}`,
-          `Stage 1 ("1" = ${lvLabels[1]}): ${l1Rule}`,
-          `Stage 2 ("2" = ${lvLabels[2]}): ${l2Rule}`,
-          `Strict native-voice rule: spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO foreign words, ZERO accented foreign names, ZERO loanwords inside ${baseLabel} spans!). Every ${langLabel} chunk or phrase MUST be its own span tagged "${forLang}".`,
+          `3-PART PROGRESSION:`,
+          `Part 1 ("0" = ${lvLabels[0]}): ${l0Rule}`,
+          `Part 2 ("1" = ${lvLabels[1]}): ${l1Rule}`,
+          `Part 3 ("2" = ${lvLabels[2]}): ${l2Rule}`,
+          `Strict native-voice rule: spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO foreign words or romanization inside ${baseLabel} spans!). Every ${langLabel} word or phrase MUST be its own span tagged "${forLang}".`,
           bridgeInstruction,
-          `Return ONLY valid JSON: {"title":"Inviting session title","why":"Why ${startTier.code}→${goalTier.code}: 1 short warm sentence explaining how these chunks help you build from ${startTier.code} toward ${goalTier.code}","subtitle":"Short 1-on-1 focus","tracks":[{"title":"Session title","focus":"Anchored: c1 · c2 · c3 · c4","vocab":"c1 · c2 · c3 · c4","chunks":[{"p":"chunk in target","m":"short natural ${baseLabel} meaning"}],"levels":{"0":[["${baseTag}","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
-          `LONG-FORM LENGTH REQUIREMENT: Include 2 deeply crafted, unhurried 1-on-1 companion sessions ("tracks"). EACH stage ("0", "1", and "2") MUST contain 34 to 46 rich, warm conversational spans (~2.5-3.5 minutes per stage) so the listener can genuinely relax and sink into your voice!`,
+          `Return ONLY valid JSON: {"title":"Short clean theme title (2-4 words)","why":"Short calm description of today's words + ~10 min","subtitle":"Short theme focus","tracks":[{"title":"Theme title","focus":"w1 · w2 · w3 · w4 · w5 · w6","vocab":"w1 · w2 · w3 · w4 · w5 · w6","chunks":[{"p":"word/chunk in target","m":"short natural ${baseLabel} meaning"}],"levels":{"0":[["${baseTag}","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
+          `LENGTH REQUIREMENT: Return 1 unified ~10-minute lesson track ("tracks" array of length 1). EACH of the 3 parts ("0", "1", "2") MUST contain 38 to 46 natural conversational spans (~3-3.5 minutes per part)!`,
         ].filter(Boolean).join(" ");
 
         const userPrompt = [
-          `${startTier.code}→${goalTier.code} · Chapter ${nextNum} in ${langLabel}.`,
-          `Starting point: ${startTier.label} (${scaleFor(forLang).name}). Long-term goal: ${goalTier.label}.`,
-          `Everyday setting to walk through WITH THE LISTENER (in 2nd person "you & me", NO 3rd-person fictional characters): ${topic || "walking together into a cozy neighborhood cafe, sitting at a sunny table, or strolling down a friendly evening block"}.`,
-          recentTitles ? `Avoid repeating these recent sessions: ${recentTitles}.` : "",
-          knownPhrases ? `Listener already knows these chunks (skip re-teaching, weave naturally, introduce fresh new chunks): ${knownPhrases}.` : "",
-          stillLearning ? `Listener is still learning these chunks (bring 2-3 back gently with caring check-ins): ${stillLearning}.` : "",
+          `Lesson ${nextNum} in ${langLabel} (${startTier.code}→${goalTier.code}).`,
+          `Starting point: ${startTier.label} (${scaleFor(forLang).name}). Goal: ${goalTier.label}.`,
+          `Theme for today's ~10-minute lesson (pick a fresh, interesting real-world theme if none specified): ${topic || "a fresh everyday theme like by the sea & travel, food & street markets, getting around town, weather & walking outside, or evening plans"}.`,
+          recentTitles ? `Avoid repeating these recent lessons: ${recentTitles}.` : "",
+          knownPhrases ? `Listener already knows these words (skip re-teaching, pick fresh words): ${knownPhrases}.` : "",
+          stillLearning ? `Listener is still learning these words (weave 1-2 back in cleanly): ${stillLearning}.` : "",
         ].filter(Boolean).join(" ");
 
         let endpoint = "";
@@ -2285,16 +2324,16 @@
         renderSecondAiNotice();
         pill.classList.toggle("live", true);
         if (aiGeneratingManual) {
-          pill.textContent = "✦ Generating…";
+          pill.textContent = "Generating…";
         } else if (live) {
-          pill.textContent = "✦ AI Fresh";
-          pill.title = "Tap to generate a fresh bespoke AI companion session for your Start → Goal setup";
+          pill.textContent = "✦ New Lesson";
+          pill.title = "Generate a fresh ~10 min lesson on a new theme";
         } else if (isSecondTargetActive()) {
           pill.textContent = "✦ Connect AI";
           pill.title = "3-language mode requires an OpenRouter or OpenAI key in Advanced";
         } else {
-          pill.textContent = "✦ Fresh Ch";
-          pill.title = "Tap to compile a fresh personalized companion chapter based on what you know";
+          pill.textContent = "↻ New";
+          pill.title = "Spin up a fresh ~10 min lesson on a new theme";
         }
       }
 
@@ -2323,7 +2362,7 @@
           const rem = info?.data?.limit_remaining;
           const remText = Number.isFinite(Number(rem)) ? ` · $${Number(rem).toFixed(2)} left` : "";
           if (statusEl) {
-            statusEl.textContent = `✦ OpenRouter connected${remText} — tap "✦ AI Fresh" or "Apply & Regenerate"!`;
+            statusEl.textContent = `✦ OpenRouter connected${remText} — tap "✦ New Lesson" or "Apply & Regenerate"!`;
             statusEl.classList.remove("err");
           }
           renderAiPill();
@@ -2341,6 +2380,7 @@
           openAiKeyDrawer();
           return false;
         }
+        sessionSeed += 1;
         const targetStart = effectiveStartIdx(targetLang);
         const list = chaptersForBand(targetLang, targetStart, "none");
         const nextNum = list.length + 1;
@@ -2363,7 +2403,6 @@
             openAiKeyDrawer();
             return;
           }
-          // Compile a brand-new personalized Companion chapter instantaneously based on what the system knows!
           compileFreshScaffoldChapterNow(autoScrollToStream);
           return;
         }
@@ -2378,8 +2417,8 @@
         const gCode = profTier(targetLang, targetGoal).code;
         if (autoScrollToStream) $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" });
         $("ch-sub").textContent = isSecondTargetActive(targetBridge, targetLang)
-          ? `✦ Generating live 3-language companion session (${sCode}→${gCode})…`
-          : `✦ Generating long-form ${sCode}→${gCode} companion session via Live AI…`;
+          ? `Generating live 3-language lesson (${sCode}→${gCode})…`
+          : `Generating fresh ~10 min lesson (${sCode}→${gCode})…`;
         try {
           const list = chaptersForBand(targetLang, targetStart, targetBridge);
           const realCount = list.filter((c) => !c.isThreeLangGate).length;
@@ -2395,7 +2434,6 @@
             topic: "",
             nextNum,
           });
-          // Replace any placeholder 3-lang gate card once a real Live AI chapter arrives
           for (let i = list.length - 1; i >= 0; i--) {
             if (list[i] && list[i].isThreeLangGate) list.splice(i, 1);
           }
@@ -2423,7 +2461,7 @@
         renderLanguageSelectors();
         renderProfOptions();
         renderAiPill();
-        // Clear cached starter for this band so Fresh Start re-compiles cleanly with the latest heardConcepts!
+        sessionSeed += 1;
         const bk = bandKey(lang, effectiveStartIdx(lang), bridgeLang);
         delete chaptersByBand[bk];
         applyProficiency(profIdx, true);
@@ -2585,6 +2623,7 @@
             } catch {}
           }
           if (hasSecond) return list[0] || null;
+          sessionSeed += 1;
           const compiled = compileScaffoldForBand(forLang, sIdx, "none", nextNum);
           if (compiled && compiled.tracks && compiled.tracks.length) {
             list.push(compiled);
@@ -2653,11 +2692,18 @@
 
       function ratePctForLocale(loc) {
         const isBase = loc === "en" || loc === baseLang;
-        if (isBase) return -4;
+        if (isBase) return -2;
         const isSecond = bridgeLang !== "none" && loc === bridgeLang;
         const idx = isSecond ? effectiveStartIdx(bridgeLang) : effectiveStartIdx(lang);
-        return idx <= 1 ? -10 : idx <= 3 ? -6 : 0;
+        return idx <= 1 ? -5 : idx <= 3 ? -3 : 0;
       }
+
+      const CHAT_STYLE_VOICES = new Set([
+        "zh-CN-XiaoxiaoNeural",
+        "zh-CN-YunxiNeural",
+        "en-US-JennyNeural",
+        "en-US-DavisNeural",
+      ]);
 
       function cacheKeyFor(cIdx, tIdx, lv) {
         const region = ($("az-region").value.trim() || "eastus").toLowerCase();
@@ -2696,13 +2742,19 @@
           const xmlLang = g.loc === "en" ? "en-US" : g.loc;
           const ratePct = ratePctForLocale(g.loc);
           const rate = `${ratePct}%`;
+          const isEn = xmlLang === "en-US";
+          const pitchAttr = isEn ? ` pitch="${voicePair === "pair-m" ? "-2%" : "-1%"}"` : "";
           const inner = g.parts.map((txt) => {
-            const brk = /[.?!。？！]$/.test(txt) ? "340ms" : "90ms";
+            const brk = /[.?!。？！]$/.test(txt) ? "280ms" : "80ms";
             return `${xmlEsc(txt)}<break time="${brk}"/>`;
           }).join(" ");
-          return `<voice name="${vName}"><lang xml:lang="${xmlLang}"><prosody rate="${rate}">${inner}</prosody></lang></voice>`;
+          const prosody = `<prosody rate="${rate}"${pitchAttr}>${inner}</prosody>`;
+          const styled = CHAT_STYLE_VOICES.has(vName)
+            ? `<mstts:express-as style="chat">${prosody}</mstts:express-as>`
+            : prosody;
+          return `<voice name="${vName}"><lang xml:lang="${xmlLang}">${styled}</lang></voice>`;
         }).join("");
-        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">${body}</speak>`;
+        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="en-US">${body}</speak>`;
       }
 
       function buildSsml(spans) {
@@ -2801,25 +2853,19 @@
         try {
           const curBand = effectiveStartIdx(lang);
           let s1 = nextQueueStep(chIdx, trIdx, level);
-          if (!s1) {
+          // Only generate the NEXT fresh lesson once you've actually reached Part 3 (level === 2)!
+          if (!s1 && level >= 2) {
             await ensureNextChapterExists(lang, curBand);
             renderDeck(false);
             s1 = nextQueueStep(chIdx, trIdx, level);
           }
           if (s1) {
             fetchTrackAudio(s1.cIdx, s1.tIdx, s1.lv).catch(() => {});
-            let s2 = nextQueueStep(s1.cIdx, s1.tIdx, s1.lv);
-            if (!s2) {
-              await ensureNextChapterExists(lang, curBand);
-              renderDeck(false);
-              s2 = nextQueueStep(s1.cIdx, s1.tIdx, s1.lv);
-            }
-            if (s2) fetchTrackAudio(s2.cIdx, s2.tIdx, s2.lv).catch(() => {});
           }
         } catch {}
       }
 
-      // ── UI Rendering ──────────────────────────────────────────────────────
+      // ── UI Rendering (Clean, Minimal Today's Lesson Viewport) ─────────────
       function renderOuterHeader() {
         const list = curChapters();
         const ch = list[chIdx];
@@ -2827,11 +2873,18 @@
         const sCode = profTier(lang, sIdx).code;
         const gCode = profTier(lang, profIdx).code;
         const rangeCode = sCode === gCode ? sCode : `${sCode}→${gCode}`;
-        $("ch-title").textContent = `${rangeCode} · Ch ${ch.num} · ${ch.title}`;
-        $("ch-sub").textContent = ch.why || `Why ${rangeCode}: ${bandMetaFor(sIdx).why}`;
-        $("ch-dots").innerHTML = list.map((_, i) => `<span class="ch-dot ${i === chIdx ? "active" : ""}"></span>`).join("");
+        const prefix = chIdx === 0 ? "Today's Lesson" : `Lesson ${ch.num}`;
+        $("ch-title").textContent = ch.isThreeLangGate ? ch.title : `${prefix} · ${ch.title}`;
+        $("ch-sub").textContent = ch.why || bandMetaFor(sIdx).why;
+        const multi = list.length > 1;
+        $("ch-prev").style.display = multi ? "grid" : "none";
+        $("ch-next").style.display = multi ? "grid" : "none";
+        $("ch-dots").style.display = multi ? "flex" : "none";
+        $("ch-dots").innerHTML = multi
+          ? list.map((_, i) => `<span class="ch-dot ${i === chIdx ? "active" : ""}"></span>`).join("")
+          : "";
         $("mix-badge").textContent = bridgeLang !== "none" && bridgeLang !== lang
-          ? `${VOICE_PAIRS[lang].tag}+${VOICE_PAIRS[bridgeLang].tag} · ${rangeCode}`
+          ? `${VOICE_PAIRS[lang].tag}+${VOICE_PAIRS[bridgeLang].tag}`
           : `${VOICE_PAIRS[lang].tag} · ${rangeCode}`;
       }
 
@@ -2868,41 +2921,44 @@
                     <span data-slot="meta-left">3-Language Mode · ${htmlEsc(l1)} + ${htmlEsc(l2)}</span>
                     <span data-slot="status">${liveReady ? "Live AI Ready" : "Live AI Needed"}</span>
                   </div>
-                  <div class="focus-line" data-slot="focus">${liveReady ? `✦ Live trilingual companion ready for ${htmlEsc(l1)} + ${htmlEsc(l2)}` : `✦ 3-language companion mode requires Live AI (OpenRouter / OpenAI key)`}</div>
+                  <div class="focus-line" data-slot="focus">${liveReady ? `✦ Live 3-language lesson ready for ${htmlEsc(l1)} + ${htmlEsc(l2)}` : `✦ 3-language mode requires Live AI (OpenRouter / OpenAI key)`}</div>
                   <div class="spoken" data-slot="spoken">${liveReady
-                    ? `Tap below and your live trilingual companion will weave ${htmlEsc(l1)} and ${htmlEsc(l2)} directly for you — checking in warmly so you never mix them up.`
-                    : `Static templates can't pull off natural 3-language companion audio. Connect an OpenRouter or OpenAI key in Advanced, or switch to 2-language mode for instant 1-on-1 audio right now.`}</div>
+                    ? `Tap below to generate a fresh ~10 min lesson weaving ${htmlEsc(l1)} and ${htmlEsc(l2)} clearly.`
+                    : `Connect an OpenRouter or OpenAI key in Advanced for 3-language lessons, or switch to 2-language mode for instant audio.`}</div>
                   <div class="bar-wrap"><div class="bar-fill" data-slot="bar"></div></div>
                 </div>
                 <div class="controls">
                   ${liveReady
-                    ? `<button class="btn-play" type="button" data-action="gen-3lang">✦ Generate Live 3-Lang</button>`
+                    ? `<button class="btn-play" type="button" data-action="gen-3lang">✦ Start 3-Lang Lesson</button>`
                     : `<button class="btn-play" type="button" data-action="connect-ai">Connect AI Key</button>`}
                   <button class="btn-sec" type="button" data-action="switch-2lang">2-Lang Mode</button>
                 </div>
               </article>
             `;
           }
-          const chips = ch.tracks.map((t, ti) => {
-            const all3Done = doneKeys.has(`${t.id}:2`);
-            const cls = isCurCh && ti === trIdx ? "active" : all3Done ? "done" : "";
-            return `<button type="button" class="orb-chip ${cls}" data-card-ch="${ci}" data-card-tr="${ti}">${htmlEsc(t.id)} ${htmlEsc(t.title.split(" ")[0])}</button>`;
-          }).join("");
+          const showChips = ch.tracks.length > 1;
+          const chips = showChips
+            ? `<div class="orbits">${ch.tracks.map((t, ti) => {
+                const all3Done = doneKeys.has(`${t.id}:2`);
+                const cls = isCurCh && ti === trIdx ? "active" : all3Done ? "done" : "";
+                return `<button type="button" class="orb-chip ${cls}" data-card-ch="${ci}" data-card-tr="${ti}">${htmlEsc(t.title.split(" ")[0])}</button>`;
+              }).join("")}</div>`
+            : "";
           return `
             <article class="ch-card ${isCurCh ? "active-card" : ""} ${ch.isAi ? "ai-card" : ""}" data-ch-index="${ci}">
-              <div class="seg" role="group" aria-label="Listening Stage">
+              <div class="seg" role="group" aria-label="Lesson Part">
                 <button type="button" data-lv="0" class="${level === 0 ? "active" : ""}">${htmlEsc(lvLabels[0])}</button>
                 <button type="button" data-lv="1" class="${level === 1 ? "active" : ""}">${htmlEsc(lvLabels[1])}</button>
                 <button type="button" data-lv="2" class="${level === 2 ? "active" : ""}">${htmlEsc(lvLabels[2])}</button>
               </div>
-              <div class="orbits">${chips}</div>
+              ${chips}
               <div class="stage">
                 <div class="meta">
-                  <span data-slot="meta-left">${htmlEsc(tr.id)} · ${htmlEsc(tr.title)}</span>
-                  <span data-slot="status">${isCurCh ? (playing ? `${htmlEsc(lvLabels[level])} · Live` : "Ready") : "Swipe to switch"}</span>
+                  <span data-slot="meta-left">${htmlEsc(lvLabels[level])} · ~10 min</span>
+                  <span data-slot="status">${isCurCh ? (playing ? "Playing" : "Ready") : "Swipe to switch"}</span>
                 </div>
                 <div class="focus-line" data-slot="focus">${htmlEsc(tr.focus || tr.vocab)}</div>
-                <div class="spoken" data-slot="spoken">${isCurCh ? `Press Play — steps ${htmlEsc(lvLabels[0])} → ${htmlEsc(lvLabels[1])} → ${htmlEsc(lvLabels[2])} automatically.` : htmlEsc(tr.vocab)}</div>
+                <div class="spoken" data-slot="spoken">${isCurCh ? `Hit Play — walks through ${htmlEsc(lvLabels[0])}, ${htmlEsc(lvLabels[1])}, and ${htmlEsc(lvLabels[2])} seamlessly.` : htmlEsc(tr.vocab)}</div>
                 <div class="bar-wrap"><div class="bar-fill" data-slot="bar"></div></div>
               </div>
               <div class="controls">

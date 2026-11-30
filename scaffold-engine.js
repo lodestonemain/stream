@@ -1,22 +1,21 @@
-// Language Stream — Comprehensible-Input Companion Scaffold Compiler (v21)
+// Language Stream — ~10-Minute Chill Thematic Lesson Compiler (v22)
 // Zero-dependency browser/Node module exporting:
-//   window.LS_SCAFFOLD_ENGINE = { compileChapter, pickChunksForUser, SCENES }
+//   window.LS_SCAFFOLD_ENGINE = { compileChapter, compileLesson, pickChunksForUser, SCENES }
 //
-// Core Invariants (v21):
-//   1. STRICT COMPREHENSIBLE INPUT AT STARTING LEVELS (Band 0 & Band 1):
-//      - Introduces ONLY 4 short, atomic chunks per track.
-//      - NEVER throws unexplained words or untranslated .line sentences at beginners!
-//      - Explicitly states what EVERY chunk means in the listener's native language
-//        ("This means '...'", "That's '...'") BEFORE and AFTER hearing it solo,
-//        and ONLY combines two chunks AFTER both have been explicitly taught & anchored.
-//   2. DIRECT 2ND-PERSON CARING COMPANION VOICE ("you & me") — NEVER 3rd-person stories
-//      about fictional characters, ZERO grammar jargon, ZERO non-ASCII in "en" spans.
-//   3. Personalizes to heardConcepts: skips known chunks (status==="known" || count>=4),
-//      reinforces 1-2 learning chunks (count>=1 && status!=="known"), picks fresh chunks.
-//   4. Band 2+ (A2/B1/B2/C1/C2): Still anchors all 5 focus chunks explicitly with their
-//      meanings in Stage 0 before opening into richer .line conversational flow in
-//      Stages 1-2 (reaching 100% pure target ONLY at B1+ Stage 2).
-//   5. 3-Language (Second Target) requires Live AI — cleanly returns { requiresLiveAi: true }.
+// Core Design (v22):
+//   1. FRESH EVERY TIME YOU OPEN: Rotates across 6 distinct real-world themes
+//      (LS_THEMES_DB) avoiding recently played themes, plus personalizes chunk
+//      selection to heardConcepts (skipping known, reinforcing learning).
+//   2. ONE COHESIVE ~10-MINUTE LESSON (3 seamless auto-playing parts:
+//      Part 1 Intro + Vocab + Mini-Pattern -> Part 2 Walkthrough Scenario -> Part 3 Flow & Lock-In)
+//      ~42-46 spans per part (~3-3.5 min/part = ~10 minutes total!).
+//   3. CHILL, NORMAL-PERSON VOICE: Zero infomercial hype, zero cheerleading
+//      exclamation marks, zero 3rd-person fictional stories. Speaks directly to
+//      you like a calm, grounded friend walking through today's focus.
+//   4. STRICT COMPREHENSIBLE INPUT AT STARTING LEVELS (Band 0 & Band 1):
+//      Every single target word spoken is explicitly translated ("that means ...")
+//      before it is ever combined or used in the scenario. ZERO mystery words!
+//   5. 3-Language (Second Target) requires Live AI -> cleanly returns { requiresLiveAi: true }.
 
 (function (root) {
   "use strict";
@@ -24,36 +23,18 @@
   const ROLE_ORDER = ["greet", "order", "polite", "react", "flow", "bye"];
 
   const ROLE_ALIASES = {
-    greet: "greet",
-    greeting: "greet",
-    hello: "greet",
-    opener: "greet",
-    order: "order",
-    food: "order",
-    drink: "order",
-    request: "order",
-    polite: "polite",
-    thanks: "polite",
-    courtesy: "polite",
-    react: "react",
-    reaction: "react",
-    agree: "react",
-    flow: "flow",
-    time: "flow",
-    story: "flow",
-    chat: "flow",
-    filler: "flow",
-    bye: "bye",
-    farewell: "bye",
-    closing: "bye",
+    greet: "greet", greeting: "greet", hello: "greet", opener: "greet",
+    order: "order", food: "order", drink: "order", request: "order",
+    polite: "polite", thanks: "polite", courtesy: "polite",
+    react: "react", reaction: "react", agree: "react",
+    flow: "flow", time: "flow", story: "flow", chat: "flow", filler: "flow",
+    bye: "bye", farewell: "bye", closing: "bye",
   };
 
   const DEFAULT_TIER_CODES = ["0", "A1", "A2", "B1", "B2", "C1", "C2"];
 
-  const JARGON_RE = /\b(verbs?|tenses?|infinitives?|pronouns?|subjunctives?|imperatives?|conjugations?|conjugate|particles?|voseo|grammar|grammatical|nouns?|adjectives?|adverbs?|prepositions?|syntax|morphology)\b/gi;
-
   // ════════════════════════════════════════════════════════════════════════
-  // PURE ASCII & TEXT UTILITIES
+  // PURE ASCII & TARGET FORMATTING UTILITIES
   // ════════════════════════════════════════════════════════════════════════
 
   function toPureAscii(str) {
@@ -71,8 +52,7 @@
   }
 
   function sanitizeEnglish(str) {
-    const ascii = toPureAscii(str).replace(JARGON_RE, "phrase");
-    return ascii.replace(/\s+([,.;!?])/g, "$1").replace(/\s{2,}/g, " ").trim();
+    return toPureAscii(str).replace(/\s+([,.;!?])/g, "$1").replace(/\s{2,}/g, " ").trim();
   }
 
   function enGloss(chunk, useAlt) {
@@ -80,25 +60,17 @@
     if (!raw) return "that phrase";
     const parts = raw.split(/[\/;|]/).map((s) => s.trim()).filter(Boolean);
     const chosen = (useAlt && parts.length > 1 ? parts[1] : parts[0]) || raw;
-    const clean = chosen.replace(/[.]+$/, "").trim();
+    const clean = chosen.replace(/[.!?]+$/, "").trim();
     if (/^I(\b|')/.test(clean)) return clean;
     return clean.charAt(0).toLowerCase() + clean.slice(1);
   }
 
-  function isCjk(lang) {
-    return /^(zh|ja)/i.test(String(lang || ""));
-  }
-
-  function isArabic(lang) {
-    return /^ar/i.test(String(lang || ""));
-  }
-
-  function isHindi(lang) {
-    return /^hi/i.test(String(lang || ""));
-  }
+  function isCjk(lang) { return /^(zh|ja)/i.test(String(lang || "")); }
+  function isArabic(lang) { return /^ar/i.test(String(lang || "")); }
+  function isHindi(lang) { return /^hi/i.test(String(lang || "")); }
 
   function stripEndPunct(str) {
-    return String(str || "").trim().replace(/[.。!！?？,，、;；।]+$/u, "").trim();
+    return String(str || "").trim().replace(/[.。!！?？,，、;；،।]+$/u, "").trim();
   }
 
   function endsWithStrongPunct(str) {
@@ -121,7 +93,7 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
-  function cleanSoloChunk(lang, chunk) {
+  function soloTarget(lang, chunk) {
     return ensureSentencePunct(lang, capFirstTarget(lang, chunk.p));
   }
 
@@ -152,54 +124,11 @@
   }
 
   // ════════════════════════════════════════════════════════════════════════
-  // LEXICON NORMALIZATION & CHUNK SELECTION (pickChunksForUser)
+  // LEXICON & THEMES ACCESS
   // ════════════════════════════════════════════════════════════════════════
 
-  function inferRoleFromMeaning(meaning, idx) {
-    const m = String(meaning || "").toLowerCase();
-    if (/\b(bye|goodbye|see you|tomorrow|later|text me|goodnight)\b/.test(m)) return "bye";
-    if (/\b(hello|hi|morning|evening|how are|how is|what is up|long time|good time|second)\b/.test(m)) return "greet";
-    if (/\b(thank|please|excuse|sorry|trouble|appreciate|no problem|welcome|pardon)\b/.test(m)) return "polite";
-    if (/\b(coffee|tea|water|bill|check|order|bring|have|dish|snack|another|cup|bread|menu)\b/.test(m)) return "order";
-    if (/\b(sudden|end|while|easy|honest|way|wait|hopefully|ask me|slow|rush)\b/.test(m)) return "flow";
-    if (/\b(yes|okay|good|great|cool|crazy|serious|spot on|sure|course|awesome|worries|matter)\b/.test(m)) return "react";
-    return ROLE_ORDER[idx % ROLE_ORDER.length];
-  }
-
-  function normalizeRole(role, meaning, idx) {
-    const key = String(role || "").trim().toLowerCase();
-    if (ROLE_ALIASES[key]) return ROLE_ALIASES[key];
-    return inferRoleFromMeaning(meaning, idx);
-  }
-
-  function defaultMeaningForRole(role) {
-    switch (role) {
-      case "greet": return "hello";
-      case "order": return "one coffee please";
-      case "polite": return "thank you";
-      case "react": return "sounds good";
-      case "flow": return "no rush";
-      case "bye": return "see you soon";
-      default: return "good to be here";
-    }
-  }
-
-  function normalizeChunk(raw, lang, tier, idx) {
-    if (!raw) return null;
-    const p = String(raw.p || raw.phrase || raw.text || "").trim();
-    if (!p) return null;
-    const m = sanitizeEnglish(raw.m || raw.meaning || raw.en || "") || defaultMeaningForRole(ROLE_ORDER[idx % ROLE_ORDER.length]);
-    const role = normalizeRole(raw.role, m, idx);
-    const line = String(raw.line || raw.sentence || raw.full || raw.ex || "").trim() || p;
-    return {
-      p,
-      m,
-      role,
-      line,
-      lang: raw.lang || lang,
-      tier: Number.isFinite(tier) ? tier : 0,
-      source: raw.source || "fresh",
-    };
+  function getThemesDb() {
+    return (root && root.LS_THEMES_DB) || (typeof globalThis !== "undefined" && globalThis.LS_THEMES_DB) || null;
   }
 
   function getLexiconForLang(lang) {
@@ -223,99 +152,6 @@
     return [3, 2, 1, 0];
   }
 
-  function extractShortGlossFromEnglish(enText, role) {
-    const clean = sanitizeEnglish(enText || "");
-    if (!clean) return defaultMeaningForRole(role);
-    const firstClause = clean.split(/--| - |\.|!|\?|;/)[0].trim();
-    const words = firstClause.split(/\s+/).filter(Boolean);
-    let sliced = words.length > 5 ? words.slice(0, 5) : words.slice();
-    while (sliced.length > 2 && /^(for|to|of|with|in|on|at|the|a|an|and|or|by|from|into)$/i.test(sliced[sliced.length - 1])) {
-      sliced.pop();
-    }
-    if (sliced.length >= 2) return sliced.join(" ").toLowerCase();
-    return defaultMeaningForRole(role);
-  }
-
-  function synthesizeFallbackChunks(lang, seedSpec, heardConcepts) {
-    const out = [];
-    const seen = new Set();
-
-    function pushCandidate(p, m, role, line) {
-      const phrase = String(p || "").trim();
-      if (!phrase) return;
-      const key = phrase.toLowerCase();
-      if (seen.has(key)) return;
-      seen.add(key);
-      const r = normalizeRole(role, m, out.length);
-      out.push({
-        p: phrase,
-        m: sanitizeEnglish(m) || defaultMeaningForRole(r),
-        role: r,
-        line: String(line || phrase).trim(),
-        lang,
-        tier: 0,
-        source: "seed",
-      });
-    }
-
-    if (seedSpec && Array.isArray(seedSpec.sampleLines)) {
-      const lines = seedSpec.sampleLines;
-      for (let i = 0; i < lines.length; i++) {
-        const pair = lines[i];
-        if (!Array.isArray(pair) || pair[0] !== lang) continue;
-        const phrase = String(pair[1] || "").trim();
-        if (!phrase) continue;
-        let enHint = "";
-        if (i + 1 < lines.length && Array.isArray(lines[i + 1]) && lines[i + 1][0] === "en") {
-          enHint = lines[i + 1][1];
-        } else if (i > 0 && Array.isArray(lines[i - 1]) && lines[i - 1][0] === "en") {
-          enHint = lines[i - 1][1];
-        }
-        const role = ROLE_ORDER[out.length % ROLE_ORDER.length];
-        const gloss = extractShortGlossFromEnglish(enHint, role);
-        pushCandidate(phrase, gloss, role, phrase);
-      }
-    }
-
-    if (seedSpec && typeof seedSpec.sampleIntro === "string" && seedSpec.sampleIntro.trim()) {
-      const intro = seedSpec.sampleIntro.trim();
-      const parts = intro.split(/[,，、。.!?！？]+/).map((s) => s.trim()).filter((s) => s.length >= 2);
-      for (const part of parts) {
-        if (out.length >= 5) break;
-        const role = ROLE_ORDER[out.length % ROLE_ORDER.length];
-        pushCandidate(part, defaultMeaningForRole(role), role, intro);
-      }
-    }
-
-    if (out.length < 4 && heardConcepts && typeof heardConcepts === "object") {
-      for (const [k, v] of Object.entries(heardConcepts)) {
-        if (out.length >= 5) break;
-        if (!v || typeof v !== "object") continue;
-        const cLang = v.lang || (k.includes("|") ? k.split("|")[0] : "");
-        if (cLang !== lang) continue;
-        if (v.phrase) {
-          pushCandidate(v.phrase, v.meaning || defaultMeaningForRole(ROLE_ORDER[out.length % ROLE_ORDER.length]), "", v.phrase);
-        }
-      }
-    }
-
-    const emergencySeeds = [
-      { p: "Hello!", m: "hello", role: "greet", line: "Hello! Nice to see you today." },
-      { p: "One coffee, please.", m: "one coffee please", role: "order", line: "One coffee, please." },
-      { p: "Thank you!", m: "thank you", role: "polite", line: "Thank you so much." },
-      { p: "Sounds good!", m: "sounds good", role: "react", line: "Sounds good to me." },
-      { p: "See you soon!", m: "see you soon", role: "bye", line: "See you soon!" },
-    ];
-    if (out.length === 0) {
-      for (let i = 0; out.length < 4 && i < emergencySeeds.length; i++) {
-        const e = emergencySeeds[i];
-        pushCandidate(e.p, e.m, e.role, e.line);
-      }
-    }
-
-    return out;
-  }
-
   function indexHeardConceptsForLang(heardConcepts, lang) {
     const map = new Map();
     const knownKeys = new Set();
@@ -323,33 +159,22 @@
     if (!heardConcepts || typeof heardConcepts !== "object") {
       return { map, knownKeys, learningList };
     }
-
     for (const [rawKey, val] of Object.entries(heardConcepts)) {
       if (!val || typeof val !== "object") continue;
       const keyPrefix = rawKey.includes("|") ? rawKey.split("|")[0] : "";
       const cLang = val.lang || keyPrefix;
       if (cLang !== lang) continue;
-
       const phrase = String(val.phrase || (rawKey.includes("|") ? rawKey.slice(rawKey.indexOf("|") + 1) : rawKey)).trim();
       if (!phrase) continue;
       const normKey = phrase.toLowerCase();
       const count = Number(val.count || 0);
       const isKnown = val.status === "known" || count >= 4;
       const isLearning = !isKnown && count >= 1;
-
-      const record = {
-        phrase,
-        meaning: sanitizeEnglish(val.meaning || ""),
-        count,
-        status: val.status || (isKnown ? "known" : "learning"),
-        isKnown,
-        isLearning,
-      };
+      const record = { phrase, meaning: sanitizeEnglish(val.meaning || ""), count, isKnown, isLearning };
       map.set(normKey, record);
       if (isKnown) knownKeys.add(normKey);
       else if (isLearning) learningList.push(record);
     }
-
     return { map, knownKeys, learningList };
   }
 
@@ -360,6 +185,103 @@
     return arr.slice(shift).concat(arr.slice(0, shift));
   }
 
+  const FALLBACK_THEMES = [
+    {
+      id: "sea-travel",
+      title: "By the Sea & Travel",
+      shortDesc: "sea, travel & everyday words + simple sentence flow",
+      introLead: "words around travel, places, and everyday moments",
+      scenarioPivot: "you are out on a trip, taking in the view, and chatting easily with someone local",
+      scenarioPlace: "out on a trip",
+    },
+    {
+      id: "food-market",
+      title: "Food & Local Spots",
+      shortDesc: "ordering food, drinks & casual reactions",
+      introLead: "everyday food, coffee, and ordering words you will actually use",
+      scenarioPivot: "you walk into a casual neighborhood spot, grab a table, and order something warm",
+      scenarioPlace: "at a neighborhood cafe",
+    },
+    {
+      id: "around-town",
+      title: "Getting Around Town",
+      shortDesc: "streets, directions & finding your way",
+      introLead: "getting around a city and moving smoothly from place to place",
+      scenarioPivot: "you are walking through a new part of town and chatting with a friendly local",
+      scenarioPlace: "walking around town",
+    },
+    {
+      id: "friends-plans",
+      title: "Friends & Easy Plans",
+      shortDesc: "making plans, timing & relaxed replies",
+      introLead: "hanging out with friends, setting up simple plans, and reacting naturally",
+      scenarioPivot: "a friend texts you about meeting up later today and you are sorting out the plan",
+      scenarioPlace: "catching up with a friend",
+    },
+  ];
+
+  function pickThemeForSession(lang, sessionSeed, recentThemeIds) {
+    const tdb = getThemesDb();
+    const allThemes = (tdb && Array.isArray(tdb.THEMES) && tdb.THEMES.length) ? tdb.THEMES : FALLBACK_THEMES;
+    const recent = Array.isArray(recentThemeIds) ? recentThemeIds : [];
+    const recentSet = new Set(recent.slice(0, Math.max(0, allThemes.length - 1)));
+    const freshThemes = allThemes.filter((t) => !recentSet.has(t.id));
+    const pool = freshThemes.length ? freshThemes : allThemes;
+    const idx = Math.abs(Number(sessionSeed) || 0) % pool.length;
+    const theme = pool[idx];
+    const langPacks = tdb && tdb.PACKS && tdb.PACKS[lang];
+    const pack = langPacks && langPacks[theme.id] ? langPacks[theme.id] : null;
+    return { theme, pack };
+  }
+
+  function synthesizeFallbackChunks(lang, seedSpec, heardConcepts) {
+    const out = [];
+    const seen = new Set();
+    function push(p, m, role, line) {
+      const phrase = String(p || "").trim();
+      if (!phrase) return;
+      const k = phrase.toLowerCase();
+      if (seen.has(k)) return;
+      seen.add(k);
+      out.push({ p: phrase, m: sanitizeEnglish(m) || "everyday phrase", role: role || "flow", line: String(line || phrase).trim(), lang, tier: 0, source: "seed" });
+    }
+    if (seedSpec && Array.isArray(seedSpec.sampleLines)) {
+      const lines = seedSpec.sampleLines;
+      for (let i = 0; i < lines.length; i++) {
+        const pair = lines[i];
+        if (!Array.isArray(pair) || pair[0] !== lang) continue;
+        let enHint = "";
+        if (i + 1 < lines.length && Array.isArray(lines[i + 1]) && lines[i + 1][0] === "en") enHint = lines[i + 1][1];
+        else if (i > 0 && Array.isArray(lines[i - 1]) && lines[i - 1][0] === "en") enHint = lines[i - 1][1];
+        const shortM = sanitizeEnglish(enHint).split(/--| - |\.|!|\?|;/)[0].trim().split(/\s+/).slice(0, 5).join(" ").toLowerCase();
+        push(pair[1], shortM || "everyday phrase", ROLE_ORDER[out.length % ROLE_ORDER.length], pair[1]);
+      }
+    }
+    if (out.length < 6 && heardConcepts && typeof heardConcepts === "object") {
+      for (const [k, v] of Object.entries(heardConcepts)) {
+        if (out.length >= 6) break;
+        if (!v || typeof v !== "object") continue;
+        const cLang = v.lang || (k.includes("|") ? k.split("|")[0] : "");
+        if (cLang !== lang || !v.phrase) continue;
+        push(v.phrase, v.meaning || "everyday phrase", "flow", v.phrase);
+      }
+    }
+    const emergency = [
+      { p: "Hello", m: "hello", role: "greet" },
+      { p: "Coffee", m: "coffee", role: "order" },
+      { p: "Water", m: "water", role: "order" },
+      { p: "Thank you", m: "thank you", role: "polite" },
+      { p: "Sounds good", m: "sounds good", role: "react" },
+      { p: "See you soon", m: "see you soon", role: "bye" },
+    ];
+    for (let i = 0; out.length < 6 && i < emergency.length; i++) {
+      push(emergency[i].p, emergency[i].m, emergency[i].role, emergency[i].p);
+    }
+    return out;
+  }
+
+  // Pick 6 personalized chunks for today's lesson (blending thematic pack + lexicon DB,
+  // skipping known chunks and reinforcing 1-2 learning chunks!)
   function pickChunksForUser(opts) {
     const {
       lang,
@@ -367,15 +289,16 @@
       heardConcepts = {},
       chapterNum = 1,
       trackOffset = 0,
+      sessionSeed = 0,
+      themePack = null,
       seedSpec = null,
-      maxChunks = null,
+      maxChunks = 6,
       excludePhrases = null,
     } = opts || {};
 
     const bucket = Math.min(3, Math.max(0, Number(startIdx) || 0));
-    // Keep starting levels tight & digestible: ONLY 4 chunks at Band 0 & 1, 5 chunks at Band 2+!
-    const desiredCount = Number(maxChunks) > 0 ? Number(maxChunks) : (bucket <= 1 ? 4 : 5);
-    const pageIdx = Math.max(0, (Math.max(1, Number(chapterNum) || 1) - 1) * 2 + Math.max(0, Number(trackOffset) || 0));
+    const desiredCount = Math.max(4, Number(maxChunks) || 6);
+    const seedShift = Math.abs((Number(sessionSeed) || 0) + (Math.max(1, Number(chapterNum) || 1) - 1) * 3 + (Number(trackOffset) || 0));
     const excludeSet = new Set(
       Array.isArray(excludePhrases)
         ? excludePhrases.map((s) => String(s || "").trim().toLowerCase()).filter(Boolean)
@@ -384,597 +307,449 @@
 
     const { map: conceptMap, knownKeys, learningList } = indexHeardConceptsForLang(heardConcepts, lang);
 
-    const langDb = getLexiconForLang(lang);
-    const tierOrder = tierSearchOrder(bucket);
-    const allCandidates = [];
-    const seenLex = new Set();
+    const primaryPool = [];
+    const secondaryPool = [];
+    const seen = new Set();
 
+    // 1. At Band 0 & 1 (and whenever a rich thematic pack exists), prioritize the theme's cohesive vocabulary!
+    if (themePack && Array.isArray(themePack.chunks)) {
+      for (let i = 0; i < themePack.chunks.length; i++) {
+        const raw = themePack.chunks[i];
+        if (!raw || !raw.p) continue;
+        const k = raw.p.toLowerCase();
+        if (seen.has(k)) continue;
+        seen.add(k);
+        const entry = {
+          p: String(raw.p).trim(),
+          m: sanitizeEnglish(raw.m || ""),
+          role: raw.role || "noun",
+          line: String(raw.line || raw.p).trim(),
+          lang,
+          tier: bucket,
+          fromTheme: true,
+        };
+        if (bucket <= 1) primaryPool.push(entry);
+        else secondaryPool.push(entry);
+      }
+    }
+
+    // 2. Pull tier-matched chunks from LS_LEXICON_DB
+    const langDb = getLexiconForLang(lang);
     if (langDb) {
-      for (const t of tierOrder) {
+      for (const t of tierSearchOrder(bucket)) {
         const list = extractTierList(langDb, t);
         for (let i = 0; i < list.length; i++) {
-          const norm = normalizeChunk(list[i], lang, t, i);
-          if (!norm) continue;
-          const k = norm.p.toLowerCase();
-          if (seenLex.has(k)) continue;
-          seenLex.add(k);
-          allCandidates.push(norm);
+          const raw = list[i];
+          if (!raw || !raw.p) continue;
+          const k = String(raw.p).trim().toLowerCase();
+          if (seen.has(k)) continue;
+          seen.add(k);
+          const entry = {
+            p: String(raw.p).trim(),
+            m: sanitizeEnglish(raw.m || "") || "everyday phrase",
+            role: ROLE_ALIASES[String(raw.role || "").toLowerCase()] || ROLE_ORDER[i % ROLE_ORDER.length],
+            line: String(raw.line || raw.p).trim(),
+            lang,
+            tier: t,
+            fromTheme: false,
+          };
+          if (bucket >= 2 && t === bucket) primaryPool.push(entry);
+          else secondaryPool.push(entry);
         }
       }
     }
 
-    if (allCandidates.length === 0) {
-      const fallbacks = synthesizeFallbackChunks(lang, seedSpec, heardConcepts);
-      for (const fb of fallbacks) {
-        const k = fb.p.toLowerCase();
-        if (seenLex.has(k)) continue;
-        seenLex.add(k);
-        allCandidates.push(fb);
+    if (primaryPool.length === 0 && secondaryPool.length === 0) {
+      for (const fb of synthesizeFallbackChunks(lang, seedSpec, heardConcepts)) {
+        primaryPool.push(fb);
       }
     }
 
-    const learningCandidates = [];
-    const freshPrimary = [];
-    const freshAdjacent = [];
-    const knownCandidates = [];
-    const matchedLearningKeys = new Set();
+    // Partition into learning / freshPrimary / freshSecondary / known
+    const learningCand = [];
+    const freshPrim = [];
+    const freshSec = [];
+    const knownCand = [];
+    const matchedLearn = new Set();
 
-    for (const c of allCandidates) {
+    function classify(c, isPrimary) {
       const k = c.p.toLowerCase();
       const rec = conceptMap.get(k);
       if (rec && rec.isKnown) {
-        knownCandidates.push({ ...c, source: "known-fallback" });
+        knownCand.push({ ...c, source: "known" });
       } else if (rec && rec.isLearning) {
-        matchedLearningKeys.add(k);
-        learningCandidates.push({ ...c, source: "learning", heardCount: rec.count });
+        matchedLearn.add(k);
+        learningCand.push({ ...c, source: "learning", heardCount: rec.count });
+      } else if (isPrimary) {
+        freshPrim.push({ ...c, source: "fresh" });
       } else {
-        const entry = { ...c, source: c.source === "seed" ? "seed" : "fresh" };
-        if (c.tier === bucket) freshPrimary.push(entry);
-        else freshAdjacent.push(entry);
+        freshSec.push({ ...c, source: "fresh" });
       }
     }
 
+    for (const c of primaryPool) classify(c, true);
+    for (const c of secondaryPool) classify(c, false);
+
+    // Also include custom learning concepts if they have English meanings
     for (const rec of learningList) {
       const k = rec.phrase.toLowerCase();
-      if (matchedLearningKeys.has(k)) continue;
-      if (!rec.meaning) continue;
-      const role = inferRoleFromMeaning(rec.meaning, learningCandidates.length);
-      learningCandidates.push({
-        p: rec.phrase,
-        m: rec.meaning,
-        role,
-        line: rec.phrase,
-        lang,
-        tier: bucket,
-        source: "learning",
-        heardCount: rec.count,
-      });
+      if (matchedLearn.has(k) || !rec.meaning) continue;
+      learningCand.push({ p: rec.phrase, m: rec.meaning, role: "flow", line: rec.phrase, lang, tier: bucket, source: "learning", heardCount: rec.count });
     }
 
-    const rotLearning = rotateArray(learningCandidates, pageIdx);
-    const rotFreshPrimary = rotateArray(freshPrimary, pageIdx * 2);
-    const rotFreshAdjacent = rotateArray(freshAdjacent, pageIdx);
-    const rotKnown = rotateArray(knownCandidates, pageIdx);
+    const rotLearn = rotateArray(learningCand, seedShift);
+    const rotPrim = rotateArray(freshPrim, seedShift);
+    const rotSec = rotateArray(freshSec, seedShift);
+    const rotKnown = rotateArray(knownCand, seedShift);
 
     const picked = [];
     const pickedKeys = new Set();
-    const coveredRoles = new Set();
     let reinforcedCount = 0;
     let freshCount = 0;
-    let usedKnownCallbacks = 0;
+    let usedKnown = 0;
 
-    function addPicked(chunk, kind) {
-      const k = chunk.p.toLowerCase();
-      if (pickedKeys.has(k)) return false;
-      pickedKeys.add(k);
-      coveredRoles.add(chunk.role);
-      picked.push(chunk);
-      if (kind === "learning") reinforcedCount += 1;
-      else if (kind === "fresh") freshCount += 1;
-      else if (kind === "known") usedKnownCallbacks += 1;
-      return true;
-    }
-
-    function takeFromPool(pool, kind, limit, requireUncoveredRole, skipExcluded) {
-      let taken = 0;
+    function take(pool, kind, limit, skipExcl) {
+      let n = 0;
       for (const c of pool) {
-        if (picked.length >= desiredCount || taken >= limit) break;
+        if (picked.length >= desiredCount || n >= limit) break;
         const k = c.p.toLowerCase();
         if (pickedKeys.has(k)) continue;
-        if (skipExcluded && excludeSet.has(k)) continue;
-        if (requireUncoveredRole && coveredRoles.has(c.role)) continue;
-        if (addPicked(c, kind)) taken += 1;
+        if (skipExcl && excludeSet.has(k)) continue;
+        pickedKeys.add(k);
+        picked.push(c);
+        n++;
+        if (kind === "learning") reinforcedCount++;
+        else if (kind === "fresh") freshCount++;
+        else if (kind === "known") usedKnown++;
       }
-      return taken;
+      return n;
     }
 
-    const maxReinforce = Math.min(2, Math.max(1, desiredCount - 2));
-    if (rotLearning.length > 0) {
-      let rTaken = takeFromPool(rotLearning, "learning", maxReinforce, true, true);
-      if (rTaken < maxReinforce) {
-        rTaken += takeFromPool(rotLearning, "learning", maxReinforce - rTaken, false, true);
-      }
-      if (rTaken === 0) {
-        takeFromPool(rotLearning, "learning", maxReinforce, true, false);
-      }
-    }
-
-    for (const role of ROLE_ORDER) {
-      if (picked.length >= desiredCount) break;
-      if (coveredRoles.has(role)) continue;
-      const cand = rotFreshPrimary.find((c) => c.role === role && !pickedKeys.has(c.p.toLowerCase()) && !excludeSet.has(c.p.toLowerCase()));
-      if (cand) addPicked(cand, "fresh");
-    }
-
-    takeFromPool(rotFreshPrimary, "fresh", desiredCount - picked.length, false, true);
-
-    for (const role of ROLE_ORDER) {
-      if (picked.length >= desiredCount) break;
-      if (coveredRoles.has(role)) continue;
-      const cand = rotFreshAdjacent.find((c) => c.role === role && !pickedKeys.has(c.p.toLowerCase()) && !excludeSet.has(c.p.toLowerCase()));
-      if (cand) addPicked(cand, "fresh");
-    }
-
-    takeFromPool(rotFreshPrimary, "fresh", desiredCount - picked.length, true, false);
-    takeFromPool(rotFreshPrimary, "fresh", desiredCount - picked.length, false, false);
-    takeFromPool(rotFreshAdjacent, "fresh", desiredCount - picked.length, false, true);
-    takeFromPool(rotFreshAdjacent, "fresh", desiredCount - picked.length, false, false);
-    takeFromPool(rotLearning, "learning", desiredCount - picked.length, false, false);
-
+    // Reinforce 1 still-learning word if available, then fill primarily with today's theme/tier fresh words!
+    if (rotLearn.length > 0) take(rotLearn, "learning", 1, true);
+    take(rotPrim, "fresh", desiredCount - picked.length, true);
+    take(rotSec, "fresh", desiredCount - picked.length, true);
+    take(rotPrim, "fresh", desiredCount - picked.length, false);
+    take(rotSec, "fresh", desiredCount - picked.length, false);
+    take(rotLearn, "learning", desiredCount - picked.length, false);
     if (picked.length < desiredCount) {
-      takeFromPool(rotKnown, "known", desiredCount - picked.length, true, true);
-      takeFromPool(rotKnown, "known", desiredCount - picked.length, false, false);
+      take(rotKnown, "known", desiredCount - picked.length, true);
+      take(rotKnown, "known", desiredCount - picked.length, false);
     }
 
-    const roleRank = (r) => {
-      const idx = ROLE_ORDER.indexOf(r);
-      return idx === -1 ? 99 : idx;
-    };
-    picked.sort((a, b) => roleRank(a.role) - roleRank(b.role));
-
-    const totalKnownCount = Math.max(knownKeys.size, knownCandidates.length);
-    const skippedKnownCount = Math.max(0, totalKnownCount - usedKnownCallbacks);
-
-    return {
-      picked,
-      skippedKnownCount,
-      reinforcedCount,
-      freshCount,
-    };
+    const skippedKnownCount = Math.max(0, Math.max(knownKeys.size, knownCand.length) - usedKnown);
+    return { picked, skippedKnownCount, reinforcedCount, freshCount };
   }
 
-  // ════════════════════════════════════════════════════════════════════════
-  // 4 WARM DIRECT-TO-YOU COMPANION SETTINGS (SCENES)
-  // ════════════════════════════════════════════════════════════════════════
-
-  const SCENES = [
-    {
-      id: "corner-cafe-with-you",
-      name: "Your Corner Cafe Walk",
-      subtitle: "Slow 1-on-1 unpacking -- every single word translated clearly before we combine",
-      trackTitle: (label) => `Your Corner Cafe Walk in ${label}`,
-      opener: "Hey, walk with me into a cozy corner cafe for a few minutes.",
-      place: "at the corner cafe",
-      moment: "stepping up to the warm counter",
-      closer: "walking back out into the morning sun",
-    },
-    {
-      id: "rainy-day-counter-with-you",
-      name: "Rainy-Day Counter Warmth",
-      subtitle: "Calm 1-on-1 pace -- clear English anchors beside every new phrase",
-      trackTitle: (label) => `Rainy-Day Counter Warmth in ${label}`,
-      opener: "Hey, duck out of the drizzle into a warm neighborhood bakery with me.",
-      place: "inside the cozy bakery",
-      moment: "standing by the warm glass counter",
-      closer: "stepping back out onto the fresh, rain-washed street",
-    },
-    {
-      id: "easygoing-table-with-you",
-      name: "Easygoing Table Catch-Up",
-      subtitle: "Relaxed 1-on-1 guidance -- zero surprise words, steady recall",
-      trackTitle: (label) => `Easygoing Table Catch-Up in ${label}`,
-      opener: "Pull up a sunny chair across from me for a few quiet minutes.",
-      place: "at our sunny little table",
-      moment: "leaning back during an easy catch-up",
-      closer: "pushing our chairs back after a great hangout",
-    },
-    {
-      id: "golden-hour-stroll-with-you",
-      name: "Golden-Hour Stroll Together",
-      subtitle: "Unhurried evening walk -- crystal-clear meaning checks all the way through",
-      trackTitle: (label) => `Golden-Hour Stroll in ${label}`,
-      opener: "Come take a relaxed golden-hour walk down the block with me.",
-      place: "along the warm evening block",
-      moment: "popping into a friendly corner shop",
-      closer: "strolling calmly back toward your front steps",
-    },
-  ];
-
-  // Ensure we always have 4 indexed slots even if a custom locale provided fewer seeds
   function slotChunks(picked, count) {
     const safe = Array.isArray(picked) && picked.length ? picked : [
-      { p: "Hello!", m: "hello", role: "greet", line: "Hello!", lang: "en-US" },
+      { p: "Hello", m: "hello", role: "greet", line: "Hello." },
     ];
     const out = [];
-    for (let i = 0; i < count; i++) {
-      out.push(safe[i % safe.length]);
-    }
+    for (let i = 0; i < count; i++) out.push(safe[i % safe.length]);
     return out;
   }
 
   // ════════════════════════════════════════════════════════════════════════
-  // ENGINE A: STRICT COMPREHENSIBLE-INPUT BEGINNER COMPILER (Band 0 & Band 1)
+  // ~10-MINUTE CHILL THEMATIC LESSON COMPILER (3 SEAMLESS PARTS)
   //
-  // ABSOLUTE GUARANTEE:
-  //   - ZERO c.line sentences! ZERO unexplained foreign words!
-  //   - Every target-language span is ONLY one of the 4 explicitly anchored
-  //     chunks (solo) OR a 2-chunk pair of ALREADY-INTRODUCED chunks!
-  //   - Explicitly says what each chunk means in English BEFORE and AFTER!
+  // Tone: Calm, normal-person podcast friend. ZERO infomercial hype.
+  //       ZERO exclamation-mark cheerleading. ZERO unexplained words at Band 0/1.
+  //
+  // Part 1 (stage 0): Intro + 6 Words ("X means Y") + Quick Pattern Tip (~3.5 min)
+  // Part 2 (stage 1): Natural Pivot into Real-World Scenario (~3.5 min)
+  // Part 3 (stage 2): Relaxed Recall, Fresh Combos & Flow (~3.5 min)
   // ════════════════════════════════════════════════════════════════════════
 
-  function compileBeginnerStage(scene, lang, picked, band, stage) {
-    const [c0, c1, c2, c3] = slotChunks(picked, 4);
-    const p0 = cleanSoloChunk(lang, c0);
-    const p1 = cleanSoloChunk(lang, c1);
-    const p2 = cleanSoloChunk(lang, c2);
-    const p3 = cleanSoloChunk(lang, c3);
-    const m0 = enGloss(c0, false);
-    const m1 = enGloss(c1, false);
-    const m2 = enGloss(c2, false);
-    const m3 = enGloss(c3, false);
+  const OPENERS = [
+    (lead) => `Alright, let's get started. Today we're going to spend about ten minutes on ${lead}, plus a quick bit of how sentences fit together. Once those words feel comfortable, we'll walk through a real scenario together.`,
+    (lead) => `Hey, welcome in. For the next ten minutes or so, we're going to go through a useful handful of ${lead}, touch on one simple pattern, and then put everything to work in a relaxed scenario.`,
+    (lead) => `Okay, let's ease into today's session. We're focusing on ${lead}. I'll walk you through what every word means first so nothing feels random, and then we'll bring them all into a real conversation.`,
+    (lead) => `Let's get right into it. Today's focus is ${lead}. We'll take a few minutes to unpack six solid words and a quick pattern, and then we'll step into an everyday scenario using those exact pieces.`,
+  ];
 
-    const spans = [];
-    const sayEn = (txt) => spans.push(["en", sanitizeEnglish(txt)]);
-    const sayTg = (txt) => spans.push([lang, txt]);
-
-    // ----------------------------------------------------------------------
-    // STAGE 0: UNPACK & ANCHOR (Introduce 4 chunks ONE BY ONE, 100% translated!)
-    // 41 spans (~3 minutes) -- ZERO unexplained words!
-    // ----------------------------------------------------------------------
-    if (stage === 0) {
-      // Intro + Chunk 1 (3x solo, explicitly anchored before & after)
-      sayEn(`${scene.opener} Take a breath -- we are only learning four simple pieces right now, and I promise I will tell you what every single word means before I ever use it. Our very first one means "${m0}." Listen closely:`);
-      sayTg(p0);
-      sayEn(`That means "${m0}." Just let that sound sit in your ear for a beat. Here is "${m0}" one more time:`);
-      sayTg(p0);
-      sayEn(`Nice and clear, right? Hear "${m0}" one last time before we move on:`);
-      sayTg(p0);
-
-      // Chunk 2 (3x solo + recall C1 + combine ONLY C1 & C2)
-      sayEn(`Awesome -- you already have "${m0}." Let's add just one more piece. This second one means "${m1}." Listen:`);
-      sayTg(p1);
-      sayEn(`That means "${m1}." Don't rush it -- hear "${m1}" again:`);
-      sayTg(p1);
-      sayEn(`One more time so it feels comfortable -- "${m1}":`);
-      sayTg(p1);
-      sayEn(`Now let's keep those first two super clear side by side. First, remember our opener, "${m0}"? Here it is again:`);
-      sayTg(p0);
-      sayEn(`Yes -- that means "${m0}." And right next to it, "${m1}":`);
-      sayTg(p1);
-      sayEn(`You know both of those already! Listen to them right together -- "${m0}, ${m1}":`);
-      sayTg(joinTargetPair(lang, c0.p, c1.p));
-
-      // Chunk 3 (3x solo + recall C2 + combine ONLY C2 & C3)
-      sayEn(`See how calm this feels when you actually know every word? Now let's bring in piece number three. This one means "${m2}." Listen:`);
-      sayTg(p2);
-      sayEn(`That means "${m2}." Let it settle gently -- here is "${m2}" again:`);
-      sayTg(p2);
-      sayEn(`Hear "${m2}" one more time so your ear really recognizes it:`);
-      sayTg(p2);
-      sayEn(`Quick check-in with you -- no pressure at all. Let's hear "${m1}" right before "${m2}" so they stay sharp. First, "${m1}":`);
-      sayTg(p1);
-      sayEn(`Good -- that means "${m1}." And our newest one, "${m2}":`);
-      sayTg(p2);
-      sayEn(`Now put just those two together -- "${m1}, ${m2}":`);
-      sayTg(joinTargetPair(lang, c1.p, c2.p));
-
-      // Chunk 4 (3x solo)
-      sayEn(`You are doing great -- seriously. Only one final piece for this whole session: piece number four. This one means "${m3}." Listen closely:`);
-      sayTg(p3);
-      sayEn(`That means "${m3}." Hear "${m3}" one more time nice and slow:`);
-      sayTg(p3);
-      sayEn(`One last solo pass on "${m3}" so it sticks:`);
-      sayTg(p3);
-
-      // Full guided recap of ALL 4 with explicit meanings right beside each
-      sayEn(`Now let's do one calm walkthrough of all four pieces you just unlocked ${scene.place}, with the meaning right beside each one so you feel 100 percent sure. First, "${m0}":`);
-      sayTg(p0);
-      sayEn(`That means "${m0}." Second, "${m1}":`);
-      sayTg(p1);
-      sayEn(`That means "${m1}." Third, "${m2}":`);
-      sayTg(p2);
-      sayEn(`That means "${m2}." And fourth, "${m3}":`);
-      sayTg(p3);
-      sayEn(`That means "${m3}." Now listen to two you already know back-to-back -- "${m0}, ${m3}":`);
-      sayTg(joinTargetPair(lang, c0.p, c3.p));
-      sayEn(`Really nice work! You understood every single sound in that whole session. Next up, we'll gently test your recall on these exact same four -- no new words.`);
-      return spans;
-    }
-
-    // ----------------------------------------------------------------------
-    // STAGE 1: RECALL & PAIR (Active recall + immediate meaning confirmation!)
-    // 41 spans (~3 minutes) -- STRICTLY the exact same 4 chunks, ZERO new words!
-    // ----------------------------------------------------------------------
-    if (stage === 1) {
-      sayEn(`Welcome back -- I am right here with you ${scene.place}. We are sticking strictly to the exact four pieces you just unpacked. Zero surprise vocabulary -- just gentle recall so they lock in for good. Remember how to say "${m0}"? Listen:`);
-      sayTg(p0);
-      sayEn(`Yes -- that means "${m0}." Hear it once more so it feels automatic:`);
-      sayTg(p0);
-      sayEn(`Now how about "${m1}"? Give your ear a second to picture it... here it comes:`);
-      sayTg(p1);
-      sayEn(`That's "${m1}." Let's hear "${m1}" one more time:`);
-      sayTg(p1);
-      sayEn(`Now let's flip it around -- I will say one first, and see if the meaning pops right into your head. Ready? Listen:`);
-      sayTg(p0);
-      sayEn(`That was "${m0}." Did it click? Awesome. Try this next one -- what does this mean?`);
-      sayTg(p2);
-      sayEn(`That means "${m2}." Don't worry at all if you needed a hint -- hear "${m2}" again right now so it sticks:`);
-      sayTg(p2);
-      sayEn(`And what about our fourth piece? Listen and see if you catch it:`);
-      sayTg(p3);
-      sayEn(`That means "${m3}." Hear "${m3}" one more time:`);
-      sayTg(p3);
-
-      // Pair ONLY the 4 anchored chunks with clear English translation
-      sayEn(`Now that you know all four solo, let's put them together in tiny real moments ${scene.moment}. First, "${m0}" plus "${m1}":`);
-      sayTg(joinTargetPair(lang, c0.p, c1.p));
-      sayEn(`Hear how smooth "${m0}, ${m1}" sounds together? Listen to it one more time:`);
-      sayTg(joinTargetPair(lang, c0.p, c1.p));
-      sayEn(`Now try "${m1}" right into "${m2}":`);
-      sayTg(joinTargetPair(lang, c1.p, c2.p));
-      sayEn(`Yes -- "${m1}, ${m2}." Hear it once more:`);
-      sayTg(joinTargetPair(lang, c1.p, c2.p));
-      sayEn(`And how about "${m0}" followed by "${m2}"? Listen:`);
-      sayTg(joinTargetPair(lang, c0.p, c2.p));
-      sayEn(`That's "${m0}, ${m2}." Now let's check your ear on "${m2}" plus "${m3}":`);
-      sayTg(joinTargetPair(lang, c2.p, c3.p));
-      sayEn(`Right -- "${m2}, ${m3}." Let's do one quick speed-check on all four solo, and I will confirm each meaning right after. Listen:`);
-      sayTg(p1);
-      sayEn(`That was "${m1}." Next one:`);
-      sayTg(p3);
-      sayEn(`That was "${m3}." Next one:`);
-      sayTg(p0);
-      sayEn(`That was "${m0}." And last one:`);
-      sayTg(p2);
-      sayEn(`That was "${m2}." You are genuinely starting to own these four! In the next stage, we will let them stew and flow together nice and easy.`);
-      return spans;
-    }
-
-    // ----------------------------------------------------------------------
-    // STAGE 2: CEMENT & STEW (Playful flow with ONLY the 4 known chunks!)
-    // 40 spans (~3 minutes) -- STILL ZERO unexplained words!
-    // Band 0 keeps ~55% EN warmth; Band 1 trims EN slightly to ~45% EN.
-    // ----------------------------------------------------------------------
-    const isBand1 = Number(band) >= 1;
-    sayEn(isBand1
-      ? `You've really got these four down now. Let's let them flow naturally ${scene.place} -- still ONLY the four pieces you already know, with me right beside you.`
-      : `You've heard all four pieces plenty of times now -- let's let them really stew and marinate together ${scene.place}. Same exact four pieces, zero trick words, and I'm staying right beside you.`);
-    sayTg(p0);
-    sayEn(`Warm opener -- "${m0}." Now step right into "${m1}":`);
-    sayTg(p1);
-    sayEn(`Put them together naturally -- "${m0}, ${m1}":`);
-    sayTg(joinTargetPair(lang, c0.p, c1.p));
-    sayTg(p2);
-    sayEn(`Remember that's "${m2}." Hear "${m1}" and "${m2}" flowing right together:`);
-    sayTg(joinTargetPair(lang, c1.p, c2.p));
-    if (isBand1) {
-      sayTg(p2);
-    }
-    sayEn(`Easy, right? Now listen without me translating first -- you already know these two:`);
-    sayTg(joinTargetPair(lang, c0.p, c2.p));
-    sayEn(`Yes -- "${m0}, ${m2}." Here comes "${m3}" right alongside "${m2}":`);
-    sayTg(joinTargetPair(lang, c2.p, c3.p));
-    sayTg(p3);
-    sayEn(`That's "${m3}." Let's walk through a whole tiny back-and-forth using ONLY your four pieces. First you start with "${m0}":`);
-    sayTg(p0);
-    sayTg(joinTargetPair(lang, c0.p, c1.p));
-    sayEn(`Then right into "${m1}, ${m2}":`);
-    sayTg(joinTargetPair(lang, c1.p, c2.p));
-    sayTg(p2);
-    sayEn(`Feel how your brain didn't even have to stop and translate that? Listen to "${m0}" and "${m3}" next:`);
-    sayTg(joinTargetPair(lang, c0.p, c3.p));
-    sayTg(p1);
-    sayEn(`That was "${m1}." And right after it:`);
-    sayTg(p2);
-    sayEn(`"${m2}." And our closer:`);
-    sayTg(p3);
-    sayEn(`"${m3}." One more smooth round ${scene.moment} -- just soak it in:`);
-    sayTg(p0);
-    sayTg(joinTargetPair(lang, c1.p, c2.p));
-    sayEn(`"${m1}, ${m2}" -- clicking effortlessly now.`);
-    sayTg(joinTargetPair(lang, c0.p, c1.p));
-    sayTg(joinTargetPair(lang, c2.p, c3.p));
-    sayEn(`"${m2}, ${m3}." Now listen one last time to all four in order -- "${m0}", "${m1}", "${m2}", "${m3}":`);
-    sayTg(p0);
-    sayTg(p1);
-    sayTg(p2);
-    sayTg(p3);
-    sayEn(`And one warm combo as we finish up ${scene.closer} -- "${m2}, ${m3}":`);
-    sayTg(joinTargetPair(lang, c2.p, c3.p));
-    sayEn(`Awesome session -- you just spent real time swimming in those four phrases without a single mystery word. Whenever you're ready, we'll build four fresh ones right on top of these!`);
-    return spans;
+  function defaultPatternTip(lang) {
+    if (/^zh/i.test(lang)) return "Quick little pattern here: Mandarin words do not change endings for who is speaking or for past and present. You just stack the words cleanly in order.";
+    if (/^es/i.test(lang)) return "Quick little pattern here: Spanish puts a short 'the' right in front of most things, and you can pair two short chunks back to back without overthinking the sentence.";
+    if (/^sv/i.test(lang)) return "Quick little pattern here: Swedish words stay the same no matter who is speaking, so once you know a chunk, you can drop it straight into conversation.";
+    if (/^ja/i.test(lang)) return "Quick little pattern here: Japanese usually leaves out 'I' when it is obvious and drops the action or feeling right at the end.";
+    if (/^ko/i.test(lang)) return "Quick little pattern here: Korean drops the main action or reaction at the end of the thought, which makes short everyday replies super clean.";
+    return "Quick little pattern here: you do not need long textbook sentences to sound natural. Pairing two short, clear chunks carries most everyday moments.";
   }
 
-  // ════════════════════════════════════════════════════════════════════════
-  // ENGINE B: INTERMEDIATE & FLUENT COMPANION COMPILER (Band 2+ / A2-C2)
-  //
-  // Stage 0 STILL explicitly anchors every one of the 5 focus chunks FIRST
-  // ("This means '...'") before weaving them into full .line sentences!
-  // Stage 1 & Stage 2 expand smoothly toward natural immersion (reaching
-  // 100% pure target ONLY at B1+ Stage 2).
-  // ════════════════════════════════════════════════════════════════════════
-
-  function compileAdvancedStage(scene, lang, picked, band, stage) {
-    const chunks = slotChunks(picked, 5);
-    const spans = [];
-    const sayEn = (txt) => spans.push(["en", sanitizeEnglish(txt)]);
-    const sayTg = (txt) => spans.push([lang, txt]);
+  function compileLessonPart(theme, pack, lang, picked, band, stage, sessionSeed) {
+    const [c0, c1, c2, c3, c4, c5] = slotChunks(picked, 6);
+    const p = [c0, c1, c2, c3, c4, c5].map((c) => soloTarget(lang, c));
+    const m = [c0, c1, c2, c3, c4, c5].map((c) => enGloss(c, false));
+    const raw = [c0, c1, c2, c3, c4, c5];
+    const tip = sanitizeEnglish((pack && pack.tip) || defaultPatternTip(lang));
+    const isBeginner = Number(band) <= 1;
     const isB1Plus = Number(band) >= 3;
+    const seed = Math.abs(Number(sessionSeed) || 0);
 
-    // ----------------------------------------------------------------------
-    // STAGE 0: ANCHOR FIRST, THEN WEAVE INTO REAL LINES (40 spans)
-    // ----------------------------------------------------------------------
-    if (stage === 0) {
-      sayEn(`${scene.opener} Before we open up into full-speed lines ${scene.place}, let's anchor our five focus chunks quickly so you know every single one cold. First, "${enGloss(chunks[0])}":`);
-      sayTg(cleanSoloChunk(lang, chunks[0]));
-      sayEn(`That means "${enGloss(chunks[0])}." Hear it right inside a natural line:`);
-      sayTg(ensureSentencePunct(lang, chunks[0].line || chunks[0].p));
+    const spans = [];
+    const sayEn = (txt) => spans.push(["en", sanitizeEnglish(txt)]);
+    const sayTg = (txt) => spans.push([lang, txt]);
 
-      sayEn(`Second piece -- this means "${enGloss(chunks[1])}." Listen solo first:`);
-      sayTg(cleanSoloChunk(lang, chunks[1]));
-      sayEn(`Got "${enGloss(chunks[1])}"? Now hear it in full flow:`);
-      sayTg(ensureSentencePunct(lang, chunks[1].line || chunks[1].p));
-
-      sayEn(`Third piece -- this means "${enGloss(chunks[2])}." Solo first:`);
-      sayTg(cleanSoloChunk(lang, chunks[2]));
-      sayEn(`Right, "${enGloss(chunks[2])}." Now inside a real sentence:`);
-      sayTg(ensureSentencePunct(lang, chunks[2].line || chunks[2].p));
-
-      sayEn(`Fourth piece -- "${enGloss(chunks[3])}." Listen solo:`);
-      sayTg(cleanSoloChunk(lang, chunks[3]));
-      sayEn(`And in full rhythm:`);
-      sayTg(ensureSentencePunct(lang, chunks[3].line || chunks[3].p));
-
-      sayEn(`Fifth and last focus piece -- "${enGloss(chunks[4])}." Listen solo:`);
-      sayTg(cleanSoloChunk(lang, chunks[4]));
-      sayEn(`And inside a full line:`);
-      sayTg(ensureSentencePunct(lang, chunks[4].line || chunks[4].p));
-
-      // Second half: weave & callback all 5 with warm check-ins
-      sayEn(`Now that all five are clearly anchored for you, let's weave them through real moments ${scene.place}. Listen for "${enGloss(chunks[0])}" and "${enGloss(chunks[1])}":`);
-      sayTg(joinTargetSentences(lang, chunks[0].line || chunks[0].p, chunks[1].p));
-      sayEn(`Did you catch "${enGloss(chunks[1])}" right at the end? Now listen for "${enGloss(chunks[2])}" alongside it:`);
-      sayTg(joinTargetSentences(lang, chunks[1].line || chunks[1].p, chunks[2].p));
-      sayEn(`Smooth -- that was "${enGloss(chunks[2])}." Next up, watch for "${enGloss(chunks[3])}":`);
-      sayTg(joinTargetSentences(lang, chunks[2].line || chunks[2].p, chunks[3].p));
-      sayEn(`Hear how natural "${enGloss(chunks[3])}" sounds there? Now listen for "${enGloss(chunks[4])}" wrapping the moment:`);
-      sayTg(joinTargetSentences(lang, chunks[3].line || chunks[3].p, chunks[4].p));
-      sayTg(ensureSentencePunct(lang, chunks[4].line || chunks[4].p));
-
-      sayEn(`Quick ear check across all five chunks solo -- "${enGloss(chunks[0])}", "${enGloss(chunks[1])}", "${enGloss(chunks[2])}", "${enGloss(chunks[3])}", "${enGloss(chunks[4])}":`);
-      for (const c of chunks) sayTg(cleanSoloChunk(lang, c));
-
-      sayEn(`Now let two full lines flow back-to-back ${scene.moment}:`);
-      sayTg(joinTargetSentences(lang, chunks[0].line || chunks[0].p, chunks[2].line || chunks[2].p));
-      sayTg(joinTargetSentences(lang, chunks[1].line || chunks[1].p, chunks[3].line || chunks[3].p));
-      sayTg(joinTargetSentences(lang, chunks[3].line || chunks[3].p, chunks[4].line || chunks[4].p));
-      sayEn(`Solid anchor -- you know every single focus chunk now. Next stage we step back in English and let the flow carry you.`);
-      return spans;
-    }
-
-    // ----------------------------------------------------------------------
-    // STAGE 1: WEAVE & FLOW (~35% EN at Band 2, ~15% EN at Band 3+) (40 spans)
-    // ----------------------------------------------------------------------
-    if (stage === 1) {
-      sayEn(isB1Plus
-        ? `Let's jump right into the rhythm ${scene.place} -- I'll keep English minimal so your ear stays locked in.`
-        : `Welcome back ${scene.place}. Same five anchored pieces -- I'll check in less often now so you can really ride the flow.`);
-
-      const pairs = [
-        [0, 1], [1, 2], [2, 3], [3, 4], [4, 0],
-        [0, 2], [1, 3], [2, 4], [3, 0], [4, 1],
-        [0, 3], [1, 4], [2, 0], [3, 1], [4, 2],
-      ];
-      const enCheckIndices = isB1Plus ? new Set([3, 7, 11, 14]) : new Set([1, 3, 5, 7, 9, 11, 13, 14]);
-      const cues = [
-        (c) => `Catch "${enGloss(c)}" in that next turn:`,
-        (c) => `Stay right with the rhythm -- listen for "${enGloss(c)}":`,
-        (c) => `Nice and smooth -- bringing "${enGloss(c)}" back in:`,
-        (c) => `Feel how effortless "${enGloss(c)}" clicks now:`,
-      ];
-
-      for (let i = 0; i < pairs.length; i++) {
-        const [a, b] = pairs[i];
-        const ca = chunks[a];
-        const cb = chunks[b];
-        if (enCheckIndices.has(i)) {
-          sayEn(cues[i % cues.length](ca));
+    // Helper: at Band 0/1 strictly emit ONLY anchored chunks or 2-chunk combos (ZERO mystery words!).
+    // At Band 2+, allow the chunk's authentic full .line utterance once anchored.
+    const sayNatural = (idx, partnerIdx) => {
+      if (isBeginner) {
+        if (partnerIdx !== undefined && partnerIdx !== null) {
+          sayTg(joinTargetPair(lang, raw[idx].p, raw[partnerIdx].p));
+        } else {
+          sayTg(p[idx]);
         }
-        sayTg(ensureSentencePunct(lang, ca.line || ca.p));
-        sayTg(i % 2 === 0
-          ? joinTargetSentences(lang, cb.p, cb.line || cb.p)
-          : joinTargetPair(lang, ca.p, cb.p));
+        return;
       }
-      sayEn(`Great rhythm ${scene.closer} -- one more stage to let all five really marinate.`);
+      const lA = raw[idx].line || raw[idx].p;
+      if (partnerIdx !== undefined && partnerIdx !== null) {
+        const lB = raw[partnerIdx].line || raw[partnerIdx].p;
+        if (lA.toLowerCase() !== raw[idx].p.toLowerCase()) {
+          sayTg(joinTargetSentences(lang, lA, raw[partnerIdx].p));
+        } else {
+          sayTg(joinTargetPair(lang, raw[idx].p, raw[partnerIdx].p));
+        }
+      } else {
+        sayTg(ensureSentencePunct(lang, lA));
+      }
+    };
+
+    // ======================================================================
+    // PART 1 (stage 0): INTRO, VOCAB ("X means Y") & QUICK PATTERN (~3.5 min)
+    // ======================================================================
+    if (stage === 0) {
+      const openerFn = OPENERS[seed % OPENERS.length];
+      sayEn(openerFn(theme.introLead));
+
+      // Cluster 1: Words 1, 2, 3 (each clearly translated before & after)
+      sayEn(`So to start, let's look at the word for "${m[0]}."`);
+      sayTg(p[0]);
+      sayEn(`That means "${m[0]}." Hear it one more time.`);
+      sayTg(p[0]);
+
+      sayEn(`Next up, right next to "${m[0]}", we have "${m[1]}."`);
+      sayTg(p[1]);
+      sayEn(`That's "${m[1]}." Let's hear "${m[1]}" once more.`);
+      sayTg(p[1]);
+
+      sayEn(`And the third piece in this first group is "${m[2]}."`);
+      sayTg(p[2]);
+      sayEn(`Again, that means "${m[2]}."`);
+      sayTg(p[2]);
+
+      // Quick recap of Cluster 1
+      sayEn(`Let's pause for a second and hear those first three back to back so they stay clear. First, "${m[0]}".`);
+      sayTg(p[0]);
+      sayEn(`Second, "${m[1]}".`);
+      sayTg(p[1]);
+      sayEn(`And third, "${m[2]}".`);
+      sayTg(p[2]);
+
+      // Quick chill grammar / pattern note right in the middle
+      sayEn(`${tip} So even with just the words we have right now, you can already put "${m[0]}" and "${m[1]}" right together.`);
+      sayTg(joinTargetPair(lang, raw[0].p, raw[1].p));
+      sayEn(`Easy enough, right? That's literally "${m[0]}, ${m[1]}".`);
+
+      // Cluster 2: Words 4, 5, 6 (clearly translated before & after)
+      sayEn(`Now let's grab three more useful pieces to round out today's set. Number four means "${m[3]}."`);
+      sayTg(p[3]);
+      sayEn(`That means "${m[3]}." One more time.`);
+      sayTg(p[3]);
+
+      sayEn(`Number five is "${m[4]}."`);
+      sayTg(p[4]);
+      sayEn(`Right, "${m[4]}." Hear it again.`);
+      sayTg(p[4]);
+
+      sayEn(`And number six, the last new one for today, means "${m[5]}."`);
+      sayTg(p[5]);
+      sayEn(`That's "${m[5]}." Once more so it settles.`);
+      sayTg(p[5]);
+
+      // Put Cluster 2 together + quick pattern link
+      sayEn(`Now listen to how cleanly "${m[3]}" and "${m[4]}" sit next to each other.`);
+      sayTg(joinTargetPair(lang, raw[3].p, raw[4].p));
+      sayEn(`And "${m[4]}" paired with "${m[5]}".`);
+      sayTg(joinTargetPair(lang, raw[4].p, raw[5].p));
+
+      // Calm full-6 walkthrough before transitioning to Part 2 Scenario
+      sayEn(`Before we jump into our scenario, let's do one relaxed pass through all six words with their meanings right beside them. One: "${m[0]}".`);
+      sayTg(p[0]);
+      sayEn(`Two: "${m[1]}".`);
+      sayTg(p[1]);
+      sayEn(`Three: "${m[2]}".`);
+      sayTg(p[2]);
+      sayEn(`Four: "${m[3]}".`);
+      sayTg(p[3]);
+      sayEn(`Five: "${m[4]}".`);
+      sayTg(p[4]);
+      sayEn(`Six: "${m[5]}".`);
+      sayTg(p[5]);
+      sayEn(`And one smooth pair using the start and end of today's set -- "${m[0]}, ${m[5]}".`);
+      sayTg(joinTargetPair(lang, raw[0].p, raw[5].p));
+      sayEn(`Alright, you know all six pieces now. Next up, let's make it interesting and walk through a real scenario together using these exact words.`);
       return spans;
     }
 
-    // ----------------------------------------------------------------------
-    // STAGE 2: MARINATE (~15% EN at Band 2) / FULL TARGET (0% EN at Band 3+)
-    // 40 spans
-    // ----------------------------------------------------------------------
-    if (!isB1Plus) {
-      sayEn(`Deep marinate ${scene.place} -- almost pure immersion now on your five anchored pieces. Just relax and ride it.`);
+    // ======================================================================
+    // PART 2 (stage 1): WALKTHROUGH SCENARIO (~3.5 min)
+    // Natural pivot AFTER vocab is clear. Strict comprehensible input at Band 0/1!
+    // ======================================================================
+    if (stage === 1) {
+      sayEn(`Okay, now that those six words are sitting comfortably in your ear, let's walk through a real scenario together. Imagine ${theme.scenarioPivot}.`);
+      sayEn(`First thing that comes up right when you arrive ${theme.scenarioPlace} is "${m[0]}". Listen.`);
+      sayNatural(0);
+      sayEn(`You point right toward "${m[1]}" too -- "${m[0]}, ${m[1]}".`);
+      sayNatural(0, 1);
+
+      sayEn(`A moment later, "${m[2]}" enters the picture. Remember that means "${m[2]}".`);
+      sayNatural(2);
+      sayEn(`Put that right alongside "${m[1]}" -- "${m[1]}, ${m[2]}".`);
+      sayNatural(1, 2);
+
+      sayEn(`Now someone turns to you and brings up "${m[3]}". Hear how natural it sounds in the middle of the moment.`);
+      sayNatural(3);
+      sayEn(`Right, "${m[3]}". And you tie it straight to "${m[0]}" -- "${m[3]}, ${m[0]}".`);
+      sayNatural(3, 0);
+
+      sayEn(`Stay with the scene ${theme.scenarioPlace}. Now you react with "${m[4]}".`);
+      sayNatural(4);
+      sayEn(`Notice how easy it is to link "${m[4]}" and "${m[5]}" right together -- "${m[4]}, ${m[5]}".`);
+      sayNatural(4, 5);
+
+      sayEn(`Let's replay that little exchange without stopping to translate before each piece, and I'll confirm right after. First:`);
+      sayNatural(0, 1);
+      sayEn(`That was "${m[0]}, ${m[1]}". Next turn:`);
+      sayNatural(2, 3);
+      sayEn(`That was "${m[2]}, ${m[3]}". And the reply:`);
+      sayNatural(4, 5);
+      sayEn(`That was "${m[4]}, ${m[5]}".`);
+
+      sayEn(`Now imagine the scene moves along a few minutes later ${theme.scenarioPlace}. You bring up "${m[0]}" and "${m[2]}" together.`);
+      sayNatural(0, 2);
+      sayEn(`And add "${m[5]}" right onto the end -- "${m[2]}, ${m[5]}".`);
+      sayNatural(2, 5);
+
+      sayEn(`Let's hear how "${m[3]}" connects with "${m[4]}" in the same conversation.`);
+      sayNatural(3, 4);
+      sayEn(`Right, "${m[3]}, ${m[4]}". And one more pass on "${m[1]}" with "${m[5]}".`);
+      sayNatural(1, 5);
+
+      sayEn(`Now let's run the whole mini-scenario cleanly from top to bottom -- just listen and notice how much you understand automatically.`);
+      sayNatural(0);
+      sayNatural(0, 1);
+      sayNatural(2, 3);
+      sayNatural(4, 5);
+      sayEn(`That whole stretch was just your six words from today -- "${m[0]}", "${m[1]}", "${m[2]}", "${m[3]}", "${m[4]}", and "${m[5]}". In this last part, we'll mix them around and lock them in.`);
+      return spans;
     }
-    const flowSeq = [
-      [0, 1], [2, 3], [4, 0], [1, 2], [3, 4],
-      [0, 2], [1, 3], [2, 4], [3, 0], [4, 1],
-      [0, 3], [2, 1], [4, 3], [1, 0], [3, 2],
-      [4, 2], [0, 4], [1, 4], [2, 0], [3, 4],
-    ];
-    for (let i = 0; i < flowSeq.length; i++) {
-      const [a, b] = flowSeq[i];
-      const ca = chunks[a];
-      const cb = chunks[b];
-      if (!isB1Plus && (i === 4 || i === 9 || i === 14 || i === 18)) {
-        sayEn(`Right in the pocket -- listen for "${enGloss(ca)}" and "${enGloss(cb)}":`);
+
+    // ======================================================================
+    // PART 3 (stage 2): FLOW, RECALL & LOCK-IN (~3.5 min)
+    // Band 0/1: relaxed recall + fresh combos (still 100% comprehensible!)
+    // Band 2: ~15-20% EN touchpoints; Band 3+: pure target flow!
+    // ======================================================================
+    if (isB1Plus) {
+      // B1+ Stage 2: pure target conversational immersion on today's 6 anchored words!
+      const flowPairs = [
+        [0, 1], [2, 3], [4, 5], [0, 2], [1, 3],
+        [2, 4], [3, 5], [4, 0], [5, 1], [0, 3],
+        [1, 4], [2, 5], [3, 0], [4, 1], [5, 2],
+        [0, 5], [1, 2], [3, 4], [2, 0], [5, 4],
+      ];
+      for (let i = 0; i < flowPairs.length; i++) {
+        const [a, b] = flowPairs[i];
+        sayNatural(a, b);
+        sayNatural(b);
       }
-      if (i % 3 === 0) {
-        sayTg(joinTargetSentences(lang, ca.line || ca.p, cb.line || cb.p));
-      } else if (i % 3 === 1) {
-        sayTg(ensureSentencePunct(lang, ca.line || ca.p));
-      } else {
-        sayTg(joinTargetSentences(lang, capFirstTarget(lang, ca.p), cb.line || cb.p));
-      }
-      if (isB1Plus) {
-        sayTg(i % 2 === 0
-          ? ensureSentencePunct(lang, cb.line || cb.p)
-          : joinTargetPair(lang, cb.p, ca.p));
-      } else if (i % 2 === 0) {
-        sayTg(ensureSentencePunct(lang, cb.line || cb.p));
-      }
+      return spans;
     }
-    if (!isB1Plus) {
-      sayEn(`Awesome -- you just rode almost pure flow ${scene.closer}!`);
+
+    if (Number(band) === 2) {
+      sayEn(`Last stretch ${theme.scenarioPlace}. Same six words, much less English now -- just relax and follow the rhythm.`);
+      const flowPairs = [
+        [0, 1], [2, 3], [4, 5], [0, 2], [1, 3],
+        [2, 4], [3, 5], [4, 0], [5, 1], [0, 3],
+        [1, 4], [2, 5], [3, 0], [4, 1], [5, 2],
+      ];
+      for (let i = 0; i < flowPairs.length; i++) {
+        const [a, b] = flowPairs[i];
+        if (i === 3 || i === 7 || i === 11 || i === 14) {
+          sayEn(`Catch "${m[a]}" and "${m[b]}" right here.`);
+        }
+        sayNatural(a, b);
+        sayNatural(b);
+      }
+      sayEn(`Solid work today. Whenever you're ready, we'll roll straight into a fresh topic next.`);
+      return spans;
     }
+
+    // Band 0 & Band 1 Part 3: Calm active recall + fresh combos (ZERO unexplained words!)
+    sayEn(`Okay, last few minutes of today's lesson. Let's do a super relaxed ear check on our six words, mix them into a few fresh pairs, and let them settle in.`);
+
+    // Reverse ear checks: target first -> pause -> confirm English meaning
+    sayEn(`I'll say one first and give you a beat to feel what it means. Ready?`);
+    sayTg(p[0]);
+    sayEn(`That was "${m[0]}." Next one:`);
+    sayTg(p[3]);
+    sayEn(`That means "${m[3]}." How about this one?`);
+    sayTg(p[1]);
+    sayEn(`That's "${m[1]}." Next:`);
+    sayTg(p[4]);
+    sayEn(`Right, "${m[4]}." Two more:`);
+    sayTg(p[2]);
+    sayEn(`That was "${m[2]}." And last one:`);
+    sayTg(p[5]);
+    sayEn(`That's "${m[5]}."`);
+
+    // Forward recall: English first -> pause -> target
+    sayEn(`Now let's flip it -- I'll give you the English first, and see if the sound pops into your head right before I say it. First, "${m[1]}".`);
+    sayTg(p[1]);
+    sayEn(`Next, "${m[4]}".`);
+    sayTg(p[4]);
+    sayEn(`How about "${m[0]}"?`);
+    sayTg(p[0]);
+    sayEn(`And "${m[5]}"?`);
+    sayTg(p[5]);
+    sayEn(`How about "${m[2]}"?`);
+    sayTg(p[2]);
+    sayEn(`And "${m[3]}"?`);
+    sayTg(p[3]);
+
+    // Fresh playful combinations of today's exact 6 words
+    sayEn(`Now just sit back and listen to a few fresh combinations of those exact same words -- zero new vocabulary.`);
+    sayTg(joinTargetPair(lang, raw[0].p, raw[3].p));
+    sayEn(`"${m[0]}, ${m[3]}".`);
+    sayTg(joinTargetPair(lang, raw[1].p, raw[4].p));
+    sayEn(`"${m[1]}, ${m[4]}".`);
+    sayTg(joinTargetPair(lang, raw[2].p, raw[5].p));
+    sayEn(`"${m[2]}, ${m[5]}".`);
+    sayTg(joinTargetPair(lang, raw[0].p, raw[4].p));
+    sayTg(joinTargetPair(lang, raw[3].p, raw[5].p));
+    sayEn(`That was "${m[0]}, ${m[4]}" followed by "${m[3]}, ${m[5]}".`);
+
+    // Calm final sweep of all 6
+    sayEn(`One last clean run through all six words from today -- "${m[0]}", "${m[1]}", "${m[2]}", "${m[3]}", "${m[4]}", "${m[5]}".`);
+    for (let i = 0; i < 6; i++) sayTg(p[i]);
+    sayEn(`That's a wrap on ${theme.title.toLowerCase()}. Next lesson will pull up a completely fresh topic automatically.`);
     return spans;
   }
 
   // ════════════════════════════════════════════════════════════════════════
-  // CHAPTER METADATA & MAIN ENTRYPOINT (compileChapter)
+  // MAIN ENTRYPOINT (compileLesson / compileChapter)
   // ════════════════════════════════════════════════════════════════════════
 
   function buildWhySummary(opts) {
-    const {
-      langLabel,
-      startIdx,
-      tierCode,
-      goalCode,
-      skippedKnown,
-      reinforced,
-      fresh,
-    } = opts;
-
-    const tCode = tierCode || DEFAULT_TIER_CODES[Math.min(6, Math.max(0, Number(startIdx) || 0))] || "0";
-    const gCode = goalCode || "";
-    const pathTag = gCode && gCode !== tCode ? `${tCode}→${gCode}` : tCode;
-    const label1 = langLabel || "Target";
-
-    if (skippedKnown === 0 && reinforced === 0) {
-      if (Number(startIdx) <= 1) {
-        return `Why ${pathTag}: Slow 1-on-1 unpack in ${label1} · ${fresh} anchored chunks (zero mystery words)`;
-      }
-      return `Why ${pathTag}: Personal ${tCode} guide in ${label1} · ${fresh} anchored chunks`;
-    }
-
+    const { theme, skippedKnown, reinforced, fresh, startIdx } = opts;
     const parts = [];
-    if (skippedKnown > 0) parts.push(`Skipping ${skippedKnown} known`);
-    if (reinforced > 0) parts.push(`reinforcing ${reinforced} learning`);
-    if (fresh > 0) {
-      parts.push(Number(startIdx) <= 1 ? `${fresh} fresh anchored chunks` : `${fresh} fresh chunks`);
-    }
-    if (!parts.length) parts.push(`revisiting familiar ${label1} phrases with you`);
-    return `Why ${pathTag}: ${parts.join(" · ")}`;
+    if (skippedKnown > 0) parts.push(`Skipped ${skippedKnown} known`);
+    if (reinforced > 0) parts.push(`${reinforced} review`);
+    if (fresh > 0) parts.push(`${fresh} fresh words`);
+    if (!parts.length) parts.push(`${theme.shortDesc}`);
+    parts.push("~10 min");
+    if (Number(startIdx) <= 1) return `${theme.shortDesc} · ${parts.join(" · ")}`;
+    return parts.join(" · ");
   }
 
   function compileChapter(opts) {
@@ -988,10 +763,10 @@
     const secondLabel = secondActive ? (cfg.secondLabel || (cfg.secondSeedSpec && cfg.secondSeedSpec.label) || secondLangRaw) : "";
     const heardConcepts = cfg.heardConcepts && typeof cfg.heardConcepts === "object" ? cfg.heardConcepts : {};
     const chapterNum = Math.max(1, Number(cfg.chapterNum) || 1);
-    const tierCode = cfg.tierCode || DEFAULT_TIER_CODES[startIdx] || "0";
-    const goalCode = cfg.goalCode || DEFAULT_TIER_CODES[goalIdx] || tierCode;
+    const sessionSeed = Number.isFinite(Number(cfg.sessionSeed)) ? Number(cfg.sessionSeed) : Math.floor(Date.now() / 1000);
+    const recentThemeIds = Array.isArray(cfg.recentThemeIds) ? cfg.recentThemeIds : [];
 
-    // 3-Language (Second Target) mode requires Live AI (OpenRouter / OpenAI)
+    // 3-Language (Second Target) requires Live AI
     if (secondActive) {
       return {
         id: `live-ai-req-${lang}+${secondLangRaw}-b${startIdx}`,
@@ -1002,96 +777,71 @@
         requiresLiveAi: true,
         dualPair: `${lang}|${secondLangRaw}`,
         title: `3-Language Mode · Live AI Required`,
-        why: `3-language companion flow (${langLabel} + ${secondLabel}) requires Live AI (OpenRouter / OpenAI key in Advanced)`,
-        subtitle: `Connect an AI key for live trilingual coaching, or set Second Target to None for instant 2-language companion audio`,
+        why: `3-language mode (${langLabel} + ${secondLabel}) requires an OpenRouter or OpenAI key in Advanced`,
+        subtitle: `Connect an AI key for live 3-language sessions, or switch to 2-language mode`,
         tracks: [],
       };
     }
 
-    const isBeginner = startIdx <= 1;
-    const tracks = [];
-    const usedT1Phrases = [];
-    let primaryPick1 = null;
-    const scenePair = [];
+    const { theme, pack } = pickThemeForSession(lang, sessionSeed + chapterNum - 1, recentThemeIds);
 
-    for (let trackOffset = 0; trackOffset < 2; trackOffset++) {
-      const sceneIdx = (((chapterNum - 1) * 2) + trackOffset) % SCENES.length;
-      const scene = SCENES[sceneIdx];
-      scenePair.push(scene);
-
-      const pick1 = pickChunksForUser({
-        lang,
-        startIdx,
-        heardConcepts,
-        chapterNum,
-        trackOffset,
-        seedSpec: cfg.seedSpec || null,
-        maxChunks: isBeginner ? 4 : 5,
-        excludePhrases: trackOffset > 0 ? usedT1Phrases : null,
-      });
-      if (trackOffset === 0) primaryPick1 = pick1;
-      for (const c of pick1.picked) usedT1Phrases.push(c.p);
-
-      const compiler = isBeginner ? compileBeginnerStage : compileAdvancedStage;
-      const levels = {
-        0: compiler(scene, lang, pick1.picked, startIdx, 0),
-        1: compiler(scene, lang, pick1.picked, startIdx, 1),
-        2: compiler(scene, lang, pick1.picked, startIdx, 2),
-      };
-      const vocab = pick1.picked.map((c) => c.p).join(" · ");
-      tracks.push({
-        id: `${chapterNum}-${trackOffset + 1}`,
-        title: scene.trackTitle(langLabel),
-        focus: `Anchored (${pick1.picked.length}): ${vocab}`,
-        vocab,
-        chunks: pick1.picked.map((c) => ({ p: c.p, m: c.m, lang: c.lang || lang })),
-        levels,
-      });
-    }
-
-    const skippedKnown = primaryPick1 ? primaryPick1.skippedKnownCount : 0;
-    const reinforced = primaryPick1 ? primaryPick1.reinforcedCount : 0;
-    const fresh = primaryPick1 ? primaryPick1.freshCount : 0;
-
-    const why = buildWhySummary({
-      langLabel,
+    const pick1 = pickChunksForUser({
+      lang,
       startIdx,
-      tierCode,
-      goalCode,
-      skippedKnown,
-      reinforced,
-      fresh,
+      heardConcepts,
+      chapterNum,
+      sessionSeed,
+      themePack: pack,
+      seedSpec: cfg.seedSpec || null,
+      maxChunks: 6,
     });
 
-    const chapterId = `companion-${lang}-b${startIdx}-ch${chapterNum}`;
-    const chapterTitle = chapterNum === 1 && startIdx === 0
-      ? `First 4 Phrases in ${langLabel}`
-      : `${scenePair[0].name} in ${langLabel}`;
+    const levels = {
+      0: compileLessonPart(theme, pack, lang, pick1.picked, startIdx, 0, sessionSeed),
+      1: compileLessonPart(theme, pack, lang, pick1.picked, startIdx, 1, sessionSeed),
+      2: compileLessonPart(theme, pack, lang, pick1.picked, startIdx, 2, sessionSeed),
+    };
+
+    const vocab = pick1.picked.map((c) => c.p).join(" · ");
+    const tracks = [{
+      id: `${chapterNum}-1`,
+      title: theme.title,
+      focus: vocab,
+      vocab,
+      chunks: pick1.picked.map((c) => ({ p: c.p, m: c.m, lang: c.lang || lang })),
+      levels,
+    }];
+
+    const why = buildWhySummary({
+      theme,
+      skippedKnown: pick1.skippedKnownCount,
+      reinforced: pick1.reinforcedCount,
+      fresh: pick1.freshCount,
+      startIdx,
+    });
 
     return {
-      id: chapterId,
+      id: `lesson-${lang}-b${startIdx}-${theme.id}-${(sessionSeed % 100000).toString(36)}`,
       num: chapterNum,
+      themeId: theme.id,
       minProf: startIdx,
       bandProf: startIdx,
       goalProf: goalIdx,
       isScaffold: true,
-      title: chapterTitle,
+      title: theme.title,
       why,
-      subtitle: scenePair[0].subtitle,
+      subtitle: theme.shortDesc,
       tracks,
     };
   }
 
   const api = {
     compileChapter,
+    compileLesson: compileChapter,
     pickChunksForUser,
-    SCENES,
+    SCENES: FALLBACK_THEMES,
   };
 
-  if (root && typeof root === "object") {
-    root.LS_SCAFFOLD_ENGINE = api;
-  }
-  if (typeof module !== "undefined" && module.exports) {
-    module.exports = api;
-  }
+  if (root && typeof root === "object") root.LS_SCAFFOLD_ENGINE = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -9,7 +9,7 @@ window.LS_CURRICULUM = (function () {
 
   const VOICE_PAIRS = {
     "es-AR": { f: "es-AR-ElenaNeural", m: "es-AR-TomasNeural", tag: "es-AR", label: "Argentinian Spanish", scale: "CEFR" },
-    "zh-CN": { f: "zh-CN-XiaochenNeural", m: "zh-CN-YunyangNeural", tag: "zh-CN", label: "Mandarin (Putonghua)", scale: "HSK" },
+    "zh-CN": { f: "zh-CN-XiaoxiaoNeural", m: "zh-CN-YunxiNeural", tag: "zh-CN", label: "Mandarin (Putonghua)", scale: "HSK" },
     "sv-SE": { f: "sv-SE-SofieNeural", m: "sv-SE-MattiasNeural", tag: "sv-SE", label: "Swedish", scale: "CEFR" },
   };
 
