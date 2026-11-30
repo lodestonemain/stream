@@ -269,19 +269,75 @@
       color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
 
-    /* Honest Fluency Bar (CEFR 0-C2 or HSK 0-HSK6) */
+    /* Proven Proficiency Heatmap Bar (fills strictly from proven knowledge!) */
     .fluency {
       width: 100%; max-width: 100%; min-width: 0;
-      display: flex; flex-direction: column; gap: 4px;
+      display: flex; flex-direction: column; gap: 5px;
       padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
     }
     .fluency-top { display: flex; justify-content: space-between; gap: 6px; font-family: var(--mono); font-size: 10px; min-width: 0; }
     .fluency-lvl { color: var(--accent); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .fluency-xp { color: var(--muted); flex-shrink: 0; }
-    .fluency-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; }
-    .fluency-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #00e599); transition: width 0.35s ease; }
-    .fluency-notches { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 8.5px; color: var(--muted); }
-    .fluency-notches span.reached { color: var(--accent); font-weight: 600; }
+    .fluency-xp { color: var(--sky); flex-shrink: 0; }
+    .hm-grid {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; width: 100%;
+    }
+    .hm-cell {
+      display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0;
+    }
+    .hm-box {
+      width: 100%; height: 11px; border-radius: 3px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+    .hm-cell.goal .hm-box {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+    .hm-lbl {
+      font-family: var(--mono); font-size: 8.5px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hm-cell.proven .hm-lbl { color: var(--accent); font-weight: 600; }
+    .hm-cell.goal .hm-lbl { color: var(--sky); font-weight: 600; }
+
+    /* Grouped Setup Cards & Per-Language Proven Matrix */
+    .setup-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 10px; display: flex; flex-direction: column; gap: 7px;
+      width: 100%; max-width: 100%; min-width: 0;
+    }
+    .setup-card.target { border-color: rgba(0, 229, 153, 0.28); }
+    .setup-card.bridge { border-color: rgba(245, 158, 11, 0.25); }
+    .mix-seg {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px;
+      height: 34px; width: 100%; min-width: 0; padding: 3px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    .mix-seg button {
+      border: 0; border-radius: 6px; background: transparent;
+      color: var(--dim); font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .mix-seg button.active { background: var(--amber); color: #190e02; }
+    .lang-matrix { display: flex; flex-direction: column; gap: 5px; }
+    .lm-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 8px; border-radius: 8px; background: var(--bg);
+      border: 1px solid var(--border); cursor: pointer; min-width: 0;
+    }
+    .lm-row.active { border-color: rgba(0, 229, 153, 0.45); background: rgba(0, 229, 153, 0.05); }
+    .lm-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+    .lm-code { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--text); flex-shrink: 0; }
+    .lm-proven { font-family: var(--mono); font-size: 9.5px; color: var(--accent); background: var(--accent-dim); padding: 1px 5px; border-radius: 4px; flex-shrink: 0; }
+    .lm-stat { font-family: var(--mono); font-size: 9.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lm-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .lm-dots { display: flex; gap: 2px; }
+    .lm-dot { width: 8px; height: 8px; border-radius: 2px; background: rgba(255,255,255,0.08); }
+    .lm-del {
+      border: 0; background: transparent; color: var(--muted); font-size: 13px;
+      line-height: 1; padding: 2px 4px; cursor: pointer;
+    }
+    .lm-del:hover { color: var(--rose); }
 
     /* Per-User Session & Lifetime Cost Counter Strip */
     .cost-strip {
@@ -469,57 +525,71 @@
         <span>Language · Proficiency · Account</span>
         <button id="jump-player" class="micro" type="button">Player ↓</button>
       </div>
-      <div class="grid-2">
-        <label class="field">
-          <span class="label">Target Language</span>
-          <select id="lang-select" class="inp"></select>
-        </label>
-        <label class="field">
-          <span class="label">Bridge 3rd Lang</span>
-          <select id="bridge-select" class="inp"></select>
-        </label>
-      </div>
-      <div class="grid-2">
-        <label class="field">
-          <span class="label" id="prof-label">Target Proficiency (CEFR)</span>
-          <select id="prof" class="inp"></select>
-        </label>
-        <div class="field">
-          <span class="label">Voice</span>
-          <div id="voice-seg" class="voice-seg" role="group" aria-label="Voice gender">
-            <button type="button" data-voice="pair-f" class="active">Female</button>
-            <button type="button" data-voice="pair-m">Male</button>
+      <!-- 1. Base Language (Native / Narrator) + Voice -->
+      <div class="setup-card">
+        <div class="grid-2">
+          <label class="field">
+            <span class="label">Base Language (You speak)</span>
+            <select id="base-lang" class="inp"></select>
+          </label>
+          <div class="field">
+            <span class="label">Voice</span>
+            <div id="voice-seg" class="voice-seg" role="group" aria-label="Voice gender">
+              <button type="button" data-voice="pair-f" class="active">Female</button>
+              <button type="button" data-voice="pair-m">Male</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Bridge 3rd Language Proficiency & Mix (shown automatically when a 3rd lang is active!) -->
-      <div id="bridge-controls" class="grid-2" style="display:none;">
-        <label class="field">
-          <span class="label" id="bridge-prof-label">Bridge Proficiency</span>
-          <select id="bridge-prof" class="inp"></select>
-        </label>
-        <label class="field">
-          <span class="label">Bridge 3rd Lang Mix</span>
-          <select id="bridge-mix" class="inp">
-            <option value="0">Light · Occasional</option>
-            <option value="1" selected>Balanced · 3-Way</option>
-            <option value="2">Heavy · Co-Host</option>
-          </select>
-        </label>
+      <!-- 2. Target Language + Goal Level -->
+      <div class="setup-card target">
+        <div class="grid-2">
+          <label class="field">
+            <span class="label">Target Language</span>
+            <select id="lang-select" class="inp"></select>
+          </label>
+          <label class="field">
+            <span class="label" id="prof-label">Target Level (CEFR)</span>
+            <select id="prof" class="inp"></select>
+          </label>
+        </div>
       </div>
 
-      <!-- Add More Languages (14-language catalog + Custom Locale) -->
-      <div class="field">
+      <!-- 3. Bridge 3rd Language + Bridge Level + 3-Button Mix -->
+      <div class="setup-card bridge">
+        <label class="field">
+          <span class="label">Bridge 3rd Language (Optional)</span>
+          <select id="bridge-select" class="inp"></select>
+        </label>
+        <div id="bridge-controls" class="grid-2" style="display:none;">
+          <label class="field">
+            <span class="label" id="bridge-prof-label">Bridge Level</span>
+            <select id="bridge-prof" class="inp"></select>
+          </label>
+          <div class="field">
+            <span class="label">Bridge Mix</span>
+            <div id="bridge-mix-seg" class="mix-seg" role="group" aria-label="Bridge mix share">
+              <button type="button" data-bmix="0">Light</button>
+              <button type="button" data-bmix="1" class="active">3-Way</button>
+              <button type="button" data-bmix="2">Heavy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. System-Proven Proficiency Per Language + Add Language (Max 6) -->
+      <div class="setup-card">
         <span class="label">
-          <span>Add Language</span>
-          <span id="lang-count-tag" class="target-tag">3 active</span>
+          <span>Your Languages · Proven by System</span>
+          <span id="lang-count-tag" class="target-tag">3 / 6 max</span>
         </span>
-        <div class="queue-form">
+        <div id="lang-matrix" class="lang-matrix"></div>
+        <div class="queue-form" style="margin-top:2px;">
           <select id="add-lang-select" class="inp"></select>
           <button id="add-lang-btn" class="btn-queue" type="button">+ Add</button>
         </div>
-        <div id="custom-lang-box" class="grid-2" style="display:none;margin-top:6px;">
+        <div id="custom-lang-box" class="grid-2" style="display:none;margin-top:4px;">
           <input id="custom-lang-code" class="inp mono" type="text" placeholder="Locale e.g. pl-PL" />
           <input id="custom-lang-name" class="inp mono" type="text" placeholder="Name e.g. Polish" />
           <select id="custom-lang-scale" class="inp">
@@ -654,14 +724,13 @@
       <!-- Horizontally Swipeable Chapter Card Deck -->
       <div id="deck" class="deck" aria-label="Swipeable chapter cards"></div>
 
-      <!-- Honest Language-Native Fluency Level-Up Bar (CEFR 0-C2 / HSK 0-6) -->
-      <div class="fluency" aria-label="Honest fluency progress">
+      <!-- Proven Proficiency Heatmap Bar (fills strictly from proven knowledge, NOT selector!) -->
+      <div class="fluency" id="fluency-card" aria-label="Proven proficiency heatmap">
         <div class="fluency-top">
-          <span id="fluency-lvl" class="fluency-lvl">B1 · 300.0h / 1000h</span>
-          <span id="fluency-xp" class="fluency-xp">0m logged</span>
+          <span id="fluency-lvl" class="fluency-lvl">Proven: 0 · 0 known · 0m</span>
+          <span id="fluency-xp" class="fluency-xp">Goal: B1</span>
         </div>
-        <div class="fluency-track"><div id="fluency-fill" class="fluency-fill"></div></div>
-        <div id="fluency-notches" class="fluency-notches"></div>
+        <div id="hm-grid" class="hm-grid"></div>
       </div>
 
       <!-- Per-User Session & Lifetime Cost Counter -->
@@ -702,7 +771,7 @@
     </div>
   </main>
 
-  <script src="curriculum.js?v=12"></script>
+  <script src="curriculum.js?v=13"></script>
   <script>
     (function () {
       "use strict";
@@ -1031,25 +1100,63 @@
         });
       }
 
+      const MAX_ACTIVE_LANGS = 6;
+      const EN_VOICE_SPEC = { f: "en-US-Ava:DragonHDLatestNeural", m: "en-US-Andrew:DragonHDLatestNeural", tag: "en-US", label: "English (US)", scale: "CEFR" };
+      let baseLang = "en-US";
+
+      function voiceSpecFor(code) {
+        if (code === "en" || code === "en-US") return EN_VOICE_SPEC;
+        return VOICE_PAIRS[code] || LANGUAGE_CATALOG[code] || EN_VOICE_SPEC;
+      }
+
+      function baseShortCode() {
+        return (baseLang || "en-US").split("-")[0].toUpperCase();
+      }
+
+      function renderBridgeMixToggle() {
+        $("bridge-mix-seg").querySelectorAll("button").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.bmix) === Number(bridgeMix));
+        });
+      }
+
       function renderLanguageSelectors() {
-        const codes = Object.keys(VOICE_PAIRS);
-        $("lang-select").innerHTML = codes.map((c) =>
+        // Ensure English is available as a target whenever user picks a non-English base language!
+        if (baseLang !== "en-US" && !VOICE_PAIRS["en-US"]) {
+          registerLanguage("en-US", LANGUAGE_CATALOG["en-US"] || EN_VOICE_SPEC);
+        }
+        const activeCodes = Object.keys(VOICE_PAIRS);
+        const baseChoices = ["en-US", ...activeCodes.filter((c) => c !== "en-US")];
+        $("base-lang").innerHTML = baseChoices.map((c) => {
+          const sp = voiceSpecFor(c);
+          return `<option value="${c}" ${c === baseLang ? "selected" : ""}>${htmlEsc(sp.label)} (${c})</option>`;
+        }).join("");
+
+        const targetCodes = activeCodes.filter((c) => c !== baseLang);
+        if (!targetCodes.includes(lang) && targetCodes.length) lang = targetCodes[0];
+        $("lang-select").innerHTML = targetCodes.map((c) =>
           `<option value="${c}" ${c === lang ? "selected" : ""}>${htmlEsc(VOICE_PAIRS[c].label)} (${c})</option>`
         ).join("");
-        $("bridge-select").innerHTML = `<option value="none" ${bridgeLang === "none" ? "selected" : ""}>None (EN + Target)</option>` +
-          codes.map((c) => `<option value="${c}" ${c === bridgeLang ? "selected" : ""}>${htmlEsc(VOICE_PAIRS[c].label)} (${c})</option>`).join("");
-        $("lang-count-tag").textContent = `${codes.length} active`;
 
-        // Populate "+ Add Language" catalog with languages not yet added
-        const remaining = Object.entries(LANGUAGE_CATALOG).filter(([c]) => !VOICE_PAIRS[c]);
-        $("add-lang-select").innerHTML =
-          remaining.map(([c, s]) => `<option value="${c}">${htmlEsc(s.label)} (${c} · ${s.scale})</option>`).join("") +
-          `<option value="__custom__">Custom locale…</option>`;
-        $("custom-lang-box").style.display = $("add-lang-select").value === "__custom__" ? "grid" : "none";
+        const bridgeCodes = activeCodes.filter((c) => c !== baseLang && c !== lang);
+        if (bridgeLang !== "none" && !bridgeCodes.includes(bridgeLang)) bridgeLang = "none";
+        $("bridge-select").innerHTML = `<option value="none" ${bridgeLang === "none" ? "selected" : ""}>None (${baseShortCode()} + Target)</option>` +
+          bridgeCodes.map((c) => `<option value="${c}" ${c === bridgeLang ? "selected" : ""}>${htmlEsc(VOICE_PAIRS[c].label)} (${c})</option>`).join("");
+
+        const atMax = activeCodes.length >= MAX_ACTIVE_LANGS;
+        $("lang-count-tag").textContent = atMax ? `${activeCodes.length} / ${MAX_ACTIVE_LANGS} (max)` : `${activeCodes.length} / ${MAX_ACTIVE_LANGS} max`;
+        $("add-lang-btn").disabled = atMax;
+        $("add-lang-btn").style.opacity = atMax ? "0.45" : "1";
+
+        const remaining = Object.entries(LANGUAGE_CATALOG).filter(([c]) => !VOICE_PAIRS[c] && c !== "en-US");
+        $("add-lang-select").innerHTML = atMax
+          ? `<option value="">Max ${MAX_ACTIVE_LANGS} active — remove one above</option>`
+          : remaining.map(([c, s]) => `<option value="${c}">${htmlEsc(s.label)} (${c} · ${s.scale})</option>`).join("") +
+            `<option value="__custom__">Custom locale…</option>`;
+        $("custom-lang-box").style.display = !atMax && $("add-lang-select").value === "__custom__" ? "grid" : "none";
       }
 
       function renderBridgeControls() {
-        const active = bridgeLang !== "none" && bridgeLang !== lang && Boolean(VOICE_PAIRS[bridgeLang]);
+        const active = bridgeLang !== "none" && bridgeLang !== lang && bridgeLang !== baseLang && Boolean(VOICE_PAIRS[bridgeLang]);
         $("bridge-controls").style.display = active ? "grid" : "none";
         if (!active) { updateQueueTargetTag(); return; }
         const sc = scaleFor(bridgeLang);
@@ -1060,13 +1167,13 @@
           `<option value="${i}" ${i === bProf ? "selected" : ""}>${t.label}</option>`
         ).join("");
         $("bridge-prof").value = String(bProf);
-        $("bridge-mix").value = String(bridgeMix);
+        renderBridgeMixToggle();
         updateQueueTargetTag();
       }
 
       function renderProfOptions() {
         const sc = scaleFor(lang);
-        $("prof-label").textContent = `Target Proficiency (${sc.name})`;
+        $("prof-label").textContent = `Target Level (${sc.name})`;
         $("prof").innerHTML = sc.tiers.map((t, i) =>
           `<option value="${i}" ${i === profIdx ? "selected" : ""}>${t.label}</option>`
         ).join("");
@@ -1077,14 +1184,34 @@
       function updateQueueTargetTag() {
         const t = profTier(lang, profIdx);
         const mixNames = ["Light", "3-Way", "Heavy"];
+        const basePart = baseLang !== "en-US" ? `${baseShortCode()}→` : "";
         const bridgePart = bridgeLang !== "none" && bridgeLang !== lang && VOICE_PAIRS[bridgeLang]
           ? ` + ${VOICE_PAIRS[bridgeLang].tag} ${profTier(bridgeLang, profByLang[bridgeLang] ?? 2).code} (${mixNames[bridgeMix] || "3-Way"})`
           : "";
-        $("queue-target-tag").textContent = `${VOICE_PAIRS[lang].tag} ${t.code}${bridgePart}`;
+        $("queue-target-tag").textContent = `${basePart}${VOICE_PAIRS[lang].tag} ${t.code}${bridgePart}`;
+      }
+
+      function removeExtraLanguage(code) {
+        if (!extraLangs[code] || Object.keys(VOICE_PAIRS).length <= 2) return;
+        delete extraLangs[code];
+        delete VOICE_PAIRS[code];
+        saveJson(EXTRA_LANGS_KEY, extraLangs);
+        if (lang === code) lang = Object.keys(VOICE_PAIRS).find((c) => c !== baseLang) || "es-AR";
+        if (bridgeLang === code) bridgeLang = "none";
+        if (baseLang === code) baseLang = "en-US";
+        profIdx = Number(profByLang[lang] ?? 1);
+        renderLanguageSelectors();
+        renderProfOptions();
+        applyProficiency(profIdx, true);
+        saveCfg();
+        renderDeck(true, "instant");
+        renderFluencyBar();
       }
 
       function addLanguageFromCatalogOrCustom() {
+        if (Object.keys(VOICE_PAIRS).length >= MAX_ACTIVE_LANGS) return;
         const sel = $("add-lang-select").value;
+        if (!sel) return;
         if (sel === "__custom__") {
           $("custom-lang-box").style.display = "grid";
           $("custom-lang-code").focus();
@@ -1107,6 +1234,7 @@
       }
 
       function saveCustomLanguage() {
+        if (Object.keys(VOICE_PAIRS).length >= MAX_ACTIVE_LANGS) return;
         const code = $("custom-lang-code").value.trim();
         const name = $("custom-lang-name").value.trim();
         const scale = $("custom-lang-scale").value || "CEFR";
@@ -1146,9 +1274,12 @@
           const old1 = loadJson("ls_azure_ar_v1", {});
           const c = loadJson(CFG_KEY, {});
           userId = sanitizeUserId(c.userId || "primary");
-          lang = (c.lang && VOICE_PAIRS[c.lang]) ? c.lang : (old6.lang && VOICE_PAIRS[old6.lang]) ? old6.lang : "es-AR";
+          baseLang = (c.baseLang && (c.baseLang === "en-US" || VOICE_PAIRS[c.baseLang])) ? c.baseLang : "en-US";
+          if (baseLang !== "en-US" && !VOICE_PAIRS["en-US"]) registerLanguage("en-US", LANGUAGE_CATALOG["en-US"] || EN_VOICE_SPEC);
+          lang = (c.lang && VOICE_PAIRS[c.lang] && c.lang !== baseLang) ? c.lang : (old6.lang && VOICE_PAIRS[old6.lang] && old6.lang !== baseLang) ? old6.lang : "es-AR";
+          if (lang === baseLang) lang = Object.keys(VOICE_PAIRS).find((k) => k !== baseLang) || "en-US";
           bridgeLang = (c.bridgeLang && (c.bridgeLang === "none" || VOICE_PAIRS[c.bridgeLang])) ? c.bridgeLang : (old6.bridgeLang || "none");
-          if (bridgeLang === lang) bridgeLang = "none";
+          if (bridgeLang === lang || bridgeLang === baseLang) bridgeLang = "none";
           bridgeMix = c.bridgeMix !== undefined ? Number(c.bridgeMix) : 1;
           ttsMode = ["azure-s0", "azure-f0", "local-kokoro"].includes(c.ttsMode) ? c.ttsMode : "azure-s0";
           if (c.profByLang && typeof c.profByLang === "object") {
@@ -1316,7 +1447,7 @@
       function saveCfg() {
         profByLang[lang] = profIdx;
         saveJson(CFG_KEY, {
-          userId, lang, bridgeLang, bridgeMix, ttsMode, profByLang,
+          userId, baseLang, lang, bridgeLang, bridgeMix, ttsMode, profByLang,
           azVoice: voicePair,
           azKey: $("az-key").value.trim(),
           azRegion: $("az-region").value.trim() || "eastus",
@@ -1579,14 +1710,17 @@
           bridgeInstruction = `3rd-language bridge active: ${bLabel} (tag "${forBridge}") at ${bTier.label} (${scaleFor(forBridge).name}). ${mixRule}`;
         }
 
+        const baseSpec = voiceSpecFor(baseLang);
+        const baseTag = baseLang === "en-US" ? "en" : baseLang;
+        const baseLabel = baseSpec.label;
         const sysPrompt = [
-          `Write a vivid, warm, entertaining ${langLabel} audio story chapter designed for someone walking their dog with headphones in — NEVER a grammar lecture.`,
+          `Write a vivid, warm, entertaining ${langLabel} audio story chapter narrated in ${baseLabel} for someone walking their dog with headphones in — NEVER a grammar lecture.`,
           `HARD BAN: NEVER explain grammar rules, NEVER use linguistic terms (verb, tense, infinitive, pronoun, subjunctive, imperative, preterite, imperfect, conjugation, particle, syllable, rule, voseo), and NEVER use teacher talk ("Notice how...", "Listen to how...", "To say X you...").`,
-          `Level 0 ("0" = Base EN) MUST spotlight 4-5 ultra-usable bite-sized spoken CHUNKS (2-4 words each, like "un rato", "de golpe", "顺便") dropped cleanly into a warm, relatable story — short target chunks, NOT overwhelming 15-word foreign sentences yet!`,
-          `Level 1 ("1" = Balanced) weaves those exact chunks into natural medium sentences in 50/50 bilingual storytelling. Level 2 ("2" = Target) is 100% pure ${langLabel} native storytelling.`,
-          `Strict native-voice rule: spans tagged "en" MUST contain ONLY pure English words (ZERO foreign words inside English spans!). Every ${langLabel} chunk or sentence MUST be its own span tagged "${forLang}".`,
+          `Level 0 ("0" = Base ${baseShortCode()}) MUST spotlight 4-5 ultra-usable bite-sized spoken CHUNKS (2-4 words each) dropped cleanly into a warm, relatable story narrated in ${baseLabel} — short target chunks, NOT overwhelming 15-word target sentences yet!`,
+          `Level 1 ("1" = Balanced) weaves those exact chunks into natural medium sentences in 50/50 ${baseLabel}/${langLabel} storytelling. Level 2 ("2" = Target) is 100% pure ${langLabel} native storytelling.`,
+          `Strict native-voice rule: spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO ${langLabel} words inside ${baseLabel} spans!). Every ${langLabel} chunk or sentence MUST be its own span tagged "${forLang}".`,
           bridgeInstruction,
-          `Return ONLY valid JSON: {"title":"Inviting story chapter title","subtitle":"Short vibe/scene summary","tracks":[{"title":"Story scene title","focus":"Chunks: c1 · c2 · c3","vocab":"c1 · c2 · c3 · c4","chunks":[{"p":"chunk in ${langLabel}","m":"short natural English meaning"}],"levels":{"0":[["en","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
+          `Return ONLY valid JSON: {"title":"Inviting story chapter title","subtitle":"Short vibe/scene summary","tracks":[{"title":"Story scene title","focus":"Chunks: c1 · c2 · c3","vocab":"c1 · c2 · c3 · c4","chunks":[{"p":"chunk in ${langLabel}","m":"short natural ${baseLabel} meaning"}],"levels":{"0":[["${baseTag}","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
           `Include 2 rich story tracks (14-20 spans in level 0, 8-12 in levels 1 and 2).`,
         ].filter(Boolean).join(" ");
 
@@ -1998,8 +2132,7 @@
       }
 
       function voiceForLocale(loc) {
-        if (loc === "en") return voicePair === "pair-m" ? "en-US-Andrew:DragonHDLatestNeural" : "en-US-Ava:DragonHDLatestNeural";
-        const info = VOICE_PAIRS[loc] || VOICE_PAIRS[lang];
+        const info = voiceSpecFor(loc === "en" ? "en-US" : loc);
         return voicePair === "pair-m" ? info.m : info.f;
       }
 
@@ -2007,7 +2140,7 @@
         const region = ($("az-region").value.trim() || "eastus").toLowerCase();
         const chId = curChapters()[cIdx]?.id || cIdx;
         const bProf = bridgeLang !== "none" ? (profByLang[bridgeLang] ?? 2) : "x";
-        return `${lang}|${bridgeLang}|${bProf}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
+        return `${baseLang}|${lang}|${bridgeLang}|${bProf}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
       }
 
       function buildSsml(spans) {
@@ -2139,10 +2272,11 @@
             const cls = isCurCh && ti === trIdx ? "active" : all3Done ? "done" : "";
             return `<button type="button" class="orb-chip ${cls}" data-card-ch="${ci}" data-card-tr="${ti}">${htmlEsc(t.id)} ${htmlEsc(t.title.split(" ")[0])}</button>`;
           }).join("");
+          const baseLbl = `Base ${baseShortCode()}`;
           return `
             <article class="ch-card ${isCurCh ? "active-card" : ""} ${ch.isAi ? "ai-card" : ""}" data-ch-index="${ci}">
               <div class="seg" role="group" aria-label="Base vs Target Mix">
-                <button type="button" data-lv="0" class="${level === 0 ? "active" : ""}">Base EN</button>
+                <button type="button" data-lv="0" class="${level === 0 ? "active" : ""}">${baseLbl}</button>
                 <button type="button" data-lv="1" class="${level === 1 ? "active" : ""}">Balanced</button>
                 <button type="button" data-lv="2" class="${level === 2 ? "active" : ""}">Target</button>
               </div>
@@ -2150,7 +2284,7 @@
               <div class="stage">
                 <div class="meta">
                   <span data-slot="meta-left">${htmlEsc(tr.id)} · ${htmlEsc(tr.title)}</span>
-                  <span data-slot="status">${isCurCh ? (playing ? `${["Base EN", "Balanced", "Target"][level]} · Live` : "Ready") : "Swipe to switch"}</span>
+                  <span data-slot="status">${isCurCh ? (playing ? `${[baseLbl, "Balanced", "Target"][level]} · Live` : "Ready") : "Swipe to switch"}</span>
                 </div>
                 <div class="focus-line" data-slot="focus">${htmlEsc(tr.focus || tr.vocab)}</div>
                 <div class="spoken" data-slot="spoken">${isCurCh ? "Press Play — steps Base → Balanced → Target automatically." : htmlEsc(tr.vocab)}</div>
@@ -2170,25 +2304,100 @@
 
       function activeCardEl() { return deck.querySelector(`[data-ch-index="${chIdx}"]`); }
 
-      // Language-Native Honest Fluency Bar (7 tiers: CEFR 0..C2 or HSK 0..HSK6)
-      function renderFluencyBar() {
-        const sc = scaleFor(lang);
-        const loggedMins = Number(minsByLang[lang] || 0);
-        const baseHrs = profTier(lang, profIdx).hours;
-        const totalHrs = Math.min(sc.maxHours, baseHrs + loggedMins / 60);
-        const pct = Math.min(100, (totalHrs / sc.maxHours) * 100);
-        let step = 0;
-        for (let i = sc.tiers.length - 1; i >= 0; i--) {
-          if (totalHrs >= sc.tiers[i].hours) { step = i; break; }
+      // ── System-Proven Proficiency Heatmap (0..6 cells filled ONLY from proven knowledge!) ──
+      function heatColor(h) {
+        if (h <= 0.02) return "rgba(255, 255, 255, 0.06)";
+        if (h < 0.30) return "rgba(56, 189, 248, 0.28)";
+        if (h < 0.60) return "rgba(14, 165, 233, 0.55)";
+        if (h < 0.85) return "rgba(0, 229, 153, 0.68)";
+        return "#00e599";
+      }
+
+      function computeProvenProfile(forLang) {
+        const sc = scaleFor(forLang);
+        const concepts = Object.values(heardConcepts).filter((c) => c && c.lang === forLang);
+        const knownCount = concepts.filter((c) => c.status === "known").length;
+        const heard3Count = concepts.filter((c) => (c.count || 0) >= 3).length;
+        const langHist = trackHistory.filter((h) => h.lang === forLang);
+        const mins = Number(minsByLang[forLang] || 0);
+
+        // Compute per-tier proven heat (0..1) across tiers 0..6:
+        // Tier 0 (Onboarding) fills with first finished track / 3m / 3 known chunks
+        // Tiers 1..6 fill from mastered chunks + Target-level track finishes in that chapter band + real listening minutes!
+        const heats = [0, 0, 0, 0, 0, 0, 0];
+        heats[0] = Math.min(1, (langHist.length * 0.35) + (mins / 5) * 0.4 + (knownCount / 3) * 0.5);
+
+        const targetMinsByTier = [0, 20, 60, 180, 420, 900, 1800];
+        const targetKnownByTier = [0, 8, 25, 60, 130, 260, 450];
+        for (let t = 1; t <= 6; t++) {
+          const chTracksTarget = langHist.filter((h) => Number(h.chNum || 1) >= t && Number(h.level || 0) === 2).length;
+          const chTracksAny = langHist.filter((h) => Number(h.chNum || 1) >= t).length;
+          const knownScore = Math.min(1, (knownCount + heard3Count * 0.35) / targetKnownByTier[t]);
+          const listenScore = Math.min(1, mins / targetMinsByTier[t]);
+          const trackScore = Math.min(1, (chTracksTarget * 0.35 + chTracksAny * 0.12));
+          // Blend: proven known chunks carry 55%, Target-level track finishes 25%, logged minutes 20%
+          heats[t] = Math.min(1, knownScore * 0.55 + trackScore * 0.25 + listenScore * 0.20);
         }
-        const curTier = sc.tiers[step];
-        const topCode = sc.tiers[sc.tiers.length - 1].code;
-        $("fluency-fill").style.width = `${pct.toFixed(1)}%`;
-        $("fluency-lvl").textContent = `${curTier.code} · ${totalHrs.toFixed(1)}h / ${sc.maxHours}h (${topCode})`;
-        $("fluency-xp").textContent = `${Math.round(loggedMins)}m logged`;
-        $("fluency-notches").innerHTML = sc.tiers.map((t, i) =>
-          `<span class="${i <= step ? "reached" : ""}">${t.short}</span>`
-        ).join("");
+
+        // Highest proven tier = highest tier with >= 0.70 heat (or tier 0 if any activity)
+        let provenStep = 0;
+        for (let t = 6; t >= 1; t--) {
+          if (heats[t] >= 0.70) { provenStep = t; break; }
+        }
+        return {
+          sc, heats, provenStep,
+          provenCode: sc.tiers[provenStep].code,
+          knownCount,
+          coveredCount: concepts.length,
+          mins,
+        };
+      }
+
+      function renderLangMatrix() {
+        const box = $("lang-matrix");
+        if (!box) return;
+        const codes = Object.keys(VOICE_PAIRS);
+        box.innerHTML = codes.map((code) => {
+          const p = computeProvenProfile(code);
+          const isCur = code === lang;
+          const isBase = code === baseLang;
+          const canDel = Boolean(extraLangs[code]) && codes.length > 2;
+          const dots = p.heats.slice(1).map((h) =>
+            `<span class="lm-dot" style="background:${heatColor(h)};"></span>`
+          ).join("");
+          return `
+            <div class="lm-row ${isCur ? "active" : ""}" data-pick-lang="${code}">
+              <div class="lm-left">
+                <span class="lm-code">${htmlEsc(VOICE_PAIRS[code].tag)}</span>
+                <span class="lm-proven">${isBase ? "Base" : "Proven " + htmlEsc(p.provenCode)}</span>
+                <span class="lm-stat">${p.knownCount} known · ${Math.round(p.mins)}m</span>
+              </div>
+              <div class="lm-right">
+                <div class="lm-dots" title="Proven heat across tiers 1–6">${dots}</div>
+                ${canDel ? `<button type="button" class="lm-del" data-del-lang="${code}" aria-label="Remove ${code}">×</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderFluencyBar() {
+        const p = computeProvenProfile(lang);
+        const goalCode = profTier(lang, profIdx).code;
+        $("fluency-lvl").textContent = `Proven: ${p.provenCode} · ${p.knownCount}/${p.coveredCount} known · ${Math.round(p.mins)}m`;
+        $("fluency-xp").textContent = `Goal: ${goalCode}`;
+        $("hm-grid").innerHTML = p.sc.tiers.map((t, i) => {
+          const h = p.heats[i];
+          const isGoal = i === profIdx;
+          const isProven = h >= 0.70;
+          return `
+            <div class="hm-cell ${isProven ? "proven" : ""} ${isGoal ? "goal" : ""}" title="${t.label}: ${Math.round(h * 100)}% proven">
+              <div class="hm-box" style="background:${heatColor(h)};"></div>
+              <span class="hm-lbl">${t.short}</span>
+            </div>
+          `;
+        }).join("");
+        renderLangMatrix();
       }
 
       function fmtAgo(iso) {
@@ -2721,6 +2930,7 @@
             heardConcepts[k].status = heardConcepts[k].status === "known" ? "learning" : "known";
             saveJson(CONCEPTS_KEY, heardConcepts);
             renderVocabPanel();
+            renderFluencyBar();
           }
           return;
         }
@@ -2734,6 +2944,7 @@
           fcIdx += 1;
           fcRevealed = false;
           renderVocabPanel();
+          renderFluencyBar();
           return;
         }
         if (e.target.closest("[data-fc-flip]")) {
@@ -2742,10 +2953,30 @@
         }
       });
 
+      $("base-lang").addEventListener("change", () => {
+        baseLang = $("base-lang").value;
+        if (baseLang !== "en-US" && !VOICE_PAIRS["en-US"]) {
+          registerLanguage("en-US", LANGUAGE_CATALOG["en-US"] || EN_VOICE_SPEC);
+        }
+        if (lang === baseLang) {
+          lang = Object.keys(VOICE_PAIRS).find((c) => c !== baseLang) || "en-US";
+          profIdx = Math.max(0, Math.min(6, Number(profByLang[lang] ?? 1)));
+        }
+        if (bridgeLang === baseLang) bridgeLang = "none";
+        renderLanguageSelectors();
+        renderProfOptions();
+        applyProficiency(profIdx, true);
+        saveCfg();
+        renderDeck(true, "instant");
+        renderFluencyBar();
+        if (playing) void playCurrent("instant");
+      });
+
       $("lang-select").addEventListener("change", () => {
         lang = $("lang-select").value;
-        if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
+        if (bridgeLang === lang) bridgeLang = "none";
         profIdx = Math.max(0, Math.min(6, Number(profByLang[lang] ?? 1)));
+        renderLanguageSelectors();
         renderProfOptions();
         applyProficiency(profIdx, true);
         saveCfg();
@@ -2758,7 +2989,7 @@
 
       $("bridge-select").addEventListener("change", () => {
         bridgeLang = $("bridge-select").value;
-        if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
+        if (bridgeLang === lang || bridgeLang === baseLang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
         renderBridgeControls();
         saveCfg();
         renderOuterHeader();
@@ -2774,10 +3005,40 @@
         }
       });
 
-      $("bridge-mix").addEventListener("change", () => {
-        bridgeMix = Number($("bridge-mix").value);
+      $("bridge-mix-seg").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-bmix]");
+        if (!b) return;
+        const nextMix = Number(b.dataset.bmix);
+        if (nextMix === bridgeMix) return;
+        bridgeMix = nextMix;
+        renderBridgeMixToggle();
         updateQueueTargetTag();
         saveCfg();
+        if (playing) void playCurrent("instant");
+      });
+
+      $("lang-matrix").addEventListener("click", (e) => {
+        const del = e.target.closest("[data-del-lang]");
+        if (del) {
+          e.stopPropagation();
+          removeExtraLanguage(del.dataset.delLang);
+          return;
+        }
+        const row = e.target.closest("[data-pick-lang]");
+        if (!row) return;
+        const code = row.dataset.pickLang;
+        if (code === baseLang || !VOICE_PAIRS[code]) return;
+        lang = code;
+        if (bridgeLang === lang) bridgeLang = "none";
+        profIdx = Math.max(0, Math.min(6, Number(profByLang[lang] ?? 1)));
+        renderLanguageSelectors();
+        renderProfOptions();
+        applyProficiency(profIdx, true);
+        saveCfg();
+        renderDeck(true, "instant");
+        renderFluencyBar();
+        fcIdx = 0; fcRevealed = false;
+        renderVocabPanel();
         if (playing) void playCurrent("instant");
       });
 

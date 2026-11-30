@@ -950,7 +950,29 @@ window.LS_CURRICULUM = (function () {
         ["hi-IN", "आराम से बैठो।"],
       ],
     },
+    "en-US": {
+      f: "en-US-Ava:DragonHDLatestNeural", m: "en-US-Andrew:DragonHDLatestNeural", tag: "en-US", label: "English (US)", scale: "CEFR",
+      sampleTitle: "Rainy coffee shop in Brooklyn",
+      sampleIntro: "It's ten on a rainy morning and your friend waves you over to the corner booth with two warm cups.",
+      sampleLines: [
+        ["es-AR", "Imaginá una mañana lluviosa en Brooklyn. Un amigo te hace seña desde el café y te dice que pases un rato —"],
+        ["en-US", "grab a quick coffee."],
+        ["es-AR", "Tomar un café rápido. Te sentás junto a la ventana y él te dice tranqui —"],
+        ["en-US", "no rush at all."],
+        ["es-AR", "Sin apuro. Al final se quedan charlando toda la mañana —"],
+        ["en-US", "totally worth it."],
+      ],
+    },
   };
+
+  BRIDGE_SNIPPETS["en-US"] = [
+    "Honestly, no rush at all — let's grab a quick coffee and wait out the rain.",
+    "No way, the exact same thing happened to me last week.",
+    "Funny how those unplanned nights always turn out the best.",
+    "Totally worth it — glad we didn't overthink it.",
+    "Play it by ear, we'll figure it out when we get there.",
+    "Good vibes all around — best way to spend an afternoon.",
+  ];
 
   function buildStarterChapter(code, spec) {
     const label = spec.label || code;
@@ -977,16 +999,17 @@ window.LS_CURRICULUM = (function () {
           nativeOnly.map(([, t]) => t).slice(0, 4).join(" · ") || `${label} · Starter`,
           {
             0: [
-              ["en", `Here is your opening scene in ${label}. Sit back and let the rhythm wash over you.`],
+              ...(code === "en-US" ? [] : [["en", `Here is your opening scene in ${label}. Sit back and let the rhythm wash over you.`]]),
               ...baseLines,
-              ["en", `Whenever you want more ${label} stories, tap AI Live on the player or queue any topic you like.`],
+              ...(code === "en-US" ? [] : [["en", `Whenever you want more ${label} stories, tap AI Live on the player or queue any topic you like.`]]),
             ],
             1: [
               ...(spec.sampleIntro ? [[code, spec.sampleIntro]] : []),
               ...baseLines,
             ],
             2: l2,
-          }
+          },
+          nativeOnly.slice(0, 4).map(([, t]) => ({ p: t, m: `${label} starter chunk` }))
         ),
       ],
     };
