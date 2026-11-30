@@ -1,19 +1,22 @@
-// Language Stream — Universal Runtime Scaffold-Script Compiler
+// Language Stream — Direct-to-You Caring Companion Scaffold Compiler (v20)
 // Zero-dependency browser/Node module exporting:
 //   window.LS_SCAFFOLD_ENGINE = { compileChapter, pickChunksForUser, SCENES }
 //
-// Compiles personalized, long-form (~3 min/stage, 40-42 spans/stage) story chapters
-// for ANY language, ANY proficiency band (0..6), and ANY single or dual-target pair,
-// adapting dynamically to the listener's heardConcepts history.
+// Compiles personalized, long-form (~3-3.5 min/stage, 40-42 spans/stage)
+// direct-to-you companion audio sessions for ANY 2-language pair (Base + Target),
+// ANY proficiency band (0..6), adapting dynamically to the listener's heardConcepts.
 //
 // Core Invariants:
-//   1. Personalizes to heardConcepts: skips known chunks (status==="known" || count>=4),
+//   1. DIRECT 2ND-PERSON CARING COMPANION VOICE ("you & me") — NEVER 3rd-person stories
+//      about fictional characters! Always talks directly TO the listener, checking in
+//      warmly that they understand, letting phrases land, and bringing them back gently.
+//   2. Personalizes to heardConcepts: skips known chunks (status==="known" || count>=4),
 //      reinforces 1-2 learning chunks (count>=1 && status!=="known"), and picks fresh chunks.
-//   2. 4 distinct, warm, atmospheric Story Scaffold Blueprints (SCENES) rotated by chapter/track.
 //   3. Zero "X means Y" robotic drills, zero grammar jargon, zero non-ASCII in "en" spans.
 //   4. True 0-to-Hero EN/Target progression by startIdx (0: 85->70->55, 1: 70->50->35,
-//      2: 55->35->15, 3+: 35->15->0 single / 35->15->10 dual).
-//   5. Coherent Two-Friend Dual-Target mode: ZERO 3-language echoing, ZERO adjacent T1<->T2 spans.
+//      2: 55->35->15, 3+: 35->15->0).
+//   5. 3-Language (Second Target) requires Live AI — cleanly returns { requiresLiveAi: true }
+//      instead of generating clunky static 3-way scaffolds.
 
 (function (root) {
   "use strict";
@@ -74,10 +77,9 @@
 
   function enGloss(chunk, useAlt) {
     const raw = sanitizeEnglish(chunk && chunk.m ? chunk.m : "");
-    if (!raw) return "that warm phrase";
+    if (!raw) return "that easy phrase";
     const parts = raw.split(/[\/;|]/).map((s) => s.trim()).filter(Boolean);
     const chosen = (useAlt && parts.length > 1 ? parts[1] : parts[0]) || raw;
-    // Lowercase first char unless starting with "I " or "I'"
     const clean = chosen.replace(/[.]+$/, "").trim();
     if (/^I(\b|')/.test(clean)) return clean;
     return clean.charAt(0).toLowerCase() + clean.slice(1);
@@ -165,6 +167,18 @@
     return inferRoleFromMeaning(meaning, idx);
   }
 
+  function defaultMeaningForRole(role) {
+    switch (role) {
+      case "greet": return "a warm hello";
+      case "order": return "one more over here";
+      case "polite": return "thank you kindly";
+      case "react": return "that sounds wonderful";
+      case "flow": return "no rush at all";
+      case "bye": return "see you soon";
+      default: return "good to be here";
+    }
+  }
+
   function normalizeChunk(raw, lang, tier, idx) {
     if (!raw) return null;
     const p = String(raw.p || raw.phrase || raw.text || "").trim();
@@ -181,18 +195,6 @@
       tier: Number.isFinite(tier) ? tier : 0,
       source: raw.source || "fresh",
     };
-  }
-
-  function defaultMeaningForRole(role) {
-    switch (role) {
-      case "greet": return "a warm hello";
-      case "order": return "one more over here";
-      case "polite": return "thank you kindly";
-      case "react": return "that sounds wonderful";
-      case "flow": return "no rush at all";
-      case "bye": return "see you soon";
-      default: return "good to be here";
-    }
   }
 
   function getLexiconForLang(lang) {
@@ -219,7 +221,6 @@
   function extractShortGlossFromEnglish(enText, role) {
     const clean = sanitizeEnglish(enText || "");
     if (!clean) return defaultMeaningForRole(role);
-    // Pick the first crisp clause up to 5 words so it weaves naturally
     const firstClause = clean.split(/--| - |\.|!|\?|;/)[0].trim();
     const words = firstClause.split(/\s+/).filter(Boolean);
     let sliced = words.length > 5 ? words.slice(0, 5) : words.slice();
@@ -252,7 +253,6 @@
       });
     }
 
-    // 1. Pull target spans from seedSpec.sampleLines paired with adjacent English hints
     if (seedSpec && Array.isArray(seedSpec.sampleLines)) {
       const lines = seedSpec.sampleLines;
       for (let i = 0; i < lines.length; i++) {
@@ -272,7 +272,6 @@
       }
     }
 
-    // 2. Pull sentence or clauses from seedSpec.sampleIntro if still sparse
     if (seedSpec && typeof seedSpec.sampleIntro === "string" && seedSpec.sampleIntro.trim()) {
       const intro = seedSpec.sampleIntro.trim();
       const parts = intro.split(/[,，、。.!?！？]+/).map((s) => s.trim()).filter((s) => s.length >= 2);
@@ -283,7 +282,6 @@
       }
     }
 
-    // 3. Pull any known/learning phrases for this lang from heardConcepts if still short
     if (out.length < 5 && heardConcepts && typeof heardConcepts === "object") {
       for (const [k, v] of Object.entries(heardConcepts)) {
         if (out.length >= 6) break;
@@ -296,8 +294,6 @@
       }
     }
 
-    // 4. Ultimate crash-proof floor if custom locale had zero sampleLines & zero concepts
-    const hasRealTargetSeeds = out.length > 0;
     const emergencySeeds = [
       { p: "Hello!", m: "hello there", role: "greet", line: "Hello! Nice to see you today." },
       { p: "One coffee, please.", m: "one coffee please", role: "order", line: "One coffee, please, nice and hot." },
@@ -306,7 +302,7 @@
       { p: "No rush.", m: "no rush at all", role: "flow", line: "No rush at all, we have plenty of time." },
       { p: "See you soon!", m: "see you soon", role: "bye", line: "See you soon, take good care." },
     ];
-    if (!hasRealTargetSeeds) {
+    if (out.length === 0) {
       for (let i = 0; out.length < 5 && i < emergencySeeds.length; i++) {
         const e = emergencySeeds[i];
         pushCandidate(e.p, e.m, e.role, e.line);
@@ -383,7 +379,6 @@
 
     const { map: conceptMap, knownKeys, learningList } = indexHeardConceptsForLang(heardConcepts, lang);
 
-    // Gather normalized candidates across primary & adjacent tiers from LS_LEXICON_DB
     const langDb = getLexiconForLang(lang);
     const tierOrder = tierSearchOrder(bucket);
     const allCandidates = [];
@@ -403,7 +398,6 @@
       }
     }
 
-    // Fallback to seedSpec if locale is not in LS_LEXICON_DB
     if (allCandidates.length === 0) {
       const fallbacks = synthesizeFallbackChunks(lang, seedSpec, heardConcepts);
       for (const fb of fallbacks) {
@@ -414,7 +408,6 @@
       }
     }
 
-    // Partition candidates into learning, fresh, and known
     const learningCandidates = [];
     const freshPrimary = [];
     const freshAdjacent = [];
@@ -436,7 +429,6 @@
       }
     }
 
-    // Also include custom still-learning concepts from heardConcepts not present in LS_LEXICON_DB
     for (const rec of learningList) {
       const k = rec.phrase.toLowerCase();
       if (matchedLearningKeys.has(k)) continue;
@@ -454,7 +446,6 @@
       });
     }
 
-    // Deterministic chapter/track rotation so Ch 1, Ch 2, Ch 3... and Track 1 vs Track 2 stay fresh
     const rotLearning = rotateArray(learningCandidates, pageIdx);
     const rotFreshPrimary = rotateArray(freshPrimary, pageIdx * 2);
     const rotFreshAdjacent = rotateArray(freshAdjacent, pageIdx);
@@ -479,7 +470,6 @@
       return true;
     }
 
-    // Helper: pick from pool prioritizing non-excluded, uncovered roles first
     function takeFromPool(pool, kind, limit, requireUncoveredRole, skipExcluded) {
       let taken = 0;
       for (const c of pool) {
@@ -493,7 +483,6 @@
       return taken;
     }
 
-    // Step 1: Prioritize 1-2 still-learning chunks for organic spaced repetition
     const maxReinforce = Math.min(2, Math.max(1, desiredCount - 2));
     if (rotLearning.length > 0) {
       let rTaken = takeFromPool(rotLearning, "learning", maxReinforce, true, true);
@@ -505,8 +494,6 @@
       }
     }
 
-    // Step 2: Fill remaining slots with fresh unlearned chunks covering roles (primary tier first!)
-    // Pass 2a: Primary tier, uncovered roles, not excluded by sibling track
     for (const role of ROLE_ORDER) {
       if (picked.length >= desiredCount) break;
       if (coveredRoles.has(role)) continue;
@@ -514,10 +501,8 @@
       if (cand) addPicked(cand, "fresh");
     }
 
-    // Pass 2b: Primary tier, any remaining non-excluded fresh chunks (keeps user in their target tier!)
     takeFromPool(rotFreshPrimary, "fresh", desiredCount - picked.length, false, true);
 
-    // Pass 2c: Adjacent tiers, uncovered roles, not excluded
     for (const role of ROLE_ORDER) {
       if (picked.length >= desiredCount) break;
       if (coveredRoles.has(role)) continue;
@@ -525,24 +510,17 @@
       if (cand) addPicked(cand, "fresh");
     }
 
-    // Pass 2d: Primary tier even if used in sibling track (better than jumping tiers unnecessarily)
     takeFromPool(rotFreshPrimary, "fresh", desiredCount - picked.length, true, false);
     takeFromPool(rotFreshPrimary, "fresh", desiredCount - picked.length, false, false);
-
-    // Pass 2e: Adjacent tiers any remaining fresh chunks
     takeFromPool(rotFreshAdjacent, "fresh", desiredCount - picked.length, false, true);
     takeFromPool(rotFreshAdjacent, "fresh", desiredCount - picked.length, false, false);
-
-    // Pass 2f: Additional learning chunks if fresh pool is exhausted
     takeFromPool(rotLearning, "learning", desiredCount - picked.length, false, false);
 
-    // Step 3: Emergency familiar callbacks only if user mastered virtually the entire pool
     if (picked.length < desiredCount) {
       takeFromPool(rotKnown, "known", desiredCount - picked.length, true, true);
       takeFromPool(rotKnown, "known", desiredCount - picked.length, false, false);
     }
 
-    // Order picked chunks cleanly by ROLE_ORDER for readable focus/vocab display
     const roleRank = (r) => {
       const idx = ROLE_ORDER.indexOf(r);
       return idx === -1 ? 99 : idx;
@@ -560,7 +538,6 @@
     };
   }
 
-  // Bind any picked array (even 1-6 chunks) cleanly onto all 6 scene role slots
   function bindRoles(picked) {
     const safe = Array.isArray(picked) && picked.length ? picked : [
       { p: "Hello!", m: "hello there", role: "greet", line: "Hello!", lang: "en-US" },
@@ -588,7 +565,6 @@
         primary[r] = byRole[r][0];
         alt[r] = byRole[r][1] || byRole[r][0];
       } else {
-        // Prefer a role that has 2 chunks first so every picked chunk gets spotlighted!
         let found = null;
         for (const fb of fallbackMap[r]) {
           if (byRole[fb].length > 1) {
@@ -630,7 +606,6 @@
     const line2Clean = distinctPartner && distinctPartner.line ? distinctPartner.line.trim() : p2Clean;
 
     if (mode === "chunk") {
-      // Band 0 Stage 0: ultra-clear single chunk or tiny natural 2-chunk pair on later beats
       if (beatSpec.pairAtZero && distinctPartner) {
         return joinTargetPair(lang, pClean, p2Clean);
       }
@@ -638,7 +613,6 @@
     }
 
     if (mode === "mid") {
-      // Stage 1 / A1 Stage 0: alternate crisp chunk pairs and natural full .line utterances
       if (variantIdx % 3 === 1 && distinctPartner) {
         return ensureSentencePunct(lang, joinTargetPair(lang, pClean, p2Clean));
       }
@@ -651,7 +625,6 @@
     }
 
     if (mode === "line") {
-      // Stage 2 / A2: authentic full .line sentences and warm paired replies
       if (distinctPartner && variantIdx % 3 === 2) {
         return joinTargetSentences(lang, lineClean, capFirstTarget(lang, p2Clean));
       }
@@ -661,7 +634,6 @@
       return ensureSentencePunct(lang, lineClean);
     }
 
-    // mode === "duo" (Deep immersion & pure target flow): full native sentences & rich conversational turns
     if (distinctPartner) {
       if (variantIdx % 3 === 0) {
         return joinTargetSentences(lang, lineClean, line2Clean);
@@ -675,12 +647,12 @@
   }
 
   // ════════════════════════════════════════════════════════════════════════
-  // 4 ATMOSPHERIC STORY SCAFFOLD BLUEPRINTS (SCENES)
-  // Every "en" generator produces 100% pure ASCII warm storytelling with
-  // ZERO "X means Y" drills and ZERO grammar jargon.
+  // 4 DIRECT-TO-YOU CARING COMPANION SESSIONS (SCENES)
+  // Zero 3rd-person stories! Zero fictional characters!
+  // Every "en" span talks DIRECTLY to YOU -- warm, patient, checking in
+  // that you feel comfortable and understand every piece as we go.
   // ════════════════════════════════════════════════════════════════════════
 
-  // Semantic helper for subtle context-matching on order/polite meanings
   function orderFlavor(g) {
     if (/\b(bill|check|pay)\b/i.test(g)) return "bill";
     if (/\b(water|pass)\b/i.test(g)) return "water";
@@ -696,768 +668,680 @@
 
   const SCENES = [
     // ========================================================================
-    // SCENE 0: CORNER COFFEE MORNING
+    // SESSION 0: WALKING INTO YOUR CORNER CAFE
     // ========================================================================
     {
-      id: "corner-coffee-morning",
-      name: "Corner Coffee Morning",
-      subtitle: "Sunlit sidewalk mugs, warm neighborhood smiles & unhurried chatter",
-      trackTitle: (label) => `Corner Coffee Morning in ${label}`,
-      dualTitle: (l1, l2) => `Corner Coffee with Sam and Maya (${l1} + ${l2})`,
-      friendA: "Sam",
-      friendB: "Maya",
-      host: "the barista",
+      id: "corner-cafe-with-you",
+      name: "Your Corner Cafe Walk",
+      subtitle: "Walking in together -- warm greetings, easy ordering & zero pressure",
+      trackTitle: (label) => `Your Corner Cafe Walk in ${label}`,
       beats: [
         {
           role: "greet", partner: null, pairAtZero: false,
-          rich: (f, g) => `Picture a bright neighborhood morning at the corner cafe, sunlight warming the brick wall as ${f} spots you from the sidewalk bench and calls out cheerfully -- ${g} -- waving toward two empty chairs.`,
-          crisp: (f, g) => `Morning sun hits the corner cafe as ${f} waves from the sidewalk bench with an easy ${g}.`,
-          brief: (f) => `Sunlight warms the corner bench as ${f} waves you over.`,
+          rich: (g) => `Hey, walk with me for a few minutes. Take a breath, drop your shoulders, and imagine you're pushing open the door to a cozy corner cafe. First thing you want in your pocket is an easy way to greet the room -- ${g}. Listen to how warm it sounds when you just let it roll out.`,
+          crisp: (g) => `Alright, I'm right here with you as we step into the cafe. First up, just hear how natural ${g} feels right at the door.`,
+          brief: () => `Walk right in with me -- here's your warm opener at the door.`,
         },
         {
           role: "greet", partner: "react", pairAtZero: false,
-          rich: (f, g) => `You push open the glass doorway, a little brass bell chiming above your head, and the smiling barista behind the oak counter looks up right away -- ${g} -- welcoming you into the rich smell of roasted beans.`,
-          crisp: (f, g) => `The brass door bell chimes, and the barista looks up from the espresso bar -- ${g}.`,
-          brief: () => `Inside the doorway, the barista greets you over the steaming counter.`,
+          rich: (g) => `Did you catch the rhythm of that? Don't worry at all about repeating it perfectly yet -- just let your ear get friendly with it. When someone behind the counter looks up and smiles at you, you can send that exact warmth right back -- ${g}. Hear it one more time.`,
+          crisp: (g) => `Stay with me -- let's hear ${g} land one more time as you catch their eye across the counter.`,
+          brief: () => `Let that greeting settle in your ear one more time.`,
         },
         {
           role: "order", partner: "polite", pairAtZero: false,
-          rich: (f, g) => {
+          rich: (g) => {
             const fl = orderFlavor(g);
-            if (fl === "bill") return `A regular at the end of the oak bar catches the barista's eye after finishing an espresso, asking calmly -- ${g} -- while folding the morning paper.`;
-            return `Warm steam curls above a neat row of blue ceramic mugs as ${f} leans across the wood counter with a grin -- ${g} -- ready to shake off the crisp morning air.`;
+            if (fl === "bill") return `Nice and easy. Now imagine you've finished your cup and you're ready to wrap up without feeling awkward. All you need is a relaxed little nudge for ${g}. Listen to how calm and natural this sounds.`;
+            return `You're already settled in. Now you step up to the warm wood counter, and you want to ask smoothly for what you feel like -- ${g}. Don't overthink a single sound; just let it wash over you first.`;
           },
-          crisp: (f, g) => `Leaning up to the oak espresso bar, ${f} puts in an easy morning call -- ${g}.`,
-          brief: (f) => `${f} steps up to the oak counter to put in the order.`,
+          crisp: (g) => `Now you're right at the counter with me -- listen to how effortless ${g} sounds when you ask casually.`,
+          brief: () => `Right at the counter now -- listen to how smoothly this comes out.`,
         },
         {
           role: "polite", partner: null, pairAtZero: false,
-          rich: (f, g) => {
+          rich: (g) => {
             const fl = politeFlavor(g);
-            if (fl === "excuse") return `Before the barista turns back to the grinder, ${f} leans in with gentle neighborhood courtesy -- ${g} -- checking if the warm almond croissants just came out.`;
-            if (fl === "reassure") return `A teaspoon clinks onto the saucer with a tiny splash, and the barista laughs warmly -- ${g} -- wiping the wood clean in one effortless motion.`;
-            return `The barista slides a steaming dark cup across the polished oak, and ${f} wraps both hands around the warm stoneware -- ${g} -- smiling with genuine morning relief.`;
+            if (fl === "excuse") return `Hear how light that felt? Now here's a tiny piece that makes people instantly warm up to you whenever you need their attention -- ${g}. Just soften your voice and let it land like this.`;
+            if (fl === "reassure") return `Now imagine someone bumps your saucer or apologizes for a tiny wait, and you want to smile and put them totally at ease -- ${g}. Listen to how friendly and relaxed this sounds.`;
+            return `They slide a warm cup right into your hands, and you want to give back a genuine little spark of kindness -- ${g}. Listen closely to the warmth in the melody here.`;
           },
-          crisp: (f, g) => `Across the warm oak counter, ${f} answers with easy warmth -- ${g}.`,
-          brief: (f) => `${f} exchanges a warm word across the counter.`,
+          crisp: (g) => `Here's the little phrase that always earns you a smile -- ${g}. Let it sit with you.`,
+          brief: () => `And right back to them with easy warmth.`,
         },
         {
           role: "react", partner: null, pairAtZero: false,
-          rich: (f, g) => `One rich first sip and ${f} leans back in the sunlit wooden chair, eyes crinkling at how smooth the roast tastes today -- ${g} -- clearly the best decision all morning.`,
-          crisp: (f, g) => `After one warm sip in the sun, ${f} grins across the little table -- ${g}.`,
-          brief: (f) => `One sip later, ${f} lights up with a morning grin.`,
+          rich: (g) => `You're doing great -- seriously, just hearing these in real moments is doing way more work than memorizing ever could. Take that first warm sip and let yourself react out loud -- ${g}. Feel how natural that lands.`,
+          crisp: (g) => `First warm sip -- hear how easy it is to react with ${g}.`,
+          brief: () => `One sip in, and you just react naturally.`,
         },
         {
           role: "flow", partner: "react", pairAtZero: false,
-          rich: (f, g) => `Out on the wide brick sidewalk, buses glide past while you two settle into the quiet rhythm of the patio -- ${g} -- letting the whole busy weekday wait a little longer.`,
-          crisp: (f, g) => `Out on the sunny patio, ${f} settles back with zero rush -- ${g}.`,
-          brief: (f) => `The morning slows down on the sunny sidewalk patio.`,
+          rich: (g) => `Let's slow down right here for a second. You've got a sunny chair by the window, nowhere you have to sprint off to, and you want a phrase that keeps the whole moment relaxed -- ${g}. Let that settle into your ear.`,
+          crisp: (g) => `No rush at all -- let's keep the moment easy with ${g}.`,
+          brief: () => `Take a beat by the window and let this one flow.`,
         },
         {
           role: "greet", partner: "polite", pairAtZero: true,
-          rich: (f, g) => `A cheerful neighbor walking a tiny brown terrier slows down beside the wrought-iron railing, pausing to share a bright morning wave with ${f} -- ${g} -- while the dog sniffs the chair legs.`,
-          crisp: (f, g) => `A neighbor with a small terrier pauses by the patio rail to greet ${f} -- ${g}.`,
-          brief: (f) => `A smiling neighbor pauses by the rail to say hello.`,
+          rich: (g) => `Quick check-in with you -- remember how we opened the door a couple minutes ago? I promised I'd bring it back so it sticks without you trying. When someone friendly walks past your table, here comes ${g} again, right when you need it.`,
+          crisp: (g) => `Remember our opener from a minute ago? Let's bring ${g} right back so it feels familiar.`,
+          brief: () => `Bringing back that first greeting -- notice how much easier it hits now.`,
         },
         {
           role: "order", partner: "polite", pairAtZero: true,
-          rich: (f, g) => {
+          rich: (g) => {
             const fl = orderFlavor(g);
-            if (fl === "bill") return `Looking down at the empty saucers on the round metal table, ${f} catches the server's eye smoothly -- ${g} -- before anyone has to rush off.`;
-            return `The sweet scent of toasted butter drifts straight out the open window, so ${f} waves kindly toward the counter -- ${g} -- thinking a fresh round will make the table complete.`;
+            if (fl === "bill") return `See how that popped right back into focus? Now let's revisit asking for ${g}, pairing it smoothly so you feel completely comfortable using it in real life.`;
+            return `Notice how much friendlier your ear already is to these sounds? Let's bring back ${g} at the counter, nice and unhurried, so it starts feeling like yours.`;
           },
-          crisp: (f, g) => `Smelling fresh pastries from the open window, ${f} calls kindly to the server -- ${g}.`,
-          brief: (f) => `${f} signals the server for one more round at the table.`,
+          crisp: (g) => `Let's bring back ${g} -- see how much smoother it lands on the second pass.`,
+          brief: () => `Back to the counter move, feeling way more natural now.`,
         },
         {
           role: "polite", partner: "react", pairAtZero: false,
-          rich: (f, g) => {
+          rich: (g) => {
             const fl = politeFlavor(g);
-            if (fl === "excuse") return `${f} leans politely toward the neighboring table to borrow the small sugar jar -- ${g} -- earning an instant smile from the reader in sunglasses.`;
-            if (fl === "reassure") return `When you apologize for bumping the saucer, ${f} waves it away with an easy laugh -- ${g} -- already sliding a fresh napkin over.`;
-            return `The server sets down a tiny metal pitcher of velvety steamed milk and crisp paper napkins, and ${f} looks up brightly -- ${g} -- glad for the thoughtful touch.`;
+            if (fl === "excuse") return `Stay with me here -- let's pair that moment with ${g} again. Even if it felt fuzzy the first time, watch how your brain starts recognizing the shape of it right away.`;
+            if (fl === "reassure") return `Let's bring back that easygoing ${g} too. No pressure to chase every sound -- just feel the calm, friendly mood behind it.`;
+            return `They set down a little extra napkin and a smile, and without even thinking, ${g} is already sitting on the tip of your tongue. Hear how warm it comes out now.`;
           },
-          crisp: (f, g) => `The server brings warm steamed milk, and ${f} responds warmly -- ${g}.`,
-          brief: () => `Warm steamed milk arrives at the sunlit corner table.`,
+          crisp: (g) => `Right on cue, ${g} slides back in -- hear how comfortable that feels now.`,
+          brief: () => `That warm courtesy coming right back without effort.`,
         },
         {
           role: "react", partner: "flow", pairAtZero: true,
-          rich: (f, g) => `Half a block away, someone begins tuning an acoustic guitar on the sunny corner steps, and ${f} laughs softly while swirling a spoon -- ${g} -- soaking in the soundtrack.`,
-          crisp: (f, g) => `Soft guitar chords drift down the block, and ${f} nods happily -- ${g}.`,
-          brief: (f) => `Guitar notes drift from down the block while ${f} smiles.`,
+          rich: (g) => `How are you feeling so far? Still with me? Good. Imagine we're trading an easy laugh across the little table, and you jump in naturally with ${g}. Listen to how smoothly the pieces start connecting.`,
+          crisp: (g) => `Still with me? Hear how cleanly ${g} connects into the flow now.`,
+          brief: () => `Putting the pieces together naturally at the table.`,
         },
         {
           role: "flow", partner: null, pairAtZero: false,
-          rich: (f, g) => `${f} leans forward to tell the funny story of setting two alarms this morning and still almost missing the sunniest hour -- ${g} -- laughing at how well everything turned out anyway.`,
-          crisp: (f, g) => `${f} laughs over a funny morning story at the table -- ${g}.`,
-          brief: (f) => `${f} shares a quick laugh about the early morning rush.`,
+          rich: (g) => `This is the sweet spot where you stop translating in your head and just ride the rhythm. Let yourself lean back and hear ${g} float by like an old friend.`,
+          crisp: (g) => `Don't translate -- just let ${g} float right into your ear.`,
+          brief: () => `Just ride the rhythm on this one.`,
         },
         {
           role: "order", partner: "react", pairAtZero: false,
-          rich: (f, g) => {
+          rich: (g) => {
             const fl = orderFlavor(g);
-            if (fl === "bill") return `Two friends at the next sidewalk table gather their tote bags and catch the barista's glance with an easy wave -- ${g} -- ready for their morning walk.`;
-            return `Watching the barista pull a fresh golden shot behind the bright glass, ${f} grins and tilts the empty cup playfully -- ${g} -- tempted by just a little bit more.`;
+            if (fl === "bill") return `Let's test your ear gently -- no quiz, just a friendly echo. You're catching the server's eye for ${g} one more time. Notice how immediately you recognize it now.`;
+            return `Let's try a gentle callback together. Picture waving kindly toward the counter for ${g} one more time -- I bet you already know what's coming before I even say it.`;
           },
-          crisp: (f, g) => `Eyeballing the espresso machine inside, ${f} grins with one last request -- ${g}.`,
-          brief: (f) => `${f} glances back toward the bustling coffee bar.`,
-        },
-        {
-          role: "react", partner: null, pairAtZero: false,
-          rich: (f, g) => `A cool breeze ruffles the striped canvas awning overhead, carrying the clean scent of cedar trees from the avenue, and ${f} nods in quiet agreement -- ${g} -- this really is the spot.`,
-          crisp: (f, g) => `A gentle breeze lifts the awning and ${f} nods in pure comfort -- ${g}.`,
-          brief: (f) => `A cool morning breeze brushes across the table.`,
-        },
-        {
-          role: "flow", partner: "polite", pairAtZero: true,
-          rich: (f, g) => `Nobody checks a phone or watches the street clock; ${f} simply lets the sunlight warm the tabletop -- ${g} -- savoring five calm extra minutes before the neighborhood gets busy.`,
-          crisp: (f, g) => `With zero rush on the clock, ${f} lingers calmly in the sun -- ${g}.`,
-          brief: (f) => `You linger five quiet extra minutes in the sunlight.`,
-        },
-        {
-          role: "greet", partner: "react", pairAtZero: true,
-          rich: (f, g) => `Just then a familiar face from down the street jogs past the crosswalk in running shoes, throwing a cheerful grin across to ${f} -- ${g} -- brightening the whole sidewalk.`,
-          crisp: (f, g) => `A friend jogging past the crosswalk throws a warm wave to ${f} -- ${g}.`,
-          brief: (f) => `A friend passing the crosswalk calls over to ${f}.`,
-        },
-        {
-          role: "polite", partner: "order", pairAtZero: true,
-          rich: (f, g) => {
-            const fl = politeFlavor(g);
-            if (fl === "excuse") return `Standing up beside the low iron rail, ${f} gives a gentle polite nod to the barista passing with a tray -- ${g} -- making room on the narrow brick step.`;
-            if (fl === "reassure") return `You offer to grab the last napkin blowing across the table, and ${f} catches it first with a grin -- ${g} -- everything handled effortlessly.`;
-            return `You stack the ceramic mugs neatly onto the wooden tray and carry them inside to the oak bar, where ${f} calls out warmly -- ${g} -- for the best start to the day.`;
-          },
-          crisp: (f, g) => `Stacking the empty mugs onto the tray, ${f} calls warmly to the barista -- ${g}.`,
-          brief: (f) => `${f} brings the mugs back toward the oak bar.`,
-        },
-        {
-          role: "flow", partner: "react", pairAtZero: true,
-          rich: (f, g) => `Halfway to the corner curb, ${f} suggests doing this exact same sidewalk coffee routine again next week -- ${g} -- an easy promise that needs zero planning.`,
-          crisp: (f, g) => `At the edge of the patio, ${f} suggests meeting here again soon -- ${g}.`,
-          brief: (f) => `${f} mentions coming back to this corner next week.`,
+          crisp: (g) => `Friendly callback -- catch how instantly you recognize ${g} now.`,
+          brief: () => `One more easy pass at the counter.`,
         },
         {
           role: "polite", partner: null, pairAtZero: false,
-          rich: (f, g) => {
-            const fl = politeFlavor(g);
-            if (fl === "excuse") return `Slipping past the sunny doorway, ${f} offers one last gentle courteous word to the incoming morning crowd -- ${g}.`;
-            if (fl === "reassure") return `The barista laughs that you left the table spotless, and ${f} smiles back easily -- ${g}.`;
-            return `The barista waves a towel from behind the steaming espresso bar as ${f} turns back once more -- ${g} -- already feeling like a neighborhood regular.`;
-          },
-          crisp: (f, g) => `From behind the espresso bar, the barista waves and ${f} smiles back -- ${g}.`,
-          brief: (f) => `One last warm exchange with the smiling barista.`,
+          rich: (g) => `And right behind it, you already feel ${g} waiting to come out. That automatic little click you're feeling? That's real fluency starting to take root.`,
+          crisp: (g) => `And right behind it, ${g} clicks into place on its own.`,
+          brief: () => `Right on cue, warm and automatic.`,
+        },
+        {
+          role: "greet", partner: "flow", pairAtZero: true,
+          rich: (g) => `Pause and appreciate yourself for a second. Just a couple minutes ago these sounds were brand new, and now when you hear ${g}, you don't even flinch -- you just smile and understand.`,
+          crisp: (g) => `Hear ${g} again now -- totally relaxed, zero hesitation.`,
+          brief: () => `Familiar now -- let it ring out cleanly.`,
+        },
+        {
+          role: "react", partner: null, pairAtZero: false,
+          rich: (g) => `Let's let ${g} sit in your ear one more time while the cafe hums softly around us. If you feel like mouthing it quietly under your breath, go for it -- and if you just want to listen, that's perfect too.`,
+          crisp: (g) => `Mouth it along with me if you feel like it, or just soak in ${g}.`,
+          brief: () => `Soak this one right in.`,
         },
         {
           role: "bye", partner: null, pairAtZero: false,
-          rich: (f, g) => `Out at the sunny tree-lined crosswalk, your paths split toward different corners of the neighborhood, and ${f} raises a hand with a bright smile -- ${g}.`,
-          crisp: (f, g) => `At the sunny crosswalk where your streets split, ${f} raises a hand -- ${g}.`,
-          brief: (f) => `At the corner crosswalk, ${f} gets ready to head out.`,
+          rich: (g) => `Now here's the last piece I want to tuck into your pocket before we head out the door: an easy, warm send-off -- ${g}. Listen to how friendly it feels to leave on a good note.`,
+          crisp: (g) => `One last warm piece before we step outside -- hear how natural ${g} sounds.`,
+          brief: () => `Getting ready to head out on a warm note.`,
+        },
+        {
+          role: "flow", partner: "polite", pairAtZero: true,
+          rich: (g) => `Before we stand up, let's let ${g} loop back one calm final time alongside that courtesy we practiced. Listen to how they flow together like one smooth breath.`,
+          crisp: (g) => `Let ${g} tie together with everything you just heard.`,
+          brief: () => `Everything flowing together in one smooth breath.`,
+        },
+        {
+          role: "order", partner: "polite", pairAtZero: true,
+          rich: (g) => `One last comfortable echo of ${g} as you gather your things by the counter -- notice how it doesn't feel foreign anymore, it just feels like part of the room.`,
+          crisp: (g) => `One last relaxed echo of ${g} before we head for the door.`,
+          brief: () => `One last calm echo before we step out.`,
+        },
+        {
+          role: "react", partner: "polite", pairAtZero: true,
+          rich: (g) => `You stayed right with me the whole way through. Hear ${g} shine back one more time, bright and effortless.`,
+          crisp: (g) => `Hear ${g} shine back one more time -- you really got this.`,
+          brief: () => `Effortless now -- hear it click.`,
         },
         {
           role: "bye", partner: "polite", pairAtZero: true,
-          rich: (f, g) => `Walking backward a couple of playful steps down the bright block, ${f} sends one more easy farewell across the morning breeze -- ${g} -- promising to catch up again soon.`,
-          crisp: (f, g) => `Stepping down the sunlit sidewalk, ${f} calls back warmly -- ${g}.`,
-          brief: (f) => `${f} waves once more from down the bright sidewalk.`,
+          rich: (g) => `Push open that cafe door with me into the fresh air, give a warm little wave over your shoulder -- ${g} -- and let that melody stay with you.`,
+          crisp: (g) => `Stepping out into the sun, give them an easy ${g}.`,
+          brief: () => `A warm wave as we step back outside.`,
         },
         {
-          role: "bye", partner: "react", pairAtZero: true,
-          rich: (f, g) => `With warm hands, light shoulders, and the gentle hum of the corner cafe fading behind you, ${f} gives one final happy nod into the bright day ahead -- ${g}.`,
-          crisp: (f, g) => `Carrying that warm morning glow down the block, ${f} waves off happily -- ${g}.`,
-          brief: (f) => `You head into the bright morning with a final wave.`,
+          role: "bye", partner: null, pairAtZero: false,
+          rich: (g) => `Seriously, nice work just hanging out and letting your ear do the heavy lifting. One final warm ${g} for the road -- I'll be right here with you on the next stretch.`,
+          crisp: (g) => `Great session with you -- one final ${g} for the road.`,
+          brief: () => `One last warm sign-off for the road.`,
         },
       ],
     },
 
     // ========================================================================
-    // SCENE 1: RAINY WINDOW & BAKERY
+    // SESSION 1: RAINY-DAY COUNTER & WARM PASTRIES
     // ========================================================================
     {
-      id: "rainy-window-bakery",
-      name: "Rainy Window & Bakery",
-      subtitle: "Soft rain on warm glass, golden ovens & cozy pastry shelter",
-      trackTitle: (label) => `Rainy Window & Bakery in ${label}`,
-      dualTitle: (l1, l2) => `Rainy Bakery Shelter with Claire and Noah (${l1} + ${l2})`,
-      friendA: "Claire",
-      friendB: "Noah",
-      host: "the baker",
+      id: "rainy-day-counter-with-you",
+      name: "Rainy-Day Counter Warmth",
+      subtitle: "Ducking out of the rain together -- calm check-ins & cozy repetition",
+      trackTitle: (label) => `Rainy-Day Counter Warmth in ${label}`,
       beats: [
         {
           role: "greet", partner: null, pairAtZero: false,
-          rich: (f, g) => `A sudden afternoon cloudburst sends raindrops drumming on the pavement, and ${f} ducks under the striped bakery awning laughing, calling out brightly -- ${g} -- while shaking off a wet umbrella.`,
-          crisp: (f, g) => `Ducking out of a sudden rain shower under the bakery awning, ${f} calls out -- ${g}.`,
-          brief: (f) => `Rain starts falling as ${f} ducks under the bakery awning.`,
+          rich: (g) => `Hey, come duck out of the drizzle with me for a few minutes. Shake off your umbrella, step into a warm little bakery that smells like butter and cinnamon, and start with an easy ${g}. Just listen first -- I've got you.`,
+          crisp: (g) => `Step out of the rain with me -- let's open warmly with ${g}.`,
+          brief: () => `Out of the rain and right into a warm greeting.`,
         },
         {
-          role: "greet", partner: "react", pairAtZero: false,
-          rich: (f, g) => `Stepping past the fogged glass door, warm waves of toasted cinnamon wrap around you, and the flour-dusted baker grins from behind the golden trays -- ${g} -- glad to give you shelter.`,
-          crisp: (f, g) => `Inside the fogged bakery door, the cheerful baker greets you warmly -- ${g}.`,
-          brief: () => `Warm cinnamon air fills the room as the baker smiles over.`,
+          role: "greet", partner: "polite", pairAtZero: false,
+          rich: (g) => `Hear how cozy that sounded? Never rush yourself when a sound is new. Let's give ${g} a second gentle turn as the baker looks up from the warm trays and smiles right at you.`,
+          crisp: (g) => `Let ${g} land one more time while the baker smiles across the glass.`,
+          brief: () => `One more cozy pass at that greeting.`,
         },
         {
           role: "order", partner: "polite", pairAtZero: false,
-          rich: (f, g) => {
+          rich: (g) => {
             const fl = orderFlavor(g);
-            if (fl === "bill") return `Near the brass register, a rain-soaked commuter tucks a warm bread loaf under one arm and asks smoothly -- ${g} -- smiling through the steam.`;
-            return `Rows of glossy golden rolls shine beneath the warm yellow lamps as ${f} taps the glass display eagerly -- ${g} -- picking the coziest treat for a rainy afternoon.`;
+            if (fl === "bill") return `Now imagine you've warmed up completely and you're ready to settle up at the glass counter -- ${g}. Hear how polite and natural that sounds without any stiffness.`;
+            return `Warm steam fogs up the front window while you point toward something delicious behind the glass -- ${g}. Just let your ear catch the cadence, zero pressure to memorize.`;
           },
-          crisp: (f, g) => `Eyeing the steaming pastry trays behind the glass, ${f} asks cheerfully -- ${g}.`,
-          brief: (f) => `${f} looks over the glowing pastry racks and orders.`,
+          crisp: (g) => `At the warm bakery glass, hear how easily ${g} comes out.`,
+          brief: () => `Right at the glass counter with an easy ask.`,
         },
         {
           role: "polite", partner: null, pairAtZero: false,
-          rich: (f, g) => {
+          rich: (g) => {
             const fl = politeFlavor(g);
-            if (fl === "excuse") return `Reaching carefully past the basket of warm seeded loaves, ${f} turns to the baker with gentle courtesy -- ${g} -- asking which tray just left the oven.`;
-            if (fl === "reassure") return `A few stray raindrops drip off your coat onto the tiled floor, and the baker laughs warmly -- ${g} -- waving it off without a second thought.`;
-            return `Wooden tongs lift two flaky warm pastries straight into a crisp brown paper bag, and ${f} accepts the bundle gratefully -- ${g} -- feeling the warmth right through the paper.`;
+            if (fl === "excuse") return `Now whenever you want to squeeze past someone by the umbrella stand or get the baker's eye gently, you've got ${g}. Hear how soft and considerate that sounds.`;
+            if (fl === "reassure") return `Someone accidentally drips a tiny bit of rainwater by your shoes and looks sorry -- you just smile and wave it off with ${g}. Feel how relaxed that is.`;
+            return `They hand you a warm paper bag across the counter, and you answer right back with ${g}. Let that friendly little rhythm sink in.`;
           },
-          crisp: (f, g) => `Taking the warm brown paper bag from the baker, ${f} replies warmly -- ${g}.`,
-          brief: (f) => `The baker hands over a steaming paper bag to ${f}.`,
+          crisp: (g) => `Listen to how warm and genuine ${g} sounds across the counter.`,
+          brief: () => `Warm courtesy right across the counter.`,
         },
         {
           role: "react", partner: null, pairAtZero: false,
-          rich: (f, g) => `Claiming two tall stools along the narrow cedar window ledge, ${f} takes one flaky, buttery bite while rain streaks the pane outside -- ${g} -- instant rainy-day magic.`,
-          crisp: (f, g) => `At the rain-streaked cedar window ledge, ${f} takes a warm first bite -- ${g}.`,
-          brief: (f) => `One warm bite by the rainy window wins ${f} over instantly.`,
+          rich: (g) => `Take a beat with me -- does that feel clear so far? Good. Imagine taking a bite of something still warm from the oven while rain taps the glass outside, and saying ${g}. Hear how alive that feels.`,
+          crisp: (g) => `Warm bite, soft rain outside -- hear how naturally ${g} bursts out.`,
+          brief: () => `A happy little reaction while the rain taps the glass.`,
         },
         {
           role: "flow", partner: "react", pairAtZero: false,
-          rich: (f, g) => `Outside, bright umbrellas bob past the glowing window like floating lanterns, and ${f} settles comfortably onto the wooden stool -- ${g} -- zero reason to step back into the drizzle yet.`,
-          crisp: (f, g) => `Watching umbrellas drift past the foggy glass, ${f} relaxes completely -- ${g}.`,
-          brief: (f) => `Outside the rain keeps tapping while you stay warm inside.`,
-        },
-        {
-          role: "greet", partner: "polite", pairAtZero: true,
-          rich: (f, g) => `The wooden door swings wide again and a neighbor carrying a canvas book bag hurries in out of the mist, tossing a bright hello across the bakery to ${f} -- ${g}.`,
-          crisp: (f, g) => `Another neighbor ducks in from the drizzle and greets ${f} brightly -- ${g}.`,
-          brief: (f) => `A neighbor ducks in from the rain with a bright hello.`,
-        },
-        {
-          role: "order", partner: "polite", pairAtZero: true,
-          rich: (f, g) => {
-            const fl = orderFlavor(g);
-            if (fl === "bill") return `As the pastry bag turns to crumbs, ${f} glances smoothly toward the glowing counter lamp -- ${g} -- ready whenever the clouds clear.`;
-            return `Rainy afternoons practically demand something hot to hold, so ${f} steps back toward the steaming kettle by the counter -- ${g} -- pairing warm cups with the fresh pastries.`;
-          },
-          crisp: (f, g) => `Stepping back to the warm counter for hot drinks, ${f} calls out -- ${g}.`,
-          brief: (f) => `${f} goes back to the counter for something warm to drink.`,
-        },
-        {
-          role: "polite", partner: "react", pairAtZero: false,
-          rich: (f, g) => {
-            const fl = politeFlavor(g);
-            if (fl === "excuse") return `Squeezing gently past a wooden crate of fresh flour sacks, ${f} smiles politely at the baker's assistant -- ${g} -- getting a friendly wink in return.`;
-            if (fl === "reassure") return `You almost drop a paper napkin by the ledge, and ${f} laughs softly -- ${g} -- already holding a fresh stack.`;
-            return `The baker quietly slips an extra spiced biscuit onto your saucer on the house, and ${f} beams back in genuine delight -- ${g} -- warmed twice over.`;
-          },
-          crisp: (f, g) => `The baker adds a tiny spiced biscuit on the house, and ${f} smiles -- ${g}.`,
-          brief: () => `The baker slips an extra warm biscuit onto the saucer.`,
-        },
-        {
-          role: "react", partner: "flow", pairAtZero: true,
-          rich: (f, g) => `A silver shimmer breaks across the wet cobblestones outside as the heavy shower softens into gentle mist, and ${f} taps the fogged glass cheerfully -- ${g}.`,
-          crisp: (f, g) => `The heavy rain softens into mist outside the glass, and ${f} smiles -- ${g}.`,
-          brief: (f) => `Outside the window, the rain begins to soften.`,
-        },
-        {
-          role: "flow", partner: null, pairAtZero: false,
-          rich: (f, g) => `${f} laughs recounting how the exact same sudden shower turned a rushed errand last week into the best cozy afternoon in town -- ${g} -- funny how detours work out.`,
-          crisp: (f, g) => `${f} tells a funny story about getting caught in last week's storm -- ${g}.`,
-          brief: (f) => `${f} recalls getting caught in a storm just like this.`,
-        },
-        {
-          role: "order", partner: "react", pairAtZero: false,
-          rich: (f, g) => {
-            const fl = orderFlavor(g);
-            if (fl === "bill") return `Checking the clear patch of sky above the rooftops, ${f} signals kindly toward the register -- ${g} -- thinking of heading out while the pavement shines.`;
-            return `Fresh sesame rolls slide out of the brick oven with a gentle crackle, and ${f} grins toward the baker -- ${g} -- tempted to bring one extra home for later tonight.`;
-          },
-          crisp: (f, g) => `A fresh tray crackles out of the oven, and ${f} calls happily -- ${g}.`,
-          brief: (f) => `A fresh tray leaves the oven and catches ${f}'s eye.`,
-        },
-        {
-          role: "react", partner: null, pairAtZero: false,
-          rich: (f, g) => `A thin strip of bright blue sky opens cleanly over the wet red rooftops across the street, and ${f} nods toward the window with a wide grin -- ${g}.`,
-          crisp: (f, g) => `Blue sky peeks above the wet rooftops, and ${f} grins happily -- ${g}.`,
-          brief: (f) => `Blue sky breaks above the rooftops outside.`,
-        },
-        {
-          role: "flow", partner: "polite", pairAtZero: true,
-          rich: (f, g) => `Even with the rain tapering off, ${f} cradles the last warm sip by the cedar window -- ${g} -- giving the sunlit puddles a couple more calm minutes to sparkle.`,
-          crisp: (f, g) => `Taking one last unhurried sip by the window ledge, ${f} smiles -- ${g}.`,
-          brief: (f) => `You savor the last warm sips while the street clears.`,
+          rich: (g) => `There's zero hurry on a rainy afternoon. Lean against the window sill with me, watch the umbrellas drift by, and let ${g} set the calm pace of the whole room.`,
+          crisp: (g) => `Watch the rain with me and let ${g} slow the afternoon down.`,
+          brief: () => `Slowing the whole rainy afternoon down.`,
         },
         {
           role: "greet", partner: "react", pairAtZero: true,
-          rich: (f, g) => `A friend rolling a bicycle past the striped awning spots you two through the clearing glass, tapping a bright wave to ${f} -- ${g} -- grinning at your cozy window seats.`,
-          crisp: (f, g) => `A cyclist spots you through the window and waves warmly to ${f} -- ${g}.`,
-          brief: (f) => `A passing cyclist waves through the bakery window.`,
+          rich: (g) => `Quick friendly callback for you -- remember what we said when we shook off our umbrellas at the door? Here comes ${g} again as a neighbor slips inside from the rain. Notice how your ear catches it faster already.`,
+          crisp: (g) => `Bringing back ${g} from a minute ago -- hear how quick your ear is now.`,
+          brief: () => `That doorway greeting clicking right back in.`,
         },
         {
-          role: "polite", partner: "order", pairAtZero: true,
-          rich: (f, g) => {
-            const fl = politeFlavor(g);
-            if (fl === "excuse") return `Slipping off the tall stool by the narrow ledge, ${f} offers a gentle polite word to the baker folding fresh boxes -- ${g}.`;
-            if (fl === "reassure") return `The baker checks that the paper bag stays dry under your coat, and ${f} nods with an easy grin -- ${g}.`;
-            return `Tucking the folded umbrellas under one arm and the warm pastry bag under the other, ${f} calls a heartfelt word across the glowing room -- ${g}.`;
+          role: "order", partner: "polite", pairAtZero: true,
+          rich: (g) => {
+            const fl = orderFlavor(g);
+            if (fl === "bill") return `Let's circle back to ${g} too, so it feels totally second-nature whenever you're ready to wrap up at a counter.`;
+            return `Smell that fresh tray coming out from the back? Let's bring ${g} back gently so your ear locks in the rhythm without trying.`;
           },
-          crisp: (f, g) => `Gathering umbrellas and warm paper bags, ${f} calls toward the ovens -- ${g}.`,
-          brief: (f) => `${f} gathers the bags and thanks the baker.`,
+          crisp: (g) => `Let's bring ${g} back one more time while everything is still warm.`,
+          brief: () => `Revisiting that counter line smoothly.`,
         },
         {
-          role: "flow", partner: "react", pairAtZero: true,
-          rich: (f, g) => `Opening the glass door onto clean air smelling of wet stone and fresh pine, ${f} laughs softly -- ${g} -- agreeing that surprise storms make the very best breaks.`,
-          crisp: (f, g) => `Stepping onto clean rain-washed stone, ${f} laughs warmly -- ${g}.`,
-          brief: (f) => `Clean post-rain air meets you at the bakery doorway.`,
+          role: "polite", partner: "react", pairAtZero: false,
+          rich: (g) => `Even if your mind wandered for a second -- totally fine, that's what passive listening is for -- I'm bringing ${g} right back into focus for you right here.`,
+          crisp: (g) => `Right back into focus -- hear how comfortably ${g} lands now.`,
+          brief: () => `Warm and clear right back into focus.`,
+        },
+        {
+          role: "react", partner: "flow", pairAtZero: true,
+          rich: (g) => `Stay with me here -- listen to how smoothly ${g} pairs with the easy flow we just heard. You're starting to hear full little moments instead of isolated pieces.`,
+          crisp: (g) => `Hear how ${g} links right into the conversation now.`,
+          brief: () => `Linking smoothly into a real moment.`,
+        },
+        {
+          role: "flow", partner: null, pairAtZero: false,
+          rich: (g) => `Let's just let ${g} breathe for a second while the rain softens outside. No test, no rush -- just comfort and familiarity building quietly underneath.`,
+          crisp: (g) => `No rush at all -- let ${g} breathe for a beat.`,
+          brief: () => `Letting this one breathe calmly.`,
+        },
+        {
+          role: "order", partner: "react", pairAtZero: false,
+          rich: (g) => `Notice how when ${g} comes around this time, you don't have to stop and decode it? You just feel what it means right away. Listen.`,
+          crisp: (g) => `Listen -- you'll feel ${g} right away without decoding.`,
+          brief: () => `Feeling the meaning straight away.`,
         },
         {
           role: "polite", partner: null, pairAtZero: false,
-          rich: (f, g) => {
-            const fl = politeFlavor(g);
-            if (fl === "excuse") return `Holding the heavy glass door open for a newcomer stepping inside, ${f} shares a warm polite smile -- ${g}.`;
-            if (fl === "reassure") return `You realize you still have a speck of powdered sugar on your sleeve, and ${f} laughs -- ${g}.`;
-            return `The baker waves a flour-dusted hand from behind the misty counter window, and ${f} returns the warmth right away -- ${g}.`;
-          },
-          crisp: (f, g) => `The baker waves through the clearing glass, and ${f} calls back -- ${g}.`,
-          brief: (f) => `One final warm nod toward the glowing bakery window.`,
+          rich: (g) => `And right alongside it, let's bring back that warm touch -- ${g}. That quiet little nod in your head tells you it's already sticking.`,
+          crisp: (g) => `Right alongside it, settling right in -- ${g}.`,
+          brief: () => `Settling right into your ear.`,
+        },
+        {
+          role: "greet", partner: "polite", pairAtZero: true,
+          rich: (g) => `Let's weave our warm opener ${g} back into the mix one more time while the sky starts brightening outside the window.`,
+          crisp: (g) => `Weaving ${g} back in as the rain eases up.`,
+          brief: () => `Weaving that opener smoothly back in.`,
+        },
+        {
+          role: "react", partner: null, pairAtZero: false,
+          rich: (g) => `Sun's actually peeking through the clouds now! Hear ${g} ring out with that bright, easy energy.`,
+          crisp: (g) => `Clouds breaking outside -- hear ${g} land nice and bright.`,
+          brief: () => `Bright and effortless now.`,
         },
         {
           role: "bye", partner: null, pairAtZero: false,
-          rich: (f, g) => `At the glistening corner curb where street puddles mirror the bright clouds, ${f} shifts the warm paper bag and raises a cheerful hand -- ${g}.`,
-          crisp: (f, g) => `Beside the shimmering corner puddles, ${f} waves brightly -- ${g}.`,
-          brief: (f) => `At the wet corner curb, ${f} turns to head home.`,
+          rich: (g) => `Before we fold up our umbrellas and head back onto the shiny sidewalk, let's add a friendly send-off -- ${g}. Hear how gently it wraps up the visit.`,
+          crisp: (g) => `Ready to head out -- here's your warm send-off, ${g}.`,
+          brief: () => `Wrapping up with a warm send-off.`,
+        },
+        {
+          role: "flow", partner: "react", pairAtZero: true,
+          rich: (g) => `Let's give ${g} one more relaxed spin as we gather our things -- listen to how natural your ear makes it sound now.`,
+          crisp: (g) => `One more relaxed spin with ${g} as we get ready to go.`,
+          brief: () => `One more smooth spin together.`,
+        },
+        {
+          role: "order", partner: "polite", pairAtZero: true,
+          rich: (g) => `One last cozy echo of ${g} by the glass counter before we push the door open.`,
+          crisp: (g) => `One last echo of ${g} by the counter.`,
+          brief: () => `One last cozy echo at the counter.`,
+        },
+        {
+          role: "polite", partner: "react", pairAtZero: true,
+          rich: (g) => `You made it feel effortless. Let ${g} shine back one more time with a genuine smile.`,
+          crisp: (g) => `Let ${g} shine back one more time.`,
+          brief: () => `Warm smile, effortless rhythm.`,
         },
         {
           role: "bye", partner: "polite", pairAtZero: true,
-          rich: (f, g) => `Pausing beneath the bright awning at the far side of the crosswalk, ${f} looks back with an easy laugh -- ${g} -- glad the rain brought you both together.`,
-          crisp: (f, g) => `From across the clean crosswalk, ${f} calls out one last time -- ${g}.`,
-          brief: (f) => `${f} waves once more from across the crosswalk.`,
+          rich: (g) => `Step out onto the fresh, rain-washed street with me and toss a warm ${g} over your shoulder.`,
+          crisp: (g) => `Out onto the fresh street with an easy ${g}.`,
+          brief: () => `Stepping back out with a friendly wave.`,
         },
         {
-          role: "bye", partner: "react", pairAtZero: true,
-          rich: (f, g) => `You head down the quiet, silver-washed block with warm pastries tucked safely under your arm as ${f} offers one final cheerful wave -- ${g}.`,
-          crisp: (f, g) => `Walking home under clearing clouds, ${f} signs off warmly -- ${g}.`,
-          brief: (f) => `You stroll home beneath clearing skies with a warm wave.`,
+          role: "bye", partner: null, pairAtZero: false,
+          rich: (g) => `That felt really good, didn't it? Keep that calm feeling -- one final ${g} from me, and we'll keep building gently together.`,
+          crisp: (g) => `Really nice work -- one final ${g} for now.`,
+          brief: () => `One last warm goodbye for now.`,
         },
       ],
     },
 
     // ========================================================================
-    // SCENE 2: SUNDAY COURTYARD WALK
+    // SESSION 2: EASYGOING TABLE CATCH-UP
     // ========================================================================
     {
-      id: "sunday-courtyard-walk",
-      name: "Sunday Courtyard Walk",
-      subtitle: "Potted rosemary, stone fountain water & slow afternoon strolls",
-      trackTitle: (label) => `Sunday Courtyard Walk in ${label}`,
-      dualTitle: (l1, l2) => `Sunday Courtyard Walk with Ben and Hana (${l1} + ${l2})`,
-      friendA: "Ben",
-      friendB: "Hana",
-      host: "the courtyard neighbor",
+      id: "easygoing-table-with-you",
+      name: "Easygoing Table Catch-Up",
+      subtitle: "Sitting across from a friend -- natural reactions & relaxed back-and-forth",
+      trackTitle: (label) => `Easygoing Table Catch-Up in ${label}`,
       beats: [
         {
           role: "greet", partner: null, pairAtZero: false,
-          rich: (f, g) => `Golden Sunday sunlight drapes across a quiet stone archway where ${f} waits beside a trickling terracotta fountain, stepping forward with a bright smile -- ${g}.`,
-          crisp: (f, g) => `Sunday sunlight fills the stone archway as ${f} steps up smiling -- ${g}.`,
-          brief: (f) => `${f} waits beside the sunlit courtyard fountain and waves.`,
+          rich: (g) => `Pull up a chair across from me for a few minutes. Picture a sunny afternoon table, no agenda at all, just catching up with a good friend. You start right off with ${g} -- listen to how warm and genuine that sounds.`,
+          crisp: (g) => `Pull up a chair with me -- let's kick off our catch-up with ${g}.`,
+          brief: () => `Pulling up a chair with a warm hello.`,
         },
         {
           role: "greet", partner: "react", pairAtZero: false,
-          rich: (f, g) => `Along the sunlit wall, a kind neighbor watering potted rosemary and lemon trees looks up with an easy Sunday grin -- ${g} -- delighted to see friendly faces in the square.`,
-          crisp: (f, g) => `A neighbor tending potted rosemary looks up with a cheerful welcome -- ${g}.`,
-          brief: () => `A neighbor watering herbs greets you beside the archway.`,
+          rich: (g) => `Take your time with it -- I'm never going to race past you. Hear ${g} one more time, letting the friendliness of it sink right in.`,
+          crisp: (g) => `Hear ${g} again, nice and unhurried across the table.`,
+          brief: () => `Letting that friendly opener land again.`,
         },
         {
           role: "order", partner: "polite", pairAtZero: false,
-          rich: (f, g) => {
+          rich: (g) => {
             const fl = orderFlavor(g);
-            if (fl === "bill") return `Near the shaded courtyard tea cart, a smiling couple finishes their afternoon tea and catches the vendor's eye calmly -- ${g}.`;
-            return `Under a pale linen umbrella in the corner of the courtyard sits a tiny tea and pastry cart, and ${f} steps up happily -- ${g} -- picking something refreshing for the walk.`;
+            if (fl === "bill") return `Whenever we're ready to wrap up a long lunch, you'll love having ${g} ready without overthinking it. Listen to how smoothly it glides out.`;
+            return `A server swings by our sunny table, and you lean back casually to ask for ${g}. Notice how relaxed the rhythm is -- nothing stiff or textbook about it.`;
           },
-          crisp: (f, g) => `At the shaded courtyard tea cart, ${f} asks cheerfully -- ${g}.`,
-          brief: (f) => `${f} stops by the tiny courtyard tea cart.`,
+          crisp: (g) => `When the server swings by our table, hear how smoothly ${g} comes out.`,
+          brief: () => `Ordering casually right from the table.`,
         },
         {
           role: "polite", partner: null, pairAtZero: false,
-          rich: (f, g) => {
+          rich: (g) => {
             const fl = politeFlavor(g);
-            if (fl === "excuse") return `Glancing around the potted olive trees beside the wooden bench, ${f} asks the cart vendor with easy grace -- ${g} -- checking which seats stay shaded.`;
-            if (fl === "reassure") return `Ice cubes clink softly against the glass tray as the vendor apologizes for the brief wait, and ${f} smiles gently -- ${g} -- there is zero hurry on Sunday.`;
-            return `Chilled glasses glistening with fresh citrus arrive on a small woven tray, and ${f} responds with warm ease -- ${g} -- already feeling the week melt away.`;
+            if (fl === "excuse") return `Here's a handy little phrase to keep right at your fingertips whenever you want to chime in politely -- ${g}. Hear how gentle it sounds.`;
+            if (fl === "reassure") return `If someone worries they kept you waiting, you just grin and brush it off with ${g}. Listen to how warm and easygoing that feels.`;
+            return `They drop off fresh glasses and plates on the table, and you look up with ${g}. Hear how much kindness fits into just a second of speech.`;
           },
-          crisp: (f, g) => `Taking the woven tray of chilled drinks, ${f} smiles warmly -- ${g}.`,
-          brief: (f) => `Chilled drinks land on the woven tray with a warm word.`,
+          crisp: (g) => `Looking up with an easy smile, hear ${g} land warmly.`,
+          brief: () => `An easy, warm word across the table.`,
         },
         {
           role: "react", partner: null, pairAtZero: false,
-          rich: (f, g) => `Sparrows hop playfully around the stone fountain rim while ${f} takes a cool sip under dappled green leaves -- ${g} -- hard to imagine a calmer Sunday hideaway.`,
-          crisp: (f, g) => `Under the shady courtyard leaves, ${f} takes a cool sip and grins -- ${g}.`,
-          brief: (f) => `Cool shade and fountain water draw a smile from ${f}.`,
+          rich: (g) => `Now this is one of my favorites for you, because you'll use it constantly when a friend tells you something good -- ${g}. Let that energy sink right in.`,
+          crisp: (g) => `You'll use this one constantly -- hear how lively ${g} sounds.`,
+          brief: () => `Jumping in with a natural reaction.`,
         },
         {
           role: "flow", partner: "react", pairAtZero: false,
-          rich: (f, g) => `Leaning back on the warm stone bench while fountain water murmurs beside you, ${f} stretches out comfortably -- ${g} -- letting the whole afternoon unfold at its own slow pace.`,
-          crisp: (f, g) => `Leaning back on the warm stone bench, ${f} embraces the slow afternoon -- ${g}.`,
-          brief: (f) => `The courtyard settles into an easy Sunday rhythm.`,
+          rich: (g) => `Check in with yourself -- notice how much calmer it feels when we just sit inside the conversation together? Here's ${g} to keep the chat rolling without any rush.`,
+          crisp: (g) => `Keeping our afternoon chat rolling smoothly with ${g}.`,
+          brief: () => `Keeping the conversation rolling effortlessly.`,
         },
         {
           role: "greet", partner: "polite", pairAtZero: true,
-          rich: (f, g) => `An older violinist carrying a scuffed brown instrument case strolls slowly beneath the stone arch, nodding cheerfully toward ${f} as he passes -- ${g}.`,
-          crisp: (f, g) => `A passing violinist nods brightly toward ${f} under the stone arch -- ${g}.`,
-          brief: (f) => `A neighborhood musician strolls past and waves hello.`,
+          rich: (g) => `Let's circle back gently to where we started when you first sat down -- ${g}. See if your ear lights up a little faster this time.`,
+          crisp: (g) => `Circling back to ${g} -- notice how fast it clicks now.`,
+          brief: () => `Circling right back to our opener.`,
         },
         {
           role: "order", partner: "polite", pairAtZero: true,
-          rich: (f, g) => {
-            const fl = orderFlavor(g);
-            if (fl === "bill") return `Setting two empty glasses back on the woven tray, ${f} waves smoothly toward the shaded umbrella -- ${g} -- keeping everything relaxed.`;
-            return `Spotting small woven baskets of ripe figs and crisp toasted bread on the cart, ${f} walks over with a friendly nod -- ${g} -- perfect for sharing on the sunny stones.`;
-          },
-          crisp: (f, g) => `Spotting crisp bread and fresh figs at the cart, ${f} asks kindly -- ${g}.`,
-          brief: (f) => `${f} walks back to the cart for something to share.`,
+          rich: (g) => `And let's revisit ${g} at the table too. Don't stress if any piece still feels fresh -- every calm pass builds the groove deeper for you.`,
+          crisp: (g) => `Bringing ${g} back for another easy pass at the table.`,
+          brief: () => `Another smooth pass at the table.`,
         },
         {
           role: "polite", partner: "react", pairAtZero: false,
-          rich: (f, g) => {
-            const fl = politeFlavor(g);
-            if (fl === "excuse") return `Reaching politely past a bright terracotta planter to grab two linen napkins, ${f} smiles at the vendor -- ${g}.`;
-            if (fl === "reassure") return `A tiny breeze lifts a leaf onto your tray, and ${f} brushes it off laughing -- ${g} -- pure courtyard charm.`;
-            return `The rosemary neighbor snips two bright sprigs of fresh mint and drops them right into your cups, drawing an instant warm smile from ${f} -- ${g}.`;
-          },
-          crisp: (f, g) => `The neighbor drops fresh mint into the cups, and ${f} replies warmly -- ${g}.`,
-          brief: () => `Fresh garden mint lands in your cups from the kind neighbor.`,
+          rich: (g) => `Right alongside that, let ${g} slide back in effortlessly. You're hearing how real people actually talk, not a list of flashcards.`,
+          crisp: (g) => `Let ${g} slide right back in -- completely natural.`,
+          brief: () => `Sliding right back in naturally.`,
         },
         {
           role: "react", partner: "flow", pairAtZero: true,
-          rich: (f, g) => `Right across the sunlit flagstones, a sleepy orange cat flops dramatically onto its side to soak up the warmth, making ${f} burst out laughing -- ${g}.`,
-          crisp: (f, g) => `A sleepy orange cat stretches across the warm stones, and ${f} laughs -- ${g}.`,
-          brief: (f) => `A sleepy orange cat stretches out right in the sun.`,
+          rich: (g) => `Imagine me nodding across the table at a funny story you just told, and jumping in with ${g}. Feel how alive the back-and-forth is getting.`,
+          crisp: (g) => `Trading laughs across the table with ${g}.`,
+          brief: () => `Easy back-and-forth across the table.`,
         },
         {
           role: "flow", partner: null, pairAtZero: false,
-          rich: (f, g) => `${f} laughs telling how this hidden courtyard only appeared on a lucky wrong turn six months ago -- ${g} -- easily the best detour on the neighborhood map.`,
-          crisp: (f, g) => `${f} talks about finding this quiet square by pure accident -- ${g}.`,
-          brief: (f) => `${f} shares how this hidden courtyard was discovered.`,
+          rich: (g) => `Let's linger here for a breath and just let ${g} marinate. You don't have to force a single thing -- your ear is quietly absorbing all of it.`,
+          crisp: (g) => `Let ${g} marinate for a beat -- zero effort needed.`,
+          brief: () => `Letting this phrase sit and marinate.`,
         },
         {
           role: "order", partner: "react", pairAtZero: false,
-          rich: (f, g) => {
-            const fl = orderFlavor(g);
-            if (fl === "bill") return `As the afternoon sun shifts across the stone tiles, ${f} catches the tea vendor's friendly eye -- ${g} -- ready for a slow loop around the lane.`;
-            return `Before starting the slow stroll around the flower-lined back alley, ${f} lifts an empty glass toward the cart with a smile -- ${g} -- one more cool refresher for the walk.`;
-          },
-          crisp: (f, g) => `Before strolling down the back alley, ${f} smiles toward the tea cart -- ${g}.`,
-          brief: (f) => `${f} pauses by the cart before continuing the walk.`,
-        },
-        {
-          role: "react", partner: null, pairAtZero: false,
-          rich: (f, g) => `A gentle afternoon breeze sweeps citrus blossom and rosemary across the quiet stones, and ${f} closes eyes for a contented second -- ${g}.`,
-          crisp: (f, g) => `Citrus blossom drifts across the square, and ${f} nods happily -- ${g}.`,
-          brief: (f) => `Warm citrus scent drifts across the quiet stone square.`,
-        },
-        {
-          role: "flow", partner: "polite", pairAtZero: true,
-          rich: (f, g) => `You trace an easy, wandering loop past bright painted shutters and tiny balconies while ${f} walks unhurriedly beside you -- ${g} -- no map needed at all.`,
-          crisp: (f, g) => `Wandering past bright painted shutters, ${f} keeps the pace easy -- ${g}.`,
-          brief: (f) => `You wander slowly past quiet balconies and sunlit stones.`,
-        },
-        {
-          role: "greet", partner: "react", pairAtZero: true,
-          rich: (f, g) => `Around the sunlit bend, a small bookshop keeper props open dark green wooden shutters and beams out toward ${f} -- ${g} -- inviting everyone to browse.`,
-          crisp: (f, g) => `A bookshop keeper opening green shutters waves warmly to ${f} -- ${g}.`,
-          brief: (f) => `A friendly bookshop keeper waves from the open shutters.`,
-        },
-        {
-          role: "polite", partner: "order", pairAtZero: true,
-          rich: (f, g) => {
-            const fl = politeFlavor(g);
-            if (fl === "excuse") return `Stepping carefully past a narrow table of used paperbacks, ${f} offers a quiet polite word to the shopkeeper -- ${g}.`;
-            if (fl === "reassure") return `The tea vendor insists on rinsing the woven tray himself, and ${f} grins easily -- ${g}.`;
-            return `Returning the little woven basket to the shaded cart, ${f} sends a warm, genuine smile to the vendor -- ${g} -- grateful for such a peaceful hour.`;
-          },
-          crisp: (f, g) => `Returning the woven basket to the shaded cart, ${f} calls warmly -- ${g}.`,
-          brief: (f) => `${f} returns the woven basket to the courtyard cart.`,
-        },
-        {
-          role: "flow", partner: "react", pairAtZero: true,
-          rich: (f, g) => `Standing near the carved stone fountain one last time, ${f} suggests making this quiet courtyard walk a standing Sunday habit -- ${g} -- effortless and bright.`,
-          crisp: (f, g) => `Beside the murmuring fountain, ${f} suggests coming back next Sunday -- ${g}.`,
-          brief: (f) => `${f} suggests making this courtyard walk a Sunday habit.`,
+          rich: (g) => `Here comes ${g} one more time in the afternoon sun. Bet you felt the meaning before you even thought about it.`,
+          crisp: (g) => `Here comes ${g} again -- straight to meaning.`,
+          brief: () => `Straight to meaning on this pass.`,
         },
         {
           role: "polite", partner: null, pairAtZero: false,
-          rich: (f, g) => {
-            const fl = politeFlavor(g);
-            if (fl === "excuse") return `Passing the watering can beside the arched stone doorway, ${f} gives the rosemary neighbor a polite nod -- ${g}.`;
-            if (fl === "reassure") return `The neighbor apologizes for splashing two drops near the step, and ${f} laughs lightly -- ${g}.`;
-            return `Passing the sunlit rosemary pots on the way out, ${f} gives the smiling neighbor a sincere wave -- ${g} -- carrying the scent of mint down the lane.`;
-          },
-          crisp: (f, g) => `Passing the rosemary neighbor by the arch, ${f} waves gratefully -- ${g}.`,
-          brief: (f) => `${f} shares a warm nod with the courtyard neighbor.`,
+          rich: (g) => `And ${g} right behind it, smooth as anything. You're really finding the rhythm now.`,
+          crisp: (g) => `And ${g} right behind it -- smooth and easy.`,
+          brief: () => `Smooth and easy right behind it.`,
+        },
+        {
+          role: "greet", partner: "flow", pairAtZero: true,
+          rich: (g) => `One more warm wave of ${g} as the afternoon light stretches across our table.`,
+          crisp: (g) => `One more warm echo of ${g} in the afternoon light.`,
+          brief: () => `Warm echo in the afternoon sun.`,
+        },
+        {
+          role: "react", partner: null, pairAtZero: false,
+          rich: (g) => `Say it silently in your head if you want, or just smile and let ${g} wash over you one more time.`,
+          crisp: (g) => `Let ${g} wash right over you one more time.`,
+          brief: () => `Letting that reaction sink right in.`,
         },
         {
           role: "bye", partner: null, pairAtZero: false,
-          rich: (f, g) => `Where the quiet iron gate opens back onto the breezy tree-lined avenue, ${f} pauses in the late afternoon gold and raises a warm hand -- ${g}.`,
-          crisp: (f, g) => `At the iron gate facing the sunlit avenue, ${f} raises a hand -- ${g}.`,
-          brief: (f) => `By the courtyard gate, ${f} pauses to head off.`,
+          rich: (g) => `Time flies when you're actually enjoying the sound of a language, right? Let's fold in a warm wrap-up for when we stand up -- ${g}.`,
+          crisp: (g) => `Getting ready to stand up -- hear how warm ${g} feels.`,
+          brief: () => `Warm wrap-up as we stand up.`,
+        },
+        {
+          role: "flow", partner: "polite", pairAtZero: true,
+          rich: (g) => `Before we leave the table, let's hear ${g} tie together with that warm courtesy we kept returning to.`,
+          crisp: (g) => `Hear ${g} tie everything together cleanly.`,
+          brief: () => `Tying everything together cleanly.`,
+        },
+        {
+          role: "order", partner: "polite", pairAtZero: true,
+          rich: (g) => `One last effortless pass on ${g} -- listen to how familiar it feels now compared to five minutes ago.`,
+          crisp: (g) => `One last effortless pass on ${g}.`,
+          brief: () => `Totally familiar now.`,
+        },
+        {
+          role: "react", partner: "polite", pairAtZero: true,
+          rich: (g) => `You stayed right in the pocket with me. Let ${g} come through one more time, bright and clear.`,
+          crisp: (g) => `Bright and clear -- hear ${g} one more time.`,
+          brief: () => `Bright and clear right in the pocket.`,
         },
         {
           role: "bye", partner: "polite", pairAtZero: true,
-          rich: (f, g) => `Turning under the leafy shade trees along the avenue, ${f} sends one more easy Sunday farewell over a shoulder -- ${g} -- already looking forward to next weekend.`,
-          crisp: (f, g) => `Under the leafy avenue trees, ${f} calls back warmly -- ${g}.`,
-          brief: (f) => `${f} calls back warmly from under the avenue trees.`,
+          rich: (g) => `Push your chair back with me, give a warm grin, and leave them with ${g}.`,
+          crisp: (g) => `Pushing back our chairs with a warm ${g}.`,
+          brief: () => `A warm send-off from the table.`,
         },
         {
-          role: "bye", partner: "react", pairAtZero: true,
-          rich: (f, g) => `With fountain water still murmuring behind the archway and golden light stretching down the street, ${f} gives one final bright wave -- ${g}.`,
-          crisp: (f, g) => `Stepping into the golden Sunday evening, ${f} waves off happily -- ${g}.`,
-          brief: (f) => `You head down the sunlit avenue with a final Sunday wave.`,
+          role: "bye", partner: null, pairAtZero: false,
+          rich: (g) => `Awesome hanging out with you -- seriously, you're building real ears for this. One final ${g} until our next walk.`,
+          crisp: (g) => `Loved sitting with you -- one final ${g} for now.`,
+          brief: () => `One final warm goodbye.`,
         },
       ],
     },
 
     // ========================================================================
-    // SCENE 3: EVENING STREET MARKET
+    // SESSION 3: GOLDEN-HOUR STROLL & QUICK STOPS
     // ========================================================================
     {
-      id: "evening-street-market",
-      name: "Evening Street Market",
-      subtitle: "Glowing paper lanterns, sizzling skillets & lively dusk banter",
-      trackTitle: (label) => `Evening Street Market in ${label}`,
-      dualTitle: (l1, l2) => `Evening Street Market with Alex and Lin (${l1} + ${l2})`,
-      friendA: "Alex",
-      friendB: "Lin",
-      host: "the stall cook",
+      id: "golden-hour-stroll-with-you",
+      name: "Golden-Hour Stroll Together",
+      subtitle: "Evening neighborhood walk -- friendly stops, calm cadence & real comfort",
+      trackTitle: (label) => `Golden-Hour Stroll in ${label}`,
       beats: [
         {
           role: "greet", partner: null, pairAtZero: false,
-          rich: (f, g) => `Warm paper lanterns flicker to life down a narrow dusk alley as ${f} spots you beneath the glowing wooden arch, stepping out of the cheerful crowd with a grin -- ${g}.`,
-          crisp: (f, g) => `Warm lanterns glow along the market lane as ${f} waves from the arch -- ${g}.`,
-          brief: (f) => `Lanterns flicker alive as ${f} greets you at the market arch.`,
+          rich: (g) => `Hey, come take an easy golden-hour stroll with me. Warm streetlights are just clicking on, the breeze feels good, and as we step into a little neighborhood shop, you open gently with ${g}. Just listen and soak it in.`,
+          crisp: (g) => `Walk down the evening block with me -- first up, an easy ${g} at the door.`,
+          brief: () => `Golden-hour walk -- opening warmly at the door.`,
         },
         {
-          role: "greet", partner: "react", pairAtZero: false,
-          rich: (f, g) => `Passing the very first sizzling griddle, the lively stall cook grins straight through rising garlic steam and calls out over the clatter -- ${g} -- pulling you right into the buzz.`,
-          crisp: (f, g) => `Through rising skillet steam, the stall cook calls out warmly -- ${g}.`,
-          brief: () => `At the first glowing stall, the cook grins through the steam.`,
+          role: "greet", partner: "polite", pairAtZero: false,
+          rich: (g) => `Hear how calm that feels in the evening air? Let's let ${g} land a second time -- no hurry at all, I just want it to feel comfortable in your ear.`,
+          crisp: (g) => `Let ${g} land a second time, nice and relaxed.`,
+          brief: () => `Letting that evening greeting settle.`,
         },
         {
           role: "order", partner: "polite", pairAtZero: false,
-          rich: (f, g) => {
+          rich: (g) => {
             const fl = orderFlavor(g);
-            if (fl === "bill") return `Beside the wooden counter, two smiling regulars wipe their hands after dinner and catch the stall cook's glance -- ${g} -- ready to stroll the market.`;
-            return `Golden crisp dumplings hiss on the cast-iron pan under warm yellow bulbs as ${f} points eagerly toward the steaming boat -- ${g} -- hungry from a long day.`;
+            if (fl === "bill") return `Now imagine wrapping up at a little neighborhood spot before heading home, calmly asking for ${g}. Listen to how natural and unhurried that sounds.`;
+            return `You spot something great behind the evening counter and ask smoothly for ${g}. Just ride the sound of it with me -- zero stress.`;
           },
-          crisp: (f, g) => `Pointing at the sizzling iron skillet under the lights, ${f} calls out -- ${g}.`,
-          brief: (f) => `${f} leans toward the glowing grill to put in an order.`,
+          crisp: (g) => `Right at the evening counter, hear how smoothly ${g} rolls out.`,
+          brief: () => `Smooth and relaxed at the evening counter.`,
         },
         {
           role: "polite", partner: null, pairAtZero: false,
-          rich: (f, g) => {
+          rich: (g) => {
             const fl = politeFlavor(g);
-            if (fl === "excuse") return `Weaving gently through a cluster of hungry dusk shoppers beside the spice jars, ${f} speaks with easy courtesy -- ${g} -- reaching cleanly for wooden chopsticks.`;
-            if (fl === "reassure") return `The busy cook apologizes for a thirty-second wait on the crispest batch, and ${f} laughs warmly -- ${g} -- the smell alone is worth waiting for.`;
-            return `The cook piles sizzling golden snacks onto crisp paper boats and slides them straight across the wooden ledge, and ${f} beams back -- ${g} -- eyes bright in the lantern glow.`;
+            if (fl === "excuse") return `Whenever the sidewalk or counter gets lively, you've got ${g} to glide right through with a smile. Listen to how warm that is.`;
+            if (fl === "reassure") return `If the shopkeeper apologizes for a tiny delay, you smile right back with ${g} -- instantly putting everyone at ease.`;
+            return `They hand everything over with a friendly nod, and you send ${g} right back. Hear how good it feels to say it warmly.`;
           },
-          crisp: (f, g) => `Taking the steaming paper boats from the cook, ${f} smiles warmly -- ${g}.`,
-          brief: (f) => `Steaming paper boats land in ${f}'s hands with a smile.`,
+          crisp: (g) => `Sending ${g} right back with a friendly evening nod.`,
+          brief: () => `Warm courtesy right back to them.`,
         },
         {
           role: "react", partner: null, pairAtZero: false,
-          rich: (f, g) => `Carefully blowing on a piping-hot first bite beneath a row of swaying red lanterns, ${f} widens both eyes in instant delight -- ${g} -- crispy outside and savory inside.`,
-          crisp: (f, g) => `One hot, crispy bite under the glowing lanterns and ${f} lights up -- ${g}.`,
-          brief: (f) => `One steamy first bite wins ${f} over immediately.`,
+          rich: (g) => `Check in with me -- how's the pace feeling? Comfortable? Good. As we step back onto the lively block, let's drop in an easy reaction you'll love using -- ${g}.`,
+          crisp: (g) => `Easy pace -- hear how good ${g} feels out on the block.`,
+          brief: () => `An easy reaction out on the evening block.`,
         },
         {
           role: "flow", partner: "react", pairAtZero: false,
-          rich: (f, g) => `Spotting two open wooden stools tucked beside a potted bamboo screen, ${f} slides in calmly -- ${g} -- soaking up the lively evening chatter all around the lane.`,
-          crisp: (f, g) => `Grabbing two wooden stools beside the stall, ${f} relaxes right in -- ${g}.`,
-          brief: (f) => `You claim two wooden stools in the warm lantern glow.`,
-        },
-        {
-          role: "greet", partner: "polite", pairAtZero: true,
-          rich: (f, g) => `Just across the narrow cobblestone walkway, a cheerful tea vendor stacking porcelain bowls catches sight of ${f} and lifts a bright evening wave -- ${g}.`,
-          crisp: (f, g) => `A cheerful tea vendor across the walkway waves warmly to ${f} -- ${g}.`,
-          brief: (f) => `The tea vendor across the alley waves over warmly.`,
-        },
-        {
-          role: "order", partner: "polite", pairAtZero: true,
-          rich: (f, g) => {
-            const fl = orderFlavor(g);
-            if (fl === "bill") return `Finishing the last crunchy bite on the wooden stool, ${f} turns kindly toward the lantern counter -- ${g} -- keeping the night smooth.`;
-            return `A cool dusk breeze sweeps down the alley, so ${f} strolls over to the steaming spiced-tea kettle beside the lanterns -- ${g} -- grabbing warm cups to pair with dinner.`;
-          },
-          crisp: (f, g) => `Stepping over to the spiced-tea kettle in the cool breeze, ${f} asks -- ${g}.`,
-          brief: (f) => `${f} walks over to the steaming evening tea stand.`,
-        },
-        {
-          role: "polite", partner: "react", pairAtZero: false,
-          rich: (f, g) => {
-            const fl = politeFlavor(g);
-            if (fl === "excuse") return `Slipping around a stack of bamboo steamers with two hot tea cups, ${f} offers an easy polite smile to a neighbor -- ${g}.`;
-            if (fl === "reassure") return `A tiny drop of spiced tea hits the wooden table and you grab a napkin, while ${f} waves it away grinning -- ${g}.`;
-            return `The stall cook notices your bowls and slides over a little dish of fresh chopped herbs and crisp napkins, earning a grateful grin from ${f} -- ${g}.`;
-          },
-          crisp: (f, g) => `The cook brings extra fresh herbs and napkins, and ${f} smiles -- ${g}.`,
-          brief: () => `Extra fresh herbs and napkins arrive at the wooden stools.`,
-        },
-        {
-          role: "react", partner: "flow", pairAtZero: true,
-          rich: (f, g) => `Overhead, strings of warm paper lanterns sway gently in the evening air while laughter ripples down the busy street, and ${f} nods happily -- ${g}.`,
-          crisp: (f, g) => `Lanterns sway overhead as laughter fills the alley, and ${f} grins -- ${g}.`,
-          brief: (f) => `Warm lanterns sway above the buzzing evening alley.`,
-        },
-        {
-          role: "flow", partner: null, pairAtZero: false,
-          rich: (f, g) => `${f} laughs admitting that every quick twenty-minute dinner stop at this market somehow turns into an unhurried two-hour feast -- ${g} -- and nobody ever regrets it.`,
-          crisp: (f, g) => `${f} jokes about how quick market stops always stretch all evening -- ${g}.`,
-          brief: (f) => `${f} laughs about staying longer than planned.`,
-        },
-        {
-          role: "order", partner: "react", pairAtZero: false,
-          rich: (f, g) => {
-            const fl = orderFlavor(g);
-            if (fl === "bill") return `Checking the glowing market clock above the arch, ${f} catches the vendor's friendly nod -- ${g} -- happy and completely full.`;
-            return `From the neighboring stall drifts the smoky aroma of fresh charred skewers, and ${f} gives you a playful glance -- ${g} -- impossible to walk past without sharing one more plate.`;
-          },
-          crisp: (f, g) => `Smelling fresh skewers from the stall next door, ${f} grins -- ${g}.`,
-          brief: (f) => `Smoky aromas from the next stall tempt ${f}.`,
-        },
-        {
-          role: "react", partner: null, pairAtZero: false,
-          rich: (f, g) => `Soft street music drifts in from the open plaza around the corner just as the evening breeze turns crisp, and ${f} raises a warm tea cup -- ${g}.`,
-          crisp: (f, g) => `Evening music floats in from the corner plaza, and ${f} nods happily -- ${g}.`,
-          brief: (f) => `Music from the plaza drifts gently down the lane.`,
-        },
-        {
-          role: "flow", partner: "polite", pairAtZero: true,
-          rich: (f, g) => `You sit quietly over the last warm sips of ginger tea while the market cooks flip late-night pans, and ${f} smiles calmly -- ${g} -- zero rush to head home.`,
-          crisp: (f, g) => `Finishing warm sips of tea under the bulbs, ${f} takes it easy -- ${g}.`,
-          brief: (f) => `You linger calmly over the last sips of hot tea.`,
+          rich: (g) => `No need to sprint home on a night like this. Let ${g} carry that calm, unhurried vibe while we stroll past the corner lights.`,
+          crisp: (g) => `Strolling past the corner lights with ${g}.`,
+          brief: () => `Calm, unhurried evening rhythm.`,
         },
         {
           role: "greet", partner: "react", pairAtZero: true,
-          rich: (f, g) => `A smiling neighbor from down the street strolls past carrying two paper bags of sweet oranges, calling out brightly to ${f} -- ${g} -- trading market recommendations.`,
-          crisp: (f, g) => `A neighbor carrying fresh oranges strolls past and greets ${f} -- ${g}.`,
-          brief: (f) => `A neighbor carrying fruit bags waves hello in passing.`,
+          rich: (g) => `Friendly little memory spark for you -- remember how we greeted the shop a couple minutes back? Here comes ${g} again as we pass a familiar face on the corner.`,
+          crisp: (g) => `Familiar face on the corner -- bringing ${g} right back.`,
+          brief: () => `Bringing that greeting back on the corner.`,
         },
         {
-          role: "polite", partner: "order", pairAtZero: true,
-          rich: (f, g) => {
-            const fl = politeFlavor(g);
-            if (fl === "excuse") return `Stepping back from the narrow wooden bench into the lively evening stream, ${f} gives a gentle polite nod to the next diners -- ${g}.`;
-            if (fl === "reassure") return `The stall cook thanks you for stacking the paper trays so neatly, and ${f} smiles back lightly -- ${g}.`;
-            return `Stacking the empty paper boats neatly beside the glowing lantern stand, ${f} sends a warm, sincere word to the smiling cook -- ${g}.`;
-          },
-          crisp: (f, g) => `Clearing the little paper trays by the stall, ${f} calls warmly -- ${g}.`,
-          brief: (f) => `${f} tidies the trays and nods to the stall cook.`,
+          role: "order", partner: "polite", pairAtZero: true,
+          rich: (g) => `Let's pop into one more quick stop on the walk and let ${g} come back naturally. Hear how much lighter it feels the second time around.`,
+          crisp: (g) => `One more quick stop -- hear how light ${g} feels now.`,
+          brief: () => `One more smooth pass on the walk.`,
         },
         {
-          role: "flow", partner: "react", pairAtZero: true,
-          rich: (f, g) => `Walking slowly back toward the glowing wooden entrance arch, ${f} suggests trying the noodle cart around the bend next Friday -- ${g} -- already an easy plan.`,
-          crisp: (f, g) => `Strolling back toward the entrance arch, ${f} suggests coming back Friday -- ${g}.`,
-          brief: (f) => `${f} already plans a Friday return to the noodle cart.`,
+          role: "polite", partner: "react", pairAtZero: false,
+          rich: (g) => `And right on cue, ${g} steps up without you even hunting for it. Notice how your ear is already anticipating the melody.`,
+          crisp: (g) => `Right on cue, ${g} flows out on its own.`,
+          brief: () => `Flowing out on its own now.`,
+        },
+        {
+          role: "react", partner: "flow", pairAtZero: true,
+          rich: (g) => `Stay with me as we put two moments together -- listen to ${g} blending smoothly into the evening conversation.`,
+          crisp: (g) => `Blending ${g} smoothly into the evening flow.`,
+          brief: () => `Blending two smooth moments together.`,
+        },
+        {
+          role: "flow", partner: null, pairAtZero: false,
+          rich: (g) => `Take a deep breath of cool evening air and just let ${g} sit softly in your head. That relaxed feeling is where real memory locks in.`,
+          crisp: (g) => `Cool evening air -- let ${g} sit softly and lock in.`,
+          brief: () => `Letting this one lock in softly.`,
+        },
+        {
+          role: "order", partner: "react", pairAtZero: false,
+          rich: (g) => `Here's ${g} circling back one more time. Notice how you didn't have to brace for it -- you just heard it and got it.`,
+          crisp: (g) => `Circling back to ${g} -- you just hear it and get it.`,
+          brief: () => `You hear it and get it right away.`,
         },
         {
           role: "polite", partner: null, pairAtZero: false,
-          rich: (f, g) => {
-            const fl = politeFlavor(g);
-            if (fl === "excuse") return `Pausing cleanly beside the tea kettle stand to let a cart roll past, ${f} offers a quick polite word -- ${g}.`;
-            if (fl === "reassure") return `The tea vendor laughs that you stayed until the best songs started, and ${f} grins easily -- ${g}.`;
-            return `The stall cook lifts a gleaming spatula in a warm send-off from behind the yellow lights, and ${f} calls right back -- ${g}.`;
-          },
-          crisp: (f, g) => `The stall cook waves through the warm steam, and ${f} smiles back -- ${g}.`,
-          brief: (f) => `A final warm send-off from the glowing market stall.`,
+          rich: (g) => `And ${g} right behind it, warm as a neighborhood smile.`,
+          crisp: (g) => `And ${g} right behind it, warm and easy.`,
+          brief: () => `Warm as a neighborhood smile.`,
+        },
+        {
+          role: "greet", partner: "polite", pairAtZero: true,
+          rich: (g) => `One more easy pass of ${g} as we turn onto our quiet home street.`,
+          crisp: (g) => `Turning onto our quiet street with ${g}.`,
+          brief: () => `One more easy pass on the way home.`,
+        },
+        {
+          role: "react", partner: null, pairAtZero: false,
+          rich: (g) => `Let ${g} echo softly one more time -- mouth it quietly if you like, or just enjoy hearing how familiar it's become.`,
+          crisp: (g) => `Enjoy how familiar ${g} sounds now.`,
+          brief: () => `Totally familiar in your ear now.`,
         },
         {
           role: "bye", partner: null, pairAtZero: false,
-          rich: (f, g) => `Stepping back out beneath the glowing wooden arch into cool indigo night air, ${f} turns by the quiet corner crosswalk with a wide grin -- ${g}.`,
-          crisp: (f, g) => `Under the glowing entrance arch in the cool night air, ${f} waves -- ${g}.`,
-          brief: (f) => `Outside the market arch, ${f} pauses at the crosswalk.`,
+          rich: (g) => `We're almost back to the front steps, so let's bring in our warm closing phrase -- ${g}. Hear how gentle it feels at the end of a good evening.`,
+          crisp: (g) => `Almost home -- hear how gentle ${g} feels at the end of the walk.`,
+          brief: () => `A gentle closing phrase as we head home.`,
+        },
+        {
+          role: "flow", partner: "react", pairAtZero: true,
+          rich: (g) => `Let's let ${g} glide through one last time alongside everything we walked through tonight.`,
+          crisp: (g) => `Letting ${g} glide through one last time tonight.`,
+          brief: () => `Gliding smoothly together one last time.`,
+        },
+        {
+          role: "order", partner: "polite", pairAtZero: true,
+          rich: (g) => `One final cozy recall of ${g} -- notice how effortlessly it sits in your pocket now.`,
+          crisp: (g) => `One final recall of ${g} -- sitting right in your pocket.`,
+          brief: () => `Right in your pocket now.`,
+        },
+        {
+          role: "polite", partner: "react", pairAtZero: true,
+          rich: (g) => `You really showed up for yourself on this walk. Hear ${g} shine back one more time.`,
+          crisp: (g) => `Hear ${g} shine back one more time.`,
+          brief: () => `Warm and clear one last time.`,
         },
         {
           role: "bye", partner: "polite", pairAtZero: true,
-          rich: (f, g) => `Pausing under the amber streetlamp before turning down the quiet side street, ${f} sends one more warm goodnight call across the breeze -- ${g}.`,
-          crisp: (f, g) => `From beneath the corner streetlamp, ${f} calls back warmly -- ${g}.`,
-          brief: (f) => `${f} waves once more from beneath the streetlamp.`,
+          rich: (g) => `Give a relaxed wave down the block -- ${g} -- and take that calm confidence right inside with you.`,
+          crisp: (g) => `A relaxed wave down the block -- ${g}.`,
+          brief: () => `A relaxed wave down the block.`,
         },
         {
-          role: "bye", partner: "react", pairAtZero: true,
-          rich: (f, g) => `With the cheerful hum and golden lantern light of the street market glowing behind you, ${f} gives one final easy wave into the cool night -- ${g}.`,
-          crisp: (f, g) => `Walking into the cool night with lantern light behind you, ${f} waves off -- ${g}.`,
-          brief: (f) => `You head home into the cool night with a final wave.`,
+          role: "bye", partner: null, pairAtZero: false,
+          rich: (g) => `Thanks for walking with me. Seriously, every minute like this counts -- one last warm ${g}, and I'll be right here whenever you're ready for the next one.`,
+          crisp: (g) => `Thanks for walking with me -- one last warm ${g}.`,
+          brief: () => `One last warm sign-off until next time.`,
         },
       ],
     },
   ];
 
   // ════════════════════════════════════════════════════════════════════════
-  // IMMERSION SCHEDULE & STAGE COMPILERS (SINGLE-TARGET + DUAL-TARGET)
+  // TRUE 0-TO-HERO IMMERSION PROFILES (40-42 SPANS / ~3-3.5 MIN PER STAGE)
   // ════════════════════════════════════════════════════════════════════════
 
-  // Exact 0-to-Hero profiles:
-  //   startIdx 0 -> [p85, p70, p55] (Narrator ALWAYS stays with you!)
-  //   startIdx 1 -> [p70, p50, p35]
-  //   startIdx 2 -> [p55, p35, p15]
-  //   startIdx 3+-> [p35, p15, p0]  (or [p35, p15, p10dual] in Dual-Target mode)
-  function getStageProfile(band, stage, isDual) {
-    const b = Math.min(3, Math.max(0, Number(band) || 0));
-    const table = [
-      ["p85", "p70", "p55"],
-      ["p70", "p50", "p35"],
-      ["p55", "p35", "p15"],
-      ["p35", "p15", isDual ? "p10dual" : "p0"],
-    ];
-    return table[b][stage] || "p55";
+  function getStageProfile(band, stage) {
+    const b = Math.max(0, Math.min(6, Number(band) || 0));
+    const s = Math.max(0, Math.min(2, Number(stage) || 0));
+    if (b === 0) {
+      if (s === 0) return "p85"; // 85% Base / 15% Target
+      if (s === 1) return "p70"; // 70% Base / 30% Target
+      return "p55";              // 55% Base / 45% Target (NEVER 100% wall on Day 1!)
+    }
+    if (b === 1) {
+      if (s === 0) return "p70"; // 70% Base / 30% Target
+      if (s === 1) return "p50"; // 50% Base / 50% Target
+      return "p35";              // 35% Base / 65% Target
+    }
+    if (b === 2) {
+      if (s === 0) return "p55"; // 55% Base / 45% Target
+      if (s === 1) return "p35"; // 35% Base / 65% Target
+      return "p15";              // 15% Base / 85% Target
+    }
+    if (s === 0) return "p35";   // 35% Base / 65% Target
+    if (s === 1) return "p15";   // 15% Base / 85% Target
+    return "p0";                 // 0% Base / 100% Pure Target ONLY at B1+ Stage 2!
   }
 
-  // Beat indices where an "en" narrator span is emitted for each profile (out of 21 beats)
-  // Plus how many target spans are emitted so total spans ALWAYS lands in 40..42 (inside 38..46)!
   const PROFILE_CFG = {
     p85: {
-      enBeats: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20], // 21 EN
-      extraTgBeats: [],                                               // 21 TG -> 42 total
+      enBeats: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20], // 21 EN + 21 TG = 42
+      extraTgBeats: [],
       enStyle: "rich",
       tgMode: "chunk",
     },
     p70: {
-      enBeats: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20], // 21 EN
-      extraTgBeats: [],                                               // 21 TG -> 42 total
+      enBeats: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20], // 21 EN + 21 TG = 42
+      extraTgBeats: [],
       enStyle: "crisp",
       tgMode: "mid",
     },
     p55: {
-      enBeats: [0,1,2,4,5,6,8,9,11,12,14,15,17,18,19,20],             // 16 EN
-      extraTgBeats: [3,7,10,13,16],                                   // 26 TG -> 42 total
+      enBeats: [0,1,2,3,4,6,7,8,9,11,12,13,15,16,18,19,20],            // 17 EN + 25 TG = 42
+      extraTgBeats: [5,10,14,17],
       enStyle: "crisp",
       tgMode: "line",
-      replyMode: "line",
     },
     p50: {
-      enBeats: [0,1,3,5,6,8,10,12,14,15,17,18,19,20],                 // 14 EN
-      extraTgBeats: [2,4,7,9,11,13,16],                               // 28 TG -> 42 total
+      enBeats: [0,1,3,4,6,7,9,10,12,13,15,16,18,19,20],                // 15 EN + 27 TG = 42
+      extraTgBeats: [2,5,8,11,14,17],
       enStyle: "crisp",
       tgMode: "line",
-      replyMode: "duo",
     },
     p35: {
-      enBeats: [0,2,4,6,8,10,12,14,15,17,18,19,20],                   // 13 EN
-      extraTgBeats: [1,3,5,7,9,11,13,16],                             // 29 TG -> 42 total
+      enBeats: [0,2,4,6,8,10,12,14,16,18,20],                          // 11 EN + 31 TG = 42
+      extraTgBeats: [1,3,5,7,9,11,13,15,17,19],
       enStyle: "brief",
       tgMode: "duo",
       replyMode: "line",
     },
     p15: {
-      enBeats: [0,3,7,11,15,18,20],                                   // 7 EN
-      extraTgBeats: [1,2,4,5,6,8,9,10,12,13,14,16,17,19],             // 35 TG -> 42 total
+      enBeats: [0,3,7,11,15,18,20],                                    // 7 EN + 35 TG = 42
+      extraTgBeats: [1,2,4,5,6,8,9,10,12,13,14,16,17,19],
       enStyle: "brief",
       tgMode: "duo",
       replyMode: "line",
     },
     p0: {
-      enBeats: [],                                                    // 0 EN
-      extraTgBeats: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18], // 40 TG -> 40 total
+      enBeats: [],                                                     // 0 EN + 40 TG = 40
+      extraTgBeats: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],
       enStyle: "brief",
       tgMode: "duo",
       replyMode: "line",
@@ -1465,12 +1349,11 @@
   };
 
   function compileSingleStage(scene, lang, roleBound, band, stage) {
-    const profileKey = getStageProfile(band, stage, false);
+    const profileKey = getStageProfile(band, stage);
     const cfg = PROFILE_CFG[profileKey];
     const enSet = new Set(cfg.enBeats);
     const extraSet = new Set(cfg.extraTgBeats);
     const spans = [];
-    const friend = scene.friendA;
     let lastTgText = "";
 
     for (let i = 0; i < scene.beats.length; i++) {
@@ -1482,14 +1365,13 @@
       if (enSet.has(i)) {
         const rawEn =
           cfg.enStyle === "rich"
-            ? (i % 3 === 2 ? beat.crisp(friend, gloss) : beat.rich(friend, gloss))
+            ? (i % 4 === 3 ? beat.crisp(gloss) : beat.rich(gloss))
             : cfg.enStyle === "crisp"
-              ? (profileKey === "p55" && i % 2 === 1 ? beat.brief(friend, gloss) : beat.crisp(friend, gloss))
-              : beat.brief(friend, gloss);
+              ? (profileKey === "p55" && i % 3 === 2 ? beat.brief(gloss) : beat.crisp(gloss))
+              : beat.brief(gloss);
         spans.push(["en", sanitizeEnglish(rawEn)]);
       }
 
-      // Primary target utterance for this beat
       const beatTgMode = (profileKey === "p85" && i >= 12 && i % 2 === 0) ? "mid" : cfg.tgMode;
       let tgText = buildTargetUtterance(lang, roleBound, beat, beatTgMode, i + stage);
       if (tgText === lastTgText) {
@@ -1498,7 +1380,6 @@
       spans.push([lang, tgText]);
       lastTgText = tgText;
 
-      // Extra conversational target reply on dense-immersion beats (keeps span count at 40-42!)
       if (extraSet.has(i)) {
         const replyBeat = {
           role: beat.partner || ROLE_ORDER[(i + 2) % ROLE_ORDER.length],
@@ -1519,236 +1400,18 @@
   }
 
   // ════════════════════════════════════════════════════════════════════════
-  // COHERENT TWO-FRIEND DUAL-TARGET COMPILER
-  // ONE fluent narrator + Friend A (Target 1) + Friend B (Target 2)
-  // in 6 distinct complementary acts — ZERO echoing, ZERO adjacent T1<->T2!
-  // ════════════════════════════════════════════════════════════════════════
-
-  // Act schedules partition the 21 beats into 6 clean character blocks (A = T1, B = T2).
-  // Every act boundary ALWAYS emits an "en" narrator handoff so T1 and T2 NEVER touch!
-  function getDualActOwners(secondMix) {
-    const mix = Number(secondMix);
-    if (mix === 0) {
-      // Light T2 (~67% T1 / ~33% T2): 4 acts A (14 beats), 2 acts B (7 beats)
-      // Acts: A[0..3], B[4..6], A[7..11], B[12..15], A[16..20] -> 5 acts (4 handoffs)
-      return [
-        "A","A","A","A",
-        "B","B","B",
-        "A","A","A","A","A",
-        "B","B","B","B",
-        "A","A","A","A","A",
-      ];
-    }
-    if (mix === 2) {
-      // Heavy T2 (~38% T1 / ~62% T2): 3 acts A (8 beats), 3 acts B (13 beats)
-      return [
-        "A","A","A",
-        "B","B","B","B",
-        "A","A",
-        "B","B","B","B","B",
-        "A","A","A",
-        "B","B","B","B",
-      ];
-    }
-    // Default / 3-Way Balanced (~52% T1 / ~48% T2): 3 acts A (11 beats), 3 acts B (10 beats)
-    return [
-      "A","A","A",
-      "B","B","B","B",
-      "A","A","A","A",
-      "B","B","B","B",
-      "A","A","A","A",
-      "B","B",
-    ];
-  }
-
-  function dualHandoffText(scene, incomingFriend, beatIdx, isArrival) {
-    if (isArrival) {
-      return sanitizeEnglish(`Right on cue, ${incomingFriend} walks up with a warm grin to join the conversation.`);
-    }
-    const bridges = [
-      `Across the table, ${incomingFriend} jumps in with an easy laugh.`,
-      `Turning toward the sunlit corner, ${incomingFriend} picks up the moment.`,
-      `With a relaxed smile, ${incomingFriend} chimes in from the other chair.`,
-      `Moments later, ${incomingFriend} leans forward to share the next thought.`,
-      `Over on the other side, ${incomingFriend} adds a warm closing note.`,
-    ];
-    return sanitizeEnglish(bridges[beatIdx % bridges.length]);
-  }
-
-  function compileDualStage(scene, lang1, roleBound1, lang2, roleBound2, band, stage, secondMix) {
-    const profileKey = getStageProfile(band, stage, true);
-    const owners = getDualActOwners(secondMix);
-
-    // Find all act-boundary indices (where owner changes from previous beat, plus index 0)
-    const boundarySet = new Set([0]);
-    for (let i = 1; i < owners.length; i++) {
-      if (owners[i] !== owners[i - 1]) boundarySet.add(i);
-    }
-
-    // Decide how many EN spans we want for this profile (ALWAYS >= boundarySet.size so ZERO adjacent T1<->T2!)
-    const targetEnCountByProfile = {
-      p85: 21,
-      p70: 21,
-      p55: 17,
-      p50: 15,
-      p35: 13,
-      p15: 8,
-      p10dual: Math.max(6, boundarySet.size),
-    };
-    const desiredEn = Math.max(boundarySet.size, targetEnCountByProfile[profileKey] || 15);
-    const enStyle =
-      profileKey === "p85"
-        ? "rich"
-        : profileKey === "p70" || profileKey === "p55" || profileKey === "p50"
-          ? "crisp"
-          : "brief";
-    const tgMode =
-      profileKey === "p85"
-        ? "chunk"
-        : profileKey === "p70"
-          ? "mid"
-          : profileKey === "p55" || profileKey === "p50"
-            ? "line"
-            : "duo";
-
-    // Build exact set of EN beats: all act boundaries first, then evenly spaced interior beats
-    const enSet = new Set(boundarySet);
-    if (desiredEn > enSet.size) {
-      const candidates = [];
-      for (let i = 0; i < scene.beats.length; i++) {
-        if (!enSet.has(i)) candidates.push(i);
-      }
-      const needed = desiredEn - enSet.size;
-      for (let k = 0; k < needed && k < candidates.length; k++) {
-        const idx = Math.floor((k * candidates.length) / needed);
-        enSet.add(candidates[idx]);
-      }
-      // Top up sequentially if floor collided
-      for (const c of candidates) {
-        if (enSet.size >= desiredEn) break;
-        enSet.add(c);
-      }
-    }
-
-    // Target total spans = 42 -> need (42 - enSet.size) target spans across 21 beats
-    // Base = 21 target spans (1 per beat), so extra target spans = max(0, 42 - enSet.size - 21)
-    const extraNeeded = Math.max(0, 42 - enSet.size - scene.beats.length);
-    const extraSet = new Set();
-    // Prefer placing extra target spans on non-boundary beats (where the same friend speaks 2 natural lines in a row!)
-    const extraCandidates = [];
-    for (let i = 0; i < scene.beats.length; i++) {
-      if (!enSet.has(i)) extraCandidates.push(i);
-    }
-    for (let i = 0; i < scene.beats.length; i++) {
-      if (enSet.has(i)) extraCandidates.push(i);
-    }
-    for (let k = 0; k < extraNeeded && k < extraCandidates.length; k++) {
-      extraSet.add(extraCandidates[k]);
-    }
-
-    const spans = [];
-    let seenB = false;
-    let lastTgByLang = { [lang1]: "", [lang2]: "" };
-
-    for (let i = 0; i < scene.beats.length; i++) {
-      const beat = scene.beats[i];
-      const isA = owners[i] === "A";
-      const activeLang = isA ? lang1 : lang2;
-      const activeRoles = isA ? roleBound1 : roleBound2;
-      const friend = isA ? scene.friendA : scene.friendB;
-      const isBoundary = i > 0 && owners[i] !== owners[i - 1];
-      const isFirstB = !isA && !seenB;
-      if (!isA) seenB = true;
-
-      const chunk = (i % 2 === 1) ? activeRoles.alt[beat.role] : activeRoles.primary[beat.role];
-      const gloss = enGloss(chunk, stage === 1);
-
-      if (enSet.has(i)) {
-        let rawEn;
-        if (isFirstB && enStyle === "rich") {
-          rawEn = `Right on cue, ${friend} walks up with an easy smile to join the table. ` + beat.rich(friend, gloss);
-        } else if (isFirstB && enStyle !== "brief") {
-          rawEn = `Right on cue, ${friend} joins the scene with a grin. ` + beat.crisp(friend, gloss);
-        } else if (enStyle === "rich") {
-          rawEn = beat.rich(friend, gloss);
-        } else if (enStyle === "crisp") {
-          rawEn = beat.crisp(friend, gloss);
-        } else {
-          rawEn = isBoundary ? dualHandoffText(scene, friend, i, isFirstB) : beat.brief(friend, gloss);
-        }
-        spans.push(["en", sanitizeEnglish(rawEn)]);
-      }
-
-      // Primary target utterance for active friend
-      let tgText = buildTargetUtterance(activeLang, activeRoles, beat, tgMode, i + stage);
-      if (tgText === lastTgByLang[activeLang]) {
-        tgText = buildTargetUtterance(activeLang, activeRoles, beat, tgMode === "chunk" ? "mid" : "duo", i + stage + 1);
-      }
-      spans.push([activeLang, tgText]);
-      lastTgByLang[activeLang] = tgText;
-
-      // Optional follow-up turn by the SAME friend (never crosses languages!)
-      if (extraSet.has(i)) {
-        const replyBeat = {
-          role: beat.partner || ROLE_ORDER[(i + 2) % ROLE_ORDER.length],
-          partner: beat.role,
-          pairAtZero: true,
-        };
-        const replyMode = tgMode === "duo" ? "line" : "mid";
-        let replyText = buildTargetUtterance(activeLang, activeRoles, replyBeat, replyMode, i + stage + 2);
-        if (replyText === lastTgByLang[activeLang]) {
-          replyText = buildTargetUtterance(activeLang, activeRoles, replyBeat, "duo", i + stage + 3);
-        }
-        spans.push([activeLang, replyText]);
-        lastTgByLang[activeLang] = replyText;
-      }
-    }
-
-    return enforceNoAdjacentDual(spans, scene, lang1, lang2);
-  }
-
-  function lowerStart(str) {
-    const s = String(str || "").trim();
-    if (!s) return "";
-    // Keep proper names capitalized (Sam, Maya, Claire, Noah, Ben, Hana, Alex, Lin, Sunday, I)
-    if (/^(Sam|Maya|Claire|Noah|Ben|Hana|Alex|Lin|Sunday|I\b)/.test(s)) return s;
-    return s.charAt(0).toLowerCase() + s.slice(1);
-  }
-
-  // Belt-and-suspenders guard guaranteeing ZERO adjacent T1<->T2 spans
-  function enforceNoAdjacentDual(spans, scene, lang1, lang2) {
-    const out = [];
-    for (let i = 0; i < spans.length; i++) {
-      const cur = spans[i];
-      if (out.length > 0) {
-        const prev = out[out.length - 1];
-        if (prev[0] !== "en" && cur[0] !== "en" && prev[0] !== cur[0]) {
-          const incoming = cur[0] === lang1 ? scene.friendA : scene.friendB;
-          out.push(["en", dualHandoffText(scene, incoming, i, false)]);
-        }
-      }
-      out.push(cur);
-    }
-    return out;
-  }
-
-  // ════════════════════════════════════════════════════════════════════════
   // CHAPTER METADATA & MAIN ENTRYPOINT (compileChapter)
   // ════════════════════════════════════════════════════════════════════════
 
   function buildWhySummary(opts) {
     const {
       langLabel,
-      secondActive,
-      secondLabel,
       startIdx,
       tierCode,
       goalCode,
       skippedKnown,
       reinforced,
       fresh,
-      fresh1,
-      fresh2,
     } = opts;
 
     const tCode = tierCode || DEFAULT_TIER_CODES[Math.min(6, Math.max(0, Number(startIdx) || 0))] || "0";
@@ -1756,24 +1419,11 @@
     const pathTag = gCode && gCode !== tCode ? `${tCode}→${gCode}` : tCode;
     const label1 = langLabel || "Target";
 
-    if (secondActive) {
-      const label2 = secondLabel || "Second Target";
-      if (skippedKnown === 0 && reinforced === 0) {
-        return `Why ${pathTag} Dual (${label1} + ${label2}): Fresh two-friend story · ${fresh1} ${label1} + ${fresh2} ${label2} chunks`;
-      }
-      const parts = [];
-      if (skippedKnown > 0) parts.push(`Skipping ${skippedKnown} known`);
-      if (reinforced > 0) parts.push(`reinforcing ${reinforced} learning`);
-      if (fresh > 0) parts.push(`${fresh} fresh chunks across ${label1} + ${label2}`);
-      if (!parts.length) parts.push(`reviewing familiar ${label1} + ${label2} chunks`);
-      return `Why ${pathTag} Dual: ${parts.join(" · ")}`;
-    }
-
     if (skippedKnown === 0 && reinforced === 0) {
       if (Number(startIdx) === 0) {
-        return `Why ${pathTag}: Fresh start in ${label1} · ${fresh} new Day-1 chunks`;
+        return `Why ${pathTag}: Warm 1-on-1 Day-1 guide in ${label1} · ${fresh} fresh bedrock chunks`;
       }
-      return `Why ${pathTag}: Fresh ${tCode} story in ${label1} · ${fresh} new chunks`;
+      return `Why ${pathTag}: Personal ${tCode} guide in ${label1} · ${fresh} fresh chunks`;
     }
 
     const parts = [];
@@ -1782,7 +1432,7 @@
     if (fresh > 0) {
       parts.push(Number(startIdx) === 0 ? `${fresh} fresh Day-1 chunks` : `${fresh} fresh chunks`);
     }
-    if (!parts.length) parts.push(`revisiting familiar ${label1} callbacks`);
+    if (!parts.length) parts.push(`revisiting familiar ${label1} phrases with you`);
     return `Why ${pathTag}: ${parts.join(" · ")}`;
   }
 
@@ -1795,26 +1445,35 @@
     const secondLangRaw = cfg.secondLang && cfg.secondLang !== "none" && cfg.secondLang !== lang ? cfg.secondLang : "none";
     const secondActive = secondLangRaw !== "none";
     const secondLabel = secondActive ? (cfg.secondLabel || (cfg.secondSeedSpec && cfg.secondSeedSpec.label) || secondLangRaw) : "";
-    const secondStartIdx = secondActive ? Math.max(0, Math.min(6, Number(cfg.secondStartIdx ?? startIdx) || 0)) : 0;
-    const secondMix = cfg.secondMix === undefined || cfg.secondMix === null ? 1 : Number(cfg.secondMix);
     const heardConcepts = cfg.heardConcepts && typeof cfg.heardConcepts === "object" ? cfg.heardConcepts : {};
     const chapterNum = Math.max(1, Number(cfg.chapterNum) || 1);
     const tierCode = cfg.tierCode || DEFAULT_TIER_CODES[startIdx] || "0";
     const goalCode = cfg.goalCode || DEFAULT_TIER_CODES[goalIdx] || tierCode;
 
-    // Dual-target chunk split by secondMix (0=Light 5+3, 1=Balanced 4+4, 2=Heavy 3+5)
-    const dualMax1 = secondMix === 0 ? 5 : secondMix === 2 ? 3 : 4;
-    const dualMax2 = secondMix === 0 ? 3 : secondMix === 2 ? 5 : 4;
+    // 3-Language (Second Target) mode requires Live AI (OpenRouter / OpenAI) --
+    // static scaffold templates cannot deliver natural trilingual companion coaching.
+    if (secondActive) {
+      return {
+        id: `live-ai-req-${lang}+${secondLangRaw}-b${startIdx}`,
+        num: chapterNum,
+        minProf: startIdx,
+        bandProf: startIdx,
+        goalProf: goalIdx,
+        requiresLiveAi: true,
+        dualPair: `${lang}|${secondLangRaw}`,
+        title: `3-Language Mode · Live AI Required`,
+        why: `3-language companion flow (${langLabel} + ${secondLabel}) requires Live AI (OpenRouter / OpenAI key in Advanced)`,
+        subtitle: `Connect an AI key for live trilingual coaching, or set Second Target to None for instant 2-language companion audio`,
+        tracks: [],
+      };
+    }
 
     const tracks = [];
     const usedT1Phrases = [];
-    const usedT2Phrases = [];
     let primaryPick1 = null;
-    let primaryPick2 = null;
     const scenePair = [];
 
     for (let trackOffset = 0; trackOffset < 2; trackOffset++) {
-      // Rotate across the 4 atmospheric scenes deterministically by chapter & track
       const sceneIdx = (((chapterNum - 1) * 2) + trackOffset) % SCENES.length;
       const scene = SCENES[sceneIdx];
       scenePair.push(scene);
@@ -1826,106 +1485,49 @@
         chapterNum,
         trackOffset,
         seedSpec: cfg.seedSpec || null,
-        maxChunks: secondActive ? dualMax1 : (startIdx <= 1 ? 5 : 6),
+        maxChunks: startIdx <= 1 ? 5 : 6,
         excludePhrases: trackOffset > 0 ? usedT1Phrases : null,
       });
       if (trackOffset === 0) primaryPick1 = pick1;
       for (const c of pick1.picked) usedT1Phrases.push(c.p);
 
       const roleBound1 = bindRoles(pick1.picked);
-
-      if (!secondActive) {
-        const levels = {
-          0: compileSingleStage(scene, lang, roleBound1, startIdx, 0),
-          1: compileSingleStage(scene, lang, roleBound1, startIdx, 1),
-          2: compileSingleStage(scene, lang, roleBound1, startIdx, 2),
-        };
-        const vocab = pick1.picked.map((c) => c.p).join(" · ");
-        tracks.push({
-          id: `${chapterNum}-${trackOffset + 1}`,
-          title: scene.trackTitle(langLabel),
-          focus: `Chunks: ${vocab}`,
-          vocab,
-          chunks: pick1.picked.map((c) => ({ p: c.p, m: c.m, lang: c.lang || lang })),
-          levels,
-        });
-      } else {
-        const pick2 = pickChunksForUser({
-          lang: secondLangRaw,
-          startIdx: secondStartIdx,
-          heardConcepts,
-          chapterNum,
-          trackOffset,
-          seedSpec: cfg.secondSeedSpec || null,
-          maxChunks: dualMax2,
-          excludePhrases: trackOffset > 0 ? usedT2Phrases : null,
-        });
-        if (trackOffset === 0) primaryPick2 = pick2;
-        for (const c of pick2.picked) usedT2Phrases.push(c.p);
-
-        const roleBound2 = bindRoles(pick2.picked);
-        // Use the gentler starting point when dual so a Day-1 second language never hits a wall
-        const effectiveDualBand = Math.min(startIdx, secondStartIdx);
-
-        const levels = {
-          0: compileDualStage(scene, lang, roleBound1, secondLangRaw, roleBound2, effectiveDualBand, 0, secondMix),
-          1: compileDualStage(scene, lang, roleBound1, secondLangRaw, roleBound2, effectiveDualBand, 1, secondMix),
-          2: compileDualStage(scene, lang, roleBound1, secondLangRaw, roleBound2, effectiveDualBand, 2, secondMix),
-        };
-
-        const vocab1 = pick1.picked.map((c) => c.p).join(" · ");
-        const vocab2 = pick2.picked.map((c) => c.p).join(" · ");
-        const allChunks = [
-          ...pick1.picked.map((c) => ({ p: c.p, m: c.m, lang: c.lang || lang })),
-          ...pick2.picked.map((c) => ({ p: c.p, m: c.m, lang: c.lang || secondLangRaw })),
-        ];
-
-        tracks.push({
-          id: `${chapterNum}-${trackOffset + 1}`,
-          title: scene.dualTitle(langLabel, secondLabel),
-          focus: `${lang}: ${vocab1}  |  ${secondLangRaw}: ${vocab2}`,
-          vocab: allChunks.map((c) => c.p).join(" · "),
-          chunks: allChunks,
-          levels,
-        });
-      }
+      const levels = {
+        0: compileSingleStage(scene, lang, roleBound1, startIdx, 0),
+        1: compileSingleStage(scene, lang, roleBound1, startIdx, 1),
+        2: compileSingleStage(scene, lang, roleBound1, startIdx, 2),
+      };
+      const vocab = pick1.picked.map((c) => c.p).join(" · ");
+      tracks.push({
+        id: `${chapterNum}-${trackOffset + 1}`,
+        title: scene.trackTitle(langLabel),
+        focus: `With you: ${vocab}`,
+        vocab,
+        chunks: pick1.picked.map((c) => ({ p: c.p, m: c.m, lang: c.lang || lang })),
+        levels,
+      });
     }
 
-    const skippedKnown = (primaryPick1 ? primaryPick1.skippedKnownCount : 0) + (primaryPick2 ? primaryPick2.skippedKnownCount : 0);
-    const reinforced = (primaryPick1 ? primaryPick1.reinforcedCount : 0) + (primaryPick2 ? primaryPick2.reinforcedCount : 0);
-    const fresh1 = primaryPick1 ? primaryPick1.freshCount : 0;
-    const fresh2 = primaryPick2 ? primaryPick2.freshCount : 0;
-    const fresh = fresh1 + fresh2;
+    const skippedKnown = primaryPick1 ? primaryPick1.skippedKnownCount : 0;
+    const reinforced = primaryPick1 ? primaryPick1.reinforcedCount : 0;
+    const fresh = primaryPick1 ? primaryPick1.freshCount : 0;
 
     const why = buildWhySummary({
       langLabel,
-      secondActive,
-      secondLabel,
       startIdx,
       tierCode,
       goalCode,
       skippedKnown,
       reinforced,
       fresh,
-      fresh1,
-      fresh2,
     });
 
-    const chapterId = secondActive
-      ? `scaffold-${lang}+${secondLangRaw}-b${startIdx}-ch${chapterNum}`
-      : `scaffold-${lang}-b${startIdx}-ch${chapterNum}`;
+    const chapterId = `companion-${lang}-b${startIdx}-ch${chapterNum}`;
+    const chapterTitle = chapterNum === 1 && startIdx === 0
+      ? `First Walk Together in ${langLabel}`
+      : `${scenePair[0].name} in ${langLabel}`;
 
-    const chapterTitle = secondActive
-      ? `${scenePair[0].name} & ${scenePair[1].name}`
-      : chapterNum === 1 && startIdx === 0
-        ? `First Steps in ${langLabel}`
-        : `${scenePair[0].name} in ${langLabel}`;
-
-    const chapterSubtitle = secondActive
-      ? `Two-friend stories in ${langLabel} & ${secondLabel} · ${scenePair[0].name} & ${scenePair[1].name}`
-      : `${scenePair[0].subtitle}`;
-
-    const chapter = {
+    return {
       id: chapterId,
       num: chapterNum,
       minProf: startIdx,
@@ -1934,14 +1536,9 @@
       isScaffold: true,
       title: chapterTitle,
       why,
-      subtitle: chapterSubtitle,
+      subtitle: scenePair[0].subtitle,
       tracks,
     };
-    if (secondActive) {
-      chapter.dualPair = `${lang}|${secondLangRaw}`;
-    }
-
-    return chapter;
   }
 
   const api = {

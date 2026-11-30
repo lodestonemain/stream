@@ -565,6 +565,35 @@
       background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .fc-btn.yes { background: var(--accent); border-color: var(--accent); color: #04130d; }
+    .second-ai-notice {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--amber);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .second-ai-notice.show { display: flex; }
+    .second-ai-notice button {
+      flex-shrink: 0;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 0;
+      background: var(--amber);
+      color: #161004;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .ch-card.live-ai-gate { border-color: rgba(245, 158, 11, 0.45); }
+    .ch-card.live-ai-gate .focus-line { color: var(--amber); }
   </style>
 </head>
 <body>
@@ -638,6 +667,10 @@
                 <button type="button" data-bmix="1" class="active">3-Way</button>
                 <button type="button" data-bmix="2">Heavy</button>
               </div>
+            </div>
+            <div id="second-ai-notice" class="second-ai-notice">
+              <span>✦ 3-language companion mode requires Live AI (OpenRouter / OpenAI key in Advanced).</span>
+              <button id="connect-ai-key-btn" type="button">Connect AI Key</button>
             </div>
           </div>
         </div>
@@ -754,10 +787,10 @@
             </label>
             <label class="field">
               <span class="label">
-                <span>OpenRouter Key</span>
+                <span>OpenRouter / OpenAI Key</span>
                 <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Keys ↗</a>
               </span>
-              <input id="llm-key" class="inp mono" type="password" placeholder="sk-or-v1-… (optional)" autocomplete="off" />
+              <input id="llm-key" class="inp mono" type="password" placeholder="sk-or-v1-… or sk-… (optional)" autocomplete="off" />
             </label>
           </div>
           <div class="field">
@@ -845,11 +878,9 @@
     </div>
   </main>
 
-  <script src="lexicon-db.js?v=19"></script>
-  <script src="scaffold-engine.js?v=19"></script>
-  <script src="tracks-es-zh.js?v=19"></script>
-  <script src="tracks-dual-sv.js?v=19"></script>
-  <script src="curriculum.js?v=19"></script>
+  <script src="lexicon-db.js?v=20"></script>
+  <script src="scaffold-engine.js?v=20"></script>
+  <script src="curriculum.js?v=20"></script>
   <script>
     (function () {
       "use strict";
@@ -857,20 +888,11 @@
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
-        CHAPTERS: LEGACY_CHAPTERS,
+        CHAPTERS: BASE_CHAPTERS,
         EXPANSIONS,
         LANGUAGE_CATALOG,
         buildStarterChapter,
       } = window.LS_CURRICULUM;
-      const LONG_ES_ZH = (window.LS_TRACKS_ES_ZH && window.LS_TRACKS_ES_ZH.CHAPTERS) || {};
-      const LONG_SV = (window.LS_TRACKS_DUAL_SV && window.LS_TRACKS_DUAL_SV.SV_CHAPTERS) || null;
-      const DUAL_TARGET_CHAPTERS = (window.LS_TRACKS_DUAL_SV && window.LS_TRACKS_DUAL_SV.DUAL_TARGET_CHAPTERS) || {};
-      const BASE_CHAPTERS = {
-        ...LEGACY_CHAPTERS,
-        ...(LONG_ES_ZH["es-AR"] ? { "es-AR": LONG_ES_ZH["es-AR"] } : {}),
-        ...(LONG_ES_ZH["zh-CN"] ? { "zh-CN": LONG_ES_ZH["zh-CN"] } : {}),
-        ...(Array.isArray(LONG_SV) && LONG_SV.length ? { "sv-SE": LONG_SV } : {}),
-      };
       const VOICE_PAIRS = structuredClone(BASE_VOICE_PAIRS);
       const $ = (id) => document.getElementById(id);
       const player = $("player");
@@ -942,58 +964,58 @@
         },
       };
 
-      // True 0-to-Hero Main-Narrator Immersion Protocol:
-      // ONE fluent narrator stays with you from Absolute Zero (85% → 70% → 55% BASE, NEVER a 100% wall on Day 1!)
-      // seamlessly shifting from majority Base → majority Target → 100% Pure Immersion ONLY at B1+/B2+!
+      // True 0-to-Hero Direct-to-You Caring Companion Immersion Protocol:
+      // ONE warm, fluent friend walks RIGHT BESIDE YOU from Absolute Zero (85% → 70% → 55% BASE, NEVER a 100% wall on Day 1!)
+      // talking directly TO YOU and genuinely caring that you understand, seamlessly shifting into pure Target ONLY at B1+/B2+!
       const TIER_BAND_META = [
         {
-          why: "True Day-1 zero: 4-5 bedrock greetings & coffee basics inside a cozy narrator-led walk",
-          levels: (b) => [`1 · Story (85% ${b})`, `2 · Weave (70% ${b})`, `3 · Stew (55% ${b})`],
-          aiL0: "85% BASE / 15% TARGET — Warm, unhurried main narrator introduces ONLY 4-5 absolute Day-1 beginner words/chunks inside a cozy continuous story. Repeat each chunk organically 5-7 times across vivid moments (ZERO 'X means Y' drills!).",
-          aiL1: "70% BASE / 30% TARGET — Same fluent narrator continues the story, weaving those exact 4-5 Day-1 chunks into tiny friendly greetings & short 2-3 word exchanges with plenty of BASE warmth.",
-          aiL2: "55% BASE / 45% TARGET — NEVER jump to 100% target at Level 0! The fluent narrator STAYS WITH YOU, letting those exact 4-5 Day-1 chunks carry every greeting, order, and reaction while BASE narration keeps everything effortless and playful.",
+          why: "True Day-1 zero: 4-5 bedrock phrases with a warm friend talking right to you",
+          levels: (b) => [`1 · With You (85% ${b})`, `2 · Weave (70% ${b})`, `3 · Stew (55% ${b})`],
+          aiL0: "85% BASE / 15% TARGET — Talk directly TO THE LISTENER ('you & me') like a warm, patient friend walking right beside them. Introduce ONLY 4-5 absolute Day-1 chunks, checking in warmly that they feel comfortable and repeating each chunk organically 5-7 times (ZERO 3rd-person stories, ZERO 'X means Y' drills!).",
+          aiL1: "70% BASE / 30% TARGET — Stay right with the listener in 2nd person ('you & me'), bringing those exact 4-5 Day-1 chunks back into natural 2-3 word real-life moments with warm check-ins.",
+          aiL2: "55% BASE / 45% TARGET — NEVER jump to 100% target at Level 0! Stay right beside the listener in BASE while letting those exact 4-5 Day-1 chunks carry the greetings, asks, and reactions so they really marinate effortlessly.",
         },
         {
-          why: "Everyday neighborhood chunks so you can hang out, order & chat without freezing",
-          levels: (b) => [`1 · Story (70% ${b})`, "2 · Weave (50/50)", `3 · Marinate (35% ${b})`],
-          aiL0: "70% BASE / 30% TARGET — Warm main narrator walks through a lively neighborhood scene unpacking 5 practical everyday chunks organically (5-7 natural repetitions, zero robotic drills).",
-          aiL1: "50% BASE / 50% TARGET — Relaxed bilingual story & banter weaving those exact chunks across multiple natural moments.",
-          aiL2: "35% BASE / 65% TARGET — Majority target dialogue & storytelling where those chunks stew and repeat playfully while the narrator stays nearby in BASE for smooth transitions.",
+          why: "Everyday neighborhood phrases so you can hang out, order & chat without freezing",
+          levels: (b) => [`1 · With You (70% ${b})`, "2 · Weave (50/50)", `3 · Marinate (35% ${b})`],
+          aiL0: "70% BASE / 30% TARGET — Warm friend talking directly TO YOU, walking you through 5 practical everyday chunks with genuine care and 5-7 organic repetitions (ZERO 3rd-person stories, zero drills).",
+          aiL1: "50% BASE / 50% TARGET — Relaxed 1-on-1 bilingual back-and-forth weaving those exact chunks across everyday situations around YOU.",
+          aiL2: "35% BASE / 65% TARGET — Majority target conversation speaking right to YOU so those chunks stew and click naturally while your companion stays nearby in BASE.",
         },
         {
-          why: "Telling everyday stories, reacting naturally & keeping a conversation moving",
-          levels: (b) => [`1 · Story (55% ${b})`, `2 · Weave (35% ${b})`, `3 · Marinate (15% ${b})`],
-          aiL0: "55% BASE / 45% TARGET — Engaging narrator-led story weaving 5 everyday storytelling & reaction chunks naturally.",
-          aiL1: "35% BASE / 65% TARGET — Rich majority-target story with occasional warm BASE narrator transitions.",
-          aiL2: "15% BASE / 85% TARGET — Deep playful immersion letting those chunks stew across a lively story with minimal BASE touchpoints.",
+          why: "Sharing everyday moments, reacting naturally & keeping a chat moving",
+          levels: (b) => [`1 · Guided (55% ${b})`, `2 · Weave (35% ${b})`, `3 · Marinate (15% ${b})`],
+          aiL0: "55% BASE / 45% TARGET — Engaging 1-on-1 companion talking directly to YOU, weaving 5 everyday reaction & conversation chunks naturally.",
+          aiL1: "35% BASE / 65% TARGET — Rich majority-target conversation with YOU and occasional warm BASE check-ins.",
+          aiL2: "15% BASE / 85% TARGET — Deep playful immersion letting those chunks stew in direct conversation with YOU and minimal BASE touchpoints.",
         },
         {
           why: "Handling unpredictable plans, opinions & real friend banter at natural rhythm",
           levels: (b) => [`1 · Brief (35% ${b})`, `2 · Flow (15% ${b})`, "3 · Full Target"],
-          aiL0: "35% BASE / 65% TARGET — Conversational narrator framing 5 natural opinion, wish & banter chunks inside a vivid friend hangout.",
-          aiL1: "15% BASE / 85% TARGET — Fast, warm majority-target conversation and banter.",
-          aiL2: "0% BASE / 100% TARGET — Full natural-speed target storytelling letting the listener stew and marinate completely in the scene.",
+          aiL0: "35% BASE / 65% TARGET — Warm companion talking directly with YOU, framing 5 natural opinion, wish & banter chunks.",
+          aiL1: "15% BASE / 85% TARGET — Fast, warm majority-target conversation directly with YOU.",
+          aiL2: "0% BASE / 100% TARGET — Full natural-speed target conversation directly with YOU, letting you marinate completely in the flow.",
         },
         {
           why: "Street banter, subtle humor & fast social nuance locals actually use",
           levels: (b) => [`1 · Brief (20% ${b})`, `2 · Flow (10% ${b})`, "3 · Full Target"],
-          aiL0: "20% BASE / 80% TARGET — Sharp BASE-led nuance framing unpacking 5 rich colloquial idioms & social turns.",
-          aiL1: "10% BASE / 90% TARGET — Idiomatic native-paced conversation weaving those idioms naturally.",
-          aiL2: "0% BASE / 100% TARGET — Unfiltered local native storytelling & playful riffing.",
+          aiL0: "20% BASE / 80% TARGET — Sharp, friendly BASE touchpoints unpacking 5 rich colloquial turns directly with YOU.",
+          aiL1: "10% BASE / 90% TARGET — Idiomatic native-paced conversation directly with YOU.",
+          aiL2: "0% BASE / 100% TARGET — Unfiltered local native riffing and playful conversation right with YOU.",
         },
         {
-          why: "Rapid colloquial storytelling, cultural subtext & effortless understatement",
+          why: "Rapid colloquial flow, cultural subtext & effortless understatement",
           levels: (b) => [`1 · Nuance (15% ${b})`, "2 · Native Flow", "3 · Pure Immersion"],
-          aiL0: "15% BASE / 85% TARGET — Brief BASE framing on subtle cultural & colloquial turns.",
-          aiL1: "5% BASE / 95% TARGET — Rich podcast-grade native banter and fast storytelling.",
-          aiL2: "0% BASE / 100% TARGET — Pure native flow with humor, understatement & local rhythm.",
+          aiL0: "15% BASE / 85% TARGET — Brief BASE framing on subtle cultural & colloquial turns directly with YOU.",
+          aiL1: "5% BASE / 95% TARGET — Rich podcast-grade native conversation directly with YOU.",
+          aiL2: "0% BASE / 100% TARGET — Pure native flow with humor, understatement & local rhythm talking right to YOU.",
         },
         {
           why: "Native-grade wit, layered subtext & unscripted local rhythm",
           levels: (b) => [`1 · Subtext (10% ${b})`, "2 · Native Flow", "3 · Pure Immersion"],
-          aiL0: "10% BASE / 90% TARGET — Ultra-brief BASE touchpoint on rare idioms & subtext.",
-          aiL1: "5% BASE / 95% TARGET — Effortless native storytelling with wit.",
-          aiL2: "0% BASE / 100% TARGET — Unscripted-feeling native mastery — layered wit, callbacks & playful banter.",
+          aiL0: "10% BASE / 90% TARGET — Ultra-brief BASE touchpoint on rare idioms & subtext directly with YOU.",
+          aiL1: "5% BASE / 95% TARGET — Effortless native conversation with wit directly with YOU.",
+          aiL2: "0% BASE / 100% TARGET — Unscripted-feeling native mastery — layered wit, callbacks & playful banter right with YOU.",
         },
       ];
 
@@ -1114,8 +1136,48 @@
       if (!usersCost || typeof usersCost !== "object") usersCost = {};
       let sessionCost = { billedUsd: 0, calcUsd: 0, localEquivUsd: 0, llmCalls: 0, ttsChars: 0, localChars: 0 };
 
-      function dualPairKey(a, b) {
-        return [a, b].sort().join("|");
+      function isSecondTargetActive(bLang = bridgeLang, l = lang) {
+        return Boolean(bLang && bLang !== "none" && bLang !== l && bLang !== baseLang && VOICE_PAIRS[bLang]);
+      }
+
+      function openAiKeyDrawer() {
+        const drawer = $("byok-drawer");
+        if (!drawer) return;
+        drawer.open = true;
+        drawer.scrollIntoView({ behavior: "smooth", block: "start" });
+        setTimeout(() => { try { $("llm-key").focus(); } catch {} }, 360);
+      }
+
+      function buildThreeLangGateChapter(l, pIdx, bLang) {
+        const l1 = VOICE_PAIRS[l]?.label || l;
+        const l2 = VOICE_PAIRS[bLang]?.label || bLang;
+        const tier = profTier(l, pIdx);
+        const live = typeof hasLiveAiConfigured === "function" && hasLiveAiConfigured();
+        return {
+          id: `live-ai-gate-${l}+${bLang}-b${pIdx}`,
+          num: 1,
+          minProf: Number(pIdx),
+          bandProf: Number(pIdx),
+          isThreeLangGate: true,
+          requiresLiveAi: !live,
+          dualPair: `${l}|${bLang}`,
+          title: live ? `Ready · ${l1} + ${l2} Live Companion` : `3-Language Mode · Live AI Required`,
+          why: live
+            ? `Live AI trilingual companion ready for ${l1} (${tier.code}) + ${l2}`
+            : `3-language companion mode (${l1} + ${l2}) requires Live AI (OpenRouter or OpenAI key in Advanced)`,
+          subtitle: live
+            ? `Tap Play or ✦ AI Fresh to generate a direct-to-you trilingual walk`
+            : `Connect an OpenRouter / OpenAI key for live 3-language coaching, or set Second Target to None for instant 2-language audio`,
+          tracks: [{
+            id: "1-1",
+            title: `${l1} + ${l2} Companion`,
+            focus: live
+              ? `Live AI will craft a 1-on-1 trilingual guide tailored to you`
+              : `Requires OpenRouter / OpenAI key in Advanced`,
+            vocab: `${l1} + ${l2}`,
+            levels: { 0: [], 1: [], 2: [] },
+          }],
+        };
       }
 
       // Build or retrieve the dedicated chapter deck for (lang, startIdx, optional secondTarget)!
@@ -1130,70 +1192,49 @@
       function compileScaffoldForBand(l = lang, sIdx = effectiveStartIdx(lang), bLang = bridgeLang, chapterNum = 1) {
         if (!window.LS_SCAFFOLD_ENGINE || typeof window.LS_SCAFFOLD_ENGINE.compileChapter !== "function") return null;
         const clamped = Math.max(0, Math.min(6, Number(sIdx) || 0));
-        const hasSecond = Boolean(bLang && bLang !== "none" && bLang !== l && VOICE_PAIRS[bLang]);
+        const hasSecond = isSecondTargetActive(bLang, l);
+        if (hasSecond) return null; // 3-language mode requires Live AI
         const gIdx = Math.max(clamped, Math.min(6, Number(profByLang[l] ?? profIdx ?? clamped)));
         return window.LS_SCAFFOLD_ENGINE.compileChapter({
           lang: l,
           langLabel: VOICE_PAIRS[l]?.label || l,
           startIdx: clamped,
           goalIdx: gIdx,
-          secondLang: hasSecond ? bLang : "none",
-          secondLabel: hasSecond ? (VOICE_PAIRS[bLang]?.label || bLang) : "",
-          secondStartIdx: hasSecond ? effectiveStartIdx(bLang) : 0,
-          secondMix: bridgeMix,
+          secondLang: "none",
           heardConcepts,
           chapterNum,
           seedSpec: LANGUAGE_CATALOG[l] || VOICE_PAIRS[l],
-          secondSeedSpec: hasSecond ? (LANGUAGE_CATALOG[bLang] || VOICE_PAIRS[bLang]) : null,
           tierCode: profTier(l, clamped).code,
           goalCode: profTier(l, gIdx).code,
         });
       }
 
-      function hasUserKnowledgeFor(l, bLang = "none") {
-        const vals = Object.values(heardConcepts || {});
-        return vals.some((c) => c && (c.lang === l || (bLang !== "none" && c.lang === bLang)) && (c.status === "known" || (c.count || 0) >= 1));
-      }
-
       function chaptersForBand(l = lang, pIdx = effectiveStartIdx(lang), bLang = bridgeLang) {
-        const hasSecond = Boolean(bLang && bLang !== "none" && bLang !== l && VOICE_PAIRS[bLang]);
+        const hasSecond = isSecondTargetActive(bLang, l);
         const bKeyLang = hasSecond ? bLang : "none";
         const bk = bandKey(l, pIdx, bKeyLang);
         if (chaptersByBand[bk]) return chaptersByBand[bk];
 
         const tier = profTier(l, pIdx);
         const meta = bandMetaFor(pIdx);
-        const dualPool = hasSecond ? (DUAL_TARGET_CHAPTERS[dualPairKey(l, bLang)] || []) : [];
-        const basePool = chaptersByLang[l] || [];
-        const exactHandcrafted = (hasSecond ? dualPool : basePool).find((c) => Number(c.minProf ?? -1) === Number(pIdx));
-
         const deckList = [];
-        // Prefer universal personalized Scaffold-Script whenever:
-        // (1) no exact handcrafted chapter exists for this language / level / dual-target pair (works for ALL 18+ languages & custom locales!), OR
-        // (2) the system already knows chunks about this user (so we skip mastered chunks and reinforce learning chunks!)
-        const useScaffold = !exactHandcrafted || hasUserKnowledgeFor(l, bKeyLang);
-        const compiled = useScaffold ? compileScaffoldForBand(l, pIdx, bKeyLang, 1) : null;
-        if (compiled && compiled.tracks && compiled.tracks.length) {
-          deckList.push(compiled);
-        } else if (exactHandcrafted) {
-          const clone = structuredClone(exactHandcrafted);
-          clone.id = `${bk}-ch1`;
-          clone.num = 1;
-          clone.bandProf = Number(pIdx);
-          clone.why = clone.why || `Why ${tier.code}: ${meta.why}`;
-          clone.tracks = (clone.tracks || []).map((t, i) => ({ ...t, id: `1-${i + 1}` }));
-          deckList.push(clone);
-        } else {
-          const fallbackCompiled = compileScaffoldForBand(l, pIdx, bKeyLang, 1);
-          if (fallbackCompiled) deckList.push(fallbackCompiled);
-          else if (basePool[0]) {
-            const clone = structuredClone(basePool[0]);
-            clone.id = `${bk}-ch1`;
-            clone.num = 1;
-            clone.bandProf = Number(pIdx);
-            clone.why = clone.why || `Why ${tier.code}: ${meta.why}`;
-            clone.tracks = (clone.tracks || []).map((t, i) => ({ ...t, id: `1-${i + 1}` }));
-            deckList.push(clone);
+
+        if (!hasSecond) {
+          // ALWAYS use the Direct-to-You Caring Companion Engine for 2-language mode!
+          const compiled = compileScaffoldForBand(l, pIdx, "none", 1);
+          if (compiled && compiled.tracks && compiled.tracks.length) {
+            deckList.push(compiled);
+          } else {
+            const basePool = chaptersByLang[l] || [];
+            if (basePool[0]) {
+              const clone = structuredClone(basePool[0]);
+              clone.id = `${bk}-ch1`;
+              clone.num = 1;
+              clone.bandProf = Number(pIdx);
+              clone.why = clone.why || `Why ${tier.code}: ${meta.why}`;
+              clone.tracks = (clone.tracks || []).map((t, i) => ({ ...t, id: `1-${i + 1}` }));
+              deckList.push(clone);
+            }
           }
         }
 
@@ -1208,6 +1249,11 @@
             c.tracks = (c.tracks || []).map((t, i) => ({ ...t, id: `${c.num}-${i + 1}` }));
             deckList.push(c);
           }
+        }
+
+        // For 3-language mode with no saved Live AI chapters yet, show honest Live-AI gate card
+        if (hasSecond && deckList.length === 0) {
+          deckList.push(buildThreeLangGateChapter(l, pIdx, bLang));
         }
 
         chaptersByBand[bk] = deckList;
@@ -1423,9 +1469,18 @@
         if ($("start-hint")) $("start-hint").textContent = tail;
       }
 
+      function renderSecondAiNotice() {
+        const box = $("second-ai-notice");
+        if (!box) return;
+        const active = isSecondTargetActive();
+        const needsAi = active && !(typeof hasLiveAiConfigured === "function" && hasLiveAiConfigured());
+        box.classList.toggle("show", needsAi);
+      }
+
       function renderBridgeControls() {
-        const active = bridgeLang !== "none" && bridgeLang !== lang && bridgeLang !== baseLang && Boolean(VOICE_PAIRS[bridgeLang]);
+        const active = isSecondTargetActive();
         $("bridge-controls").style.display = active ? "flex" : "none";
+        renderSecondAiNotice();
         if (!active) { updateQueueTargetTag(); return; }
         const sc = scaleFor(bridgeLang);
         const bProf = Math.max(0, Math.min(6, Number(profByLang[bridgeLang] ?? 2)));
@@ -1607,6 +1662,7 @@
             const h = await res.json().catch(() => ({}));
             cloudHasLlm = Boolean(h.hasOpenRouter);
             renderAiPill();
+            refreshThreeLangGateIfLive();
           }
         } catch {}
       }
@@ -1632,15 +1688,21 @@
         for (const [bk, arr] of Object.entries(chaptersByBand)) {
           if ((bk.startsWith(`${forLang}|`) || bk.includes(`+${forLang}|`) || bk.startsWith(`${forLang}+`)) && Array.isArray(arr)) pools.push(arr);
         }
-        for (const arr of Object.values(DUAL_TARGET_CHAPTERS)) {
-          if (Array.isArray(arr)) pools.push(arr);
-        }
         for (const chs of pools) {
           for (const ch of chs) {
             for (const tr of (ch.tracks || [])) {
               for (const c of (tr.chunks || [])) {
                 if (String(c.p || "").trim().toLowerCase() === needle) return c.m || "";
               }
+            }
+          }
+        }
+        const lexLang = window.LS_LEXICON_DB && window.LS_LEXICON_DB[forLang];
+        if (lexLang && typeof lexLang === "object") {
+          for (const tierArr of Object.values(lexLang)) {
+            if (!Array.isArray(tierArr)) continue;
+            for (const c of tierArr) {
+              if (String(c.p || "").trim().toLowerCase() === needle) return c.m || "";
             }
           }
         }
@@ -2018,9 +2080,10 @@
             ? `Split the target-language moments roughly 60% ${langLabel} and 40% ${bLabel} across all 3 stages.`
             : `Weave ${bLabel} gently (~25% of target moments) alongside ${langLabel}.`;
           bridgeInstruction = [
-            `DUAL-TARGET SINGLE-NARRATOR PROTOCOL: The listener is learning BOTH ${langLabel} (tag "${forLang}") AND ${bLabel} (tag "${forBridge}").`,
-            `HARD BAN — NEVER REPEAT THE SAME SENTENCE IN 3 LANGUAGES! That ruins passive immersion. Instead, ONE fluent trilingual narrator tells ONE continuous story with TWO distinct characters in the SAME scene: Friend A carries natural ${langLabel} moments (strictly at ${startTier.label}), and Friend B carries DIFFERENT, complementary ${bLabel} moments (strictly at ${bStartTier.label}, nudging gently toward ${bGoalTier.label}).`,
-            `Every single span MUST advance the same story chronologically — ZERO unsynced inserts, ZERO translating what the other character just said!`,
+            `DIRECT-TO-YOU TRILINGUAL COMPANION PROTOCOL: The listener is learning BOTH ${langLabel} (tag "${forLang}") AND ${bLabel} (tag "${forBridge}").`,
+            `HARD BANS: (1) NEVER repeat or translate the same sentence mechanically in 3 languages! (2) NEVER invent 3rd-person stories about fictional characters!`,
+            `Instead, YOU are ONE warm, caring trilingual friend talking DIRECTLY TO THE LISTENER ("you & me"): guide YOU through distinct real-life moments in ${langLabel} (strictly at ${startTier.label}) and complementary moments in ${bLabel} (strictly at ${bStartTier.label}, nudging gently toward ${bGoalTier.label}), warmly contrasting how they feel and checking in so YOU never mix them up.`,
+            `Always separate ${langLabel} and ${bLabel} spans cleanly with a warm ${baseLabel} bridge so the listener's ear switches effortlessly.`,
             mixRule,
           ].join(" ");
         }
@@ -2034,34 +2097,35 @@
         const l1Rule = bMeta.aiL1.replace(/BASE/g, baseLabel);
         const l2Rule = bMeta.aiL2.replace(/BASE/g, baseLabel);
         const nudgeNote = sIdx === 0
-          ? `TRUE ABSOLUTE ZERO ANCHOR: The listener starts from LITERALLY ZERO (${startTier.label}, goal ${goalTier.label}). Introduce ONLY 4-5 ultra-basic Day-1 survival chunks per episode. NEVER jump to 100% target language in ANY stage — Stage 0 is ~85% ${baseLabel}, Stage 1 is ~70% ${baseLabel}, Stage 2 is ~55% ${baseLabel} with the fluent narrator ALWAYS staying with the listener!`
+          ? `TRUE ABSOLUTE ZERO ANCHOR: The listener starts from LITERALLY ZERO (${startTier.label}, goal ${goalTier.label}). Introduce ONLY 4-5 ultra-basic Day-1 survival chunks per session. NEVER jump to 100% target language in ANY stage — Stage 0 is ~85% ${baseLabel}, Stage 1 is ~70% ${baseLabel}, Stage 2 is ~55% ${baseLabel} with YOU staying right beside the listener the whole time!`
           : sIdx < gIdx
           ? `CRITICAL DIFFICULTY ANCHOR: Listener's ACTUAL STARTING LEVEL is ${startTier.label} (long-term goal ${goalTier.label}). Keep ALL vocabulary and ALL 3 stages strictly anchored at ${startTier.label} (stretching at most 1 micro-step toward ${goalTier.label}). Follow the exact BASE/TARGET percentages per stage below!`
           : `Difficulty anchor: keep vocabulary and sentence flow comfortably at ${startTier.label} following the exact BASE/TARGET percentages below.`;
 
         const sysPrompt = [
-          `You are the warm, charismatic, fluent main narrator of Language Stream — a passive, long-form dog-walking immersion podcast that guides a listener seamlessly from 0 to hero.`,
-          `HARD BANS: (1) NEVER write robotic flashcard drills ("X means Y, X means Y"). (2) NEVER explain grammar rules or use linguistic terms (verb, tense, infinitive, pronoun, subjunctive, imperative, conjugation, particle, syllable, voseo) or teacher talk ("Notice how...", "To say X you..."). (3) NEVER write tiny 20-second clips!`,
-          `ORGANIC REPETITION PROTOCOL: Weave the 4-5 focus chunks naturally 5 to 8 times EACH across every stage inside vivid, soothing, humorous story moments and gentle callbacks so the listener absorbs them effortlessly by ear.`,
+          `You are a warm, patient, genuinely caring fluent friend walking RIGHT BESIDE THE LISTENER in Language Stream — a passive, long-form 1-on-1 immersion audio companion that guides YOU seamlessly from 0 to hero.`,
+          `MOST IMPORTANT VOICE RULE — DIRECT 2ND-PERSON COMPANIONSHIP: Talk DIRECTLY TO THE LISTENER ("you", "we", "me", "stay with me", "hear how easy that lands?", "no rush, I've got you", "remember what we used a minute ago?", "don't worry if it slips, we'll bring it right back"). The listener must FEEL that you are talking personally TO THEM and genuinely care that they understand and feel relaxed!`,
+          `HARD BANS: (1) ABSOLUTELY NO 3RD-PERSON STORIES ABOUT FICTIONAL CHARACTERS (NEVER write "Sam", "Maya", "Leo", "Clara", "Picture a Tuesday morning where a barista..." — ALWAYS put "YOU" right inside the moment with me!). (2) NEVER write robotic flashcard drills ("X means Y, X means Y"). (3) NEVER explain grammar rules or use linguistic terms (verb, tense, infinitive, pronoun, subjunctive, imperative, conjugation, particle, syllable, voseo) or textbook teacher talk. (4) NEVER write tiny 20-second clips!`,
+          `ORGANIC REPETITION PROTOCOL: Weave the 4-5 focus chunks naturally 5 to 8 times EACH across every stage with caring check-ins, real-world moments centered on YOU, and gentle callbacks so the listener absorbs them effortlessly by ear.`,
           nudgeNote,
           `Why this chapter (${startTier.code}): ${bMeta.why}.`,
-          `3-STAGE IMMERSION PROGRESSION FOR EACH EPISODE (RESPECT THE EXACT BASE/TARGET PERCENTAGES!):`,
+          `3-STAGE IMMERSION PROGRESSION FOR EACH SESSION (RESPECT THE EXACT BASE/TARGET PERCENTAGES!):`,
           `Stage 0 ("0" = ${lvLabels[0]}): ${l0Rule}`,
           `Stage 1 ("1" = ${lvLabels[1]}): ${l1Rule}`,
           `Stage 2 ("2" = ${lvLabels[2]}): ${l2Rule}`,
           `Strict native-voice rule: spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO foreign words, ZERO accented foreign names, ZERO loanwords inside ${baseLabel} spans!). Every ${langLabel} chunk or phrase MUST be its own span tagged "${forLang}".`,
           bridgeInstruction,
-          `Return ONLY valid JSON: {"title":"Inviting chapter title","why":"Why ${startTier.code}→${goalTier.code}: 1 short human sentence explaining why these chunks build from ${startTier.code} toward ${goalTier.code}","subtitle":"Short scene arc","tracks":[{"title":"Episode title","focus":"Chunks: c1 · c2 · c3 · c4 · c5","vocab":"c1 · c2 · c3 · c4 · c5","chunks":[{"p":"chunk in target","m":"short natural ${baseLabel} meaning"}],"levels":{"0":[["${baseTag}","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
-          `LONG-FORM LENGTH REQUIREMENT: Include 2 deeply crafted, unhurried story episodes ("tracks"). EACH stage ("0", "1", and "2") MUST contain 34 to 46 rich, flowing conversational spans (~2.5-3.5 minutes per stage) so the listener can genuinely sink into the narrator's rhythm!`,
+          `Return ONLY valid JSON: {"title":"Inviting session title","why":"Why ${startTier.code}→${goalTier.code}: 1 short warm sentence explaining how these chunks help you build from ${startTier.code} toward ${goalTier.code}","subtitle":"Short 1-on-1 focus","tracks":[{"title":"Session title","focus":"With you: c1 · c2 · c3 · c4 · c5","vocab":"c1 · c2 · c3 · c4 · c5","chunks":[{"p":"chunk in target","m":"short natural ${baseLabel} meaning"}],"levels":{"0":[["${baseTag}","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
+          `LONG-FORM LENGTH REQUIREMENT: Include 2 deeply crafted, unhurried 1-on-1 companion sessions ("tracks"). EACH stage ("0", "1", and "2") MUST contain 34 to 46 rich, warm conversational spans (~2.5-3.5 minutes per stage) so the listener can genuinely relax and sink into your voice!`,
         ].filter(Boolean).join(" ");
 
         const userPrompt = [
           `${startTier.code}→${goalTier.code} · Chapter ${nextNum} in ${langLabel}.`,
           `Starting point: ${startTier.label} (${scaleFor(forLang).name}). Long-term goal: ${goalTier.label}.`,
-          `Story arc / topic: ${topic || "a cozy, unhurried slice-of-life neighborhood walk, warm cafe hangout, or funny everyday moment with friends"}.`,
-          recentTitles ? `Avoid repeating these recent stories: ${recentTitles}.` : "",
-          knownPhrases ? `Listener already knows these chunks (use naturally, introduce fresh new chunks): ${knownPhrases}.` : "",
-          stillLearning ? `Listener is still learning these chunks (weave 2-3 back in organically): ${stillLearning}.` : "",
+          `Everyday setting to walk through WITH THE LISTENER (in 2nd person "you & me", NO 3rd-person fictional characters): ${topic || "walking together into a cozy neighborhood cafe, sitting at a sunny table, or strolling down a friendly evening block"}.`,
+          recentTitles ? `Avoid repeating these recent sessions: ${recentTitles}.` : "",
+          knownPhrases ? `Listener already knows these chunks (skip re-teaching, weave naturally, introduce fresh new chunks): ${knownPhrases}.` : "",
+          stillLearning ? `Listener is still learning these chunks (bring 2-3 back gently with caring check-ins): ${stillLearning}.` : "",
         ].filter(Boolean).join(" ");
 
         let endpoint = "";
@@ -2200,19 +2264,34 @@
       }
 
       let aiGeneratingManual = false;
+      function refreshThreeLangGateIfLive() {
+        renderSecondAiNotice();
+        if (!isSecondTargetActive()) return;
+        const bk = bandKey(lang, effectiveStartIdx(lang), bridgeLang);
+        const list = chaptersByBand[bk];
+        if (list && list.some((c) => c && c.isThreeLangGate)) {
+          delete chaptersByBand[bk];
+          renderDeck(false);
+        }
+      }
+
       function renderAiPill() {
         const pill = $("ai-pill");
         if (!pill) return;
         const live = hasLiveAiConfigured();
+        renderSecondAiNotice();
         pill.classList.toggle("live", true);
         if (aiGeneratingManual) {
           pill.textContent = "✦ Generating…";
         } else if (live) {
           pill.textContent = "✦ AI Fresh";
-          pill.title = "Tap to generate a fresh bespoke AI chapter for your Start → Goal setup";
+          pill.title = "Tap to generate a fresh bespoke AI companion session for your Start → Goal setup";
+        } else if (isSecondTargetActive()) {
+          pill.textContent = "✦ Connect AI";
+          pill.title = "3-language mode requires an OpenRouter or OpenAI key in Advanced";
         } else {
           pill.textContent = "✦ Fresh Ch";
-          pill.title = "Tap to compile a fresh personalized scaffold chapter based on what you know";
+          pill.title = "Tap to compile a fresh personalized companion chapter based on what you know";
         }
       }
 
@@ -2221,9 +2300,11 @@
         const key = $("llm-key").value.trim();
         const statusEl = $("llm-status");
         renderAiPill();
+        refreshThreeLangGateIfLive();
         if (!key) { if (statusEl) { statusEl.textContent = ""; statusEl.classList.remove("err"); } return; }
         if (!key.startsWith("sk-or-")) {
           if (statusEl) { statusEl.textContent = "Key saved (OpenAI-compatible mode) · AI Live active"; statusEl.classList.remove("err"); }
+          refreshThreeLangGateIfLive();
           return;
         }
         if (statusEl) { statusEl.textContent = "Verifying OpenRouter key…"; statusEl.classList.remove("err"); }
@@ -2243,6 +2324,7 @@
             statusEl.classList.remove("err");
           }
           renderAiPill();
+          refreshThreeLangGateIfLive();
           retryPendingQueue();
         } catch {
           if (statusEl) { statusEl.textContent = "OpenRouter key saved (offline check skipped)"; statusEl.classList.remove("err"); }
@@ -2252,10 +2334,14 @@
       function compileFreshScaffoldChapterNow(autoScrollToStream = false) {
         const targetLang = lang;
         const targetBridge = bridgeLang;
+        if (isSecondTargetActive(targetBridge, targetLang)) {
+          openAiKeyDrawer();
+          return false;
+        }
         const targetStart = effectiveStartIdx(targetLang);
-        const list = chaptersForBand(targetLang, targetStart, targetBridge);
+        const list = chaptersForBand(targetLang, targetStart, "none");
         const nextNum = list.length + 1;
-        const ch = compileScaffoldForBand(targetLang, targetStart, targetBridge, nextNum);
+        const ch = compileScaffoldForBand(targetLang, targetStart, "none", nextNum);
         if (!ch) return false;
         list.push(ch);
         chIdx = list.length - 1;
@@ -2270,7 +2356,11 @@
 
       async function generateLiveAiChapterNow(autoScrollToStream = false) {
         if (!hasLiveAiConfigured()) {
-          // Compile a brand-new personalized Scaffold-Script chapter instantaneously based on what the system knows!
+          if (isSecondTargetActive()) {
+            openAiKeyDrawer();
+            return;
+          }
+          // Compile a brand-new personalized Companion chapter instantaneously based on what the system knows!
           compileFreshScaffoldChapterNow(autoScrollToStream);
           return;
         }
@@ -2284,21 +2374,29 @@
         const sCode = profTier(targetLang, targetStart).code;
         const gCode = profTier(targetLang, targetGoal).code;
         if (autoScrollToStream) $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" });
-        $("ch-sub").textContent = `✦ Generating long-form ${sCode}→${gCode} story via OpenRouter…`;
+        $("ch-sub").textContent = isSecondTargetActive(targetBridge, targetLang)
+          ? `✦ Generating live 3-language companion session (${sCode}→${gCode})…`
+          : `✦ Generating long-form ${sCode}→${gCode} companion session via Live AI…`;
         try {
           const list = chaptersForBand(targetLang, targetStart, targetBridge);
-          const nextNum = list.length + 1;
+          const realCount = list.filter((c) => !c.isThreeLangGate).length;
+          const nextNum = realCount + 1;
           const ch = await callLiveChapterLlm({
             forLang: targetLang,
             forBridge: targetBridge,
             forStartIdx: targetStart,
             forGoalIdx: targetGoal,
-            forBridgeStart: targetBridge !== "none" ? effectiveStartIdx(targetBridge) : undefined,
-            forBridgeGoal: targetBridge !== "none" ? (profByLang[targetBridge] ?? 2) : undefined,
+            forBridgeStart: isSecondTargetActive(targetBridge, targetLang) ? effectiveStartIdx(targetBridge) : undefined,
+            forBridgeGoal: isSecondTargetActive(targetBridge, targetLang) ? (profByLang[targetBridge] ?? 2) : undefined,
             forBridgeMix: bridgeMix,
             topic: "",
             nextNum,
           });
+          // Replace any placeholder 3-lang gate card once a real Live AI chapter arrives
+          for (let i = list.length - 1; i >= 0; i--) {
+            if (list[i] && list[i].isThreeLangGate) list.splice(i, 1);
+          }
+          ch.num = list.length + 1;
           list.push(ch);
           persistCustomChapter(targetLang, targetStart, ch, targetBridge);
           if (lang === targetLang && bridgeLang === targetBridge && effectiveStartIdx(lang) === targetStart) {
@@ -2321,12 +2419,18 @@
         saveCfg();
         renderLanguageSelectors();
         renderProfOptions();
+        renderAiPill();
         // Clear cached starter for this band so Fresh Start re-compiles cleanly with the latest heardConcepts!
         const bk = bandKey(lang, effectiveStartIdx(lang), bridgeLang);
         delete chaptersByBand[bk];
         applyProficiency(profIdx, true);
         renderFluencyBar();
         renderDeck(true, "instant");
+        if (isSecondTargetActive() && !hasLiveAiConfigured()) {
+          setPlaying(false);
+          $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
         $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" });
         if (hasLiveAiConfigured()) {
           await generateLiveAiChapterNow(true);
@@ -2351,7 +2455,7 @@
         if (!item || item.status === "generating" || item.status === "ready") return;
         if (!hasLiveAiConfigured()) {
           item.status = "needs_key";
-          item.error = "Add OpenRouter key in Advanced for custom topics";
+          item.error = "Add OpenRouter / OpenAI key in Advanced for custom topics";
           saveQueue();
           renderHistory();
           return;
@@ -2366,7 +2470,7 @@
           const itemGoal = Math.max(itemStart, Math.min(6, Number(item.profIdx ?? itemStart)));
           const itemBridge = item.bridgeLang || "none";
           const list = chaptersForBand(item.lang, itemStart, itemBridge);
-          const nextNum = list.length + 1;
+          const nextNum = list.filter((c) => !c.isThreeLangGate).length + 1;
           const ch = await callLiveChapterLlm({
             forLang: item.lang,
             forBridge: itemBridge,
@@ -2378,6 +2482,10 @@
             topic: item.topic,
             nextNum,
           });
+          for (let i = list.length - 1; i >= 0; i--) {
+            if (list[i] && list[i].isThreeLangGate) list.splice(i, 1);
+          }
+          ch.num = list.length + 1;
           list.push(ch);
           persistCustomChapter(item.lang, itemStart, ch, itemBridge);
           item.status = "ready";
@@ -2403,7 +2511,7 @@
         const sIdx = effectiveStartIdx(lang);
         const sCode = profTier(lang, sIdx).code;
         const gCode = profTier(lang, profIdx).code;
-        const hasB = bridgeLang !== "none" && bridgeLang !== lang && Boolean(VOICE_PAIRS[bridgeLang]);
+        const hasB = isSecondTargetActive(bridgeLang, lang);
         const bStartIdx = hasB ? effectiveStartIdx(bridgeLang) : null;
         const bProfIdx = hasB ? Number(profByLang[bridgeLang] ?? 2) : null;
         const bProfLabel = hasB ? profTier(bridgeLang, bStartIdx).code : null;
@@ -2439,17 +2547,17 @@
         }
       }
 
-      // ── Band-Isolated Automatic Next-Chapter Generator (Live AI → Universal Scaffold Compiler) ──
+      // ── Band-Isolated Automatic Next-Chapter Generator (Live AI → Direct-to-You Companion Compiler) ──
       let genInFlight = null;
       async function ensureNextChapterExists(forLang = lang, forBandIdx = effectiveStartIdx(lang), forBridge = bridgeLang) {
         if (genInFlight) return genInFlight;
         const sIdx = Math.max(0, Math.min(6, Number(forBandIdx ?? effectiveStartIdx(forLang))));
         const gIdx = Math.max(sIdx, Math.min(6, Number(profByLang[forLang] ?? profIdx)));
-        const hasSecond = Boolean(forBridge && forBridge !== "none" && forBridge !== forLang && VOICE_PAIRS[forBridge]);
+        const hasSecond = isSecondTargetActive(forBridge, forLang);
         const bKeyLang = hasSecond ? forBridge : "none";
         const bk = bandKey(forLang, sIdx, bKeyLang);
         const list = chaptersForBand(forLang, sIdx, bKeyLang);
-        const nextNum = list.length + 1;
+        const nextNum = list.filter((c) => !c.isThreeLangGate).length + 1;
         genInFlight = (async () => {
           if (hasLiveAiConfigured()) {
             try {
@@ -2464,20 +2572,24 @@
                 topic: "",
                 nextNum,
               });
+              for (let i = list.length - 1; i >= 0; i--) {
+                if (list[i] && list[i].isThreeLangGate) list.splice(i, 1);
+              }
+              ch.num = list.length + 1;
               list.push(ch);
               persistCustomChapter(forLang, sIdx, ch, bKeyLang);
               return ch;
             } catch {}
           }
-          const compiled = compileScaffoldForBand(forLang, sIdx, bKeyLang, nextNum);
+          if (hasSecond) return list[0] || null;
+          const compiled = compileScaffoldForBand(forLang, sIdx, "none", nextNum);
           if (compiled && compiled.tracks && compiled.tracks.length) {
             list.push(compiled);
             return compiled;
           }
           const tier = profTier(forLang, sIdx);
           const bMeta = bandMetaFor(sIdx);
-          const dualPool = hasSecond ? (DUAL_TARGET_CHAPTERS[dualPairKey(forLang, forBridge)] || []) : [];
-          const builtInPool = dualPool.length ? dualPool : [...(chaptersByLang[forLang] || []), ...(EXPANSIONS[forLang] || [])];
+          const builtInPool = [...(chaptersByLang[forLang] || []), ...(EXPANSIONS[forLang] || [])];
           const usedTitles = new Set(list.map((c) => c.title));
           const freshPool = builtInPool.filter((c) => c && !usedTitles.has(c.title));
           const pool = freshPool.length ? freshPool : builtInPool;
@@ -2742,6 +2854,32 @@
           const isCurCh = ci === chIdx;
           const tIdx = isCurCh ? trIdx : 0;
           const tr = ch.tracks[tIdx] || ch.tracks[0];
+          if (ch.isThreeLangGate) {
+            const liveReady = hasLiveAiConfigured();
+            const l1 = VOICE_PAIRS[lang]?.label || lang;
+            const l2 = VOICE_PAIRS[bridgeLang]?.label || bridgeLang;
+            return `
+              <article class="ch-card ${isCurCh ? "active-card" : ""} ${liveReady ? "ai-card" : "live-ai-gate"}" data-ch-index="${ci}">
+                <div class="stage">
+                  <div class="meta">
+                    <span data-slot="meta-left">3-Language Mode · ${htmlEsc(l1)} + ${htmlEsc(l2)}</span>
+                    <span data-slot="status">${liveReady ? "Live AI Ready" : "Live AI Needed"}</span>
+                  </div>
+                  <div class="focus-line" data-slot="focus">${liveReady ? `✦ Live trilingual companion ready for ${htmlEsc(l1)} + ${htmlEsc(l2)}` : `✦ 3-language companion mode requires Live AI (OpenRouter / OpenAI key)`}</div>
+                  <div class="spoken" data-slot="spoken">${liveReady
+                    ? `Tap below and your live trilingual companion will weave ${htmlEsc(l1)} and ${htmlEsc(l2)} directly for you — checking in warmly so you never mix them up.`
+                    : `Static templates can't pull off natural 3-language companion audio. Connect an OpenRouter or OpenAI key in Advanced, or switch to 2-language mode for instant 1-on-1 audio right now.`}</div>
+                  <div class="bar-wrap"><div class="bar-fill" data-slot="bar"></div></div>
+                </div>
+                <div class="controls">
+                  ${liveReady
+                    ? `<button class="btn-play" type="button" data-action="gen-3lang">✦ Generate Live 3-Lang</button>`
+                    : `<button class="btn-play" type="button" data-action="connect-ai">Connect AI Key</button>`}
+                  <button class="btn-sec" type="button" data-action="switch-2lang">2-Lang Mode</button>
+                </div>
+              </article>
+            `;
+          }
           const chips = ch.tracks.map((t, ti) => {
             const all3Done = doneKeys.has(`${t.id}:2`);
             const cls = isCurCh && ti === trIdx ? "active" : all3Done ? "done" : "";
@@ -3315,6 +3453,16 @@
 
       async function playCurrent(snapBehavior = "smooth") {
         if (!playing) return;
+        const curCh = curChapters()[chIdx];
+        if (curCh && curCh.isThreeLangGate) {
+          playing = false;
+          if (hasLiveAiConfigured()) {
+            void generateLiveAiChapterNow(false);
+          } else {
+            renderDeck(true, snapBehavior);
+          }
+          return;
+        }
         const token = ++activePlayToken;
         if (rafId) cancelAnimationFrame(rafId);
         renderDeck(true, snapBehavior);
@@ -3461,6 +3609,18 @@
         if (kind === "play") setPlaying(!playing);
         else if (kind === "simpler") { if (level > 0) level -= 1; renderDeck(false); if (playing) void playCurrent("instant"); }
         else if (kind === "next") void advanceNextTrackStep();
+        else if (kind === "connect-ai") openAiKeyDrawer();
+        else if (kind === "gen-3lang") void generateLiveAiChapterNow(false);
+        else if (kind === "switch-2lang") {
+          bridgeLang = "none";
+          $("bridge-select").value = "none";
+          renderBridgeControls();
+          renderAiPill();
+          applyProficiency(profIdx, true);
+          saveCfg();
+          renderDeck(true, "instant");
+          setPlaying(true);
+        }
       });
 
       setInterval(() => {
@@ -3702,11 +3862,19 @@
         bridgeLang = $("bridge-select").value;
         if (bridgeLang === lang || bridgeLang === baseLang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
         renderBridgeControls();
+        renderAiPill();
         applyProficiency(profIdx, true);
         saveCfg();
         renderDeck(true, "instant");
-        if (playing) void playCurrent("instant");
+        if (playing) {
+          if (isSecondTargetActive() && !hasLiveAiConfigured()) setPlaying(false);
+          else void playCurrent("instant");
+        }
       });
+
+      if ($("connect-ai-key-btn")) {
+        $("connect-ai-key-btn").addEventListener("click", () => openAiKeyDrawer());
+      }
 
       $("bridge-start").addEventListener("change", () => {
         if (bridgeLang !== "none" && VOICE_PAIRS[bridgeLang]) {
