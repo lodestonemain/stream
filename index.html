@@ -33,56 +33,68 @@
       --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      overflow-x: clip;
       background: var(--bg);
       color: var(--text);
       font-family: var(--font);
-      display: flex;
-      justify-content: center;
-      padding: 0 12px 48px;
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      padding: 0 10px 48px;
     }
     .app {
       width: 100%;
       max-width: 520px;
+      min-width: 0;
+      margin: 0 auto;
       display: flex;
       flex-direction: column;
     }
 
     /* ── Scroll-Up Setup Zone (completely ABOVE viewport on initial load) ── */
     .setup-zone {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
       margin-top: 12px;
       margin-bottom: 18px;
       background: #0d121c;
       border: 1px dashed var(--border-hi);
       border-radius: 14px;
-      padding: 14px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
     .setup-head {
-      display: flex; align-items: center; justify-content: space-between;
-      font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
-      text-transform: uppercase; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--muted); min-width: 0;
     }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; min-width: 0; }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
     .label {
-      font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.07em;
+      font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.05em;
       text-transform: uppercase; color: var(--muted);
-      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0;
     }
-    .label a { color: var(--accent); text-decoration: none; }
-    select, input, button { font-family: inherit; color: inherit; }
+    .label a { color: var(--accent); text-decoration: none; flex-shrink: 0; }
+    select, input, button { font-family: inherit; color: inherit; max-width: 100%; min-width: 0; }
     .inp {
-      height: 34px; width: 100%; background: var(--bg);
-      border: 1px solid var(--border); border-radius: 8px; padding: 0 9px; font-size: 12.5px;
+      height: 34px; width: 100%; min-width: 0; max-width: 100%; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px; padding: 0 8px; font-size: 12px;
+      text-overflow: ellipsis;
     }
     .inp.mono { font-family: var(--mono); font-size: 11px; height: 32px; }
     .voice-seg {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px;
-      height: 34px; padding: 3px; background: var(--bg);
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px;
+      height: 34px; width: 100%; min-width: 0; padding: 3px; background: var(--bg);
       border: 1px solid var(--border); border-radius: 8px;
     }
     .voice-seg button {
@@ -91,22 +103,33 @@
     }
     .voice-seg button.active { background: var(--accent); color: #04130d; }
     .queue-form {
-      display: flex; gap: 6px; align-items: stretch;
+      display: flex; gap: 6px; align-items: stretch; width: 100%; min-width: 0;
     }
     .queue-form .inp { flex: 1; min-width: 0; }
     .btn-queue {
-      height: 32px; padding: 0 11px; border: 0; border-radius: 8px;
+      height: 32px; padding: 0 10px; border: 0; border-radius: 8px; flex-shrink: 0;
       background: var(--accent); color: #04130d; font-size: 11.5px; font-weight: 700;
       cursor: pointer; white-space: nowrap;
     }
     .target-tag {
       font-family: var(--mono); font-size: 9px; color: var(--sky);
       background: var(--sky-dim); padding: 1px 5px; border-radius: 4px;
-      text-transform: none; letter-spacing: 0;
+      text-transform: none; letter-spacing: 0; white-space: nowrap;
+    }
+    .ai-pill {
+      font-family: var(--mono); font-size: 9.5px; padding: 2px 6px; border-radius: 5px;
+      background: rgba(255,255,255,0.06); color: var(--muted); border: 1px solid var(--border);
+      white-space: nowrap; cursor: pointer;
+    }
+    .ai-pill.live {
+      background: var(--accent-dim); color: var(--accent); border-color: rgba(0,229,153,0.4);
     }
 
     /* ── Main Viewport (tall enough so setup-zone stays 100% off-screen!) ── */
     .main-viewport {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
       min-height: 100dvh;
       padding-top: max(10px, env(safe-area-inset-top));
       display: flex;
@@ -115,20 +138,24 @@
     }
 
     .top-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 0 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 5px;
+      padding: 0 2px; width: 100%; min-width: 0;
+    }
+    .top-bar-right {
+      display: flex; align-items: center; gap: 4px; min-width: 0; flex-shrink: 1;
     }
     .scroll-cue {
       font-family: var(--mono); font-size: 10px; color: var(--muted);
-      letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer;
+      letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
+      white-space: nowrap; flex-shrink: 0;
     }
     .ch-outer {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 0 2px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 0 2px; width: 100%; min-width: 0;
     }
     .ch-outer-mid { flex: 1; min-width: 0; text-align: center; }
     .ch-outer-title {
-      font-size: 15px; font-weight: 700; color: var(--text);
+      font-size: 14.5px; font-weight: 700; color: var(--text);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .ch-outer-sub {
@@ -141,7 +168,7 @@
       display: grid; place-items: center; flex-shrink: 0;
     }
     .ch-arrow:hover { border-color: var(--border-hi); color: var(--text); }
-    .ch-dots { display: flex; justify-content: center; gap: 5px; }
+    .ch-dots { display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; }
     .ch-dot {
       width: 6px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.16);
       transition: width 0.2s ease, background 0.2s ease;
@@ -150,6 +177,9 @@
 
     /* ── Horizontally Swipeable Chapter Card Deck ─────────────────────────── */
     .deck {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
       display: flex;
       overflow-x: auto;
       scroll-snap-type: x mandatory;
@@ -162,21 +192,26 @@
 
     .ch-card {
       flex: 0 0 100%;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
       scroll-snap-align: center;
       scroll-snap-stop: always;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 12px 13px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      overflow: hidden;
     }
     .ch-card.active-card { border-color: rgba(0, 229, 153, 0.30); }
+    .ch-card.ai-card { border-color: rgba(56, 189, 248, 0.40); }
 
     .seg {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
-      height: 31px; padding: 3px; background: var(--bg);
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px;
+      height: 31px; width: 100%; min-width: 0; padding: 3px; background: var(--bg);
       border: 1px solid var(--border); border-radius: 8px;
     }
     .seg button {
@@ -185,28 +220,33 @@
     }
     .seg button.active { background: var(--accent); color: #04130d; }
 
-    .orbits { display: flex; gap: 4px; flex-wrap: wrap; }
+    .orbits { display: flex; gap: 4px; flex-wrap: wrap; width: 100%; min-width: 0; }
     .orb-chip {
       font-family: var(--mono); font-size: 10px; padding: 3px 7px; border-radius: 5px;
       border: 1px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .orb-chip.done { color: var(--dim); border-color: rgba(56, 189, 248, 0.35); }
     .orb-chip.active { color: var(--accent); border-color: rgba(0, 229, 153, 0.55); background: var(--accent-dim); }
 
     .stage {
+      width: 100%; max-width: 100%; min-width: 0;
       min-height: 112px; background: var(--bg);
       border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px;
       display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+      overflow: hidden;
     }
     .meta {
-      display: flex; justify-content: space-between; gap: 8px;
+      display: flex; justify-content: space-between; gap: 6px; min-width: 0;
       font-family: var(--mono); font-size: 10px; color: var(--muted);
     }
+    .meta > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .meta > span:last-child { flex-shrink: 0; white-space: nowrap; }
     .focus-line {
       font-family: var(--mono); font-size: 10px; color: var(--sky);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
     }
-    .spoken { font-size: 16px; line-height: 1.38; font-weight: 500; color: var(--text); min-height: 44px; }
+    .spoken { font-size: 15.5px; line-height: 1.38; font-weight: 500; color: var(--text); min-height: 44px; overflow-wrap: anywhere; }
     .tag {
       display: inline-block; font-family: var(--mono); font-size: 9.5px;
       text-transform: uppercase; padding: 1px 5px; border-radius: 4px;
@@ -217,62 +257,66 @@
     .bar-wrap { width: 100%; height: 3px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s linear; }
 
-    .controls { display: flex; gap: 7px; }
+    .controls { display: flex; gap: 6px; width: 100%; min-width: 0; }
     .btn-play {
-      flex: 1; height: 40px; border: 0; border-radius: 10px;
+      flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 10px;
       background: var(--accent); color: #04130d; font-size: 14px; font-weight: 700; cursor: pointer;
     }
     .btn-play.playing { background: var(--rose); color: #190408; }
     .btn-sec {
-      height: 40px; padding: 0 12px; border-radius: 10px;
+      height: 40px; padding: 0 11px; border-radius: 10px; flex-shrink: 0;
       border: 1px solid var(--border); background: var(--surface-2);
       color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
 
     /* Honest Fluency Bar (CEFR 0-C2 or HSK 0-HSK6) */
     .fluency {
+      width: 100%; max-width: 100%; min-width: 0;
       display: flex; flex-direction: column; gap: 4px;
       padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
     }
-    .fluency-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; }
-    .fluency-lvl { color: var(--accent); font-weight: 600; }
-    .fluency-xp { color: var(--muted); }
+    .fluency-top { display: flex; justify-content: space-between; gap: 6px; font-family: var(--mono); font-size: 10px; min-width: 0; }
+    .fluency-lvl { color: var(--accent); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fluency-xp { color: var(--muted); flex-shrink: 0; }
     .fluency-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; }
     .fluency-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #00e599); transition: width 0.35s ease; }
-    .fluency-notches { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 8.8px; color: var(--muted); }
+    .fluency-notches { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 8.5px; color: var(--muted); }
     .fluency-notches span.reached { color: var(--accent); font-weight: 600; }
 
     /* Per-User Session & Lifetime Cost Counter Strip */
     .cost-strip {
+      width: 100%; max-width: 100%; min-width: 0;
       background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
       padding: 7px 10px; display: flex; flex-direction: column; gap: 5px; cursor: pointer;
     }
     .cost-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
       font-family: var(--mono); font-size: 10px; color: var(--dim);
     }
-    .cost-vals { display: flex; align-items: center; gap: 10px; }
+    .cost-vals { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .cost-vals strong { color: var(--text); font-weight: 600; }
     .cost-user { color: var(--sky); }
     .cost-detail {
       display: none; padding-top: 5px; border-top: 1px solid var(--border);
       font-family: var(--mono); font-size: 9.5px; color: var(--muted);
-      justify-content: space-between; align-items: center; gap: 8px;
+      justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
     }
     .cost-strip.open .cost-detail { display: flex; }
 
     .micro {
       background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
-      padding: 3px 7px; font-family: var(--mono); font-size: 10.5px; color: var(--dim); cursor: pointer;
+      padding: 3px 6px; font-family: var(--mono); font-size: 10px; color: var(--dim); cursor: pointer;
+      white-space: nowrap; flex-shrink: 0;
     }
     .sync-pill {
-      font-family: var(--mono); font-size: 10px; padding: 2px 6px; border-radius: 4px;
-      color: var(--sky); background: var(--sky-dim);
+      font-family: var(--mono); font-size: 9.5px; padding: 2px 6px; border-radius: 4px;
+      color: var(--sky); background: var(--sky-dim); white-space: nowrap;
     }
     .sync-pill.live { color: var(--accent); background: var(--accent-dim); }
 
     /* Unified Upcoming Queue + Finished History Feed */
     .history-card {
+      width: 100%; max-width: 100%; min-width: 0;
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 14px; overflow: hidden; flex: 1;
     }
@@ -487,6 +531,7 @@
               <input id="gh-token" class="inp mono" type="password" placeholder="Optional fallback token" autocomplete="off" />
             </label>
           </div>
+          <div id="llm-status" class="acct-msg"></div>
           <input id="user-id" type="hidden" value="primary" />
           <input id="proxy-pin" type="hidden" value="" />
         </div>
@@ -496,9 +541,10 @@
     <!-- MAIN VIEWPORT: Page loads scrolled cleanly right here -->
     <div id="player-anchor" class="main-viewport">
       <div class="top-bar">
-        <span id="scroll-up-cue" class="scroll-cue">↑ Scroll up for Languages</span>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span id="mix-badge" class="micro">es-AR</span>
+        <span id="scroll-up-cue" class="scroll-cue">↑ Setup</span>
+        <div class="top-bar-right">
+          <button id="ai-pill" class="ai-pill" type="button" title="Generate a live AI chapter or configure OpenRouter">Static</button>
+          <span id="mix-badge" class="micro" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:118px;">es-AR</span>
           <button id="rate" class="micro" type="button">0.95×</button>
           <span id="clock" class="micro">00:00</span>
           <button id="reload-app" class="micro" type="button" title="Reload latest">↻</button>
@@ -1286,24 +1332,145 @@
         recordSpend({ llmUsd: usd, llmCalls: 1 });
         if (data?._serverCost) applyServerCostSnapshot(data._serverCost);
 
-        const rawContent = data?.choices?.[0]?.message?.content || "";
-        const parsed = JSON.parse(rawContent);
+        const rawContent = String(data?.choices?.[0]?.message?.content || "").trim();
+        const cleanedJson = rawContent.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+        const parsed = JSON.parse(cleanedJson);
         if (!parsed?.tracks?.length) throw new Error("Empty AI chapter");
+
+        function normLoc(raw) {
+          const s = String(raw || "").trim().toLowerCase();
+          if (s === "en" || s.startsWith("en-")) return "en";
+          if (s === "es" || s.startsWith("es-")) return "es-AR";
+          if (s === "zh" || s.startsWith("zh-") || s === "cn" || s === "mandarin") return "zh-CN";
+          if (s === "sv" || s.startsWith("sv-") || s === "se") return "sv-SE";
+          return VOICE_PAIRS[raw] ? raw : forLang;
+        }
+        function normSpans(arr) {
+          if (!Array.isArray(arr)) return [];
+          return arr
+            .filter((x) => Array.isArray(x) && x.length >= 2 && String(x[1] || "").trim())
+            .map(([l, txt]) => [normLoc(l), String(txt).trim()]);
+        }
+
+        const tracks = parsed.tracks.map((t, i) => {
+          const lvObj = t.levels || {};
+          const l0 = normSpans(lvObj["0"] || lvObj[0]);
+          const l1 = normSpans(lvObj["1"] || lvObj[1]);
+          const l2 = normSpans(lvObj["2"] || lvObj[2]);
+          const fallback = l0.length ? l0 : l1.length ? l1 : l2;
+          if (!fallback.length) return null;
+          return {
+            id: `${nextNum}-${i + 1}`,
+            title: String(t.title || `Track ${i + 1}`).trim(),
+            focus: String(t.focus || parsed.subtitle || "").trim(),
+            vocab: String(t.vocab || t.title || "").trim(),
+            levels: {
+              0: l0.length ? l0 : fallback,
+              1: l1.length ? l1 : fallback,
+              2: l2.length ? l2 : fallback,
+            },
+          };
+        }).filter(Boolean);
+
+        if (!tracks.length) throw new Error("AI returned no playable spans");
 
         return {
           id: `${forLang}-ai-${Date.now().toString(36)}`,
           num: nextNum,
-          title: parsed.title || topic || `Chapter ${nextNum}`,
-          subtitle: `${tier.code} · ${parsed.subtitle || "Live AI chapter"}`,
+          isAi: true,
+          title: String(parsed.title || topic || `Chapter ${nextNum}`).trim(),
+          subtitle: `✦ AI · ${tier.code} · ${parsed.subtitle || "Live generated"}`,
           customTopic: topic || null,
           profCode: tier.code,
-          tracks: parsed.tracks.map((t, i) => ({
-            ...t,
-            id: `${nextNum}-${i + 1}`,
-            focus: t.focus || parsed.subtitle || "",
-            vocab: t.vocab || t.title,
-          })),
+          tracks,
         };
+      }
+
+      let aiGeneratingManual = false;
+      function renderAiPill() {
+        const pill = $("ai-pill");
+        if (!pill) return;
+        const live = hasLiveAiConfigured();
+        pill.classList.toggle("live", live);
+        if (aiGeneratingManual) {
+          pill.textContent = "✦ Generating…";
+        } else if (live) {
+          pill.textContent = "✦ AI Live";
+          pill.title = "Tap to generate a fresh live AI chapter right now";
+        } else {
+          pill.textContent = "Static";
+          pill.title = "Tap to sign in or add OpenRouter key for infinite AI chapters";
+        }
+      }
+
+      let verifyTimer = null;
+      async function verifyOpenRouterKey() {
+        const key = $("llm-key").value.trim();
+        const statusEl = $("llm-status");
+        renderAiPill();
+        if (!key) { if (statusEl) { statusEl.textContent = ""; statusEl.classList.remove("err"); } return; }
+        if (!key.startsWith("sk-or-")) {
+          if (statusEl) { statusEl.textContent = "Key saved (OpenAI-compatible mode) · AI Live active"; statusEl.classList.remove("err"); }
+          return;
+        }
+        if (statusEl) { statusEl.textContent = "Verifying OpenRouter key…"; statusEl.classList.remove("err"); }
+        try {
+          const res = await fetch("https://openrouter.ai/api/v1/auth/key", {
+            headers: { Authorization: `Bearer ${key}` },
+          });
+          if (!res.ok) {
+            if (statusEl) { statusEl.textContent = `OpenRouter key rejected (HTTP ${res.status})`; statusEl.classList.add("err"); }
+            return;
+          }
+          const info = await res.json().catch(() => ({}));
+          const rem = info?.data?.limit_remaining;
+          const remText = Number.isFinite(Number(rem)) ? ` · $${Number(rem).toFixed(2)} left` : "";
+          if (statusEl) {
+            statusEl.textContent = `✦ OpenRouter connected${remText} — tap "✦ AI Live" on player to generate!`;
+            statusEl.classList.remove("err");
+          }
+          renderAiPill();
+          retryPendingQueue();
+        } catch {
+          if (statusEl) { statusEl.textContent = "OpenRouter key saved (offline check skipped)"; statusEl.classList.remove("err"); }
+        }
+      }
+
+      async function generateLiveAiChapterNow() {
+        if (!hasLiveAiConfigured()) {
+          $("byok-drawer").open = true;
+          $("setup-top").scrollIntoView({ behavior: "smooth", block: "start" });
+          setTimeout(() => $("llm-key").focus(), 360);
+          return;
+        }
+        if (aiGeneratingManual) return;
+        aiGeneratingManual = true;
+        renderAiPill();
+        $("ch-sub").textContent = "✦ Generating live AI chapter via OpenRouter…";
+        try {
+          const list = curChapters();
+          const nextNum = list.length + 1;
+          const ch = await callLiveChapterLlm({
+            forLang: lang,
+            forBridge: bridgeLang,
+            forProfIdx: profIdx,
+            topic: "",
+            nextNum,
+          });
+          list.push(ch);
+          persistCustomChapter(lang, ch);
+          chIdx = list.length - 1;
+          trIdx = 0;
+          level = 0;
+          triggerHaptic();
+          renderDeck(true, "smooth");
+          setPlaying(true);
+        } catch (err) {
+          $("ch-sub").textContent = `AI error: ${err.message}`;
+        } finally {
+          aiGeneratingManual = false;
+          renderAiPill();
+        }
       }
 
       function persistCustomChapter(forLang, ch) {
@@ -1598,7 +1765,7 @@
             return `<button type="button" class="orb-chip ${cls}" data-card-ch="${ci}" data-card-tr="${ti}">${htmlEsc(t.id)} ${htmlEsc(t.title.split(" ")[0])}</button>`;
           }).join("");
           return `
-            <article class="ch-card ${isCurCh ? "active-card" : ""}" data-ch-index="${ci}">
+            <article class="ch-card ${isCurCh ? "active-card" : ""} ${ch.isAi ? "ai-card" : ""}" data-ch-index="${ci}">
               <div class="seg" role="group" aria-label="Base vs Target Mix">
                 <button type="button" data-lv="0" class="${level === 0 ? "active" : ""}">Base EN</button>
                 <button type="button" data-lv="1" class="${level === 1 ? "active" : ""}">Balanced</button>
@@ -2073,15 +2240,26 @@
         player.playbackRate = RATES[rateIdx];
       });
 
+      $("ai-pill").addEventListener("click", () => void generateLiveAiChapterNow());
       $("auth-login").addEventListener("click", () => void doAuth("login"));
       $("auth-register").addEventListener("click", () => void doAuth("register"));
-      $("auth-logout").addEventListener("click", () => doLogout());
+      $("auth-logout").addEventListener("click", () => { doLogout(); renderAiPill(); });
+
+      $("llm-key").addEventListener("input", () => {
+        saveCfg();
+        renderAccountUI();
+        renderAiPill();
+        clearTimeout(verifyTimer);
+        verifyTimer = setTimeout(() => void verifyOpenRouterKey(), 450);
+      });
 
       ["az-key", "az-region", "srv-url", "gh-token", "llm-key", "llm-model"].forEach((id) => {
         $(id).addEventListener("change", () => {
           saveCfg();
           renderAccountUI();
+          renderAiPill();
           if (id === "srv-url" || id === "gh-token") void pullRemoteHistory();
+          if (id === "llm-key") void verifyOpenRouterKey();
           if (id === "llm-key" || id === "srv-url") retryPendingQueue();
           else if (id === "az-key" || id === "az-region") { if (playing) void playCurrent("instant"); }
         });
@@ -2101,6 +2279,8 @@
       renderFluencyBar();
       renderCostStrip();
       renderHistory();
+      renderAiPill();
+      if ($("llm-key").value.trim()) void verifyOpenRouterKey();
       void pullRemoteHistory();
 
       // Guarantee #setup-top is 100% scrolled OFF-SCREEN above the viewport on load (iOS Safari + PWA)
