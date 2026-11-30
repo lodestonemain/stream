@@ -857,6 +857,66 @@
         },
       };
 
+      // Tier-specific rationale ("Why this at B1?") & proficiency-appropriate audio mix levels
+      const TIER_BAND_META = [
+        {
+          why: "First-contact survival chunks & warm ear-training rhythm",
+          levels: (b) => [`Chunks (${b})`, "Short Mix", "Slow Target"],
+          aiL0: "Spotlight 4-5 ultra-basic 2-word survival chunks inside a warm slow story narrated in BASE.",
+          aiL1: "Weave those chunks into very short 50/50 sentences.",
+          aiL2: "Slow, crystal-clear 100% target mini-story using simple everyday words.",
+        },
+        {
+          why: "Everyday neighborhood chunks so you can hang out & order without freezing",
+          levels: (b) => [`Chunks (${b})`, "50/50 Story", "Clear Target"],
+          aiL0: "Spotlight 4-5 practical everyday 2-4 word chunks inside a warm neighborhood story narrated in BASE.",
+          aiL1: "Weave those chunks into relaxed 50/50 everyday sentences.",
+          aiL2: "Clear, relaxed 100% target story with natural repetition.",
+        },
+        {
+          why: "Telling stories about what happened & reacting naturally in conversation",
+          levels: (b) => [`Guided (${b})`, "Bilingual", "Natural"],
+          aiL0: "Spotlight 4-5 storytelling & reaction chunks (past moments, surprises, handoffs) inside a lively story narrated in BASE.",
+          aiL1: "Natural bilingual storytelling mixing BASE transitions with full target dialogue.",
+          aiL2: "Smooth 100% target conversational story at steady speed.",
+        },
+        {
+          why: "Handling unpredictable plans, wishes, opinions & real social banter",
+          levels: (b) => [`Guided (${b})`, "Bilingual", "Natural"],
+          aiL0: "Spotlight 4-5 conversational opinion, wish & banter chunks inside a fun friend conversation.",
+          aiL1: "Lively 50/50 conversation with natural back-and-forth reactions.",
+          aiL2: "Full natural-speed 100% target storytelling & banter.",
+        },
+        {
+          why: "Street banter, subtle humor & fast social nuance locals actually use",
+          levels: () => ["Nuance Brief", "Native Flow", "Unfiltered"],
+          aiL0: "Quick BASE-led nuance brief spotlighting 4-5 rich colloquial idioms & turns of phrase (~35% BASE, 65% target).",
+          aiL1: "Fast, idiomatic 90%+ target conversation with minimal BASE asides.",
+          aiL2: "Unfiltered 100% local native storytelling with authentic street rhythm & humor.",
+        },
+        {
+          why: "Rapid colloquial storytelling, cultural subtext & effortless understatement",
+          levels: () => ["Nuance Brief", "Native Flow", "Unfiltered"],
+          aiL0: "Brief sharp BASE framing on subtle cultural & colloquial turns (~20% BASE, 80% target).",
+          aiL1: "Rich 95%+ native podcast-grade banter and fast storytelling.",
+          aiL2: "100% rapid colloquial native flow — zero crutches, subtle irony & local references.",
+        },
+        {
+          why: "Native-grade wit, layered subtext & unscripted local rhythm",
+          levels: () => ["Subtext", "Native Flow", "Unfiltered"],
+          aiL0: "Ultra-brief BASE touchpoint on rare idioms & subtext (~15% BASE, 85% target).",
+          aiL1: "Effortless 98% native storytelling with wit and nuance.",
+          aiL2: "100% unscripted-feeling native mastery — layered humor, local color, full speed.",
+        },
+      ];
+
+      function bandMetaFor(pIdx = profIdx) {
+        return TIER_BAND_META[Math.max(0, Math.min(TIER_BAND_META.length - 1, Number(pIdx) || 0))];
+      }
+      function levelLabelsFor(pIdx = profIdx) {
+        return bandMetaFor(pIdx).levels(baseShortCode());
+      }
+
       const MODEL_RATES_PER_M = {
         "openai/gpt-4o-mini":          { in: 0.15, out: 0.60 },
         "google/gemini-2.5-flash":     { in: 0.15, out: 0.60 },
@@ -897,8 +957,8 @@
       let userId = "primary";
       let lang = "es-AR";
       let bridgeLang = "none";
-      let bridgeMix = 1; // 0 = Light, 1 = Balanced, 2 = Heavy (co-host)
-      let ttsMode = "azure-s0"; // "azure-s0" (calc est.) | "azure-f0" ($0 free tier) | "local-kokoro" ($0 local)
+      let bridgeMix = 1;
+      let ttsMode = "azure-s0";
       let voicePair = "pair-f";
       let profByLang = { "es-AR": 3, "zh-CN": 1, "sv-SE": 1 };
       let profIdx = 3;
@@ -916,6 +976,7 @@
       let scrollTimer = null;
 
       const chaptersByLang = structuredClone(BASE_CHAPTERS);
+      const chaptersByBand = {}; // Keyed by `${lang}|${profIdx}` — each proficiency tier has its OWN Ch 1, Ch 2...
       const expCursorByLang = { "es-AR": 0, "zh-CN": 0, "sv-SE": 0 };
       const blobCache = new Map();
       const inflight = new Map();
@@ -939,7 +1000,6 @@
         if (profByLang[code] === undefined) profByLang[code] = 1;
       }
 
-      // Restore any user-added languages from localStorage
       for (const [code, spec] of Object.entries(extraLangs)) {
         registerLanguage(code, LANGUAGE_CATALOG[code] || spec);
       }
@@ -953,19 +1013,68 @@
       let savedCustomChapters = loadJson(CUSTOM_CH_KEY, {});
       if (!savedCustomChapters || typeof savedCustomChapters !== "object") savedCustomChapters = {};
 
-      // Honest provenance cost ledger: separates Actual Billed vs Calculated Estimate vs Local ($0)
       let usersCost = loadJson(COST_KEY, {});
       if (!usersCost || typeof usersCost !== "object") usersCost = {};
       let sessionCost = { billedUsd: 0, calcUsd: 0, localEquivUsd: 0, llmCalls: 0, ttsChars: 0, localChars: 0 };
 
-      for (const [l, arr] of Object.entries(savedCustomChapters)) {
-        if (chaptersByLang[l] && Array.isArray(arr)) {
-          for (const ch of arr) {
-            if (ch && ch.id && !chaptersByLang[l].some((x) => x.id === ch.id)) {
-              chaptersByLang[l].push(ch);
-            }
+      // Build or retrieve the dedicated chapter deck for a specific (lang, profIdx) proficiency band!
+      function bandKey(l = lang, pIdx = profIdx) {
+        return `${l}|${Math.max(0, Math.min(6, Number(pIdx) || 0))}`;
+      }
+
+      function chaptersForBand(l = lang, pIdx = profIdx) {
+        const bk = bandKey(l, pIdx);
+        if (chaptersByBand[bk]) return chaptersByBand[bk];
+
+        const tier = profTier(l, pIdx);
+        const meta = bandMetaFor(pIdx);
+        const basePool = chaptersByLang[l] || [];
+        const expPool = EXPANSIONS[l] || [];
+        const allBuiltIn = [...basePool, ...expPool];
+
+        // Pick the closest handcrafted starter chapter for this proficiency band and renumber it cleanly as Ch 1 of THIS band!
+        let seedSrc = allBuiltIn[0];
+        if (allBuiltIn.length > 1) {
+          let best = allBuiltIn[0], bestDist = 99;
+          for (const c of allBuiltIn) {
+            const cMin = Number(c.minProf ?? (c.num ? c.num - 1 : 3));
+            const dist = Math.abs(cMin - Number(pIdx));
+            if (dist < bestDist) { bestDist = dist; best = c; }
+          }
+          seedSrc = best;
+        }
+        const deckList = [];
+        if (seedSrc) {
+          const clone = structuredClone(seedSrc);
+          clone.id = `${l}-b${pIdx}-ch1`;
+          clone.num = 1;
+          clone.bandProf = Number(pIdx);
+          clone.why = clone.why || `Why ${tier.code}: ${meta.why}`;
+          clone.tracks = (clone.tracks || []).map((t, i) => ({ ...t, id: `1-${i + 1}` }));
+          deckList.push(clone);
+        }
+
+        // Attach any saved AI/custom chapters generated specifically for this (lang, profIdx) band (plus matching legacy entries)!
+        const legacyForLang = Array.isArray(savedCustomChapters[l])
+          ? savedCustomChapters[l].filter((ch) => ch && (ch.bandProf === Number(pIdx) || ch.profCode === tier.code))
+          : [];
+        const savedForBand = [
+          ...legacyForLang,
+          ...(Array.isArray(savedCustomChapters[bk]) ? savedCustomChapters[bk] : []),
+        ];
+        for (const ch of savedForBand) {
+          if (ch && ch.id && !deckList.some((x) => x.id === ch.id)) {
+            const c = structuredClone(ch);
+            c.num = deckList.length + 1;
+            c.bandProf = Number(pIdx);
+            c.why = c.why || `Why ${tier.code}: ${meta.why}`;
+            c.tracks = (c.tracks || []).map((t, i) => ({ ...t, id: `${c.num}-${i + 1}` }));
+            deckList.push(c);
           }
         }
+
+        chaptersByBand[bk] = deckList;
+        return deckList;
       }
 
       // Tiny silent WAV keep-alive so iOS NEVER kills background audio during a network fetch
@@ -1337,11 +1446,16 @@
 
       function lookupChunkMeaning(forLang, phrase) {
         const needle = String(phrase || "").trim().toLowerCase();
-        const chs = chaptersByLang[forLang] || [];
-        for (const ch of chs) {
-          for (const tr of (ch.tracks || [])) {
-            for (const c of (tr.chunks || [])) {
-              if (String(c.p || "").trim().toLowerCase() === needle) return c.m || "";
+        const pools = [chaptersByLang[forLang] || []];
+        for (const [bk, arr] of Object.entries(chaptersByBand)) {
+          if (bk.startsWith(`${forLang}|`) && Array.isArray(arr)) pools.push(arr);
+        }
+        for (const chs of pools) {
+          for (const ch of chs) {
+            for (const tr of (ch.tracks || [])) {
+              for (const c of (tr.chunks || [])) {
+                if (String(c.p || "").trim().toLowerCase() === needle) return c.m || "";
+              }
             }
           }
         }
@@ -1462,17 +1576,16 @@
       loadCfg();
       renderAccountUI();
 
-      function curChapters() { return chaptersByLang[lang]; }
+      function curChapters() { return chaptersForBand(lang, profIdx); }
 
       function applyProficiency(pIdx, resetCursor = true) {
-        const list = curChapters();
-        const targetCh = Math.min(list.length - 1, Math.max(0, pIdx === 0 ? 0 : Math.min(pIdx - 1, list.length - 1)));
+        profIdx = Math.max(0, Math.min(6, Number(pIdx) || 0));
         if (resetCursor) {
-          chIdx = targetCh;
+          chIdx = 0; // Start at Ch 1 of THIS proficiency band (e.g. B1 · Ch 1, not Ch 3 of 3!)
           trIdx = 0;
-          level = pIdx <= 1 ? 0 : pIdx <= 3 ? 1 : 2;
+          level = 0; // Level 0 adapts per tier: Chunks (EN) at A1, Guided at B1, Nuance Brief at B2/C1!
         }
-        rateIdx = pIdx <= 1 ? 0 : pIdx <= 3 ? 1 : 2;
+        rateIdx = profIdx <= 1 ? 0 : profIdx <= 3 ? 1 : 2;
         $("rate").textContent = `${RATES[rateIdx]}×`;
       }
       applyProficiency(profIdx, true);
@@ -1713,19 +1826,26 @@
         const baseSpec = voiceSpecFor(baseLang);
         const baseTag = baseLang === "en-US" ? "en" : baseLang;
         const baseLabel = baseSpec.label;
+        const bMeta = bandMetaFor(forProfIdx);
+        const lvLabels = levelLabelsFor(forProfIdx);
+        const l0Rule = bMeta.aiL0.replace(/BASE/g, baseLabel);
+        const l1Rule = bMeta.aiL1.replace(/BASE/g, baseLabel);
+        const l2Rule = bMeta.aiL2.replace(/BASE/g, baseLabel);
         const sysPrompt = [
-          `Write a vivid, warm, entertaining ${langLabel} audio story chapter narrated in ${baseLabel} for someone walking their dog with headphones in — NEVER a grammar lecture.`,
+          `Write a vivid, warm, entertaining ${langLabel} audio story chapter calibrated specifically to ${tier.label} (${scaleFor(forLang).name}) narrated with ${baseLabel} support for someone walking their dog with headphones in — NEVER a grammar lecture.`,
           `HARD BAN: NEVER explain grammar rules, NEVER use linguistic terms (verb, tense, infinitive, pronoun, subjunctive, imperative, preterite, imperfect, conjugation, particle, syllable, rule, voseo), and NEVER use teacher talk ("Notice how...", "Listen to how...", "To say X you...").`,
-          `Level 0 ("0" = Base ${baseShortCode()}) MUST spotlight 4-5 ultra-usable bite-sized spoken CHUNKS (2-4 words each) dropped cleanly into a warm, relatable story narrated in ${baseLabel} — short target chunks, NOT overwhelming 15-word target sentences yet!`,
-          `Level 1 ("1" = Balanced) weaves those exact chunks into natural medium sentences in 50/50 ${baseLabel}/${langLabel} storytelling. Level 2 ("2" = Target) is 100% pure ${langLabel} native storytelling.`,
+          `Tier focus (${tier.code}): ${bMeta.why}.`,
+          `Level 0 ("0" = ${lvLabels[0]}): ${l0Rule}`,
+          `Level 1 ("1" = ${lvLabels[1]}): ${l1Rule}`,
+          `Level 2 ("2" = ${lvLabels[2]}): ${l2Rule}`,
           `Strict native-voice rule: spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO ${langLabel} words inside ${baseLabel} spans!). Every ${langLabel} chunk or sentence MUST be its own span tagged "${forLang}".`,
           bridgeInstruction,
-          `Return ONLY valid JSON: {"title":"Inviting story chapter title","subtitle":"Short vibe/scene summary","tracks":[{"title":"Story scene title","focus":"Chunks: c1 · c2 · c3","vocab":"c1 · c2 · c3 · c4","chunks":[{"p":"chunk in ${langLabel}","m":"short natural ${baseLabel} meaning"}],"levels":{"0":[["${baseTag}","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
+          `Return ONLY valid JSON: {"title":"Inviting story chapter title","why":"Why ${tier.code}: 1 short human sentence explaining why these chunks/situations matter at ${tier.code}","subtitle":"Short vibe/scene summary","tracks":[{"title":"Story scene title","focus":"Chunks: c1 · c2 · c3","vocab":"c1 · c2 · c3 · c4","chunks":[{"p":"chunk in ${langLabel}","m":"short natural ${baseLabel} meaning"}],"levels":{"0":[["${baseTag}","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
           `Include 2 rich story tracks (14-20 spans in level 0, 8-12 in levels 1 and 2).`,
         ].filter(Boolean).join(" ");
 
         const userPrompt = [
-          `Chapter ${nextNum} in ${langLabel}.`,
+          `${tier.code} · Chapter ${nextNum} in ${langLabel}.`,
           `Listener level: ${tier.label} (${scaleFor(forLang).name}).`,
           `Scene / topic: ${topic || "an entertaining slice-of-life city story, funny mishap, or warm café conversation with friends"}.`,
           recentTitles ? `Avoid repeating these recent stories: ${recentTitles}.` : "",
@@ -1843,11 +1963,18 @@
 
         if (!tracks.length) throw new Error("AI returned no playable spans");
 
+        const rawWhy = String(parsed.why || "").trim();
+        const cleanWhy = rawWhy
+          ? (/^why\b/i.test(rawWhy) ? rawWhy : `Why ${tier.code}: ${rawWhy}`)
+          : `Why ${tier.code}: ${bMeta.why}`;
+
         return {
-          id: `${forLang}-ai-${Date.now().toString(36)}`,
+          id: `${forLang}-b${Number(forProfIdx)}-ai-${Date.now().toString(36)}`,
           num: nextNum,
+          bandProf: Number(forProfIdx),
           isAi: true,
           title: String(parsed.title || topic || `Chapter ${nextNum}`).trim(),
+          why: cleanWhy,
           subtitle: `✦ AI · ${tier.code} · ${parsed.subtitle || "Live generated"}`,
           customTopic: topic || null,
           profCode: tier.code,
@@ -1915,27 +2042,32 @@
         if (aiGeneratingManual) return;
         aiGeneratingManual = true;
         renderAiPill();
-        $("ch-sub").textContent = "✦ Generating live AI chapter via OpenRouter…";
+        const tierCode = profTier(lang, profIdx).code;
+        $("ch-sub").textContent = `✦ Generating ${tierCode} live AI chapter via OpenRouter…`;
         try {
-          const list = curChapters();
+          const targetLang = lang;
+          const targetProf = profIdx;
+          const list = chaptersForBand(targetLang, targetProf);
           const nextNum = list.length + 1;
           const ch = await callLiveChapterLlm({
-            forLang: lang,
+            forLang: targetLang,
             forBridge: bridgeLang,
-            forProfIdx: profIdx,
+            forProfIdx: targetProf,
             forBridgeProf: bridgeLang !== "none" ? (profByLang[bridgeLang] ?? 2) : undefined,
             forBridgeMix: bridgeMix,
             topic: "",
             nextNum,
           });
           list.push(ch);
-          persistCustomChapter(lang, ch);
-          chIdx = list.length - 1;
-          trIdx = 0;
-          level = 0;
-          triggerHaptic();
-          renderDeck(true, "smooth");
-          setPlaying(true);
+          persistCustomChapter(targetLang, targetProf, ch);
+          if (lang === targetLang && profIdx === targetProf) {
+            chIdx = list.length - 1;
+            trIdx = 0;
+            level = 0;
+            triggerHaptic();
+            renderDeck(true, "smooth");
+            setPlaying(true);
+          }
         } catch (err) {
           $("ch-sub").textContent = `AI error: ${err.message}`;
         } finally {
@@ -1944,10 +2076,11 @@
         }
       }
 
-      function persistCustomChapter(forLang, ch) {
-        if (!savedCustomChapters[forLang]) savedCustomChapters[forLang] = [];
-        savedCustomChapters[forLang].push(ch);
-        if (savedCustomChapters[forLang].length > 15) savedCustomChapters[forLang] = savedCustomChapters[forLang].slice(-15);
+      function persistCustomChapter(forLang, forProfIdx, ch) {
+        const bk = bandKey(forLang, forProfIdx);
+        if (!savedCustomChapters[bk]) savedCustomChapters[bk] = [];
+        savedCustomChapters[bk].push(ch);
+        if (savedCustomChapters[bk].length > 15) savedCustomChapters[bk] = savedCustomChapters[bk].slice(-15);
         saveJson(CUSTOM_CH_KEY, savedCustomChapters);
       }
 
@@ -1970,26 +2103,27 @@
         renderHistory();
 
         try {
-          const list = chaptersByLang[item.lang];
+          const itemProf = Math.max(0, Math.min(6, Number(item.profIdx ?? 1)));
+          const list = chaptersForBand(item.lang, itemProf);
           const nextNum = list.length + 1;
           const ch = await callLiveChapterLlm({
             forLang: item.lang,
             forBridge: item.bridgeLang,
-            forProfIdx: item.profIdx,
+            forProfIdx: itemProf,
             forBridgeProf: item.bridgeProfIdx,
             forBridgeMix: item.bridgeMix,
             topic: item.topic,
             nextNum,
           });
           list.push(ch);
-          persistCustomChapter(item.lang, ch);
+          persistCustomChapter(item.lang, itemProf, ch);
           item.status = "ready";
           item.chapterId = ch.id;
           item.chapterNum = ch.num;
           item.generatedTitle = ch.title;
           saveQueue();
           renderHistory();
-          if (item.lang === lang) renderDeck(false);
+          if (item.lang === lang && Number(profIdx) === itemProf) renderDeck(false);
           void pushRemoteState(`stream: queued ${item.lang} ${item.profLabel} "${item.topic.slice(0, 32)}"`);
         } catch (err) {
           item.status = "error";
@@ -2036,11 +2170,13 @@
         }
       }
 
-      // ── Language-Isolated Automatic Next-Chapter Generator ────────────────
+      // ── Band-Isolated Automatic Next-Chapter Generator ────────────────────
       let genInFlight = null;
-      async function ensureNextChapterExists(forLang = lang) {
+      async function ensureNextChapterExists(forLang = lang, forProfIdx = profIdx) {
         if (genInFlight) return genInFlight;
-        const list = chaptersByLang[forLang];
+        const pIdx = Math.max(0, Math.min(6, Number(forProfIdx ?? profIdx)));
+        const bk = bandKey(forLang, pIdx);
+        const list = chaptersForBand(forLang, pIdx);
         const nextNum = list.length + 1;
         genInFlight = (async () => {
           if (hasLiveAiConfigured()) {
@@ -2048,26 +2184,34 @@
               const ch = await callLiveChapterLlm({
                 forLang,
                 forBridge: bridgeLang,
-                forProfIdx: profByLang[forLang] ?? profIdx,
+                forProfIdx: pIdx,
                 forBridgeProf: bridgeLang !== "none" ? (profByLang[bridgeLang] ?? 2) : undefined,
                 forBridgeMix: bridgeMix,
                 topic: "",
                 nextNum,
               });
               list.push(ch);
-              persistCustomChapter(forLang, ch);
+              persistCustomChapter(forLang, pIdx, ch);
               return ch;
             } catch {}
           }
-          const pool = EXPANSIONS[forLang] || [];
-          const pack = pool.length ? pool[expCursorByLang[forLang] % pool.length] : list[0];
-          expCursorByLang[forLang] = (expCursorByLang[forLang] || 0) + 1;
+          const tier = profTier(forLang, pIdx);
+          const bMeta = bandMetaFor(pIdx);
+          const builtInPool = [...(chaptersByLang[forLang] || []), ...(EXPANSIONS[forLang] || [])];
+          const usedTitles = new Set(list.map((c) => c.title));
+          const freshPool = builtInPool.filter((c) => c && !usedTitles.has(c.title));
+          const pool = freshPool.length ? freshPool : builtInPool;
+          const cur = Number(expCursorByLang[bk] || 0);
+          const pack = pool.length ? pool[cur % pool.length] : list[0];
+          expCursorByLang[bk] = cur + 1;
           const ch = {
-            id: `${forLang}-ch${nextNum}`,
+            id: `${forLang}-b${pIdx}-ch${nextNum}`,
             num: nextNum,
+            bandProf: pIdx,
             title: pack.title,
+            why: pack.why || `Why ${tier.code}: ${bMeta.why}`,
             subtitle: pack.subtitle,
-            tracks: pack.tracks.map((t, i) => ({ ...t, id: `${nextNum}-${i + 1}` })),
+            tracks: (pack.tracks || []).map((t, i) => ({ ...t, id: `${nextNum}-${i + 1}` })),
           };
           list.push(ch);
           return ch;
@@ -2076,13 +2220,13 @@
         finally { genInFlight = null; }
       }
 
-      // ── Exact Progression: 1-1 Base (0) → Balanced (1) → Target (2) → 1-2 Base (0) ... ──
+      // ── Exact Progression: Level 0 → Level 1 → Level 2 → Next Track → Next Chapter (within band) ──
       function nextQueueStep(cIdx, tIdx, lv) {
         const list = curChapters();
         if (lv < 2) return { cIdx, tIdx, lv: lv + 1 };
         const ch = list[cIdx];
         if (tIdx + 1 < ch.tracks.length) return { cIdx, tIdx: tIdx + 1, lv: 0 };
-        const readyQ = upcomingQueue.find((q) => q.lang === lang && q.status === "ready" && q.chapterId);
+        const readyQ = upcomingQueue.find((q) => q.lang === lang && Number(q.profIdx ?? profIdx) === Number(profIdx) && q.status === "ready" && q.chapterId);
         if (readyQ) {
           const qChIdx = list.findIndex((c) => c.id === readyQ.chapterId);
           if (qChIdx >= 0 && qChIdx !== cIdx) return { cIdx: qChIdx, tIdx: 0, lv: 0, consumeQueueId: readyQ.id };
@@ -2140,7 +2284,7 @@
         const region = ($("az-region").value.trim() || "eastus").toLowerCase();
         const chId = curChapters()[cIdx]?.id || cIdx;
         const bProf = bridgeLang !== "none" ? (profByLang[bridgeLang] ?? 2) : "x";
-        return `${baseLang}|${lang}|${bridgeLang}|${bProf}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
+        return `${baseLang}|${lang}|p${profIdx}|${bridgeLang}|${bProf}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
       }
 
       function buildSsml(spans) {
@@ -2149,10 +2293,12 @@
           if (groups.length && groups[groups.length - 1].loc === loc) groups[groups.length - 1].parts.push(txt);
           else groups.push({ loc, parts: [txt] });
         }
+        const targetRate = profIdx <= 1 ? "-10%" : profIdx <= 3 ? "-6%" : "0%";
         const body = groups.map((g) => {
           const vName = voiceForLocale(g.loc);
           const xmlLang = g.loc === "en" ? "en-US" : g.loc;
-          const rate = g.loc === "en" ? "-4%" : g.loc.startsWith("zh") ? "-6%" : "-7%";
+          const isBase = g.loc === "en" || g.loc === baseLang;
+          const rate = isBase ? "-4%" : targetRate;
           const inner = g.parts.map((txt) => {
             const brk = /[.?!。？！]$/.test(txt) ? "340ms" : "70ms";
             return `${xmlEsc(txt)}<break time="${brk}"/>`;
@@ -2221,7 +2367,7 @@
         try {
           let s1 = nextQueueStep(chIdx, trIdx, level);
           if (!s1) {
-            await ensureNextChapterExists(lang);
+            await ensureNextChapterExists(lang, profIdx);
             renderDeck(false);
             s1 = nextQueueStep(chIdx, trIdx, level);
           }
@@ -2229,7 +2375,7 @@
             fetchTrackAudio(s1.cIdx, s1.tIdx, s1.lv).catch(() => {});
             let s2 = nextQueueStep(s1.cIdx, s1.tIdx, s1.lv);
             if (!s2) {
-              await ensureNextChapterExists(lang);
+              await ensureNextChapterExists(lang, profIdx);
               renderDeck(false);
               s2 = nextQueueStep(s1.cIdx, s1.tIdx, s1.lv);
             }
@@ -2242,10 +2388,10 @@
       function renderOuterHeader() {
         const list = curChapters();
         const ch = list[chIdx];
-        $("ch-title").textContent = `Chapter ${ch.num} · ${ch.title}`;
-        $("ch-sub").textContent = ch.subtitle;
-        $("ch-dots").innerHTML = list.map((_, i) => `<span class="ch-dot ${i === chIdx ? "active" : ""}"></span>`).join("");
         const tier = profTier(lang, profIdx);
+        $("ch-title").textContent = `${tier.code} · Ch ${ch.num} · ${ch.title}`;
+        $("ch-sub").textContent = ch.why || `Why ${tier.code}: ${bandMetaFor(profIdx).why}`;
+        $("ch-dots").innerHTML = list.map((_, i) => `<span class="ch-dot ${i === chIdx ? "active" : ""}"></span>`).join("");
         $("mix-badge").textContent = bridgeLang !== "none" && bridgeLang !== lang
           ? `${VOICE_PAIRS[lang].tag}+${VOICE_PAIRS[bridgeLang].tag} · ${tier.code}`
           : `${VOICE_PAIRS[lang].tag} · ${tier.code}`;
@@ -2262,7 +2408,12 @@
 
       function renderDeck(snapToActive = false, snapBehavior = "smooth") {
         const list = curChapters();
-        const doneKeys = new Set(trackHistory.filter((h) => h.lang === lang).map((h) => `${h.trackId}:${h.level}`));
+        const lvLabels = levelLabelsFor(profIdx);
+        const doneKeys = new Set(
+          trackHistory
+            .filter((h) => h.lang === lang && (h.profIdx === undefined || Number(h.profIdx) === Number(profIdx)))
+            .map((h) => `${h.trackId}:${h.level}`)
+        );
         deck.innerHTML = list.map((ch, ci) => {
           const isCurCh = ci === chIdx;
           const tIdx = isCurCh ? trIdx : 0;
@@ -2272,22 +2423,21 @@
             const cls = isCurCh && ti === trIdx ? "active" : all3Done ? "done" : "";
             return `<button type="button" class="orb-chip ${cls}" data-card-ch="${ci}" data-card-tr="${ti}">${htmlEsc(t.id)} ${htmlEsc(t.title.split(" ")[0])}</button>`;
           }).join("");
-          const baseLbl = `Base ${baseShortCode()}`;
           return `
             <article class="ch-card ${isCurCh ? "active-card" : ""} ${ch.isAi ? "ai-card" : ""}" data-ch-index="${ci}">
-              <div class="seg" role="group" aria-label="Base vs Target Mix">
-                <button type="button" data-lv="0" class="${level === 0 ? "active" : ""}">${baseLbl}</button>
-                <button type="button" data-lv="1" class="${level === 1 ? "active" : ""}">Balanced</button>
-                <button type="button" data-lv="2" class="${level === 2 ? "active" : ""}">Target</button>
+              <div class="seg" role="group" aria-label="Audio Mix Level">
+                <button type="button" data-lv="0" class="${level === 0 ? "active" : ""}">${htmlEsc(lvLabels[0])}</button>
+                <button type="button" data-lv="1" class="${level === 1 ? "active" : ""}">${htmlEsc(lvLabels[1])}</button>
+                <button type="button" data-lv="2" class="${level === 2 ? "active" : ""}">${htmlEsc(lvLabels[2])}</button>
               </div>
               <div class="orbits">${chips}</div>
               <div class="stage">
                 <div class="meta">
                   <span data-slot="meta-left">${htmlEsc(tr.id)} · ${htmlEsc(tr.title)}</span>
-                  <span data-slot="status">${isCurCh ? (playing ? `${[baseLbl, "Balanced", "Target"][level]} · Live` : "Ready") : "Swipe to switch"}</span>
+                  <span data-slot="status">${isCurCh ? (playing ? `${htmlEsc(lvLabels[level])} · Live` : "Ready") : "Swipe to switch"}</span>
                 </div>
                 <div class="focus-line" data-slot="focus">${htmlEsc(tr.focus || tr.vocab)}</div>
-                <div class="spoken" data-slot="spoken">${isCurCh ? "Press Play — steps Base → Balanced → Target automatically." : htmlEsc(tr.vocab)}</div>
+                <div class="spoken" data-slot="spoken">${isCurCh ? `Press Play — steps ${htmlEsc(lvLabels[0])} → ${htmlEsc(lvLabels[1])} → ${htmlEsc(lvLabels[2])} automatically.` : htmlEsc(tr.vocab)}</div>
                 <div class="bar-wrap"><div class="bar-fill" data-slot="bar"></div></div>
               </div>
               <div class="controls">
@@ -2323,15 +2473,15 @@
 
         // Compute per-tier proven heat (0..1) across tiers 0..6:
         // Tier 0 (Onboarding) fills with first finished track / 3m / 3 known chunks
-        // Tiers 1..6 fill from mastered chunks + Target-level track finishes in that chapter band + real listening minutes!
+        // Tiers 1..6 fill from mastered chunks + Target-level track finishes in that proficiency band + real listening minutes!
         const heats = [0, 0, 0, 0, 0, 0, 0];
         heats[0] = Math.min(1, (langHist.length * 0.35) + (mins / 5) * 0.4 + (knownCount / 3) * 0.5);
 
         const targetMinsByTier = [0, 20, 60, 180, 420, 900, 1800];
         const targetKnownByTier = [0, 8, 25, 60, 130, 260, 450];
         for (let t = 1; t <= 6; t++) {
-          const chTracksTarget = langHist.filter((h) => Number(h.chNum || 1) >= t && Number(h.level || 0) === 2).length;
-          const chTracksAny = langHist.filter((h) => Number(h.chNum || 1) >= t).length;
+          const chTracksTarget = langHist.filter((h) => Number(h.profIdx ?? h.chNum ?? 1) >= t && Number(h.level || 0) === 2).length;
+          const chTracksAny = langHist.filter((h) => Number(h.profIdx ?? h.chNum ?? 1) >= t).length;
           const knownScore = Math.min(1, (knownCount + heard3Count * 0.35) / targetKnownByTier[t]);
           const listenScore = Math.min(1, mins / targetMinsByTier[t]);
           const trackScore = Math.min(1, (chTracksTarget * 0.35 + chTracksAny * 0.12));
@@ -2545,7 +2695,7 @@
           for (const q of upcomingQueue) {
             const isReady = q.status === "ready";
             const isErr = q.status === "error" || q.status === "needs_key";
-            const statusText = isReady ? `Ready · Ch ${q.chapterNum}` : q.status === "generating" ? "Generating…" : q.status === "needs_key" ? "Needs OpenRouter key" : q.status === "error" ? "Retry needed" : "Queued";
+            const statusText = isReady ? `Ready · ${q.profLabel || profTier(q.lang, q.profIdx).code} Ch ${q.chapterNum}` : q.status === "generating" ? "Generating…" : q.status === "needs_key" ? "Needs OpenRouter key" : q.status === "error" ? "Retry needed" : "Queued";
             const mixNames = ["Light", "3-Way", "Heavy"];
             const bridgeTag = q.bridgeLang && q.bridgeLang !== "none" && q.bridgeLang !== q.lang
               ? ` + ${VOICE_PAIRS[q.bridgeLang]?.tag || q.bridgeLang}${q.bridgeProfLabel ? " " + q.bridgeProfLabel : ""} (${mixNames[q.bridgeMix ?? 1] || "3-Way"})`
@@ -2573,16 +2723,18 @@
 
         if (trackHistory.length) {
           if (qCount) parts.push(`<div class="feed-divider"><span>Finished Tracks</span><span>${trackHistory.length}</span></div>`);
-          const lvName = ["Base EN", "Balanced", "Target"];
           for (const h of trackHistory) {
+            const hProfIdx = h.profIdx !== undefined ? Number(h.profIdx) : undefined;
+            const hProfCode = h.profCode || (hProfIdx !== undefined ? profTier(h.lang || "es-AR", hProfIdx).code : "");
+            const hLvLbl = h.lvLabel || levelLabelsFor(hProfIdx ?? 1)[h.level] || ("L" + h.level);
             parts.push(`
-              <button type="button" class="hist-item" data-replay-lang="${h.lang || "es-AR"}" data-replay-ch="${h.chIdx}" data-replay-tr="${h.trIdx}" data-replay-lv="${h.level}">
+              <button type="button" class="hist-item" data-replay-lang="${h.lang || "es-AR"}" data-replay-prof="${hProfIdx ?? ""}" data-replay-ch="${h.chIdx}" data-replay-tr="${h.trIdx}" data-replay-lv="${h.level}">
                 <div class="hist-main">
-                  <div class="hist-top">${htmlEsc(h.trackId || ("Ch " + h.chNum))} · ${htmlEsc(h.title)}</div>
+                  <div class="hist-top">${hProfCode ? htmlEsc(hProfCode) + " · " : ""}${htmlEsc(h.trackId || ("Ch " + h.chNum))} · ${htmlEsc(h.title)}</div>
                   <div class="hist-vocab">${htmlEsc(h.focus || h.vocab)}</div>
                 </div>
                 <div class="hist-right">
-                  <span class="hist-lv">${lvName[h.level] || "L" + h.level}</span>
+                  <span class="hist-lv">${htmlEsc(hLvLbl)}</span>
                   <span>${fmtAgo(h.at)}</span>
                 </div>
               </button>
@@ -2600,10 +2752,13 @@
       function recordFinished(cIdx, tIdx, lv, durationSec) {
         const ch = curChapters()[cIdx];
         const tr = ch.tracks[tIdx];
+        const tier = profTier(lang, profIdx);
         const item = {
           id: `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
-          lang, chIdx: cIdx, trIdx: tIdx, chNum: ch.num,
-          trackId: tr.id, title: tr.title, focus: tr.focus || "", vocab: tr.vocab, level: lv,
+          lang, profIdx, profCode: tier.code,
+          chIdx: cIdx, trIdx: tIdx, chNum: ch.num,
+          trackId: tr.id, title: tr.title, focus: tr.focus || "", vocab: tr.vocab,
+          level: lv, lvLabel: levelLabelsFor(profIdx)[lv] || `L${lv}`,
           durationSec: Math.round(durationSec || 60),
           at: new Date().toISOString(),
         };
@@ -2614,7 +2769,7 @@
         saveJson(MINS_KEY, minsByLang);
         renderHistory();
         renderFluencyBar();
-        void pushRemoteState(`stream(${userId}): ${item.trackId} ${item.title}`, item);
+        void pushRemoteState(`stream(${userId}): ${item.profCode} ${item.trackId} ${item.title}`, item);
       }
 
       function tickText() {
@@ -2642,6 +2797,8 @@
         waitingOnSilent = false;
         const ch = curChapters()[cIdx];
         const tr = ch.tracks[tIdx];
+        const tier = profTier(lang, profIdx);
+        const lvLbl = levelLabelsFor(profIdx)[lv] || `L${lv}`;
         activeSpans = entry.spans;
         player.loop = false;
         player.src = entry.url;
@@ -2649,12 +2806,12 @@
         const p = player.play();
         if (p && p.catch) p.catch(() => {});
         const card = activeCardEl();
-        if (card) card.querySelector('[data-slot="status"]').textContent = `${["Base EN", "Balanced", "Target"][lv]} · Live`;
+        if (card) card.querySelector('[data-slot="status"]').textContent = `${lvLbl} · Live`;
         if ("mediaSession" in navigator) {
           navigator.mediaSession.metadata = new MediaMetadata({
-            title: `${tr.id} ${tr.title} (${["Base EN", "Balanced", "Target"][lv]})`,
+            title: `${tr.id} ${tr.title} (${lvLbl})`,
             artist: `Language Stream · ${VOICE_PAIRS[lang].label}`,
-            album: `Chapter ${ch.num} · ${ch.title}`,
+            album: `${tier.code} · Ch ${ch.num} · ${ch.title}`,
           });
         }
         tickText();
@@ -2710,7 +2867,7 @@
 
       async function switchChapter(nextChIdx) {
         if (nextChIdx < 0) return;
-        if (nextChIdx >= curChapters().length) await ensureNextChapterExists(lang);
+        if (nextChIdx >= curChapters().length) await ensureNextChapterExists(lang, profIdx);
         if (nextChIdx === chIdx) return;
         chIdx = nextChIdx;
         trIdx = 0;
@@ -2733,7 +2890,7 @@
       async function advanceNextTrackStep() {
         let nxt = nextQueueStep(chIdx, trIdx, level);
         if (!nxt) {
-          await ensureNextChapterExists(lang);
+          await ensureNextChapterExists(lang, profIdx);
           nxt = nextQueueStep(chIdx, trIdx, level);
         }
         const chapterChanged = nxt.cIdx !== chIdx;
@@ -2871,8 +3028,8 @@
               lang = q.lang;
               $("lang-select").value = lang;
               if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
-              profIdx = q.profIdx;
-              profByLang[lang] = profIdx;
+              profByLang[lang] = Number(q.profIdx ?? profIdx);
+              applyProficiency(q.profIdx ?? profIdx, false);
               renderProfOptions();
               renderFluencyBar();
             }
@@ -2891,11 +3048,14 @@
         const item = e.target.closest("[data-replay-ch]");
         if (!item) return;
         const rLang = item.dataset.replayLang || "es-AR";
+        const rProfRaw = item.dataset.replayProf;
         if (VOICE_PAIRS[rLang]) {
           lang = rLang;
           $("lang-select").value = lang;
           if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
-          profIdx = Math.max(0, Math.min(6, Number(profByLang[lang] ?? 1)));
+          const targetProf = rProfRaw !== "" && rProfRaw !== undefined ? Number(rProfRaw) : Number(profByLang[lang] ?? 1);
+          profByLang[lang] = Math.max(0, Math.min(6, targetProf));
+          applyProficiency(profByLang[lang], false);
           renderProfOptions();
           renderFluencyBar();
         }
