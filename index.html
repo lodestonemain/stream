@@ -421,25 +421,16 @@
       <div class="grid-2">
         <label class="field">
           <span class="label">Target Language</span>
-          <select id="lang-select" class="inp">
-            <option value="es-AR">Argentinian Spanish (es-AR)</option>
-            <option value="zh-CN">Mandarin Putonghua (zh-CN)</option>
-            <option value="sv-SE">Swedish (sv-SE)</option>
-          </select>
+          <select id="lang-select" class="inp"></select>
         </label>
         <label class="field">
           <span class="label">Bridge 3rd Lang</span>
-          <select id="bridge-select" class="inp">
-            <option value="none">None (EN + Target)</option>
-            <option value="es-AR">Argentinian Spanish (es-AR)</option>
-            <option value="zh-CN">Mandarin Putonghua (zh-CN)</option>
-            <option value="sv-SE">Swedish (sv-SE)</option>
-          </select>
+          <select id="bridge-select" class="inp"></select>
         </label>
       </div>
       <div class="grid-2">
         <label class="field">
-          <span class="label" id="prof-label">Proficiency (CEFR)</span>
+          <span class="label" id="prof-label">Target Proficiency (CEFR)</span>
           <select id="prof" class="inp"></select>
         </label>
         <div class="field">
@@ -448,6 +439,45 @@
             <button type="button" data-voice="pair-f" class="active">Female</button>
             <button type="button" data-voice="pair-m">Male</button>
           </div>
+        </div>
+      </div>
+
+      <!-- Bridge 3rd Language Proficiency & Mix (shown automatically when a 3rd lang is active!) -->
+      <div id="bridge-controls" class="grid-2" style="display:none;">
+        <label class="field">
+          <span class="label" id="bridge-prof-label">Bridge Proficiency</span>
+          <select id="bridge-prof" class="inp"></select>
+        </label>
+        <label class="field">
+          <span class="label">Bridge 3rd Lang Mix</span>
+          <select id="bridge-mix" class="inp">
+            <option value="0">Light · Occasional</option>
+            <option value="1" selected>Balanced · 3-Way</option>
+            <option value="2">Heavy · Co-Host</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Add More Languages (14-language catalog + Custom Locale) -->
+      <div class="field">
+        <span class="label">
+          <span>Add Language</span>
+          <span id="lang-count-tag" class="target-tag">3 active</span>
+        </span>
+        <div class="queue-form">
+          <select id="add-lang-select" class="inp"></select>
+          <button id="add-lang-btn" class="btn-queue" type="button">+ Add</button>
+        </div>
+        <div id="custom-lang-box" class="grid-2" style="display:none;margin-top:6px;">
+          <input id="custom-lang-code" class="inp mono" type="text" placeholder="Locale e.g. pl-PL" />
+          <input id="custom-lang-name" class="inp mono" type="text" placeholder="Name e.g. Polish" />
+          <select id="custom-lang-scale" class="inp">
+            <option value="CEFR">Scale: CEFR (A1-C2)</option>
+            <option value="HSK">Scale: HSK (1-6)</option>
+            <option value="JLPT">Scale: JLPT (N5-N1)</option>
+            <option value="TOPIK">Scale: TOPIK (1-6)</option>
+          </select>
+          <button id="save-custom-lang" class="btn-auth primary" type="button" style="height:34px;">Save Lang</button>
         </div>
       </div>
 
@@ -510,8 +540,12 @@
           </div>
           <div class="grid-2">
             <label class="field">
-              <span class="label">Azure Speech Key 1</span>
-              <input id="az-key" class="inp mono" type="password" placeholder="BYOK Azure key" autocomplete="off" />
+              <span class="label">Audio Billing / Engine</span>
+              <select id="tts-mode" class="inp">
+                <option value="azure-s0">Azure S0 (calc est.)</option>
+                <option value="azure-f0">Azure Free F0 ($0 · 500k/mo)</option>
+                <option value="local-kokoro">Local · Kokoro/Piper ($0)</option>
+              </select>
             </label>
             <label class="field">
               <span class="label">Azure Region</span>
@@ -520,16 +554,20 @@
           </div>
           <div class="grid-2">
             <label class="field">
+              <span class="label">Azure Speech Key 1</span>
+              <input id="az-key" class="inp mono" type="password" placeholder="BYOK Azure key" autocomplete="off" />
+            </label>
+            <label class="field">
               <span class="label">
                 <span>OpenRouter Key</span>
                 <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Keys ↗</a>
               </span>
               <input id="llm-key" class="inp mono" type="password" placeholder="sk-or-v1-… (optional)" autocomplete="off" />
             </label>
-            <label class="field">
-              <span class="label">Local Profile / GitHub Sync</span>
-              <input id="gh-token" class="inp mono" type="password" placeholder="Optional fallback token" autocomplete="off" />
-            </label>
+          </div>
+          <div class="field">
+            <span class="label">Legacy GitHub Sync Token (optional fallback)</span>
+            <input id="gh-token" class="inp mono" type="password" placeholder="Optional fallback token" autocomplete="off" />
           </div>
           <div id="llm-status" class="acct-msg"></div>
           <input id="user-id" type="hidden" value="primary" />
@@ -609,13 +647,22 @@
     </div>
   </main>
 
-  <script src="curriculum.js?v=10"></script>
+  <script src="curriculum.js?v=11"></script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-      const { VOICE_PAIRS, CHAPTERS: BASE_CHAPTERS, EXPANSIONS, BRIDGE_LINES } = window.LS_CURRICULUM;
+      const {
+        VOICE_PAIRS: BASE_VOICE_PAIRS,
+        CHAPTERS: BASE_CHAPTERS,
+        EXPANSIONS,
+        BRIDGE_LINES,
+        BRIDGE_SNIPPETS,
+        LANGUAGE_CATALOG,
+        buildStarterChapter,
+      } = window.LS_CURRICULUM;
+      const VOICE_PAIRS = structuredClone(BASE_VOICE_PAIRS);
       const $ = (id) => document.getElementById(id);
       const player = $("player");
       const deck = $("deck");
@@ -627,6 +674,7 @@
       const CUSTOM_CH_KEY = "ls_v7_custom_chapters";
       const COST_KEY = "ls_v7_cost";
       const DEV_KEY = "ls_v7_device_id";
+      const EXTRA_LANGS_KEY = "ls_v7_extra_langs";
       const RATES = [0.88, 0.95, 1.04];
 
       // Language-native proficiency scales (7 tiers each, honest listening-hour benchmarks)
@@ -657,16 +705,40 @@
             { code: "HSK 6", short: "HSK6", label: "HSK 6 · Mastery (1800h)",     hours: 1800 },
           ],
         },
+        JLPT: {
+          name: "JLPT",
+          maxHours: 1800,
+          tiers: [
+            { code: "0",  short: "0",  label: "0 · Zero (0h)",             hours: 0 },
+            { code: "N5", short: "N5", label: "N5 · Basics (100h)",        hours: 100 },
+            { code: "N4", short: "N4", label: "N4 · Everyday (250h)",      hours: 250 },
+            { code: "N3", short: "N3", label: "N3 · Conversational (550h)",hours: 550 },
+            { code: "N2", short: "N2", label: "N2 · Fluent (1100h)",       hours: 1100 },
+            { code: "N1", short: "N1", label: "N1 · Advanced (1500h)",     hours: 1500 },
+            { code: "N1+",short: "N1+",label: "N1+ · Mastery (1800h)",     hours: 1800 },
+          ],
+        },
+        TOPIK: {
+          name: "TOPIK",
+          maxHours: 1800,
+          tiers: [
+            { code: "0",       short: "0",  label: "0 · Zero (0h)",                 hours: 0 },
+            { code: "TOPIK 1", short: "T1", label: "TOPIK 1 · Survival (80h)",      hours: 80 },
+            { code: "TOPIK 2", short: "T2", label: "TOPIK 2 · Daily Basics (180h)", hours: 180 },
+            { code: "TOPIK 3", short: "T3", label: "TOPIK 3 · Conversational (400h)",hours: 400 },
+            { code: "TOPIK 4", short: "T4", label: "TOPIK 4 · Independent (750h)",  hours: 750 },
+            { code: "TOPIK 5", short: "T5", label: "TOPIK 5 · Fluent (1250h)",      hours: 1250 },
+            { code: "TOPIK 6", short: "T6", label: "TOPIK 6 · Mastery (1800h)",     hours: 1800 },
+          ],
+        },
       };
 
-      // Fallback USD per 1M tokens when OpenRouter doesn't return exact usage.cost
       const MODEL_RATES_PER_M = {
         "openai/gpt-4o-mini":          { in: 0.15, out: 0.60 },
         "google/gemini-2.5-flash":     { in: 0.15, out: 0.60 },
         "anthropic/claude-3.5-haiku":  { in: 0.80, out: 4.00 },
         "gpt-4o-mini":                 { in: 0.15, out: 0.60 },
       };
-      // Azure Neural TTS S0 standard rate: $16 per 1M characters
       const AZURE_USD_PER_CHAR = 16 / 1_000_000;
 
       function getDeviceId() {
@@ -679,8 +751,19 @@
       }
       const DEVICE_ID = getDeviceId();
 
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch { return fallback; }
+      }
+      function saveJson(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      }
+
       function scaleFor(l = lang) {
-        return PROF_SCALES[VOICE_PAIRS[l]?.scale === "HSK" ? "HSK" : "CEFR"];
+        const key = VOICE_PAIRS[l]?.scale || "CEFR";
+        return PROF_SCALES[key] || PROF_SCALES.CEFR;
       }
       function profTier(l, idx) {
         const sc = scaleFor(l);
@@ -690,7 +773,9 @@
       let userId = "primary";
       let lang = "es-AR";
       let bridgeLang = "none";
-      let voicePair = "pair-f"; // "pair-f" (Female) | "pair-m" (Male)
+      let bridgeMix = 1; // 0 = Light, 1 = Balanced, 2 = Heavy (co-host)
+      let ttsMode = "azure-s0"; // "azure-s0" (calc est.) | "azure-f0" ($0 free tier) | "local-kokoro" ($0 local)
+      let voicePair = "pair-f";
       let profByLang = { "es-AR": 3, "zh-CN": 1, "sv-SE": 1 };
       let profIdx = 3;
       let chIdx = 0;
@@ -711,6 +796,30 @@
       const blobCache = new Map();
       const inflight = new Map();
 
+      let extraLangs = loadJson(EXTRA_LANGS_KEY, {});
+      if (!extraLangs || typeof extraLangs !== "object") extraLangs = {};
+
+      function registerLanguage(code, spec) {
+        if (!code || !spec) return;
+        VOICE_PAIRS[code] = {
+          f: spec.f || `${code}-Neural`,
+          m: spec.m || spec.f || `${code}-Neural`,
+          tag: spec.tag || code,
+          label: spec.label || code,
+          scale: PROF_SCALES[spec.scale] ? spec.scale : "CEFR",
+        };
+        if (!chaptersByLang[code]) {
+          chaptersByLang[code] = [buildStarterChapter(code, spec)];
+        }
+        if (expCursorByLang[code] === undefined) expCursorByLang[code] = 0;
+        if (profByLang[code] === undefined) profByLang[code] = 1;
+      }
+
+      // Restore any user-added languages from localStorage
+      for (const [code, spec] of Object.entries(extraLangs)) {
+        registerLanguage(code, LANGUAGE_CATALOG[code] || spec);
+      }
+
       let trackHistory = loadJson(HIST_KEY, loadJson("ls_v6_history", []));
       if (!Array.isArray(trackHistory)) trackHistory = [];
       let minsByLang = loadJson(MINS_KEY, loadJson("ls_v6_mins", {}));
@@ -720,12 +829,11 @@
       let savedCustomChapters = loadJson(CUSTOM_CH_KEY, {});
       if (!savedCustomChapters || typeof savedCustomChapters !== "object") savedCustomChapters = {};
 
-      // Per-user CRDT-friendly cost ledger: usersCost[userId] = { costByDevice: { [dev]: { llmUsd, ttsUsd, llmCalls, ttsChars } } }
+      // Honest provenance cost ledger: separates Actual Billed vs Calculated Estimate vs Local ($0)
       let usersCost = loadJson(COST_KEY, {});
       if (!usersCost || typeof usersCost !== "object") usersCost = {};
-      let sessionCost = { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0 };
+      let sessionCost = { billedUsd: 0, calcUsd: 0, localEquivUsd: 0, llmCalls: 0, ttsChars: 0, localChars: 0 };
 
-      // Re-attach any locally cached custom chapters into chaptersByLang
       for (const [l, arr] of Object.entries(savedCustomChapters)) {
         if (chaptersByLang[l] && Array.isArray(arr)) {
           for (const ch of arr) {
@@ -734,16 +842,6 @@
             }
           }
         }
-      }
-
-      function loadJson(key, fallback) {
-        try {
-          const raw = localStorage.getItem(key);
-          return raw ? JSON.parse(raw) : fallback;
-        } catch { return fallback; }
-      }
-      function saveJson(key, val) {
-        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
       }
 
       // Tiny silent WAV keep-alive so iOS NEVER kills background audio during a network fetch
@@ -764,7 +862,6 @@
       const xmlEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       const htmlEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-      // Subtle haptic pulse when switching chapters
       let tickCtx = null;
       function triggerHaptic() {
         try { if (navigator.vibrate) navigator.vibrate(12); } catch {}
@@ -784,27 +881,34 @@
         } catch {}
       }
 
-      // ── Per-User Cost Accounting (Session + CRDT Multi-Device Lifetime) ──
+      // ── Honest Per-User Cost Accounting (Actual Billed vs Calculated Estimate vs Local $0) ──
       function ensureUserCostBucket(uid = userId) {
         if (!usersCost[uid]) usersCost[uid] = { costByDevice: {} };
         if (!usersCost[uid].costByDevice) usersCost[uid].costByDevice = {};
         if (!usersCost[uid].costByDevice[DEVICE_ID]) {
-          usersCost[uid].costByDevice[DEVICE_ID] = { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0 };
+          usersCost[uid].costByDevice[DEVICE_ID] = {
+            billedUsd: 0, calcUsd: 0, localEquivUsd: 0, llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0, localChars: 0,
+          };
         }
         return usersCost[uid].costByDevice[DEVICE_ID];
       }
 
       function computeUserLifetime(uid = userId) {
         const u = usersCost[uid];
-        const out = { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0, totalUsd: 0 };
+        const out = { billedUsd: 0, calcUsd: 0, localEquivUsd: 0, llmCalls: 0, ttsChars: 0, localChars: 0, totalUsd: 0 };
         if (!u || !u.costByDevice) return out;
         for (const d of Object.values(u.costByDevice)) {
-          out.llmUsd += Number(d?.llmUsd || 0);
-          out.ttsUsd += Number(d?.ttsUsd || 0);
+          // Backwards compatible with older llmUsd/ttsUsd entries
+          const b = d?.billedUsd !== undefined ? Number(d.billedUsd || 0) : Number(d?.llmUsd || 0);
+          const c = d?.calcUsd !== undefined ? Number(d.calcUsd || 0) : Number(d?.ttsUsd || 0);
+          out.billedUsd += b;
+          out.calcUsd += c;
+          out.localEquivUsd += Number(d?.localEquivUsd || 0);
           out.llmCalls += Number(d?.llmCalls || 0);
           out.ttsChars += Number(d?.ttsChars || 0);
+          out.localChars += Number(d?.localChars || 0);
         }
-        out.totalUsd = out.llmUsd + out.ttsUsd;
+        out.totalUsd = out.billedUsd + out.calcUsd;
         return out;
       }
 
@@ -815,31 +919,52 @@
         return `$${n.toFixed(4)}`;
       }
 
-      function renderCostStrip() {
-        const sessTotal = sessionCost.llmUsd + sessionCost.ttsUsd;
-        const life = computeUserLifetime(userId);
-        $("cost-user").textContent = `@${userId}`;
-        $("cost-session").textContent = fmtUsd(sessTotal);
-        $("cost-lifetime").textContent = fmtUsd(life.totalUsd);
-        const charsK = (life.ttsChars / 1000).toFixed(1);
-        $("cost-breakdown").textContent = `Lifetime: AI ${fmtUsd(life.llmUsd)} (${life.llmCalls} ch) · TTS est. ${fmtUsd(life.ttsUsd)} (${charsK}k chars)`;
+      function costProvenanceTag(billed, calc, localChars) {
+        if (ttsMode === "local-kokoro") return billed > 0 ? "billed + $0 local" : "$0 local (Kokoro)";
+        if (ttsMode === "azure-f0") return billed > 0 ? "billed + $0 F0" : "$0 Free F0";
+        if (billed > 0 && calc > 0) return "billed+est.";
+        if (billed > 0) return "actual billed";
+        if (calc > 0) return "calc est.";
+        if (localChars > 0) return "$0 local";
+        return "actual / est.";
       }
 
-      function recordSpend({ llmUsd = 0, ttsUsd = 0, llmCalls = 0, ttsChars = 0 }) {
-        sessionCost.llmUsd += llmUsd;
-        sessionCost.ttsUsd += ttsUsd;
+      function renderCostStrip() {
+        const sessTotal = sessionCost.billedUsd + sessionCost.calcUsd;
+        const life = computeUserLifetime(userId);
+        const tag = costProvenanceTag(sessionCost.billedUsd, sessionCost.calcUsd, sessionCost.localChars);
+        $("cost-user").textContent = `@${userId} · ${tag}`;
+        $("cost-session").textContent = fmtUsd(sessTotal);
+        $("cost-lifetime").textContent = fmtUsd(life.totalUsd);
+        const ttsModeNote = ttsMode === "local-kokoro"
+          ? `Local Kokoro $0 (${(life.localChars / 1000).toFixed(1)}k ch · ${fmtUsd(life.localEquivUsd)} equiv)`
+          : ttsMode === "azure-f0"
+          ? `Azure Free F0 $0 (${(life.localChars / 1000).toFixed(1)}k ch · ${fmtUsd(life.localEquivUsd)} equiv)`
+          : `Calc est. ${fmtUsd(life.calcUsd)} (${(life.ttsChars / 1000).toFixed(1)}k Azure ch)`;
+        $("cost-breakdown").textContent = `Actual billed: ${fmtUsd(life.billedUsd)} (${life.llmCalls} AI ch) · ${ttsModeNote}`;
+      }
+
+      function recordSpend({ billedUsd = 0, calcUsd = 0, localEquivUsd = 0, llmCalls = 0, ttsChars = 0, localChars = 0 }) {
+        sessionCost.billedUsd += billedUsd;
+        sessionCost.calcUsd += calcUsd;
+        sessionCost.localEquivUsd += localEquivUsd;
         sessionCost.llmCalls += llmCalls;
         sessionCost.ttsChars += ttsChars;
+        sessionCost.localChars += localChars;
         const dev = ensureUserCostBucket(userId);
-        dev.llmUsd = Number((dev.llmUsd + llmUsd).toFixed(6));
-        dev.ttsUsd = Number((dev.ttsUsd + ttsUsd).toFixed(6));
-        dev.llmCalls += llmCalls;
-        dev.ttsChars += ttsChars;
+        dev.billedUsd = Number(((dev.billedUsd || 0) + billedUsd).toFixed(6));
+        dev.calcUsd = Number(((dev.calcUsd || 0) + calcUsd).toFixed(6));
+        dev.localEquivUsd = Number(((dev.localEquivUsd || 0) + localEquivUsd).toFixed(6));
+        dev.llmUsd = dev.billedUsd;
+        dev.ttsUsd = dev.calcUsd;
+        dev.llmCalls = (dev.llmCalls || 0) + llmCalls;
+        dev.ttsChars = (dev.ttsChars || 0) + ttsChars;
+        dev.localChars = (dev.localChars || 0) + localChars;
         saveJson(COST_KEY, usersCost);
         renderCostStrip();
       }
 
-      // ── Config Load / Save ────────────────────────────────────────────────
+      // ── Dynamic Language & Bridge Controls ───────────────────────────────
       function sanitizeUserId(raw) {
         const cleaned = String(raw || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
         return cleaned || "primary";
@@ -851,20 +976,112 @@
         });
       }
 
+      function renderLanguageSelectors() {
+        const codes = Object.keys(VOICE_PAIRS);
+        $("lang-select").innerHTML = codes.map((c) =>
+          `<option value="${c}" ${c === lang ? "selected" : ""}>${htmlEsc(VOICE_PAIRS[c].label)} (${c})</option>`
+        ).join("");
+        $("bridge-select").innerHTML = `<option value="none" ${bridgeLang === "none" ? "selected" : ""}>None (EN + Target)</option>` +
+          codes.map((c) => `<option value="${c}" ${c === bridgeLang ? "selected" : ""}>${htmlEsc(VOICE_PAIRS[c].label)} (${c})</option>`).join("");
+        $("lang-count-tag").textContent = `${codes.length} active`;
+
+        // Populate "+ Add Language" catalog with languages not yet added
+        const remaining = Object.entries(LANGUAGE_CATALOG).filter(([c]) => !VOICE_PAIRS[c]);
+        $("add-lang-select").innerHTML =
+          remaining.map(([c, s]) => `<option value="${c}">${htmlEsc(s.label)} (${c} · ${s.scale})</option>`).join("") +
+          `<option value="__custom__">Custom locale…</option>`;
+        $("custom-lang-box").style.display = $("add-lang-select").value === "__custom__" ? "grid" : "none";
+      }
+
+      function renderBridgeControls() {
+        const active = bridgeLang !== "none" && bridgeLang !== lang && Boolean(VOICE_PAIRS[bridgeLang]);
+        $("bridge-controls").style.display = active ? "grid" : "none";
+        if (!active) { updateQueueTargetTag(); return; }
+        const sc = scaleFor(bridgeLang);
+        const bProf = Math.max(0, Math.min(6, Number(profByLang[bridgeLang] ?? 2)));
+        profByLang[bridgeLang] = bProf;
+        $("bridge-prof-label").textContent = `Bridge (${VOICE_PAIRS[bridgeLang].tag} · ${sc.name})`;
+        $("bridge-prof").innerHTML = sc.tiers.map((t, i) =>
+          `<option value="${i}" ${i === bProf ? "selected" : ""}>${t.label}</option>`
+        ).join("");
+        $("bridge-prof").value = String(bProf);
+        $("bridge-mix").value = String(bridgeMix);
+        updateQueueTargetTag();
+      }
+
       function renderProfOptions() {
         const sc = scaleFor(lang);
-        $("prof-label").textContent = `Proficiency (${sc.name})`;
+        $("prof-label").textContent = `Target Proficiency (${sc.name})`;
         $("prof").innerHTML = sc.tiers.map((t, i) =>
           `<option value="${i}" ${i === profIdx ? "selected" : ""}>${t.label}</option>`
         ).join("");
         $("prof").value = String(profIdx);
-        updateQueueTargetTag();
+        renderBridgeControls();
       }
 
       function updateQueueTargetTag() {
         const t = profTier(lang, profIdx);
-        const bridgePart = bridgeLang !== "none" && bridgeLang !== lang ? ` + ${VOICE_PAIRS[bridgeLang].tag}` : "";
-        $("queue-target-tag").textContent = `${VOICE_PAIRS[lang].tag}${bridgePart} · ${t.code}`;
+        const mixNames = ["Light", "3-Way", "Heavy"];
+        const bridgePart = bridgeLang !== "none" && bridgeLang !== lang && VOICE_PAIRS[bridgeLang]
+          ? ` + ${VOICE_PAIRS[bridgeLang].tag} ${profTier(bridgeLang, profByLang[bridgeLang] ?? 2).code} (${mixNames[bridgeMix] || "3-Way"})`
+          : "";
+        $("queue-target-tag").textContent = `${VOICE_PAIRS[lang].tag} ${t.code}${bridgePart}`;
+      }
+
+      function addLanguageFromCatalogOrCustom() {
+        const sel = $("add-lang-select").value;
+        if (sel === "__custom__") {
+          $("custom-lang-box").style.display = "grid";
+          $("custom-lang-code").focus();
+          return;
+        }
+        const spec = LANGUAGE_CATALOG[sel];
+        if (!spec) return;
+        extraLangs[sel] = { f: spec.f, m: spec.m, tag: spec.tag, label: spec.label, scale: spec.scale };
+        saveJson(EXTRA_LANGS_KEY, extraLangs);
+        registerLanguage(sel, spec);
+        lang = sel;
+        if (bridgeLang === lang) bridgeLang = "none";
+        profIdx = Number(profByLang[lang] ?? 1);
+        renderLanguageSelectors();
+        renderProfOptions();
+        applyProficiency(profIdx, true);
+        saveCfg();
+        renderDeck(true, "instant");
+        renderFluencyBar();
+      }
+
+      function saveCustomLanguage() {
+        const code = $("custom-lang-code").value.trim();
+        const name = $("custom-lang-name").value.trim();
+        const scale = $("custom-lang-scale").value || "CEFR";
+        if (!/^[a-z]{2,3}-[A-Z]{2}$/.test(code)) {
+          setAcctMsg("Use BCP-47 locale format like pl-PL, el-GR, or vi-VN", true);
+          return;
+        }
+        const spec = {
+          f: `${code}-Standard-A`,
+          m: `${code}-Standard-B`,
+          tag: code,
+          label: name || code,
+          scale,
+        };
+        extraLangs[code] = spec;
+        saveJson(EXTRA_LANGS_KEY, extraLangs);
+        registerLanguage(code, spec);
+        $("custom-lang-code").value = "";
+        $("custom-lang-name").value = "";
+        $("custom-lang-box").style.display = "none";
+        lang = code;
+        if (bridgeLang === lang) bridgeLang = "none";
+        profIdx = 1;
+        profByLang[lang] = 1;
+        renderLanguageSelectors();
+        renderProfOptions();
+        applyProficiency(profIdx, true);
+        saveCfg();
+        renderDeck(true, "instant");
+        renderFluencyBar();
       }
 
       function loadCfg() {
@@ -877,6 +1094,8 @@
           lang = (c.lang && VOICE_PAIRS[c.lang]) ? c.lang : (old6.lang && VOICE_PAIRS[old6.lang]) ? old6.lang : "es-AR";
           bridgeLang = (c.bridgeLang && (c.bridgeLang === "none" || VOICE_PAIRS[c.bridgeLang])) ? c.bridgeLang : (old6.bridgeLang || "none");
           if (bridgeLang === lang) bridgeLang = "none";
+          bridgeMix = c.bridgeMix !== undefined ? Number(c.bridgeMix) : 1;
+          ttsMode = ["azure-s0", "azure-f0", "local-kokoro"].includes(c.ttsMode) ? c.ttsMode : "azure-s0";
           if (c.profByLang && typeof c.profByLang === "object") {
             profByLang = { ...profByLang, ...c.profByLang };
           } else if (old6.profIdx !== undefined) {
@@ -893,8 +1112,8 @@
           $("gh-token").value = c.ghToken || old6.ghToken || "";
           $("llm-key").value = c.llmKey || old6.llmKey || "";
           $("llm-model").value = c.llmModel || "openai/gpt-4o-mini";
-          $("lang-select").value = lang;
-          $("bridge-select").value = bridgeLang;
+          $("tts-mode").value = ttsMode;
+          renderLanguageSelectors();
           renderVoiceToggle();
           renderProfOptions();
         } catch {}
@@ -950,10 +1169,14 @@
         if (!usersCost[userId]) usersCost[userId] = { costByDevice: {} };
         usersCost[userId].costByDevice = {
           server: {
+            billedUsd: Number(serverCost.llmUsd || 0),
+            calcUsd: Number(serverCost.ttsUsd || 0),
+            localEquivUsd: 0,
             llmUsd: Number(serverCost.llmUsd || 0),
             ttsUsd: Number(serverCost.ttsUsd || 0),
             llmCalls: Number(serverCost.llmCalls || 0),
             ttsChars: Number(serverCost.ttsChars || 0),
+            localChars: 0,
           },
         };
         saveJson(COST_KEY, usersCost);
@@ -988,7 +1211,7 @@
           $("user-id").value = userId;
           $("proxy-pin").value = data.token;
           $("auth-pass").value = "";
-          sessionCost = { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0 };
+          sessionCost = { billedUsd: 0, calcUsd: 0, localEquivUsd: 0, llmCalls: 0, ttsChars: 0, localChars: 0 };
           saveCfg();
           if (data.state) mergeRemotePayload(data.state);
           renderAccountUI();
@@ -1011,7 +1234,7 @@
       function saveCfg() {
         profByLang[lang] = profIdx;
         saveJson(CFG_KEY, {
-          userId, lang, bridgeLang, profByLang,
+          userId, lang, bridgeLang, bridgeMix, ttsMode, profByLang,
           azVoice: voicePair,
           azKey: $("az-key").value.trim(),
           azRegion: $("az-region").value.trim() || "eastus",
@@ -1250,7 +1473,7 @@
         return Boolean(isSignedInCloud() || (k && k.length > 10));
       }
 
-      async function callLiveChapterLlm({ forLang, forBridge, forProfIdx, topic, nextNum }) {
+      async function callLiveChapterLlm({ forLang, forBridge, forProfIdx, forBridgeProf, forBridgeMix, topic, nextNum }) {
         const llmKey = $("llm-key").value.trim();
         const srv = activeBackendUrl();
         const tok = activeSessionToken();
@@ -1259,9 +1482,18 @@
         const tier = profTier(forLang, forProfIdx);
         const recentTitles = trackHistory.filter((h) => h.lang === forLang).slice(0, 8).map((h) => h.title).join(", ");
         const wellHeard = Object.values(heardConcepts).filter((c) => c.lang === forLang && c.count >= 3).slice(0, 12).map((c) => c.phrase).join(", ");
-        const bridgeInstruction = (forBridge && forBridge !== "none" && forBridge !== forLang)
-          ? `Also weave 2 natural comparison/bridge spans in ${VOICE_PAIRS[forBridge].label} tagged "${forBridge}" inside levels "0" and "1".`
-          : "";
+        let bridgeInstruction = "";
+        if (forBridge && forBridge !== "none" && forBridge !== forLang && VOICE_PAIRS[forBridge]) {
+          const bLabel = VOICE_PAIRS[forBridge].label;
+          const bTier = profTier(forBridge, forBridgeProf ?? profByLang[forBridge] ?? 2);
+          const bMix = Number(forBridgeMix ?? bridgeMix);
+          const mixRule = bMix === 2
+            ? `HEAVY 3-way co-host mix (~35-50% of spans): let the ${bLabel} voice co-narrate and echo ${langLabel} moments naturally across levels "0", "1", and "2" (replacing much of the English).`
+            : bMix === 1
+            ? `BALANCED 3-way mix (~25% of spans): weave 4-5 natural ${bLabel} story reactions and comparisons tagged "${forBridge}" across levels "0", "1", and "2".`
+            : `LIGHT bridge (~15% of spans): weave 2 quick, warm ${bLabel} friend reactions tagged "${forBridge}" in levels "0" and "1".`;
+          bridgeInstruction = `3rd-language bridge active: ${bLabel} (tag "${forBridge}") at ${bTier.label} (${scaleFor(forBridge).name}). ${mixRule}`;
+        }
 
         const sysPrompt = [
           `Write a vivid, warm, entertaining ${langLabel} audio story chapter designed for someone walking their dog with headphones in — NOT a language lesson and NEVER a grammar lecture.`,
@@ -1324,14 +1556,17 @@
         }
         const data = await res.json();
 
-        let usd = Number(data?.usage?.cost);
-        if (!Number.isFinite(usd) || usd < 0) {
+        // Honest provenance: OpenRouter usage.cost = actual billed; fallback token formula = calculated estimate
+        const exactBilled = Number(data?.usage?.cost);
+        if (Number.isFinite(exactBilled) && exactBilled > 0) {
+          recordSpend({ billedUsd: exactBilled, llmCalls: 1 });
+        } else {
           const inTok = Number(data?.usage?.prompt_tokens || 0);
           const outTok = Number(data?.usage?.completion_tokens || 0);
           const rate = MODEL_RATES_PER_M[model] || MODEL_RATES_PER_M["openai/gpt-4o-mini"];
-          usd = (inTok * rate.in + outTok * rate.out) / 1_000_000;
+          const estUsd = (inTok * rate.in + outTok * rate.out) / 1_000_000;
+          recordSpend({ calcUsd: estUsd, llmCalls: 1 });
         }
-        recordSpend({ llmUsd: usd, llmCalls: 1 });
         if (data?._serverCost) applyServerCostSnapshot(data._serverCost);
 
         const rawContent = String(data?.choices?.[0]?.message?.content || "").trim();
@@ -1340,12 +1575,21 @@
         if (!parsed?.tracks?.length) throw new Error("Empty AI chapter");
 
         function normLoc(raw) {
-          const s = String(raw || "").trim().toLowerCase();
+          const r = String(raw || "").trim();
+          const s = r.toLowerCase();
           if (s === "en" || s.startsWith("en-")) return "en";
-          if (s === "es" || s.startsWith("es-")) return "es-AR";
-          if (s === "zh" || s.startsWith("zh-") || s === "cn" || s === "mandarin") return "zh-CN";
-          if (s === "sv" || s.startsWith("sv-") || s === "se") return "sv-SE";
-          return VOICE_PAIRS[raw] ? raw : forLang;
+          if (VOICE_PAIRS[r]) return r;
+          // Match exact case-insensitive or base prefix across all active/added languages
+          for (const code of Object.keys(VOICE_PAIRS)) {
+            if (code.toLowerCase() === s) return code;
+          }
+          const prefix = s.split("-")[0];
+          if (forBridge && forBridge !== "none" && forBridge.toLowerCase().startsWith(prefix + "-")) return forBridge;
+          if (forLang.toLowerCase().startsWith(prefix + "-")) return forLang;
+          for (const code of Object.keys(VOICE_PAIRS)) {
+            if (code.toLowerCase().startsWith(prefix + "-")) return code;
+          }
+          return forLang;
         }
         function normSpans(arr) {
           if (!Array.isArray(arr)) return [];
@@ -1456,6 +1700,8 @@
             forLang: lang,
             forBridge: bridgeLang,
             forProfIdx: profIdx,
+            forBridgeProf: bridgeLang !== "none" ? (profByLang[bridgeLang] ?? 2) : undefined,
+            forBridgeMix: bridgeMix,
             topic: "",
             nextNum,
           });
@@ -1507,6 +1753,8 @@
             forLang: item.lang,
             forBridge: item.bridgeLang,
             forProfIdx: item.profIdx,
+            forBridgeProf: item.bridgeProfIdx,
+            forBridgeMix: item.bridgeMix,
             topic: item.topic,
             nextNum,
           });
@@ -1532,11 +1780,17 @@
         const clean = String(topicText || "").trim();
         if (!clean) return;
         const tier = profTier(lang, profIdx);
+        const hasB = bridgeLang !== "none" && bridgeLang !== lang && Boolean(VOICE_PAIRS[bridgeLang]);
+        const bProfIdx = hasB ? Number(profByLang[bridgeLang] ?? 2) : null;
+        const bProfLabel = hasB ? profTier(bridgeLang, bProfIdx).code : null;
         const qItem = {
           id: `q-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
           topic: clean,
           lang,
           bridgeLang,
+          bridgeProfIdx: bProfIdx,
+          bridgeProfLabel: bProfLabel,
+          bridgeMix: hasB ? bridgeMix : 0,
           profIdx,
           profLabel: tier.code,
           status: "queued",
@@ -1572,6 +1826,8 @@
                 forLang,
                 forBridge: bridgeLang,
                 forProfIdx: profByLang[forLang] ?? profIdx,
+                forBridgeProf: bridgeLang !== "none" ? (profByLang[bridgeLang] ?? 2) : undefined,
+                forBridgeMix: bridgeMix,
                 topic: "",
                 nextNum,
               });
@@ -1603,7 +1859,6 @@
         if (lv < 2) return { cIdx, tIdx, lv: lv + 1 };
         const ch = list[cIdx];
         if (tIdx + 1 < ch.tracks.length) return { cIdx, tIdx: tIdx + 1, lv: 0 };
-        // If there is a READY upcoming custom chapter for this language, jump right into it next!
         const readyQ = upcomingQueue.find((q) => q.lang === lang && q.status === "ready" && q.chapterId);
         if (readyQ) {
           const qChIdx = list.findIndex((c) => c.id === readyQ.chapterId);
@@ -1613,16 +1868,50 @@
         return null;
       }
 
-      // ── Strict Multi-Language Native SSML Builder (2 or 3 languages) ──────
+      // ── Strict Multi-Language Native SSML Builder (2 or 3 languages + Bridge Mix!) ──
       function buildTrackSpans(cIdx, tIdx, lv) {
         const tr = curChapters()[cIdx].tracks[tIdx];
         const baseSpans = tr.levels[lv].map(([l, txt]) => [l === "en" ? "en" : l, txt]);
-        if (bridgeLang !== "none" && bridgeLang !== lang && lv <= 1) {
-          const bridgeKey = `${lang}|${bridgeLang}`;
-          const bLines = BRIDGE_LINES[bridgeKey];
-          if (bLines && bLines.length) {
-            const mid = Math.floor(baseSpans.length / 2);
-            return [...baseSpans.slice(0, mid), ...bLines, ...baseSpans.slice(mid)];
+        const alreadyHasBridge = bridgeLang !== "none" && baseSpans.some(([l]) => l === bridgeLang);
+        if (bridgeLang !== "none" && bridgeLang !== lang && !alreadyHasBridge) {
+          const snip = BRIDGE_SNIPPETS[bridgeLang];
+          const pairLines = BRIDGE_LINES[`${lang}|${bridgeLang}`];
+          const bMix = Number(bridgeMix);
+          const bProf = Number(profByLang[bridgeLang] ?? 2);
+          // Light (0): only in L0/L1; Balanced (1) & Heavy (2): woven across L0, L1, and L2!
+          if (bMix === 0 && lv <= 1) {
+            if (pairLines && pairLines.length) {
+              const mid = Math.floor(baseSpans.length / 2);
+              return [...baseSpans.slice(0, mid), ...pairLines, ...baseSpans.slice(mid)];
+            }
+            if (snip?.light?.length) {
+              const mid = Math.floor(baseSpans.length / 2);
+              return [...baseSpans.slice(0, mid), [bridgeLang, snip.light[0]], ...baseSpans.slice(mid)];
+            }
+          } else if (bMix === 1) {
+            const pool = bProf >= 3 ? (snip?.mid || snip?.light) : (snip?.light || snip?.mid);
+            if (pool?.length) {
+              const q1 = Math.max(1, Math.floor(baseSpans.length / 3));
+              const q2 = Math.max(q1 + 1, Math.floor((baseSpans.length * 2) / 3));
+              const out = [...baseSpans];
+              out.splice(q2, 0, [bridgeLang, pool[pool.length - 1]]);
+              out.splice(q1, 0, [bridgeLang, pool[0]]);
+              return out;
+            }
+          } else if (bMix === 2) {
+            const pool = bProf >= 3 ? (snip?.heavy || snip?.mid) : (snip?.mid || snip?.light);
+            if (pool?.length) {
+              const step = Math.max(2, Math.floor(baseSpans.length / (pool.length + 1)));
+              const out = [];
+              let pi = 0;
+              for (let i = 0; i < baseSpans.length; i++) {
+                out.push(baseSpans[i]);
+                if ((i + 1) % step === 0 && pi < pool.length) {
+                  out.push([bridgeLang, pool[pi++]]);
+                }
+              }
+              return out;
+            }
           }
         }
         return baseSpans;
@@ -1637,7 +1926,8 @@
       function cacheKeyFor(cIdx, tIdx, lv) {
         const region = ($("az-region").value.trim() || "eastus").toLowerCase();
         const chId = curChapters()[cIdx]?.id || cIdx;
-        return `${lang}|${bridgeLang}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
+        const bProf = bridgeLang !== "none" ? (profByLang[bridgeLang] ?? 2) : "x";
+        return `${lang}|${bridgeLang}|${bProf}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}`;
       }
 
       function buildSsml(spans) {
@@ -1649,7 +1939,7 @@
         const body = groups.map((g) => {
           const vName = voiceForLocale(g.loc);
           const xmlLang = g.loc === "en" ? "en-US" : g.loc;
-          const rate = g.loc === "en" ? "-4%" : g.loc === "zh-CN" ? "-6%" : "-7%";
+          const rate = g.loc === "en" ? "-4%" : g.loc.startsWith("zh") ? "-6%" : "-7%";
           const inner = g.parts.map((txt) => {
             const brk = /[.?!。？！]$/.test(txt) ? "340ms" : "70ms";
             return `${xmlEsc(txt)}<break time="${brk}"/>`;
@@ -1663,7 +1953,9 @@
         const key = $("az-key").value.trim();
         const srv = activeBackendUrl();
         const tok = activeSessionToken();
-        if (!key && !(srv && tok)) throw new Error("Sign in above (or add Azure key in Advanced)");
+        const useLocalTts = ttsMode === "local-kokoro";
+        if (useLocalTts && !srv) throw new Error("Set Local Server URL in Advanced for Kokoro/Piper");
+        if (!useLocalTts && !key && !(srv && tok)) throw new Error("Sign in above (or add Azure key in Advanced)");
         const region = ($("az-region").value.trim() || "eastus").toLowerCase();
         const ck = cacheKeyFor(cIdx, tIdx, lv);
         if (blobCache.has(ck)) return blobCache.get(ck);
@@ -1673,18 +1965,14 @@
           const spans = buildTrackSpans(cIdx, tIdx, lv);
           const ssml = buildSsml(spans);
           const spokenChars = spans.reduce((acc, [, txt]) => acc + String(txt || "").length, 0);
+          const equivUsd = spokenChars * AZURE_USD_PER_CHAR;
 
           let res;
-          if (!key && srv && tok) {
-            res = await fetch(`${srv}/v1/tts`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/ssml+xml",
-                Authorization: `Bearer ${tok}`,
-                "X-User-Id": userId,
-              },
-              body: ssml,
-            });
+          if (useLocalTts || (!key && srv && tok)) {
+            const headers = { "Content-Type": "application/ssml+xml", "X-User-Id": userId };
+            if (tok) headers.Authorization = `Bearer ${tok}`;
+            if (useLocalTts) headers["X-TTS-Engine"] = "local-kokoro";
+            res = await fetch(`${srv}/v1/tts`, { method: "POST", headers, body: ssml });
           } else {
             res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
               method: "POST",
@@ -1698,9 +1986,14 @@
           }
           if (!res.ok) throw new Error(`Audio HTTP ${res.status}`);
           const blob = await res.blob();
-          const srvTrackUsd = Number(res.headers.get("X-Track-Tts-Usd"));
-          const ttsUsd = Number.isFinite(srvTrackUsd) && srvTrackUsd > 0 ? srvTrackUsd : spokenChars * AZURE_USD_PER_CHAR;
-          recordSpend({ ttsUsd, ttsChars: spokenChars });
+          if (ttsMode === "local-kokoro" || ttsMode === "azure-f0") {
+            // $0 actual cost — log as local/free with calculated cloud equivalent!
+            recordSpend({ localEquivUsd: equivUsd, localChars: spokenChars });
+          } else {
+            const srvTrackUsd = Number(res.headers.get("X-Track-Tts-Usd"));
+            const estUsd = Number.isFinite(srvTrackUsd) && srvTrackUsd > 0 ? srvTrackUsd : equivUsd;
+            recordSpend({ calcUsd: estUsd, ttsChars: spokenChars });
+          }
           const entry = { url: URL.createObjectURL(blob), spans };
           blobCache.set(ck, entry);
           return entry;
@@ -1840,7 +2133,10 @@
             const isReady = q.status === "ready";
             const isErr = q.status === "error" || q.status === "needs_key";
             const statusText = isReady ? `Ready · Ch ${q.chapterNum}` : q.status === "generating" ? "Generating…" : q.status === "needs_key" ? "Needs OpenRouter key" : q.status === "error" ? "Retry needed" : "Queued";
-            const bridgeTag = q.bridgeLang && q.bridgeLang !== "none" && q.bridgeLang !== q.lang ? ` + ${VOICE_PAIRS[q.bridgeLang]?.tag || q.bridgeLang}` : "";
+            const mixNames = ["Light", "3-Way", "Heavy"];
+            const bridgeTag = q.bridgeLang && q.bridgeLang !== "none" && q.bridgeLang !== q.lang
+              ? ` + ${VOICE_PAIRS[q.bridgeLang]?.tag || q.bridgeLang}${q.bridgeProfLabel ? " " + q.bridgeProfLabel : ""} (${mixNames[q.bridgeMix ?? 1] || "3-Way"})`
+              : "";
             parts.push(`
               <div class="queue-item ${isReady ? "ready" : ""}" data-queue-play="${isReady ? q.id : ""}">
                 <div class="queue-main">
@@ -2114,7 +2410,7 @@
       // Cost strip expand + reset session
       $("cost-strip").addEventListener("click", (e) => {
         if (e.target.closest("#reset-session-cost")) {
-          sessionCost = { llmUsd: 0, ttsUsd: 0, llmCalls: 0, ttsChars: 0 };
+          sessionCost = { billedUsd: 0, calcUsd: 0, localEquivUsd: 0, llmCalls: 0, ttsChars: 0, localChars: 0 };
           renderCostStrip();
           return;
         }
@@ -2210,9 +2506,38 @@
       $("bridge-select").addEventListener("change", () => {
         bridgeLang = $("bridge-select").value;
         if (bridgeLang === lang) { bridgeLang = "none"; $("bridge-select").value = "none"; }
-        updateQueueTargetTag();
+        renderBridgeControls();
         saveCfg();
         renderOuterHeader();
+        if (playing) void playCurrent("instant");
+      });
+
+      $("bridge-prof").addEventListener("change", () => {
+        if (bridgeLang !== "none" && VOICE_PAIRS[bridgeLang]) {
+          profByLang[bridgeLang] = Number($("bridge-prof").value);
+          updateQueueTargetTag();
+          saveCfg();
+          if (playing) void playCurrent("instant");
+        }
+      });
+
+      $("bridge-mix").addEventListener("change", () => {
+        bridgeMix = Number($("bridge-mix").value);
+        updateQueueTargetTag();
+        saveCfg();
+        if (playing) void playCurrent("instant");
+      });
+
+      $("add-lang-select").addEventListener("change", () => {
+        $("custom-lang-box").style.display = $("add-lang-select").value === "__custom__" ? "grid" : "none";
+      });
+      $("add-lang-btn").addEventListener("click", () => addLanguageFromCatalogOrCustom());
+      $("save-custom-lang").addEventListener("click", () => saveCustomLanguage());
+
+      $("tts-mode").addEventListener("change", () => {
+        ttsMode = $("tts-mode").value;
+        saveCfg();
+        renderCostStrip();
         if (playing) void playCurrent("instant");
       });
 

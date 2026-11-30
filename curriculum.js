@@ -782,5 +782,261 @@ window.LS_CURRICULUM = (function () {
     ],
   };
 
-  return { VOICE_PAIRS, CHAPTERS, EXPANSIONS, BRIDGE_LINES };
+  // Universal story-flavored bridge reactions per language (works for ANY target + bridge pair!)
+  const BRIDGE_SNIPPETS = {
+    "es-AR": {
+      light: ["Tranqui, quedate un rato más que ya para de llover."],
+      mid: ["Che, qué buena historia. A mí una vez me pasó exactamente lo mismo en Palermo.", "Al final cuando dejás de apurarte, la tarde sale mucho mejor."],
+      heavy: ["Esperá, escuchá esta parte que es buenísima.", "En Buenos Aires diríamos lo mismo: tranqui, no pasa nada, vamos viendo.", "Te juro que esas noches improvisadas siempre terminan siendo las mejores."],
+    },
+    "zh-CN": {
+      light: ["没关系，慢慢来，先坐一会儿吧。"],
+      mid: ["真巧，我上次在上海也遇到过一模一样的事。", "其实不着急的时候，路上的小风景反而最有意思。"],
+      heavy: ["等等，后面这段更有意思。", "换作在上海，朋友肯定也会说：别急，坐下来喝杯热的再走。", "越是没计划的晚上，往往越让人记得清楚。"],
+    },
+    "sv-SE": {
+      light: ["Det gör inget, vi tar det lugnt och väntar lite."],
+      mid: ["Så typiskt, precis samma sak hände mig i Stockholm förra veckan.", "Ibland blir det faktiskt mycket bättre när man slutar stressa."],
+      heavy: ["Vänta, den här delen är bäst.", "I Sverige säger man bara: det löser sig, vi tar en kaffe så länge.", "De där oplanerade kvällarna är nästan alltid de man minns bäst."],
+    },
+    "fr-FR": {
+      light: ["T'inquiète pas, on prend notre temps, il n'y a pas le feu."],
+      mid: ["C'est dingue, il m'est arrivé exactement la même chose à Paris.", "Franchement, quand on arrête de courir, la soirée devient tout de suite meilleure."],
+      heavy: ["Attends, écoute la suite, c'est trop bien.", "En français on dirait pareil : laisse tomber, on prend un café tranquille.", "C'est toujours les imprévus qui font les meilleurs souvenirs."],
+    },
+    "pt-BR": {
+      light: ["Relaxa, fica mais um pouco que daqui a pouco a chuva passa."],
+      mid: ["Nossa, aconteceu exatamente a mesma coisa comigo em São Paulo.", "No fim das contas, quando a gente desacelera, o dia fica bem melhor."],
+      heavy: ["Espera, escuta essa parte agora.", "No Brasil a gente falaria igual: fica tranquilo, vai dar tudo certo.", "Sempre são esses momentos sem roteiro que marcam a gente."],
+    },
+    "ja-JP": {
+      light: ["まあ、大丈夫だよ。少しゆっくりしよう。"],
+      mid: ["わかる、僕も前に東京でまったく同じことがあったよ。", "急がないほうが、意外と楽しい発見があるんだよね。"],
+      heavy: ["ちょっと待って、ここからが面白いんだよ。", "日本語でも同じ感じだね。まあいいか、とりあえずお茶でも飲もう。", "予定外の出来事って、あとから一番いい思い出になるよね。"],
+    },
+    "ko-KR": {
+      light: ["괜찮아, 천천히 가자. 잠깐 쉬었다 가도 돼."],
+      mid: ["진짜 신기하네, 나도 서울에서 똑같은 일을 겪은 적 있어.", "급하게 안 서두르면 오히려 하루가 훨씬 여유로워지더라."],
+      heavy: ["잠깐, 이제부터가 진짜 재밌어.", "한국에서도 딱 이렇게 말해. 괜찮아, 일단 따뜻한 커피부터 마시자.", "계획 없이 흘러간 저녁이 결국 제일 오래 기억에 남더라."],
+    },
+    "it-IT": {
+      light: ["Tranquillo, non c'è fretta, restiamo ancora un attimo."],
+      mid: ["Incredibile, mi è successa la stessa identica cosa a Milano.", "Alla fine quando rallenti un po', la serata prende tutta un'altra piega."],
+      heavy: ["Aspetta, senti adesso cosa succede.", "In italiano diremmo uguale: ma sì, dai, prendiamoci un caffè con calma.", "Sono sempre le serate improvvisate quelle che ricordi con il sorriso."],
+    },
+    "de-DE": {
+      light: ["Kein Stress, wir haben Zeit, bleiben wir noch kurz hier."],
+      mid: ["Echt verrückt, mir ist in Berlin genau das Gleiche passiert.", "Wenn man kurz durchatmet, wird der Abend meistens viel entspannter."],
+      heavy: ["Warte mal, jetzt kommt der beste Teil.", "Auf Deutsch würden wir genauso sagen: halb so wild, trinken wir erst mal einen Kaffee.", "Am Ende sind genau diese ungeplanten Momente die schönsten."],
+    },
+  };
+
+  // Expandable Language Catalog (1-click Add Language in Setup, native Azure voices + native scales)
+  const LANGUAGE_CATALOG = {
+    "fr-FR": {
+      f: "fr-FR-DeniseNeural", m: "fr-FR-HenriNeural", tag: "fr-FR", label: "French", scale: "CEFR",
+      sampleTitle: "Rainy bakery in Le Marais",
+      sampleIntro: "C'est mardi matin, il pleut doucement, et ton ami t'envoie un message depuis la boulangerie du coin.",
+      sampleLines: [
+        ["fr-FR", "Salut, tu es réveillé ? Tu as dix minutes pour un café ?"],
+        ["en", "Hey, are you awake? Got ten minutes for a coffee? You throw on your coat and walk down the block."],
+        ["fr-FR", "Viens t'asseoir ici, il reste deux croissants tout chauds."],
+        ["en", "Come sit here, there are two warm croissants left. Outside, umbrellas drift past the foggy window."],
+        ["fr-FR", "Prends ton temps, on a toute la matinée devant nous."],
+      ],
+    },
+    "pt-BR": {
+      f: "pt-BR-FranciscaNeural", m: "pt-BR-AntonioNeural", tag: "pt-BR", label: "Brazilian Portuguese", scale: "CEFR",
+      sampleTitle: "Warm cheese bread in Pinheiros",
+      sampleIntro: "Chuva fina na rua, cheiro de café passado na hora, e uma mensagem chegando no celular.",
+      sampleLines: [
+        ["pt-BR", "E aí, tudo bem? Consegue descer rapidinho pra tomar um café?"],
+        ["en", "Hey, how's it going? Can you head down quick for a coffee? Five minutes later you're at the corner counter."],
+        ["pt-BR", "Senta aí, já pedi dois cafés e pão de queijo quentinho."],
+        ["en", "Sit down, I already ordered two coffees and warm cheese bread straight out of the oven."],
+        ["pt-BR", "Fica tranquilo, hoje o dia tá leve, sem pressa nenhuma."],
+      ],
+    },
+    "ja-JP": {
+      f: "ja-JP-NanamiNeural", m: "ja-JP-KeitaNeural", tag: "ja-JP", label: "Japanese", scale: "JLPT",
+      sampleTitle: "Late train & hot ramen in Shimokitazawa",
+      sampleIntro: "夜九時、少し肌寒い帰り道。駅の近くで小さなラーメン屋の明かりが見えた。",
+      sampleLines: [
+        ["ja-JP", "おつかれ！今、駅の近くにいるんだけど、ちょっと食べていかない？"],
+        ["en", "Long day! I'm right by the station — want to grab a quick bite before heading home?"],
+        ["ja-JP", "ここのスープ、雨の日に飲むと最高なんだよね。"],
+        ["en", "The broth at this place hits different on a rainy night. Steam fogs up the wooden counter."],
+        ["ja-JP", "急がなくていいよ。ゆっくり温まってから帰ろう。"],
+      ],
+    },
+    "ko-KR": {
+      f: "ko-KR-SunHiNeural", m: "ko-KR-InJoonNeural", tag: "ko-KR", label: "Korean", scale: "TOPIK",
+      sampleTitle: "Rainy night alley in Seongsu",
+      sampleIntro: "갑자기 비가 쏟아져서 골목 안 작은 카페로 뛰어 들어갔다.",
+      sampleLines: [
+        ["ko-KR", "어, 비 엄청 오네! 일단 여기 들어가서 좀 쉬자."],
+        ["en", "Whoa, it's pouring — let's duck in here and catch our breath for a minute!"],
+        ["ko-KR", "따뜻한 라떼 두 잔 주세요. 창가 자리 아직 남아 있네."],
+        ["en", "Two hot lattes, please. Luckily the window seats are still open."],
+        ["ko-KR", "괜찮아, 비 그칠 때까지 천천히 얘기하다 가자."],
+      ],
+    },
+    "it-IT": {
+      f: "it-IT-ElsaNeural", m: "it-IT-DiegoNeural", tag: "it-IT", label: "Italian", scale: "CEFR",
+      sampleTitle: "Espresso at the corner bar",
+      sampleIntro: "Sole tiepido sul marciapiede, tazzine che tintinnano al bancone, e una voce familiare.",
+      sampleLines: [
+        ["it-IT", "Ehi, che piacere vederti! Prendiamo un caffè al volo?"],
+        ["en", "Hey, so good to see you! Want to grab a quick espresso at the bar?"],
+        ["it-IT", "Due espressi e due cornetti caldi, per favore."],
+        ["en", "Two espressos and two warm pastries, please. Two minutes later we're leaning against the marble counter laughing."],
+        ["it-IT", "Dai, resta altri cinque minuti, raccontami com'è andata la settimana."],
+      ],
+    },
+    "de-DE": {
+      f: "de-DE-KatjaNeural", m: "de-DE-ConradNeural", tag: "de-DE", label: "German", scale: "CEFR",
+      sampleTitle: "Sunday bakery run in Kreuzberg",
+      sampleIntro: "Sonntagmorgen, frische Luft auf dem Gehweg, und der Geruch von warmen Brötchen an der Ecke.",
+      sampleLines: [
+        ["de-DE", "Hey, bist du schon wach? Holen wir uns schnell Kaffee an der Ecke?"],
+        ["en", "Hey, are you up already? Want to grab quick coffee around the corner?"],
+        ["de-DE", "Setz dich schon mal hin, ich bringe zwei heiße Tassen raus."],
+        ["en", "Grab a seat outside, I'll bring two steaming cups out to the bench."],
+        ["de-DE", "Kein Stress heute, wir lassen den Morgen einfach ruhig angehen."],
+      ],
+    },
+    "es-MX": {
+      f: "es-MX-DaliaNeural", m: "es-MX-JorgeNeural", tag: "es-MX", label: "Mexican Spanish", scale: "CEFR",
+      sampleTitle: "Morning chilaquiles in Roma Norte",
+      sampleIntro: "Mañana soleada bajo los árboles de la Roma y un mensaje de un amigo con hambre.",
+      sampleLines: [
+        ["es-MX", "Qué onda, ¿ya despertaste? ¿Vamos por un café y unos chilaquiles?"],
+        ["en", "What's up, are you awake yet? Want to grab coffee and breakfast down the street?"],
+        ["es-MX", "Pásale, siéntate aquí afuera que el clima está buenísimo."],
+        ["en", "Come on in, sit outside here — the weather is unreal this morning."],
+        ["es-MX", "Sin prisa, quédate un rato y platícame qué has hecho."],
+      ],
+    },
+    "es-ES": {
+      f: "es-ES-ElviraNeural", m: "es-ES-AlvaroNeural", tag: "es-ES", label: "Spanish (Spain)", scale: "CEFR",
+      sampleTitle: "Late afternoon terrace in Madrid",
+      sampleIntro: "Seis de la tarde en una plaza tranquila y una mesa libre justo al sol.",
+      sampleLines: [
+        ["es-ES", "Oye, ¿te apetece bajar un rato a la terraza de la esquina?"],
+        ["en", "Hey, feel like heading down to the corner patio for a bit?"],
+        ["es-ES", "Venga, siéntate que ahora mismo pido algo frío."],
+        ["en", "Come on, sit down — I'll order something cold right now."],
+        ["es-ES", "Qué a gusto se está aquí, sin mirar el reloj."],
+      ],
+    },
+    "zh-HK": {
+      f: "zh-HK-HiuGaaiNeural", m: "zh-HK-WanLungNeural", tag: "zh-HK", label: "Cantonese (HK)", scale: "HSK",
+      sampleTitle: "Morning milk tea in Sheung Wan",
+      sampleIntro: "朝早九點，茶餐廳入面好熱鬧，空氣入面全部都係奶茶香。",
+      sampleLines: [
+        ["zh-HK", "早晨呀！不如一齊落樓下飲杯熱奶茶啦。"],
+        ["en", "Morning! Let's head downstairs together for a hot milk tea."],
+        ["zh-HK", "唔使急，慢慢坐低食個菠蘿油先。"],
+        ["en", "No rush at all — sit down and grab a warm pineapple bun first."],
+      ],
+    },
+    "ru-RU": {
+      f: "ru-RU-SvetlanaNeural", m: "ru-RU-DmitryNeural", tag: "ru-RU", label: "Russian", scale: "CEFR",
+      sampleTitle: "Warm tea on a snowy evening",
+      sampleIntro: "За окном тихо идёт снег, а в маленьком кафе на углу тепло и уютно.",
+      sampleLines: [
+        ["ru-RU", "Привет! Ты рядом? Заходи погреться, я уже заказал горячий чай."],
+        ["en", "Hey! Are you nearby? Come warm up, I already ordered hot tea."],
+        ["ru-RU", "Садись спокойно, никуда не спешим."],
+        ["en", "Sit down and relax — we're in zero rush tonight."],
+      ],
+    },
+    "nl-NL": {
+      f: "nl-NL-ColetteNeural", m: "nl-NL-MaartenNeural", tag: "nl-NL", label: "Dutch", scale: "CEFR",
+      sampleTitle: "Canal-side coffee in Amsterdam",
+      sampleIntro: "De regen is net gestopt en de fietsen glimmen langs de gracht.",
+      sampleLines: [
+        ["nl-NL", "Hé, heb je tien minuten voor een snelle koffie op de hoek?"],
+        ["en", "Hey, got ten minutes for a quick coffee on the corner?"],
+        ["nl-NL", "Gezellig, ga lekker zitten, ik haal twee warme koppen."],
+        ["en", "Cozy — grab a chair, I'll grab two hot cups."],
+      ],
+    },
+    "tr-TR": {
+      f: "tr-TR-EmelNeural", m: "tr-TR-AhmetNeural", tag: "tr-TR", label: "Turkish", scale: "CEFR",
+      sampleTitle: "Ferry tea across the Bosphorus",
+      sampleIntro: "Vapurda rüzgar serin ama ince belli bardakta çay sıcacık.",
+      sampleLines: [
+        ["tr-TR", "Selam, yetişebildin mi? Gel yanıma, iki sıcak çay aldım."],
+        ["en", "Hey, did you make it? Come sit by me, I got two hot teas."],
+        ["tr-TR", "Acele etme, manzaranın tadını çıkaralım."],
+        ["en", "No rush — let's just enjoy the view across the water."],
+      ],
+    },
+    "ar-SA": {
+      f: "ar-SA-ZariyahNeural", m: "ar-SA-HamedNeural", tag: "ar-SA", label: "Arabic", scale: "CEFR",
+      sampleTitle: "Evening cardamom coffee",
+      sampleIntro: "مساء هادئ ورائحة القهوة بالهيل تملأ المكان.",
+      sampleLines: [
+        ["ar-SA", "أهلاً! عندك عشر دقائق نشرب قهوة سوا؟"],
+        ["en", "Hey! Do you have ten minutes to grab coffee together?"],
+        ["ar-SA", "تفضل اجلس، الجو اليوم رائع وهادئ."],
+        ["en", "Come sit down, the evening air feels so calm today."],
+      ],
+    },
+    "hi-IN": {
+      f: "hi-IN-SwaraNeural", m: "hi-IN-MadhurNeural", tag: "hi-IN", label: "Hindi", scale: "CEFR",
+      sampleTitle: "Monsoon chai at the corner stall",
+      sampleIntro: "बाहर हल्की बारिश हो रही है और नुक्कड़ पर अदरक वाली चाय बन रही है।",
+      sampleLines: [
+        ["hi-IN", "अरे, बारिश शुरू हो गई! चलो गरम चाय पीते हैं।"],
+        ["en", "Hey, the rain just started — let's grab some hot ginger chai!"],
+        ["hi-IN", "आराम से बैठो, अभी कोई जल्दी नहीं है।"],
+        ["en", "Sit back and relax, there's zero hurry right now."],
+      ],
+    },
+  };
+
+  function buildStarterChapter(code, spec) {
+    const label = spec.label || code;
+    const baseLines = spec.sampleLines || [
+      ["en", `Welcome to your live ${label} stream. Tap AI Live on the top bar or queue any topic to generate full native stories.`],
+      [code, spec.sampleIntro || "Hello!"],
+    ];
+    const nativeOnly = baseLines.filter(([l]) => l === code);
+    const l2 = nativeOnly.length ? [
+      ...(spec.sampleIntro ? [[code, spec.sampleIntro]] : []),
+      ...nativeOnly,
+    ] : baseLines;
+    return {
+      id: `${code}-ch1`,
+      num: 1,
+      minProf: 0,
+      title: spec.sampleTitle || `First Story in ${label}`,
+      subtitle: `Story scene · Tap ✦ AI Live for infinite ${label} chapters`,
+      tracks: [
+        makeTrack(
+          "1-1",
+          spec.sampleTitle || `First Story in ${label}`,
+          `Story: warm neighborhood scene in ${label}`,
+          `${label} · Starter scene`,
+          {
+            0: [
+              ["en", `Here is your opening scene in ${label}. Sit back and let the rhythm wash over you.`],
+              ...baseLines,
+              ["en", `Whenever you want more ${label} stories, tap AI Live on the player or queue any topic you like.`],
+            ],
+            1: [
+              ...(spec.sampleIntro ? [[code, spec.sampleIntro]] : []),
+              ...baseLines,
+            ],
+            2: l2,
+          }
+        ),
+      ],
+    };
+  }
+
+  return { VOICE_PAIRS, CHAPTERS, EXPANSIONS, BRIDGE_LINES, BRIDGE_SNIPPETS, LANGUAGE_CATALOG, buildStarterChapter };
 })();
+
