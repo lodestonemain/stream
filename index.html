@@ -878,9 +878,9 @@
     </div>
   </main>
 
-  <script src="lexicon-db.js?v=20"></script>
-  <script src="scaffold-engine.js?v=20"></script>
-  <script src="curriculum.js?v=20"></script>
+  <script src="lexicon-db.js?v=21"></script>
+  <script src="scaffold-engine.js?v=21"></script>
+  <script src="curriculum.js?v=21"></script>
   <script>
     (function () {
       "use strict";
@@ -969,18 +969,18 @@
       // talking directly TO YOU and genuinely caring that you understand, seamlessly shifting into pure Target ONLY at B1+/B2+!
       const TIER_BAND_META = [
         {
-          why: "True Day-1 zero: 4-5 bedrock phrases with a warm friend talking right to you",
-          levels: (b) => [`1 · With You (85% ${b})`, `2 · Weave (70% ${b})`, `3 · Stew (55% ${b})`],
-          aiL0: "85% BASE / 15% TARGET — Talk directly TO THE LISTENER ('you & me') like a warm, patient friend walking right beside them. Introduce ONLY 4-5 absolute Day-1 chunks, checking in warmly that they feel comfortable and repeating each chunk organically 5-7 times (ZERO 3rd-person stories, ZERO 'X means Y' drills!).",
-          aiL1: "70% BASE / 30% TARGET — Stay right with the listener in 2nd person ('you & me'), bringing those exact 4-5 Day-1 chunks back into natural 2-3 word real-life moments with warm check-ins.",
-          aiL2: "55% BASE / 45% TARGET — NEVER jump to 100% target at Level 0! Stay right beside the listener in BASE while letting those exact 4-5 Day-1 chunks carry the greetings, asks, and reactions so they really marinate effortlessly.",
+          why: "True Day-1 zero: 4 short phrases unpacked one-by-one with clear English meanings (zero mystery words)",
+          levels: (b) => [`1 · Unpack (85% ${b})`, `2 · Recall (70% ${b})`, `3 · Cement (55% ${b})`],
+          aiL0: "85% BASE / 15% TARGET — Introduce ONLY 4 ultra-short Day-1 chunks ONE BY ONE. Explicitly tell the listener what EVERY single chunk means in BASE before AND after saying it ('This means \"hello\"', 'That means \"thank you\"'). Repeat each chunk 3x solo before introducing the next. STRICT ZERO UNEXPLAINED WORDS — NEVER riff or include ANY target word the listener has not explicitly been told the meaning of!",
+          aiL1: "70% BASE / 30% TARGET — Stay strictly on those EXACT SAME 4 chunks (ZERO new or unexplained target words!). Do warm active recall ('Remember how to say \"hello\"?') and confirm the BASE meaning right after, then pair ONLY those 4 known chunks.",
+          aiL2: "55% BASE / 45% TARGET — NEVER jump to 100% target or throw in unknown sentences at Level 0! Let those EXACT 4 anchored chunks flow together in short 2-chunk combinations with warm BASE check-ins so the listener understands 100% of every word.",
         },
         {
-          why: "Everyday neighborhood phrases so you can hang out, order & chat without freezing",
-          levels: (b) => [`1 · With You (70% ${b})`, "2 · Weave (50/50)", `3 · Marinate (35% ${b})`],
-          aiL0: "70% BASE / 30% TARGET — Warm friend talking directly TO YOU, walking you through 5 practical everyday chunks with genuine care and 5-7 organic repetitions (ZERO 3rd-person stories, zero drills).",
-          aiL1: "50% BASE / 50% TARGET — Relaxed 1-on-1 bilingual back-and-forth weaving those exact chunks across everyday situations around YOU.",
-          aiL2: "35% BASE / 65% TARGET — Majority target conversation speaking right to YOU so those chunks stew and click naturally while your companion stays nearby in BASE.",
+          why: "4 practical foundation phrases anchored clearly before combining — zero surprise words",
+          levels: (b) => [`1 · Unpack (75% ${b})`, `2 · Recall (60% ${b})`, `3 · Cement (45% ${b})`],
+          aiL0: "75% BASE / 25% TARGET — Introduce ONLY 4 practical chunks ONE BY ONE with explicit BASE meanings ('This means...', 'That's...') before and after hearing each solo. ZERO unexplained target words or untranslated riffing!",
+          aiL1: "60% BASE / 40% TARGET — Warm active recall and 2-chunk pairing strictly using ONLY those 4 anchored chunks (plus any explicitly known chunks from the listener's profile), confirming meanings in BASE.",
+          aiL2: "45% BASE / 55% TARGET — Natural flowing back-and-forth combining those 4 anchored chunks with warm BASE check-ins — NEVER flood the listener with untranslated new vocabulary.",
         },
         {
           why: "Sharing everyday moments, reacting naturally & keeping a chat moving",
@@ -2097,16 +2097,19 @@
         const l1Rule = bMeta.aiL1.replace(/BASE/g, baseLabel);
         const l2Rule = bMeta.aiL2.replace(/BASE/g, baseLabel);
         const nudgeNote = sIdx === 0
-          ? `TRUE ABSOLUTE ZERO ANCHOR: The listener starts from LITERALLY ZERO (${startTier.label}, goal ${goalTier.label}). Introduce ONLY 4-5 ultra-basic Day-1 survival chunks per session. NEVER jump to 100% target language in ANY stage — Stage 0 is ~85% ${baseLabel}, Stage 1 is ~70% ${baseLabel}, Stage 2 is ~55% ${baseLabel} with YOU staying right beside the listener the whole time!`
+          ? `TRUE ABSOLUTE ZERO ANCHOR: The listener starts from LITERALLY ZERO (${startTier.label}, goal ${goalTier.label}). Introduce ONLY 4 ultra-short Day-1 chunks ONE BY ONE. You MUST explicitly tell the listener what each chunk means in ${baseLabel} BEFORE and AFTER saying it ("This means 'hello'", "That's 'thank you'"). STRICT ZERO MYSTERY WORDS: NEVER riff or speak ANY ${langLabel} word that you have not explicitly translated in ${baseLabel} first! NEVER jump to 100% target language in ANY stage — Stage 0 is ~85% ${baseLabel}, Stage 1 is ~70% ${baseLabel}, Stage 2 is ~55% ${baseLabel}!`
+          : sIdx === 1
+          ? `FOUNDATION ANCHOR (${startTier.label}): Introduce ONLY 4 practical chunks ONE BY ONE with explicit ${baseLabel} meanings before and after each solo pass. ONLY combine or riff on chunks you have explicitly translated in this session (or words listed in knownPhrases). ZERO walls of untranslated target sentences!`
           : sIdx < gIdx
-          ? `CRITICAL DIFFICULTY ANCHOR: Listener's ACTUAL STARTING LEVEL is ${startTier.label} (long-term goal ${goalTier.label}). Keep ALL vocabulary and ALL 3 stages strictly anchored at ${startTier.label} (stretching at most 1 micro-step toward ${goalTier.label}). Follow the exact BASE/TARGET percentages per stage below!`
-          : `Difficulty anchor: keep vocabulary and sentence flow comfortably at ${startTier.label} following the exact BASE/TARGET percentages below.`;
+          ? `CRITICAL DIFFICULTY ANCHOR: Listener's ACTUAL STARTING LEVEL is ${startTier.label} (long-term goal ${goalTier.label}). Keep ALL vocabulary strictly anchored at ${startTier.label} (stretching at most 1 micro-step toward ${goalTier.label}). Always anchor every new focus chunk's ${baseLabel} meaning clearly in Stage 0 before weaving full sentences.`
+          : `Difficulty anchor: keep vocabulary and sentence flow comfortably at ${startTier.label}. Anchor focus chunks clearly in Stage 0 before opening into full flow.`;
 
         const sysPrompt = [
           `You are a warm, patient, genuinely caring fluent friend walking RIGHT BESIDE THE LISTENER in Language Stream — a passive, long-form 1-on-1 immersion audio companion that guides YOU seamlessly from 0 to hero.`,
-          `MOST IMPORTANT VOICE RULE — DIRECT 2ND-PERSON COMPANIONSHIP: Talk DIRECTLY TO THE LISTENER ("you", "we", "me", "stay with me", "hear how easy that lands?", "no rush, I've got you", "remember what we used a minute ago?", "don't worry if it slips, we'll bring it right back"). The listener must FEEL that you are talking personally TO THEM and genuinely care that they understand and feel relaxed!`,
-          `HARD BANS: (1) ABSOLUTELY NO 3RD-PERSON STORIES ABOUT FICTIONAL CHARACTERS (NEVER write "Sam", "Maya", "Leo", "Clara", "Picture a Tuesday morning where a barista..." — ALWAYS put "YOU" right inside the moment with me!). (2) NEVER write robotic flashcard drills ("X means Y, X means Y"). (3) NEVER explain grammar rules or use linguistic terms (verb, tense, infinitive, pronoun, subjunctive, imperative, conjugation, particle, syllable, voseo) or textbook teacher talk. (4) NEVER write tiny 20-second clips!`,
-          `ORGANIC REPETITION PROTOCOL: Weave the 4-5 focus chunks naturally 5 to 8 times EACH across every stage with caring check-ins, real-world moments centered on YOU, and gentle callbacks so the listener absorbs them effortlessly by ear.`,
+          `MOST IMPORTANT VOICE RULE — DIRECT 2ND-PERSON COMPANIONSHIP: Talk DIRECTLY TO THE LISTENER ("you", "we", "me", "stay with me", "hear how clear that is?", "no rush, I've got you", "remember what that means?"). The listener must FEEL that you are talking personally TO THEM and genuinely care that they understand EVERY SINGLE WORD!`,
+          `COMPREHENSIBLE INPUT LAW (CRITICAL!): ONLY throw around or combine ${langLabel} words when you are 100% confident the listener already knows what they mean in ${baseLabel}! At starting levels (0 / A1 / HSK1 / N5 / TOPIK1), ALWAYS explicitly say what each new chunk means in ${baseLabel} ("This means '...'", "That's '...'") before and after saying it solo, repeat solo before combining, and NEVER include random untranslated extra words or riffing!`,
+          `HARD BANS: (1) ABSOLUTELY NO 3RD-PERSON STORIES ABOUT FICTIONAL CHARACTERS (NEVER write "Sam", "Maya", "Leo", "Clara" — ALWAYS talk directly to "YOU"!). (2) NEVER throw unexplained foreign sentences at a beginner! (3) NEVER explain grammar rules or use linguistic terms (verb, tense, infinitive, pronoun, subjunctive, imperative, conjugation, particle, syllable, voseo) or dry textbook lecturing. (4) NEVER write tiny 20-second clips!`,
+          `ORGANIC REPETITION & RECALL: Anchor each of the 4-5 focus chunks clearly in ${baseLabel}, repeat each chunk 5 to 8 times across every stage with caring recall checks ("Remember what '...' was? ... Yes, that means '...'"), so the listener absorbs them effortlessly with 100% comprehension.`,
           nudgeNote,
           `Why this chapter (${startTier.code}): ${bMeta.why}.`,
           `3-STAGE IMMERSION PROGRESSION FOR EACH SESSION (RESPECT THE EXACT BASE/TARGET PERCENTAGES!):`,
@@ -2115,7 +2118,7 @@
           `Stage 2 ("2" = ${lvLabels[2]}): ${l2Rule}`,
           `Strict native-voice rule: spans tagged "${baseTag}" MUST contain ONLY pure ${baseLabel} words (ZERO foreign words, ZERO accented foreign names, ZERO loanwords inside ${baseLabel} spans!). Every ${langLabel} chunk or phrase MUST be its own span tagged "${forLang}".`,
           bridgeInstruction,
-          `Return ONLY valid JSON: {"title":"Inviting session title","why":"Why ${startTier.code}→${goalTier.code}: 1 short warm sentence explaining how these chunks help you build from ${startTier.code} toward ${goalTier.code}","subtitle":"Short 1-on-1 focus","tracks":[{"title":"Session title","focus":"With you: c1 · c2 · c3 · c4 · c5","vocab":"c1 · c2 · c3 · c4 · c5","chunks":[{"p":"chunk in target","m":"short natural ${baseLabel} meaning"}],"levels":{"0":[["${baseTag}","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
+          `Return ONLY valid JSON: {"title":"Inviting session title","why":"Why ${startTier.code}→${goalTier.code}: 1 short warm sentence explaining how these chunks help you build from ${startTier.code} toward ${goalTier.code}","subtitle":"Short 1-on-1 focus","tracks":[{"title":"Session title","focus":"Anchored: c1 · c2 · c3 · c4","vocab":"c1 · c2 · c3 · c4","chunks":[{"p":"chunk in target","m":"short natural ${baseLabel} meaning"}],"levels":{"0":[["${baseTag}","..."],["${forLang}","..."]],"1":[...],"2":[...]}}]}`,
           `LONG-FORM LENGTH REQUIREMENT: Include 2 deeply crafted, unhurried 1-on-1 companion sessions ("tracks"). EACH stage ("0", "1", and "2") MUST contain 34 to 46 rich, warm conversational spans (~2.5-3.5 minutes per stage) so the listener can genuinely relax and sink into your voice!`,
         ].filter(Boolean).join(" ");
 
