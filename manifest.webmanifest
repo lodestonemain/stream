@@ -1,6 +1,6 @@
 {
-  "name": "Language Stream (es-AR)",
-  "short_name": "Stream es-AR",
+  "name": "Language Stream",
+  "short_name": "Language Stream",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#090c12",

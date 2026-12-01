@@ -21,7 +21,11 @@ window.LS_LEXICON_DB = {
       { p: "muchas gracias", m: "thank you very much", role: "polite", line: "Muchas gracias, sos muy amable." },
       { p: "sí, claro", m: "yes, of course", role: "react", line: "Sí, claro, sentate nomás." },
       { p: "todo bien", m: "everything is good", role: "react", line: "Todo bien, no te preocupes." },
-      { p: "chau", m: "bye for now", role: "bye", line: "Chau, nos vemos pronto." }
+      { p: "chau", m: "bye for now", role: "bye", line: "Chau, nos vemos pronto." },
+      { p: "buenas tardes", m: "good afternoon", role: "greet", line: "Buenas tardes, ¿cómo viene el día por acá?" },
+      { p: "un vaso de agua", m: "a glass of water", role: "order", line: "Disculpá, ¿me traés un vaso de agua fresca?" },
+      { p: "perdón", m: "excuse me, sorry", role: "polite", line: "Perdón, ¿puedo pasar un segundo por acá?" },
+      { p: "genial", m: "that is great", role: "react", line: "Genial, entonces nos encontramos en la esquina." }
     ],
     1: [
       { p: "¿cómo andás?", m: "how are you doing?", role: "greet", line: "Che, ¿cómo andás hoy?" },
@@ -30,7 +34,11 @@ window.LS_LEXICON_DB = {
       { p: "dale", m: "sure, sounds good", role: "react", line: "Dale, vamos a caminar por el barrio." },
       { p: "tranqui", m: "take it easy", role: "flow", line: "Sentate tranqui que ya viene el mozo." },
       { p: "un rato", m: "a little while", role: "flow", line: "Quedate un rato más a charlar." },
-      { p: "hasta mañana", m: "see you tomorrow", role: "bye", line: "Hasta mañana, descansá bien." }
+      { p: "hasta mañana", m: "see you tomorrow", role: "bye", line: "Hasta mañana, descansá bien." },
+      { p: "recién", m: "just a moment ago", role: "flow", line: "Recién llegué al barrio y ya me dieron ganas de un cortado." },
+      { p: "bárbaro", m: "awesome, sounds great", role: "react", line: "Bárbaro, así aprovechamos antes de que empiece a refrescar." },
+      { p: "dos medialunas", m: "two warm croissants", role: "order", line: "Para acompañar el café, sumame dos medialunas calentitas." },
+      { p: "cualquier cosa", m: "if anything comes up", role: "flow", line: "Cualquier cosa mandame un audio y lo acomodamos." }
     ],
     2: [
       { p: "che, ¿qué hacés?", m: "hey, what is up?", role: "greet", line: "Che, ¿qué hacés? Hace mil que no te veo." },
@@ -39,7 +47,11 @@ window.LS_LEXICON_DB = {
       { p: "qué loco", m: "how crazy is that", role: "react", line: "Qué loco que justo nos crucemos acá." },
       { p: "¿me traés otro?", m: "could you bring another?", role: "order", line: "Estaba riquísimo, ¿me traés otro cortado?" },
       { p: "no hay drama", m: "no problem at all", role: "polite", line: "No hay drama, yo te espero afuera." },
-      { p: "hablamos después", m: "talk to you later", role: "bye", line: "Me tengo que ir, hablamos después." }
+      { p: "hablamos después", m: "talk to you later", role: "bye", line: "Me tengo que ir, hablamos después." },
+      { p: "qué buena onda", m: "what great vibes", role: "react", line: "Qué buena onda tiene la gente en esta esquina del barrio." },
+      { p: "por las dudas", m: "just in case", role: "flow", line: "Llevate un paraguas chico por las dudas, mirá esas nubes." },
+      { p: "ni idea", m: "honestly no clue", role: "react", line: "La verdad que ni idea a qué hora cierra la librería los domingos." },
+      { p: "nos cruzamos", m: "we bumped into each other", role: "flow", line: "Qué casualidad que nos cruzamos justo frente al parque." }
     ],
     3: [
       { p: "¿tenés un segundo?", m: "got a quick second?", role: "greet", line: "Che, ¿tenés un segundo para charlar de algo?" },
@@ -48,7 +60,11 @@ window.LS_LEXICON_DB = {
       { p: "tal cual", m: "spot on, exactly", role: "react", line: "Tal cual, yo estaba pensando lo mismo." },
       { p: "pedimos para picar", m: "let us order snacks", role: "order", line: "Si tenés hambre, pedimos para picar algo rico." },
       { p: "te re agradezco", m: "I really appreciate it", role: "polite", line: "Te re agradezco por darme una mano hoy." },
-      { p: "avisame cuando llegues", m: "text me when home", role: "bye", line: "Buen viaje a casa, avisame cuando llegues." }
+      { p: "avisame cuando llegues", m: "text me when home", role: "bye", line: "Buen viaje a casa, avisame cuando llegues." },
+      { p: "de una", m: "for sure, count me in", role: "react", line: "Si pinta ir a caminar por la costanera, de una que me sumo." },
+      { p: "vale la pena", m: "totally worth it", role: "flow", line: "Aunque quede un poquito lejos, ese bodegón vale la pena." },
+      { p: "ni te preocupes", m: "do not even worry", role: "polite", line: "Ni te preocupes por la hora, yo todavía estoy tomando mate." },
+      { p: "sobre la marcha", m: "play it by ear", role: "flow", line: "No hace falta planear todo, vamos viendo sobre la marcha." }
     ]
   },
 
@@ -64,7 +80,11 @@ window.LS_LEXICON_DB = {
       { p: "谢谢你", m: "thank you very much", role: "polite", line: "谢谢你，帮了我大忙。" },
       { p: "好的", m: "okay, sounds good", role: "react", line: "好的，我马上过来。" },
       { p: "没关系", m: "it does not matter", role: "react", line: "没关系，别放在心上。" },
-      { p: "再见", m: "goodbye for now", role: "bye", line: "再见，路上小心。" }
+      { p: "再见", m: "goodbye for now", role: "bye", line: "再见，路上小心。" },
+      { p: "晚上好", m: "good evening", role: "greet", line: "晚上好，今晚外面的风真舒服。" },
+      { p: "一杯热水", m: "a cup of hot water", role: "order", line: "服务员，麻烦给我来一杯热水。" },
+      { p: "不客气", m: "you are welcome", role: "polite", line: "不客气，举手之劳而已。" },
+      { p: "太好了", m: "that is wonderful", role: "react", line: "雨终于停了，太好了，咱们可以出门了。" }
     ],
     1: [
       { p: "最近怎么样", m: "how have you been?", role: "greet", line: "嗨，最近怎么样，忙不忙？" },
@@ -73,7 +93,11 @@ window.LS_LEXICON_DB = {
       { p: "挺好的", m: "pretty good indeed", role: "react", line: "这家小馆子味道挺好的。" },
       { p: "顺便", m: "by the way", role: "flow", line: "我出去买菜，顺便给你带杯奶茶。" },
       { p: "等一下", m: "wait a moment", role: "flow", line: "等一下，我拿个外套就走。" },
-      { p: "明天见", m: "see you tomorrow", role: "bye", line: "今天聊得很开心，明天见。" }
+      { p: "明天见", m: "see you tomorrow", role: "bye", line: "今天聊得很开心，明天见。" },
+      { p: "正好", m: "just right, happens to", role: "flow", line: "我正好路过附近，顺手给你带点水果。" },
+      { p: "没问题", m: "no problem at all", role: "react", line: "没问题，这件事交给我来安排就行。" },
+      { p: "打包带走", m: "pack it to go", role: "order", line: "老板，这份小笼包帮我打包带走吧。" },
+      { p: "一会儿见", m: "see you in a bit", role: "bye", line: "我已经在路上了，咱们一会儿见。" }
     ],
     2: [
       { p: "好久不见", m: "long time no see", role: "greet", line: "好久不见，你一点都没变。" },
@@ -82,7 +106,11 @@ window.LS_LEXICON_DB = {
       { p: "真的假的", m: "are you serious?", role: "react", line: "真的假的，你竟然中奖了？" },
       { p: "再来一份", m: "one more order please", role: "order", line: "这个饺子太香了，再来一份吧。" },
       { p: "不好意思", m: "excuse me, sorry", role: "polite", line: "不好意思，路上堵车来晚了几分钟。" },
-      { p: "回头聊", m: "talk to you later", role: "bye", line: "我先去开会了，回头聊。" }
+      { p: "回头聊", m: "talk to you later", role: "bye", line: "我先去开会了，回头聊。" },
+      { p: "真巧", m: "what a coincidence", role: "react", line: "真巧啊，没想到在这条小巷也能碰见你。" },
+      { p: "反正", m: "anyway, might as well", role: "flow", line: "反正离得不远，咱们慢慢溜达过去吧。" },
+      { p: "少放点辣", m: "go easy on spice", role: "order", line: "老板，这碗面稍微少放点辣，谢谢。" },
+      { p: "路上小心", m: "get home safely", role: "bye", line: "天色不早了，你回去路上小心。" }
     ],
     3: [
       { p: "现在方便吗", m: "is now a good time?", role: "greet", line: "打扰一下，现在方便吗，想问你件事。" },
@@ -91,7 +119,11 @@ window.LS_LEXICON_DB = {
       { p: "那必须的", m: "of course, definitely", role: "react", line: "那必须的，有好地方我肯定叫你。" },
       { p: "咱们点几个菜", m: "let us order some dishes", role: "order", line: "人都到齐了，咱们点几个菜慢慢吃。" },
       { p: "太感谢你了", m: "I really appreciate it", role: "polite", line: "今天太感谢你了，改天我请你吃饭。" },
-      { p: "到家跟我说一声", m: "text me when home", role: "bye", line: "天黑了，到家跟我说一声。" }
+      { p: "到家跟我说一声", m: "text me when home", role: "bye", line: "天黑了，到家跟我说一声。" },
+      { p: "不知不觉", m: "before you know it", role: "flow", line: "边喝茶边聊天，不知不觉就坐了一个下午。" },
+      { p: "值得", m: "totally worth it", role: "react", line: "虽然多走了十分钟，但这片海景绝对值得。" },
+      { p: "别客气", m: "make yourself at home", role: "polite", line: "到了这里就当自己家，千万别客气。" },
+      { p: "看情况吧", m: "play it by ear", role: "flow", line: "明天去不去郊外，咱们看情况吧，不着急定。" }
     ]
   },
 
@@ -107,7 +139,11 @@ window.LS_LEXICON_DB = {
       { p: "tack så mycket", m: "thank you very much", role: "polite", line: "Tack så mycket för hjälpen." },
       { p: "ja, absolut", m: "yes, absolutely", role: "react", line: "Ja, absolut, det går jättebra." },
       { p: "ingen fara", m: "no worries at all", role: "react", line: "Ingen fara, vi har gott om tid." },
-      { p: "hejdå", m: "goodbye for now", role: "bye", line: "Hejdå, ha en fin dag." }
+      { p: "hejdå", m: "goodbye for now", role: "bye", line: "Hejdå, ha en fin dag." },
+      { p: "god kväll", m: "good evening", role: "greet", line: "God kväll, skönt med lite lugn efter dagen." },
+      { p: "ett glas vatten", m: "a glass of water", role: "order", line: "Hej, kan jag få ett glas vatten till kaffet?" },
+      { p: "varsågod", m: "here you go", role: "polite", line: "Varsågod, slå dig ner vid fönstret så länge." },
+      { p: "jättebra", m: "really great", role: "react", line: "Det funkar jättebra för mig, vi kör på det." }
     ],
     1: [
       { p: "hur är läget?", m: "how is it going?", role: "greet", line: "Tjena, hur är läget idag?" },
@@ -116,7 +152,11 @@ window.LS_LEXICON_DB = {
       { p: "låter bra", m: "that sounds good", role: "react", line: "Låter bra, vi ses vid hörnet." },
       { p: "en stund", m: "a little while", role: "flow", line: "Vi kan sitta i solen en stund." },
       { p: "förresten", m: "by the way", role: "flow", line: "Förresten, har du testat det nya bageriet?" },
-      { p: "vi ses imorgon", m: "see you tomorrow", role: "bye", line: "Ha det fint, vi ses imorgon." }
+      { p: "vi ses imorgon", m: "see you tomorrow", role: "bye", line: "Ha det fint, vi ses imorgon." },
+      { p: "precis", m: "exactly right", role: "react", line: "Ja precis, det var exakt det caféet jag tänkte på." },
+      { p: "en kanelbulle", m: "a cinnamon bun", role: "order", line: "Jag tar gärna en kanelbulle till mitt kaffe också." },
+      { p: "på vägen", m: "on the way", role: "flow", line: "Jag kan köpa bröd på vägen hem från stationen." },
+      { p: "ha det fint", m: "take good care", role: "bye", line: "Tack för idag, ha det fint så ses vi snart." }
     ],
     2: [
       { p: "länge sen", m: "long time no see", role: "greet", line: "Men hej, länge sen sist!" },
@@ -125,7 +165,11 @@ window.LS_LEXICON_DB = {
       { p: "vad kul", m: "how fun is that", role: "react", line: "Vad kul att ni äntligen flyttar hit." },
       { p: "en till, tack", m: "one more please", role: "order", line: "Den här var riktigt god, en till, tack." },
       { p: "inga problem", m: "no problem at all", role: "polite", line: "Inga problem, jag fixar det sen." },
-      { p: "vi hörs sen", m: "talk to you later", role: "bye", line: "Nu måste jag springa, vi hörs sen." }
+      { p: "vi hörs sen", m: "talk to you later", role: "bye", line: "Nu måste jag springa, vi hörs sen." },
+      { p: "vilken tur", m: "what good luck", role: "react", line: "Vilken tur att vi hann in innan regnet började." },
+      { p: "faktiskt", m: "actually, honestly", role: "flow", line: "Det var faktiskt mycket mysigare här än jag trodde." },
+      { p: "vi hinner", m: "we have enough time", role: "flow", line: "Ta det lugnt, vi hinner utan problem innan tåget går." },
+      { p: "ta med", m: "to take away", role: "order", line: "Kan jag få två koppar kaffe att ta med?" }
     ],
     3: [
       { p: "har du en minut?", m: "got a quick minute?", role: "greet", line: "Hej, har du en minut att bolla en idé?" },
@@ -134,7 +178,11 @@ window.LS_LEXICON_DB = {
       { p: "precis så", m: "exactly like that", role: "react", line: "Precis så, du satte ord på det." },
       { p: "ska vi dela något?", m: "shall we share something?", role: "order", line: "Ska vi dela något litet till kaffet?" },
       { p: "stort tack", m: "a huge thank you", role: "polite", line: "Stort tack för att du ställde upp idag." },
-      { p: "hör av dig sen", m: "let me know later", role: "bye", line: "Skriv när du är hemma, hör av dig sen." }
+      { p: "hör av dig sen", m: "let me know later", role: "bye", line: "Skriv när du är hemma, hör av dig sen." },
+      { p: "helt klart", m: "without a doubt", role: "react", line: "Det här bageriet är helt klart bäst i hela kvarteret." },
+      { p: "det gör inget", m: "it does not matter", role: "polite", line: "Det gör inget alls att bussen gick, vi promenerar." },
+      { p: "vi tar det som det kommer", m: "play it by ear", role: "flow", line: "Ingen press inför helgen, vi tar det som det kommer." },
+      { p: "värt det", m: "totally worth it", role: "react", line: "Det var verkligen värt det att gå upp tidigt och se soluppgången." }
     ]
   },
 
