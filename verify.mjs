@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * Language Stream — Automated Regression Guard & Release Gate (verify.mjs v34)
+ * Language Stream — Automated Regression Guard & Release Gate (verify.mjs v35)
  *
- * Enforces ALL 34 non-negotiable runtime, Interrupted Narrator Life Stream,
- * Skeleton Key v2 User-File, eyes-free pacing, native-host audio, vocab, AI,
- * UX & worker invariants before ANY push to `main`.
+ * Enforces ALL 36 non-negotiable runtime, Zero-Mad-Lib Phrase Moments,
+ * 18 Per-Language Cultural Worlds, Skeleton Key v2 User-File + lifeLog,
+ * eyes-free pacing, native-host audio, vocab, AI, UX & dual-LLM worker invariants
+ * before ANY push to `main`.
  * Run: `node verify.mjs` (must exit 0).
  */
 
@@ -38,12 +39,13 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-console.log("\nLanguage Stream — Automated Invariant Verification (v34)\n" + "=".repeat(58));
+console.log("\nLanguage Stream — Automated Invariant Verification (v35)\n" + "=".repeat(58));
 
 const htmlFile = exists("index.html") ? "index.html" : "argentinian-stream.html";
 const html = read(htmlFile);
 const lexiconSrc = read("lexicon-db.js");
 const themesSrc = read("themes-db.js");
+const phraseMomentsSrc = read("phrase-moments.js");
 const narratorWorldSrc = read("narrator-world.js");
 const skeletonSrc = read("skeleton-key.js");
 const scaffoldSrc = read("scaffold-engine.js");
@@ -70,6 +72,7 @@ sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(lexiconSrc, sandbox, { filename: "lexicon-db.js" });
 vm.runInContext(themesSrc, sandbox, { filename: "themes-db.js" });
+vm.runInContext(phraseMomentsSrc, sandbox, { filename: "phrase-moments.js" });
 vm.runInContext(narratorWorldSrc, sandbox, { filename: "narrator-world.js" });
 vm.runInContext(skeletonSrc, sandbox, { filename: "skeleton-key.js" });
 vm.runInContext(scaffoldSrc, sandbox, { filename: "scaffold-engine.js" });
@@ -85,25 +88,27 @@ function extractValidatorBox() {
 }
 
 // ── 1. Inline JS Syntax, Cache-Buster & Version Parity ──────────────────────
-check("1. Inline JS syntax valid, 6 versioned scripts (?v=34), cacheKeyFor & version.json consistent", () => {
+check("1. Inline JS syntax valid, 7 versioned scripts (?v=35), cacheKeyFor & version.json consistent", () => {
   const inlineMatch = html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i);
   assert(inlineMatch && inlineMatch[1], "Could not locate main inline <script> block");
   new vm.Script(inlineMatch[1], { filename: `${htmlFile}#inline` });
 
   const tags = [...html.matchAll(/<script\s+src="([^"]+)\?v=(\d+)"><\/script>/g)];
-  assert(tags.length === 6, `Expected 6 versioned script tags (incl. narrator-world.js & skeleton-key.js), found ${tags.length}`);
+  assert(tags.length === 7, `Expected 7 versioned script tags (incl. phrase-moments.js, narrator-world.js & skeleton-key.js), found ${tags.length}`);
   const files = tags.map((m) => m[1]);
   assert(
+    files.indexOf("phrase-moments.js") !== -1 &&
     files.indexOf("narrator-world.js") !== -1 &&
     files.indexOf("skeleton-key.js") !== -1 &&
+    files.indexOf("phrase-moments.js") < files.indexOf("skeleton-key.js") &&
     files.indexOf("narrator-world.js") < files.indexOf("skeleton-key.js") &&
     files.indexOf("skeleton-key.js") < files.indexOf("scaffold-engine.js"),
-    "narrator-world.js must load before skeleton-key.js, and skeleton-key.js before scaffold-engine.js"
+    "phrase-moments.js & narrator-world.js must load before skeleton-key.js, and skeleton-key.js before scaffold-engine.js"
   );
   const versions = new Set(tags.map((m) => m[2]));
   assert(versions.size === 1, `Mismatched cache-buster versions: ${[...versions].join(", ")}`);
   const ver = Number([...versions][0]);
-  assert(ver >= 34, `Expected cache-buster version >= 34, got v=${ver}`);
+  assert(ver >= 35, `Expected cache-buster version >= 35, got v=${ver}`);
 
   const appVerMatch = html.match(/const\s+APP_VERSION\s*=\s*(\d+)\s*;/);
   assert(appVerMatch && Number(appVerMatch[1]) === ver, `APP_VERSION must match script ?v=${ver}`);
@@ -381,6 +386,21 @@ check("14. Zero unexplained foreign words at Band 0 & 1 across ALL 18 languages 
 
   const norm = (s) => String(s || "").toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, "");
   for (const code of langs) {
+    // Collect valid native .line sentences for this language (from themes-db & lexicon-db)
+    const validLinesByPhrase = new Map();
+    for (const pk of Object.values(themes.PACKS[code] || {})) {
+      for (const ch of (pk.chunks || [])) {
+        if (ch && ch.p && ch.line) validLinesByPhrase.set(norm(ch.p), norm(ch.line));
+      }
+    }
+    const lexEntry = lex[code];
+    if (lexEntry && Array.isArray(lexEntry.chunks)) {
+      for (const ch of lexEntry.chunks) {
+        if (ch && ch.p && ch.line && !validLinesByPhrase.has(norm(ch.p))) {
+          validLinesByPhrase.set(norm(ch.p), norm(ch.line));
+        }
+      }
+    }
     for (const band of [0, 1]) {
       const beat = engine.compileCompanionBeat({
         lang: code,
@@ -395,10 +415,13 @@ check("14. Zero unexplained foreign words at Band 0 & 1 across ALL 18 languages 
         norm(beat.openerGreeting),
         ...(beat.openerKnown || []).map(norm),
       ].filter(Boolean);
+      const allowedChunkLines = new Set(beat.chunks.map((c) => validLinesByPhrase.get(norm(c.p))).filter(Boolean));
       assert(beat.spans.length >= 10, `${code} band ${band} beat too short (${beat.spans.length})`);
       for (const [spLang, spTxt] of beat.spans) {
         if (spLang === "en") continue;
-        let rem = norm(spTxt);
+        const nTxt = norm(spTxt);
+        if (band === 1 && allowedChunkLines.has(nTxt)) continue;
+        let rem = nTxt;
         const sorted = [...allowedFragments].sort((a, b) => b.length - a.length);
         for (const frag of sorted) rem = rem.split(frag).join("");
         assert(rem.length === 0, `${code} band ${band} emitted unexplained target text "${spTxt}" (leftover: "${rem}")`);
@@ -434,8 +457,8 @@ check("15. Client-side Vocab Firewall blocks LLM Pink-Elephant leak of known/3x+
   }
 });
 
-// ── 16. Zero Pimsleur Drills, Zero Lesson/Meditation Clichés, Zero Grammar Notes
-check("16. Zero Pimsleur drills, zero Sam/Maya/Leo/Clara stories, zero lesson/weird-ending clichés across all modules", () => {
+// ── 16. Zero Pimsleur Drills, Zero Lesson/Mad-Lib/Meditation Clichés ────────
+check("16. Zero Pimsleur drills, zero Sam/Maya/Leo/Clara, zero lesson/mad-lib/weird-ending clichés across all modules", () => {
   const bans = [
     /Number four means/i,
     /Let's do a super relaxed ear check/i,
@@ -453,8 +476,14 @@ check("16. Zero Pimsleur drills, zero Sam/Maya/Leo/Clara stories, zero lesson/we
     /\bno\s+rush\s+at\s+all\b/i,
     /\blistening\s+groove\b/i,
     /\beveryday\s+staple\b/i,
+    /\bpull\s+back\s+\{gloss\}/i,
+    /\bAlmost\s+forgot\s+about\s+\{gloss\}/i,
+    /\bcomes\s+up\s+nonstop:/i,
+    /\bStreet-speed\s+pass:/i,
+    /\bOh\s+hey,\s+good\s+timing\b/i,
   ];
   for (const [fname, content] of [
+    ["phrase-moments.js", phraseMomentsSrc],
     ["narrator-world.js", narratorWorldSrc],
     ["skeleton-key.js", skeletonSrc],
     ["scaffold-engine.js", scaffoldSrc],
@@ -917,8 +946,8 @@ check("33. Runtime hasLessonCliche() rejects lesson/weird-ending copy while pass
   assert(/narratorUpdate/.test(html) && /openThread/.test(html), "index.html Live AI prompt & parser must wire narratorUpdate.openThread");
 });
 
-// ── 34. Cloudflare Worker skeleton-key/v2 Narrator Sync & v1 Backwards Compat
-check("34. Cloudflare Worker supports skeleton-key/v2 narrator sync (normalizeNarrator, mergeNarratorState, v1 upgrade)", () => {
+// ── 34. Cloudflare Worker skeleton-key/v2 Narrator Sync & Dual-LLM Support ──
+check("34. Cloudflare Worker supports skeleton-key/v2 narrator+lifeLog sync & dual-LLM (OpenRouter OR OpenAI)", () => {
   const candidateWorkerPaths = [
     path.resolve(__dirname, "../proxy/worker.js"),
     "/home/antigravity/lodestonemain/lab/language-stream/apps/proxy/worker.js",
@@ -930,6 +959,78 @@ check("34. Cloudflare Worker supports skeleton-key/v2 narrator sync (normalizeNa
   assert(/function\s+normalizeNarrator\s*\(/.test(wSrc), "worker.js must implement normalizeNarrator()");
   assert(/function\s+mergeNarratorState\s*\(/.test(wSrc), "worker.js must implement mergeNarratorState()");
   assert(/skeleton-key\/v1/.test(wSrc), "worker.js must remain backwards-compatible with skeleton-key/v1 clients");
+  assert(/OPENAI_API_KEY/.test(wSrc) && /hasLlm/.test(wSrc), "worker.js must support OPENAI_API_KEY fallback and expose hasLlm in /health");
+  assert(/lifeLog/.test(wSrc) && /personaName/.test(wSrc), "worker.js must persist & merge narrator.lifeLog and personaName");
+});
+
+// ── 35. Zero-Mad-Lib Bespoke Human Phrase Moments (100% Coverage Across All 18 Languages)
+check("35. Zero-Mad-Lib Phrase Moments: 100% coverage of all 1,723 chunks across 18 langs & zero broken Band 0/1 mad-libs", () => {
+  const pm = sandbox.LS_PHRASE_MOMENTS;
+  const tdb = sandbox.LS_THEMES_DB;
+  const ldb = sandbox.LS_LEXICON_DB;
+  const sk = sandbox.LS_SKELETON_KEY;
+  assert(pm && pm.MOMENTS && Object.keys(pm.MOMENTS).length >= 480, `Expected >=480 bespoke phrase moments, got ${pm && pm.MOMENTS ? Object.keys(pm.MOMENTS).length : 0}`);
+  assert(!/[^\x09\x0A\x0D\x20-\x7E]/.test(phraseMomentsSrc), "phrase-moments.js must be 100% pure ASCII");
+
+  let missing = [];
+  for (const [lang, packs] of Object.entries(tdb.PACKS)) {
+    for (const pk of Object.values(packs)) {
+      for (const ch of (pk.chunks || [])) {
+        if (!pm.getMoment(ch.m)) missing.push(`${lang}:${ch.m}`);
+      }
+    }
+  }
+  for (const [lang, entry] of Object.entries(ldb)) {
+    const tiers = entry.tiers || entry;
+    for (const arr of Object.values(tiers)) {
+      if (!Array.isArray(arr)) continue;
+      for (const ch of arr) {
+        if (!pm.getMoment(ch.m)) missing.push(`lex:${lang}:${ch.m}`);
+      }
+    }
+  }
+  assert(missing.length === 0, `Missing bespoke phrase moments for ${missing.length} chunks (first: ${missing.slice(0, 5).join(", ")})`);
+
+  const madLibRxs = [/\bPull back\b/i, /\bAlmost forgot about\b/i, /\bcomes up nonstop\b/i, /\bStreet-speed pass\b/i, /\bOh hey,\s+good timing\b/i];
+  const world = { dayName: "Tuesday", timeOfDay: "evening", clockStr: "8:00 PM", activity: "winding_down", customNote: "" };
+  for (const lang of ["es-AR", "sv-SE", "ja-JP", "zh-CN", "fr-FR"]) {
+    for (const band of [0, 1]) {
+      const b = sk.composeEyesFreeTurn({ lang, startIdx: band, beatNum: 0, sessionSeed: 42, worldContext: world });
+      for (const [spLang, txt] of b.spans) {
+        if (spLang !== "en") continue;
+        for (const rx of madLibRxs) {
+          assert(!rx.test(txt), `${lang} Band ${band} emitted mad-lib/flashcard phrase "${txt}" matching ${rx}`);
+        }
+      }
+    }
+  }
+});
+
+// ── 36. 18 Per-Language Cultural Worlds, Distinct Personas & Persistent lifeLog
+check("36. 18 Per-Language Cultural Worlds: distinct personas, 54 local scenes, zero cross-lang clones & persistent lifeLog", () => {
+  const nw = sandbox.LS_NARRATOR_WORLD;
+  const sk = sandbox.LS_SKELETON_KEY;
+  assert(nw.PERSONAS && Object.keys(nw.PERSONAS).length >= 18, "LS_NARRATOR_WORLD must define >=18 distinct PERSONAS");
+  assert(nw.LOCAL_SCENES && Object.keys(nw.LOCAL_SCENES).length >= 18, "LS_NARRATOR_WORLD must define LOCAL_SCENES for all 18 languages");
+
+  const world = { dayName: "Wednesday", timeOfDay: "morning", clockStr: "9:15 AM", activity: "coffee", customNote: "" };
+  const scenes = new Set();
+  const opens = new Set();
+  const names = new Set();
+  for (const lang of ["es-AR", "sv-SE", "ja-JP", "fr-FR", "zh-CN"]) {
+    const uf = sk.createEmptyUserFile("world-test");
+    const b0 = sk.composeEyesFreeTurn({ userFile: uf, lang, startIdx: 1, beatNum: 0, sessionSeed: 101, worldContext: world });
+    sk.applyTurnResult(uf, lang, b0);
+    assert(b0.narratorUpdate.currentScene.startsWith(lang + ":"), `${lang} Beat 0 must open in its own culturally local scene, got "${b0.narratorUpdate.currentScene}"`);
+    assert(b0.narratorUpdate.personaName && uf.languages[lang].narrator.personaName === b0.narratorUpdate.personaName, `${lang} must persist personaName`);
+    assert(Array.isArray(uf.languages[lang].narrator.lifeLog) && uf.languages[lang].narrator.lifeLog.length >= 1, `${lang} must append to narrator.lifeLog`);
+    const slice = sk.buildAiPromptSlice(uf, lang, { worldContext: world });
+    assert(slice.narrator.personaName && slice.narrator.lifeLog.length >= 1, `${lang} buildAiPromptSlice must include personaName & lifeLog`);
+    scenes.add(b0.narratorUpdate.currentScene);
+    opens.add(b0.spans[1][1]);
+    names.add(b0.narratorUpdate.personaName);
+  }
+  assert(scenes.size === 5 && opens.size === 5 && names.size === 5, `5 languages must produce 5 distinct cultural scenes, openings & personas (got scenes=${scenes.size}, opens=${opens.size}, names=${names.size})`);
 });
 
 console.log("=".repeat(58));

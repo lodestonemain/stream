@@ -131,7 +131,7 @@
     const turns = [];
     if (beatNum === 0) {
       turns.push({ lang, say: picked[0] ? `${picked[0].p}.` : "Hola.", pauseAfter: 450 });
-      turns.push({ lang: "en", say: `Oh hey, good timing, I just got the kettle going over here on a ${day} ${tod} ${momentClause}.` });
+      turns.push({ lang: "en", say: `I just got the kettle going over here on a ${day} ${tod} ${momentClause}.` });
     } else {
       turns.push({ lang: "en", say: "So yeah, I finally grabbed my keys and stepped outside for a minute." });
     }

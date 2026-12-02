@@ -328,9 +328,39 @@
     return out;
   }
 
+  function getExternalPhraseMoments() {
+    if (root && root.LS_PHRASE_MOMENTS && typeof root.LS_PHRASE_MOMENTS === "object") return root.LS_PHRASE_MOMENTS;
+    if (typeof globalThis !== "undefined" && globalThis.LS_PHRASE_MOMENTS && typeof globalThis.LS_PHRASE_MOMENTS === "object") {
+      return globalThis.LS_PHRASE_MOMENTS;
+    }
+    if (typeof require === "function") {
+      try {
+        const mod = require("./phrase-moments.js");
+        if (mod && typeof mod === "object") return mod;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function getNarratorPersona(lang) {
+    const ext = getExternalNarratorWorld();
+    const code = String(lang || "es-AR").trim() || "es-AR";
+    if (ext && typeof ext.getPersona === "function") {
+      try {
+        const p = ext.getPersona(code);
+        if (p && typeof p === "object") return p;
+      } catch (_) {}
+    }
+    if (ext && ext.PERSONAS && ext.PERSONAS[code]) return ext.PERSONAS[code];
+    const cp = getNarratorCityProfile(code);
+    return { name: "", city: cp.city, area: cp.area, vibe: "", rituals: [], ongoingArcs: [] };
+  }
+
   function createEmptyNarratorState(lang) {
     const cp = getNarratorCityProfile(lang);
+    const persona = getNarratorPersona(lang);
     return {
+      personaName: sanitizeEnglish((persona && persona.name) || "").slice(0, 40),
       city: cp.city,
       area: cp.area,
       currentScene: "",
@@ -338,11 +368,15 @@
       openThread: "",
       nextSceneId: "",
       recentScenes: [],
+      lifeLog: [],
     };
   }
 
   function applyNarratorPatch(nar, patch) {
     if (!nar || typeof nar !== "object" || !patch || typeof patch !== "object") return nar;
+    if (typeof patch.personaName === "string" && patch.personaName.trim()) {
+      nar.personaName = sanitizeEnglish(patch.personaName).slice(0, 40) || nar.personaName;
+    }
     if (typeof patch.city === "string" && patch.city.trim()) {
       nar.city = sanitizeEnglish(patch.city).slice(0, 80) || nar.city;
     }
@@ -375,6 +409,22 @@
     } else if (typeof patch.currentScene === "string" && patch.currentScene.trim()) {
       const sid = patch.currentScene.trim();
       nar.recentScenes = [...nar.recentScenes.filter((x) => x !== sid), sid].slice(-8);
+    }
+    if (!Array.isArray(nar.lifeLog)) nar.lifeLog = [];
+    const incomingLog = Array.isArray(patch.lifeLog)
+      ? patch.lifeLog
+      : (typeof patch.activity === "string" && patch.activity.trim() ? [patch.activity] : []);
+    if (incomingLog.length) {
+      const mergedLog = [...nar.lifeLog];
+      for (const item of incomingLog) {
+        const clean = sanitizeEnglish(item).slice(0, 160);
+        if (!clean) continue;
+        const k = clean.toLowerCase();
+        const existingIdx = mergedLog.findIndex((x) => String(x || "").toLowerCase() === k);
+        if (existingIdx >= 0) mergedLog.splice(existingIdx, 1);
+        mergedLog.push(clean);
+      }
+      nar.lifeLog = mergedLog.slice(-8);
     }
     return nar;
   }
@@ -447,12 +497,16 @@
     if (!Array.isArray(st.recentTopics)) st.recentTopics = [];
     if (!Array.isArray(st.recentOpeners)) st.recentOpeners = [];
 
-    // First-class narrator life state (v2)
+    // First-class narrator life state (v2 + v35 personaName & lifeLog)
     const cp = getNarratorCityProfile(code);
+    const persona = getNarratorPersona(code);
     if (!p.narrator || typeof p.narrator !== "object") {
       p.narrator = createEmptyNarratorState(code);
     }
     const nar = p.narrator;
+    if (typeof nar.personaName !== "string" || !nar.personaName.trim()) {
+      nar.personaName = sanitizeEnglish((persona && persona.name) || "").slice(0, 40);
+    }
     if (typeof nar.city !== "string" || !nar.city.trim()) nar.city = cp.city;
     if (typeof nar.area !== "string" || !nar.area.trim()) nar.area = cp.area;
     if (typeof nar.currentScene !== "string") nar.currentScene = "";
@@ -471,6 +525,19 @@
         if (dedupScenes.length >= 8) break;
       }
       nar.recentScenes = dedupScenes;
+    }
+    if (!Array.isArray(nar.lifeLog)) nar.lifeLog = [];
+    else {
+      const dedupLog = [];
+      const seenLog = new Set();
+      for (const item of nar.lifeLog) {
+        const s = sanitizeEnglish(item).slice(0, 160);
+        const k = s.toLowerCase();
+        if (!s || seenLog.has(k)) continue;
+        seenLog.add(k);
+        dedupLog.push(s);
+      }
+      nar.lifeLog = dedupLog.slice(-8);
     }
     return p;
   }
@@ -1874,12 +1941,21 @@
     return null;
   }
 
-  function findNaturalCombo(lang, chunks, themePack, allowedStrictFragments, enforceExplained) {
-    if (!Array.isArray(chunks) || chunks.length < 2) return null;
+  function findAllNaturalCombos(lang, chunks, themePack, allowedStrictFragments, enforceExplained, maxCombos = 2) {
+    if (!Array.isArray(chunks) || chunks.length < 2) return [];
+    const out = [];
+    const seenText = new Set();
+    const pushIfNew = (item) => {
+      if (!item || !item.text) return;
+      const k = normKey(item.text);
+      if (!k || seenText.has(k)) return;
+      seenText.add(k);
+      out.push(item);
+    };
 
-    // 1. Check curated themePack.combos ({ a, b, combined, m }) first!
     if (themePack && Array.isArray(themePack.combos)) {
       for (const entry of themePack.combos) {
+        if (out.length >= maxCombos) break;
         const txt = typeof entry === "string"
           ? entry
           : (entry && (entry.combined || entry.text || entry.line || entry.p));
@@ -1892,19 +1968,19 @@
           const hitA = chunks.find((x) => x && normKey(x.p) === kA);
           const hitB = chunks.find((x) => x && normKey(x.p) === kB);
           if (hitA && hitB && hitA !== hitB) {
-            return { text: cand, a: hitA, b: hitB, m: sanitizeEnglish(entry.m || "") };
+            pushIfNew({ text: cand, a: hitA, b: hitB, m: sanitizeEnglish(entry.m || "") });
+            continue;
           }
         }
         const kCand = normKey(cand);
         const hits = chunks.filter((x) => x && kCand.includes(normKey(x.p)));
         if (hits.length >= 2) {
-          return { text: cand, a: hits[0], b: hits[1], m: sanitizeEnglish((entry && entry.m) || "") };
+          pushIfNew({ text: cand, a: hits[0], b: hits[1], m: sanitizeEnglish((entry && entry.m) || "") });
         }
       }
     }
 
-    // 2. Check explicit chunk.combo metadata
-    for (let i = 0; i < chunks.length; i++) {
+    for (let i = 0; i < chunks.length && out.length < maxCombos; i++) {
       const c = chunks[i];
       if (!c) continue;
       if (typeof c.combo === "string" && c.combo.trim()) {
@@ -1913,26 +1989,31 @@
           const kCand = normKey(cand);
           const hits = chunks.filter((x) => x && kCand.includes(normKey(x.p)));
           if (hits.length >= 2) {
-            return { text: cand, a: hits[0], b: hits[1], m: "" };
+            pushIfNew({ text: cand, a: hits[0], b: hits[1], m: "" });
           }
         }
       }
     }
 
-    // 3. Check verified safe grammatical pair rules across pairs in chunks
-    for (let i = 0; i < chunks.length; i++) {
-      for (let j = i + 1; j < chunks.length; j++) {
+    for (let i = 0; i < chunks.length && out.length < maxCombos; i++) {
+      for (let j = i + 1; j < chunks.length && out.length < maxCombos; j++) {
         const ab = tryOrderedPairCombo(lang, chunks[i], chunks[j]);
         if (ab && ab.text && (!enforceExplained || isExplainedOnly(ab.text, allowedStrictFragments))) {
-          return { text: ab.text, a: chunks[i], b: chunks[j], m: sanitizeEnglish(ab.m || "") };
+          pushIfNew({ text: ab.text, a: chunks[i], b: chunks[j], m: sanitizeEnglish(ab.m || "") });
+          continue;
         }
         const ba = tryOrderedPairCombo(lang, chunks[j], chunks[i]);
         if (ba && ba.text && (!enforceExplained || isExplainedOnly(ba.text, allowedStrictFragments))) {
-          return { text: ba.text, a: chunks[j], b: chunks[i], m: sanitizeEnglish(ba.m || "") };
+          pushIfNew({ text: ba.text, a: chunks[j], b: chunks[i], m: sanitizeEnglish(ba.m || "") });
         }
       }
     }
-    return null;
+    return out;
+  }
+
+  function findNaturalCombo(lang, chunks, themePack, allowedStrictFragments, enforceExplained) {
+    const all = findAllNaturalCombos(lang, chunks, themePack, allowedStrictFragments, enforceExplained, 1);
+    return all.length ? all[0] : null;
   }
 
   // Smart semantic pairing for Band 0 & Band 1 (2-3 connected concepts, NEVER 5 disconnected words!)
@@ -2184,6 +2265,7 @@
       : Boolean(st.interruptedAt && activeFocus.length > 0);
 
     const nar = prof.narrator || createEmptyNarratorState(lang);
+    const persona = getNarratorPersona(lang);
 
     return {
       schema: SCHEMA_VERSION,
@@ -2198,6 +2280,10 @@
       activeFocus,
       freshTarget,
       narrator: {
+        personaName: sanitizeEnglish(nar.personaName || (persona && persona.name) || ""),
+        vibe: sanitizeEnglish((persona && persona.vibe) || ""),
+        rituals: Array.isArray(persona && persona.rituals) ? persona.rituals.slice(0, 3).map(sanitizeEnglish) : [],
+        ongoingArcs: Array.isArray(persona && persona.ongoingArcs) ? persona.ongoingArcs.slice(0, 3).map(sanitizeEnglish) : [],
         city: nar.city,
         area: nar.area,
         currentScene: nar.currentScene || "",
@@ -2205,6 +2291,7 @@
         openThread: nar.openThread || "",
         nextSceneId: nar.nextSceneId || "",
         recentScenes: Array.isArray(nar.recentScenes) ? nar.recentScenes.slice(0, 8) : [],
+        lifeLog: Array.isArray(nar.lifeLog) ? nar.lifeLog.slice(-8) : [],
       },
       resumeContext: {
         isResuming: resumingFlag,
@@ -2281,9 +2368,9 @@
       activity: "making coffee in the kitchen",
       themeHint: "cafe-work",
       interruptOpens: [
-        "Oh hey, good timing, I literally just put the kettle on over here in {area} and opened the fridge to find basically nothing.",
+        "I literally just put the kettle on over here in {area} and opened the fridge to find basically nothing.",
         "Hey, perfect timing, I'm standing in my kitchen in {area} waiting for the coffee water to boil and trying to wake up.",
-        "Oh hey, glad you popped in, I just got the coffee going in the kitchen here in {city} while the street outside is still waking up.",
+        "Glad you popped in, I just got the coffee going in the kitchen here in {city} while the street outside is still waking up.",
       ],
       resumeOpens: [
         "Oh hey, you're back, I was still lingering in the kitchen here in {area} deciding whether to pour a second cup.",
@@ -2306,9 +2393,9 @@
       activity: "walking down to the corner bakery",
       themeHint: "food-market",
       interruptOpens: [
-        "Oh hey, you caught me halfway down {street} in {area}, I'm walking over to {bakery} before the line gets ridiculous.",
-        "Hey, good timing, I just stepped outside in {city} to grab something warm from {bakery} down the block.",
-        "Oh hey, I'm literally walking past the corner trees in {area} heading toward {bakery} right now.",
+        "You caught me halfway down {street} in {area}, I'm walking over to {bakery} before the line gets ridiculous.",
+        "Just stepped outside in {city} to grab something warm from {bakery} down the block.",
+        "I'm literally walking past the corner trees in {area} heading toward {bakery} right now.",
       ],
       resumeOpens: [
         "Oh hey, you're back, I'm still right outside {bakery} in {area} trying to decide what actually looks freshest today.",
@@ -2331,9 +2418,9 @@
       activity: "grabbing a coffee at the corner spot",
       themeHint: "cafe-work",
       interruptOpens: [
-        "Oh hey, good timing, I'm standing near the counter at {coffeeSpot} in {area} watching the barista fly through orders.",
+        "Standing near the counter at {coffeeSpot} in {area} watching the barista fly through orders.",
         "Hey, you caught me right as I grabbed a tiny stool by the window at {coffeeSpot} here in {city}.",
-        "Oh hey, I just ducked into {coffeeSpot} in {area} to grab a coffee and watch the neighborhood go by.",
+        "Just ducked into {coffeeSpot} in {area} to grab a coffee and watch the neighborhood go by.",
       ],
       resumeOpens: [
         "Oh hey, you're back, I'm still sitting by the window at {coffeeSpot} nurse-sipping the rest of my coffee.",
@@ -2356,9 +2443,9 @@
       activity: "checking the sky and breeze outside",
       themeHint: "weather-outdoors",
       interruptOpens: [
-        "Oh hey, you caught me leaning out over {street} in {area} trying to figure out if it's actually going to rain or just bluff all day.",
-        "Hey, good timing, I just stepped out for air in {city} and the sky looks like it cannot make up its mind.",
-        "Oh hey, I'm standing by the open window here in {area} listening to the street wake up and feeling the breeze.",
+        "You caught me leaning out over {street} in {area} trying to figure out if it's actually going to rain or just bluff all day.",
+        "Just stepped out for air in {city} and the sky looks like it cannot make up its mind.",
+        "Standing by the open window here in {area} listening to the street wake up and feeling the breeze.",
       ],
       resumeOpens: [
         "Oh hey, you're back, the clouds over {city} still haven't decided what they're doing since we paused.",
@@ -2381,9 +2468,9 @@
       activity: "getting settled at the desk",
       themeHint: "daily-rhythm",
       interruptOpens: [
-        "Oh hey, honestly thanks for the distraction, I was staring at twenty open tabs at my desk here in {area}.",
-        "Hey, good timing, I just sat down at my desk in {city} pretending I'm about to answer all the emails I ignored yesterday.",
-        "Oh hey, you caught me clearing random mugs off my desk in {area} before I even pretend to focus.",
+        "Honestly thanks for the distraction, I was staring at twenty open tabs at my desk here in {area}.",
+        "Just sat down at my desk in {city} pretending I'm about to answer all the emails I ignored yesterday.",
+        "You caught me clearing random mugs off my desk in {area} before I even pretend to focus.",
       ],
       resumeOpens: [
         "Oh hey, you're back, I'm still at my desk in {area} and somehow my to-do list got longer while you were gone.",
@@ -2406,13 +2493,13 @@
       activity: "sitting on a bench by the park",
       themeHint: "weather-outdoors",
       interruptOpens: [
-        "Oh hey, good timing, I just grabbed a bench over by {park} in {area} and there are at least six dogs sprinting past me.",
+        "Just grabbed a bench over by {park} in {area} and there are at least six dogs sprinting past me.",
         "Hey, you caught me sitting outside near {park} in {city} soaking up a little daylight between things.",
-        "Oh hey, I wandered over to {park} in {area} for a minute because staying indoors felt illegal today.",
+        "Wandered over to {park} in {area} for a minute because staying indoors felt illegal today.",
       ],
       resumeOpens: [
         "Oh hey, you're back, I'm still on this bench by {park} watching the afternoon light shift through the trees.",
-        "Hey, good timing, I was just about to get up from {park} and start moving again.",
+        "Hey, I was just about to get up from {park} and start moving again.",
       ],
       midStreamEntries: [
         "Okay I found a sunny bench near {park}, and a tiny terrier just tried to negotiate for half of my snack.",
@@ -2431,9 +2518,9 @@
       activity: "figuring out what to eat for lunch",
       themeHint: "food-market",
       interruptOpens: [
-        "Oh hey, good timing, my stomach just reminded me I completely forgot lunch here in {area}.",
+        "My stomach just reminded me I completely forgot lunch here in {area}.",
         "Hey, you caught me pacing around in {city} trying to decide between cooking something fast or walking out for food.",
-        "Oh hey, I just looked at the clock in {area} and realized I've only had coffee so far today.",
+        "Just looked at the clock in {area} and realized I've only had coffee so far today.",
       ],
       resumeOpens: [
         "Oh hey, you're back, I still haven't officially picked lunch yet, I'm terrible at deciding when I'm already hungry.",
@@ -2456,9 +2543,9 @@
       activity: "browsing the neighborhood market",
       themeHint: "food-market",
       interruptOpens: [
-        "Oh hey, you caught me browsing the stalls at {market} in {area} trying not to buy three times more than I can carry.",
-        "Hey, good timing, I just walked into {market} here in {city} for two things and already have a full basket.",
-        "Oh hey, I'm over at {market} in {area} picking out fresh bread and whatever produce actually looks ripe today.",
+        "You caught me browsing the stalls at {market} in {area} trying not to buy three times more than I can carry.",
+        "Just walked into {market} here in {city} for two things and already have a full basket.",
+        "I'm over at {market} in {area} picking out fresh bread and whatever produce actually looks ripe today.",
       ],
       resumeOpens: [
         "Oh hey, you're back, I'm still weaving through {market} in {area} trying to remember the one thing I actually came for.",
@@ -2481,9 +2568,9 @@
       activity: "running a quick errand across the neighborhood",
       themeHint: "around-town",
       interruptOpens: [
-        "Oh hey, you caught me cutting down {street} in {area} trying to knock out one quick errand before everything closes.",
-        "Hey, good timing, I'm weaving through the side streets here in {city} because I always pick the slightly longer route.",
-        "Oh hey, I'm walking across {area} running a tiny errand and definitely getting distracted by every storefront.",
+        "You caught me cutting down {street} in {area} trying to knock out one quick errand before everything closes.",
+        "Weaving through the side streets here in {city} because I always pick the slightly longer route.",
+        "Walking across {area} running a tiny errand and definitely getting distracted by every storefront.",
       ],
       resumeOpens: [
         "Oh hey, you're back, I'm still making my way back through {area} after that errand took twice as long as expected.",
@@ -2506,9 +2593,9 @@
       activity: "taking a quick walk around the block",
       themeHint: "sea-travel",
       interruptOpens: [
-        "Oh hey, good timing, I just stepped out for a quick loop around {area} because my brain needed fresh air.",
+        "Just stepped out for a quick loop around {area} because my brain needed fresh air.",
         "Hey, you caught me wandering down {street} in {city} with zero agenda for the next twenty minutes.",
-        "Oh hey, I'm taking an afternoon walk through {area} and honestly the street noise feels weirdly calming today.",
+        "Taking an afternoon walk through {area} and honestly the street noise feels weirdly calming today.",
       ],
       resumeOpens: [
         "Oh hey, you're back, I'm still out wandering around {area}, somehow a ten-minute loop always turns into thirty.",
@@ -2531,9 +2618,9 @@
       activity: "sorting out casual plans with a friend",
       themeHint: "friends-plans",
       interruptOpens: [
-        "Oh hey, funny timing, a friend from {area} literally just texted asking if I'm free to grab a bite later.",
-        "Hey, good timing, I'm standing here in {city} trading voice notes with a friend trying to nail down a simple plan.",
-        "Oh hey, I was just answering a text from a friend down the street about meeting up before it gets too late.",
+        "Funny timing, a friend from {area} literally just texted asking if I'm free to grab a bite later.",
+        "Standing here in {city} trading voice notes with a friend trying to nail down a simple plan.",
+        "I was just answering a text from a friend down the street about meeting up before it gets too late.",
       ],
       resumeOpens: [
         "Oh hey, you're back, we're still going back and forth on what time to meet up here in {area}.",
@@ -2556,9 +2643,9 @@
       activity: "walking back as the streetlights come on",
       themeHint: "around-town",
       interruptOpens: [
-        "Oh hey, good timing, I'm walking back down {street} in {area} right as all the warm streetlights are flickering on.",
+        "Walking back down {street} in {area} right as all the warm streetlights are flickering on.",
         "Hey, you caught me on my walk home through {city}, the whole sky just turned that wild orange-pink color.",
-        "Oh hey, I'm heading back through {area} right now while everyone's spilling out onto the corner sidewalks.",
+        "Heading back through {area} right now while everyone's spilling out onto the corner sidewalks.",
       ],
       resumeOpens: [
         "Oh hey, you're back, I'm just two blocks from my front door in {area} now, night air feels crisp.",
@@ -2581,9 +2668,9 @@
       activity: "making a simple dinner in the kitchen",
       themeHint: "evening-home",
       interruptOpens: [
-        "Oh hey, good timing, I'm in the kitchen here in {area} chopping up whatever I actually managed to buy today.",
+        "In the kitchen here in {area} chopping up whatever I actually managed to buy today.",
         "Hey, you caught me throwing together a lazy dinner in {city}, olive oil is already warming up on the stove.",
-        "Oh hey, I just turned the stove on in my kitchen in {area} and put some music on low in the background.",
+        "Just turned the stove on in my kitchen in {area} and put some music on low in the background.",
       ],
       resumeOpens: [
         "Oh hey, you're back, dinner is finally simmering away here in {area} and the whole apartment smells way better.",
@@ -2696,89 +2783,45 @@
       "You hear {gloss} echoing out of every little corner shop in {area}:",
       "My friend here drops {gloss} into basically every story, it sounds like:",
       "If you hung out in {city} for one afternoon, you'd hear {gloss} nonstop:",
-      "Weirdly enough, {gloss} became the very first thing I picked up in {area}:",
-      "Whenever {gloss} fits the moment around here, locals don't overthink it, they say:",
+      "Weirdly enough, '{gloss}' became one of the first local phrases I picked up around {area}:",
+      "Whenever '{gloss}' fits the moment around here, locals don't overthink it, they say:",
     ],
   };
 
-  // Band 1 tighter first-person narrator story weaves (~36-52 chars -> keeps Band 1 ~28-38% target!)
-  const STORY_WEAVES_TIGHT = {
-    noun: [
-      "First thing on my mind here is {gloss}:",
-      "Right in front of me sits {gloss}:",
-      "Can't skip {gloss} around {area}:",
-      "Earlier today {gloss} came right up:",
-      "Every corner in {city} has {gloss}:",
-      "Speaking of today, here's {gloss}:",
-      "I always notice {gloss} out here:",
-      "Almost forgot about {gloss} today:",
-      "Right next to me is {gloss}:",
-      "Funny how {gloss} always shows up:",
-    ],
-    infinitive: [
-      "Honestly I just want to {bareVerb}:",
-      "Later today I really need to {bareVerb}:",
-      "All I feel like doing is to {bareVerb}:",
-      "My plan after this is to {bareVerb}:",
-      "I keep meaning to {bareVerb} soon:",
-      "Half my week is wanting to {bareVerb}:",
-      "If I get a break I'll {bareVerb}:",
-      "Right now I'd love to {bareVerb}:",
-      "Can't wait to finally {bareVerb}:",
-      "First chance I get, I'll {bareVerb}:",
-    ],
-    question: [
-      "I always end up asking {qClean}:",
-      "Earlier I had to ask {qClean}:",
-      "Around {area} people ask {qClean}:",
-      "Whenever I need to ask {qClean}:",
-      "If I lean in and ask {qClean}:",
-      "Out here asking {qClean} is just:",
-      "Locals casually ask {qClean} like:",
-      "I just turn and ask {qClean}:",
-      "At the counter I ask {qClean}:",
-      "My go-to way to ask {qClean}:",
-    ],
-    expression: [
-      "I say {gloss} constantly out here:",
-      "Everyone in {area} drops {gloss}:",
-      "Earlier someone told me {gloss}:",
-      "My favorite line here is {gloss}:",
-      "You hear {gloss} all over {city}:",
-      "Around here {gloss} is literally:",
-      "I blurt out {gloss} all day:",
-      "Friends here always say {gloss}:",
-      "Out on the street, {gloss} is:",
-      "Honestly {gloss} comes up nonstop:",
-    ],
-  };
+  // Safe quoted-speech fallback intros (ONLY used if a custom phrase isn't in LS_PHRASE_MOMENTS!)
+  const SAFE_QUOTED_INTROS = [
+    "Whenever someone around {city} wants to say '{gloss}', it sounds like:",
+    "Out on the block here, if you want to say '{gloss}', people just say:",
+    "Earlier at {coffeeSpot} someone wanted to say '{gloss}' and casually dropped:",
+    "In everyday talk around {area}, the natural way to say '{gloss}' is:",
+    "If we were hanging out in {city} and you wanted to say '{gloss}', locals say:",
+    "Around here, when folks mean '{gloss}', they just toss out:",
+  ];
 
-  // Casual mid-story recall breaths (paired with thinkBefore: 1200-1300ms)
+  // Safe quoted-speech fallback recalls (ONLY used if a custom phrase isn't in LS_PHRASE_MOMENTS!)
   const FALLBACK_CASUAL_RECALL_BRIDGES = [
-    "Wait, before I say it again, do you remember what people here call {gloss}?",
-    "Hold on, see if {gloss} pops right back into your head first:",
-    "Quick check while we're talking, what was that local way to say {gloss}?",
-    "Wait a second, let {gloss} come back to you before I jump in:",
-    "Before I blurt it out, see if you still remember {gloss} from a minute ago:",
-    "Hold up, try pulling {gloss} back on your own for a second:",
-    "See if {gloss} is still sitting right on the tip of your tongue:",
-    "Wait, what did I just say a minute ago when {gloss} came up?",
-    "Take a quick beat and see if {gloss} floats right back:",
-    "Hold on, before I say it, try hearing {gloss} in your head first:",
+    "Wait, before I say it again, how do people here say '{gloss}'?",
+    "Hold on, see if the local way to say '{gloss}' comes back first:",
+    "Quick check while we're talking - how do locals say '{gloss}'?",
+    "Don't let me spoil it - how would you say '{gloss}' here?",
+    "Before I blurt it out, still remember how folks say '{gloss}'?",
+    "Give it a beat - how did people around here say '{gloss}'?",
+    "Wait a second - try hearing the local phrase for '{gloss}' first:",
+    "Quick rewind - what's the casual way to say '{gloss}'?",
   ];
 
   // Casual mid-story assembly bridges (ZERO "put X and Y together" flashcard phrasing!)
   const FALLBACK_NATURAL_COMBO_BRIDGES = [
-    "Oh actually, if you were standing right next to me and wanted to say {comboMeaning}, how would those two click?",
-    "Wait, before I say it, try snapping those two together in your head for {comboMeaning}:",
-    "Funny how those two link up, take a second and try saying {comboMeaning} out loud:",
-    "Hold on, you already have both halves, how would you casually say {comboMeaning} here?",
-    "If you walked up to the counter in {area} and wanted {comboMeaning}, what would come out?",
-    "Wait a second, run those two together in your head for {comboMeaning} before I chime in:",
-    "See what happens when you link both pieces right now to say {comboMeaning}:",
-    "Before I jump in, try building {comboMeaning} out of those two pieces we just used:",
-    "Take a quick beat and let both pieces click into {comboMeaning}:",
-    "If a friend in {city} asked, how would you toss out {comboMeaning} right now?",
+    "Oh actually, if you were standing right next to me and wanted to say '{comboMeaning}', how would those two click?",
+    "Wait, before I say it, try snapping those two together in your head for '{comboMeaning}':",
+    "Funny how those two link up, take a second and try saying '{comboMeaning}' out loud:",
+    "Hold on, you already have both halves, how would you casually say '{comboMeaning}' here?",
+    "If you walked up to the counter in {area} and wanted to say '{comboMeaning}', what would come out?",
+    "Wait a second, run those two together in your head for '{comboMeaning}' before I chime in:",
+    "See what happens when you link both pieces right now to say '{comboMeaning}':",
+    "Before I jump in, try building '{comboMeaning}' out of those two pieces we just used:",
+    "Take a quick beat and let both pieces click into '{comboMeaning}':",
+    "If a friend in {city} asked, how would you toss out '{comboMeaning}' right now?",
   ];
 
   // Casual friend reactions to combo (ALL >= 52 chars so anti-echo NEVER triggers!)
@@ -2821,16 +2864,16 @@
 
   // Band 2 natural bilingual friend bridges
   const FALLBACK_B2_NATURAL_BRIDGES = [
-    "Speaking of {gloss}, that literally just came up over here in {area}, listen to how people drop it:",
-    "Funny how {gloss} always sneaks into my day around {city}, I was just thinking:",
-    "Honestly {gloss} is half of what people talk about around {coffeeSpot}, hear how it flows:",
-    "By the way, that reminds me of {gloss} from earlier on {street}, listen:",
-    "Notice how casually {gloss} lands when locals chat here in {area}:",
-    "Meanwhile, {gloss} popped into my head again while I was walking around {city}:",
-    "You know what always cracks me up about {gloss} out here? People just toss it out like:",
-    "Anyway, talking about my afternoon reminds me of {gloss}, hear it inside a real line:",
-    "Honestly once you spend a week in {area}, {gloss} turns up everywhere, like:",
-    "Funny enough, I just overheard someone use {gloss} right outside {bakery}:",
+    "Speaking of '{gloss}', that literally just came up over here in {area}, listen to how people drop it:",
+    "Funny how '{gloss}' always sneaks into my day around {city}, I was just thinking:",
+    "Honestly '{gloss}' is half of what people talk about around {coffeeSpot}, hear how it flows:",
+    "By the way, that reminds me of '{gloss}' from earlier on {street}, listen:",
+    "Notice how casually '{gloss}' lands when locals chat here in {area}:",
+    "Meanwhile, '{gloss}' popped into my head again while I was walking around {city}:",
+    "You know what always cracks me up about '{gloss}' out here? People just toss it out like:",
+    "Anyway, talking about my afternoon reminds me of '{gloss}', hear it inside a real line:",
+    "Honestly once you spend a week in {area}, '{gloss}' turns up everywhere, like:",
+    "Funny enough, I just overheard someone use '{gloss}' right outside {bakery}:",
   ];
 
   // Band 3+ super-brief English side remarks
@@ -2893,7 +2936,7 @@
   }
 
   // ════════════════════════════════════════════════════════════════════════
-  // NARRATOR WORLD RUNTIME ADAPTER (LS_NARRATOR_WORLD + FALLBACK SAFETY)
+  // NARRATOR WORLD RUNTIME ADAPTER (LS_NARRATOR_WORLD + LS_PHRASE_MOMENTS)
   // ════════════════════════════════════════════════════════════════════════
 
   function pickRotating(arr, idx) {
@@ -2920,16 +2963,19 @@
     return sanitizeEnglish(out);
   }
 
-  function getScenePool(ext) {
-    if (ext && Array.isArray(ext.LIFE_SCENES) && ext.LIFE_SCENES.length) return ext.LIFE_SCENES;
-    return FALLBACK_LIFE_SCENES;
+  function getScenePool(ext, lang) {
+    const local = (ext && typeof ext.getLocalScenes === "function" && lang)
+      ? ext.getLocalScenes(lang)
+      : (ext && ext.LOCAL_SCENES && lang && Array.isArray(ext.LOCAL_SCENES[lang]) ? ext.LOCAL_SCENES[lang] : []);
+    const univ = (ext && Array.isArray(ext.LIFE_SCENES) && ext.LIFE_SCENES.length) ? ext.LIFE_SCENES : FALLBACK_LIFE_SCENES;
+    return local.length ? [...local, ...univ] : univ;
   }
 
   function resolveNarratorScene(ext, opts) {
-    const { tod, recentScenes, preferredId, seed, beatNum, hasUserFile } = opts;
-    const scenes = getScenePool(ext);
+    const { lang, tod, recentScenes, preferredId, seed, beatNum, hasUserFile } = opts;
+    const scenes = getScenePool(ext, lang);
 
-    // If beatNum > 0 with no userFile tracking nextSceneId/recentScenes, rotate cleanly across all scenes
+    // If beatNum > 0 with no userFile tracking nextSceneId/recentScenes, rotate cleanly across local + universal scenes
     // so consecutive beats NEVER repeat the same scene or handoff!
     if (beatNum > 0 && !preferredId && !hasUserFile && (!recentScenes || !recentScenes.length)) {
       const idx = Math.abs((Number(seed) || 0) + beatNum) % scenes.length;
@@ -2938,7 +2984,7 @@
 
     if (ext && typeof ext.pickScene === "function") {
       try {
-        const picked = ext.pickScene({ tod, recentScenes, preferredId, seed });
+        const picked = ext.pickScene({ lang, tod, recentScenes, preferredId, seed });
         if (picked && typeof picked === "object" && picked.id) return picked;
       } catch (_) {}
     }
@@ -2969,15 +3015,26 @@
     return fallback;
   }
 
-  function getStoryWeaveLine(ext, kind, idx, vars, tight) {
-    const k = (kind === "noun" || kind === "infinitive" || kind === "question") ? kind : "expression";
-    if (tight) {
-      return renderNarratorTpl(ext, pickRotating(STORY_WEAVES_TIGHT[k] || STORY_WEAVES_TIGHT.expression, idx), vars);
+  // Zero-mad-lib human intro: uses bespoke per-concept LS_PHRASE_MOMENTS entry first, safe quoted speech fallback second!
+  function getHumanIntroLine(extWorld, extMoments, chunk, gloss, kind, idx, vars) {
+    if (extMoments && typeof extMoments.getMoment === "function") {
+      const hit = extMoments.getMoment((chunk && chunk.m) || gloss) || extMoments.getMoment(gloss);
+      if (hit && Array.isArray(hit.intro) && hit.intro.length) {
+        return renderNarratorTpl(extWorld, pickRotating(hit.intro, idx), vars);
+      }
     }
-    const extList = (ext && ext.STORY_WEAVES && Array.isArray(ext.STORY_WEAVES[k]) && ext.STORY_WEAVES[k].length)
-      ? ext.STORY_WEAVES[k]
-      : (FALLBACK_STORY_WEAVES[k] || FALLBACK_STORY_WEAVES.expression);
-    return renderNarratorTpl(ext, pickRotating(extList, idx), vars);
+    return renderNarratorTpl(extWorld, pickRotating(SAFE_QUOTED_INTROS, idx), vars);
+  }
+
+  // Zero-mad-lib human recall question: uses bespoke per-concept LS_PHRASE_MOMENTS recall first, safe quoted question second!
+  function getHumanRecallLine(extWorld, extMoments, chunk, gloss, idx, vars) {
+    if (extMoments && typeof extMoments.getMoment === "function") {
+      const hit = extMoments.getMoment((chunk && chunk.m) || gloss) || extMoments.getMoment(gloss);
+      if (hit && typeof hit.recall === "string" && hit.recall.trim()) {
+        return renderNarratorTpl(extWorld, hit.recall, vars);
+      }
+    }
+    return renderNarratorTpl(extWorld, pickRotating(FALLBACK_CASUAL_RECALL_BRIDGES, idx), vars);
   }
 
   // Ensures any English line placed between two identical target spans is >= 52 chars (prevents anti-echo misfires!)
@@ -3057,8 +3114,8 @@
       : ((scene && Array.isArray(scene.interruptOpens) && scene.interruptOpens.length) ? scene.interruptOpens : FALLBACK_LIFE_SCENES[0].interruptOpens);
     let line = renderNarratorTpl(ext, pickRotating(openPool, idx), vars);
 
-    // For brand-new ears (0 known phrases) at Band 0/1, naturally fold the greeting meaning in without sounding like a dictionary!
-    if (ctx.needGreetGloss && ctx.startIdx <= 1 && ctx.greetGloss) {
+    // For brand-new Band 0 ears (0 known phrases), naturally fold the greeting meaning in without sounding like a dictionary!
+    if (ctx.needGreetGloss && ctx.startIdx === 0 && ctx.greetGloss) {
       const gLow = String(ctx.greetGloss).toLowerCase();
       if (!line.toLowerCase().includes(gLow)) {
         if (/^(oh\s+)?hey\s*!\s*/i.test(line)) {
@@ -3400,7 +3457,9 @@
     }
 
     const extWorld = getExternalNarratorWorld();
+    const extMoments = getExternalPhraseMoments();
     const cityProfile = getNarratorCityProfile(lang);
+    const persona = getNarratorPersona(lang);
     const day = sanitizeEnglish(world.dayName || "today");
     const tod = sanitizeEnglish(world.timeOfDay || "morning");
     const custom = sanitizeEnglish(world.customNote || "");
@@ -3427,7 +3486,7 @@
       streamState.activeFocus.length > 0
     );
 
-    // ── NARRATOR LIFE SCENE SELECTION (SEAMLESS CONTINUOUS CHAIN!) ────────
+    // ── NARRATOR LIFE SCENE SELECTION (PER-LANGUAGE CULTURAL WORLDS + SEAMLESS CHAIN!) ──
     const recentScenes = narratorState && Array.isArray(narratorState.recentScenes)
       ? narratorState.recentScenes.slice(0, 8)
       : [];
@@ -3444,6 +3503,7 @@
     // Use stride-1 rotation on beatNum so 6 consecutive beats ALWAYS pick distinct slots regardless of array length!
     const rotBase = Math.abs((Number(sessionSeed) || 0) + beatNum + seqOffset);
     const scene = resolveNarratorScene(extWorld, {
+      lang,
       tod,
       recentScenes,
       preferredId: preferredSceneId,
@@ -3678,7 +3738,7 @@
       for (let i = 0; i < activeChunks.length; i++) {
         const g = glosses[i];
         const cVars = { ...baseVars, gloss: g, meaning: g, bareVerb: g.replace(/^to\s+/i, ""), qClean: g.replace(/\?+$/, "") };
-        sayEn(renderNarratorTpl(extWorld, pickRotating(recallPool, rotBase + i), cVars));
+        sayEn(getHumanRecallLine(extWorld, extMoments, activeChunks[i], g, rotBase + i, cVars));
         sayTg(soloTarget(lang, activeChunks[i]), { thinkBefore: 1300, pauseAfter: 700 });
       }
 
@@ -3835,7 +3895,7 @@
         };
         const lineTxt = ensureSentencePunct(lang, hasDistinctLine(ch) ? ch.line : capFirstTarget(lang, ch.p));
         if (i === 0 && isInterruptedResume) {
-          sayEn(renderNarratorTpl(extWorld, pickRotating(recallPool, rotBase), cVars));
+          sayEn(getHumanRecallLine(extWorld, extMoments, ch, g, rotBase, cVars));
           sayTg(soloTarget(lang, ch), { thinkBefore: 1200, pauseAfter: 600 });
           if (normKey(lineTxt) !== normKey(ch.p)) sayTg(lineTxt, { pauseAfter: 650 });
         } else {
@@ -3851,7 +3911,7 @@
       if (pool.length >= 2) {
         const g0 = glosses[0];
         const rVars = { ...baseVars, gloss: g0, meaning: g0, bareVerb: g0.replace(/^to\s+/i, ""), qClean: g0.replace(/\?+$/, "") };
-        sayEn(renderNarratorTpl(extWorld, pickRotating(recallPool, rotBase + 3), rVars));
+        sayEn(getHumanRecallLine(extWorld, extMoments, pool[0], g0, rotBase + 3, rVars));
         sayTg(soloTarget(lang, pool[0]), { thinkBefore: 1200, pauseAfter: 600 });
         sayTg(ensureSentencePunct(lang, hasDistinctLine(pool[0]) ? pool[0].line : f2), { pauseAfter: 600 });
         sayTg(f2, { pauseAfter: 550 });
@@ -3863,7 +3923,7 @@
 
     // ══════════════════════════════════════════════════════════════════════
     // PATH D: BAND 0 (10-34% TARGET) & BAND 1 (20-48% TARGET)
-    // 2-3 CONNECTED CONCEPTS INSIDE FIRST-PERSON LIFE STORY! ZERO UNEXPLAINED WORDS!
+    // ZERO MAD-LIBS (LS_PHRASE_MOMENTS), ZERO FLASHCARD DRILLS, ZERO UNEXPLAINED WORDS!
     // ══════════════════════════════════════════════════════════════════════
     else {
       const isBand1 = startIdx === 1;
@@ -3914,7 +3974,9 @@
         ...(beatNum === 0 ? [normStrictChars(greet.p)] : []),
         ...(beatNum === 0 && chosenKnown ? [normStrictChars(chosenKnown)] : []),
       ].filter(Boolean);
-      const combo = findNaturalCombo(lang, picked, pack, allowedStrict, true);
+      const combos = findAllNaturalCombos(lang, picked, pack, allowedStrict, true, isBand1 ? 2 : 1);
+      const combo = combos.length ? combos[0] : null;
+      const combo2 = combos.length > 1 ? combos[1] : null;
       stepInArc = combo ? "combine" : (isInterruptedResume ? "deepen" : "anchor");
 
       // Opening turn: Target-first + interrupted life moment on Beat 0; ZERO greeting mid-stream pickup on Beat 1+!
@@ -3926,24 +3988,22 @@
       }
 
       if (isBand1) {
-        // ── BAND 1: CONCISE FIRST-PERSON STORY WEAVE (3 CONCEPTS, ~23-32% TARGET, ZERO BACK-TO-BACK REPEATS) ──
-        const b1CrispRecalls = [
-          "Remember {gloss}?",
-          "See if {gloss} comes back:",
-          "What did I call {gloss}?",
-          "Pull back {gloss} first:",
-          "Still got {gloss}?",
-          "How do locals say {gloss}?",
-          "Quick beat for {gloss}:",
-          "Try hearing {gloss} first:",
+        // ── BAND 1 (A1/A2): BESPOKE HUMAN INTROS/RECALLS + NATURAL COMBO MOMENTS (ZERO MAD-LIBS, ZERO FLASHCARD LISTS!) ──
+        const b1ComboCues = [
+          "Put those two together for '{cMeaning}':",
+          "Try saying '{cMeaning}' in one breath:",
+          "How'd you casually say '{cMeaning}' here?",
+          "Link both pieces for '{cMeaning}':",
+          "Drop both together for '{cMeaning}':",
+          "Try texting a friend '{cMeaning}':",
         ];
-        const b1ComboCrisp = [
-          "Now link those for '{cMeaning}':",
-          "Try saying '{cMeaning}' out loud:",
-          "How'd you say '{cMeaning}' here?",
-          "Snap both together for '{cMeaning}':",
-          "Put both halves into '{cMeaning}':",
-          "Combine those two for '{cMeaning}':",
+        const b1ComboReacts = [
+          "Yeah, that's literally how locals say it - hear it again:",
+          "Spot on, super natural out loud - listen once more:",
+          "Exactly like that around {area} - catch it at real speed:",
+          "Right? Zero stiffness, just real speech - once more:",
+          "Clean as anything - hear how smoothly that rolls out:",
+          "Totally natural in {city} - listen one more time:",
         ];
 
         for (let i = 0; i < picked.length; i++) {
@@ -3957,70 +4017,56 @@
             bareVerb: g.replace(/^to\s+/i, ""),
             qClean: g.replace(/\?+$/, ""),
           };
+          const lineTxt = hasDistinctLine(ch) ? ensureSentencePunct(lang, ch.line) : "";
           if (i === 0 && isInterruptedResume) {
-            sayEn(renderNarratorTpl(extWorld, pickRotating(b1CrispRecalls, rotBase), cVars));
+            sayEn(getHumanRecallLine(extWorld, extMoments, ch, g, rotBase, cVars));
             sayTg(soloTarget(lang, ch), { thinkBefore: 1200, pauseAfter: 650 });
+            if (lineTxt) sayTg(lineTxt, { pauseAfter: 650 });
           } else {
-            sayEn(getStoryWeaveLine(extWorld, kind, rotBase + i * 2, cVars, true));
+            sayEn(getHumanIntroLine(extWorld, extMoments, ch, g, kind, rotBase + i, cVars));
             sayTg(soloTarget(lang, ch), { slow: true, pauseAfter: 750 });
+            if (lineTxt) sayTg(lineTxt, { pauseAfter: 650 });
           }
         }
 
-        const midPassLeads = [
-          "Now hear all three at normal speed:",
-          "Catch those three rolling past in {area}:",
-          "Listen to all three at real speed:",
-          "Hear those three together once:",
-        ];
-        sayEn(renderNarratorTpl(extWorld, pickRotating(midPassLeads, rotBase), baseVars));
-        for (let i = 0; i < picked.length; i++) {
-          sayTg(soloTarget(lang, picked[i]), { pauseAfter: 550 });
-        }
-
+        // Natural bespoke recall moments (100% grammatically airtight per phrase!)
         for (let rIdx = 0; rIdx < picked.length; rIdx++) {
           const g = glosses[rIdx];
           const rVars = { ...baseVars, gloss: g, meaning: g, bareVerb: g.replace(/^to\s+/i, ""), qClean: g.replace(/\?+$/, "") };
-          sayEn(renderNarratorTpl(extWorld, pickRotating(b1CrispRecalls, rotBase + rIdx + 1), rVars));
+          sayEn(getHumanRecallLine(extWorld, extMoments, picked[rIdx], g, rotBase + rIdx + 1, rVars));
           sayTg(soloTarget(lang, picked[rIdx]), { thinkBefore: 1200, pauseAfter: 650 });
         }
 
-        if (combo) {
-          const cMeaning = combo.m || `${enGloss(combo.a, false)} and ${enGloss(combo.b, false)}`;
-          const cmVars = { ...baseVars, cMeaning, comboMeaning: cMeaning, combo: cMeaning, gA: enGloss(combo.a, false), gB: enGloss(combo.b, false), a: enGloss(combo.a, false), b: enGloss(combo.b, false) };
-          sayEn(renderNarratorTpl(extWorld, pickRotating(b1ComboCrisp, rotBase), cmVars));
-          sayTg(combo.text, { thinkBefore: 1300, pauseAfter: 700 });
-          const reactRaw = renderNarratorTpl(extWorld, pickRotating(comboReactPool, rotBase), cmVars);
-          sayEn(ensureNonEchoLength(reactRaw, "hear it once more at real local speed."));
-          sayTg(combo.text, { pauseAfter: 600 });
+        // Real-life natural combo assembly (up to 2 verified natural combos — ZERO flashcard word lists!)
+        const activeCombos = [combo, combo2].filter(Boolean);
+        for (let ci = 0; ci < activeCombos.length; ci++) {
+          const cb = activeCombos[ci];
+          const cMeaning = cb.m || `${enGloss(cb.a, false)} and ${enGloss(cb.b, false)}`;
+          const cmVars = { ...baseVars, cMeaning, comboMeaning: cMeaning, combo: cMeaning, gA: enGloss(cb.a, false), gB: enGloss(cb.b, false), a: enGloss(cb.a, false), b: enGloss(cb.b, false) };
+          sayEn(renderNarratorTpl(extWorld, pickRotating(b1ComboCues, rotBase + ci * 2), cmVars));
+          sayTg(cb.text, { thinkBefore: 1300, pauseAfter: 700 });
+          const reactRaw = renderNarratorTpl(extWorld, pickRotating(b1ComboReacts, rotBase + ci * 2), cmVars);
+          sayEn(ensureNonEchoLength(reactRaw, "catch it at real talking speed."));
+          sayTg(cb.text, { pauseAfter: 600 });
         }
 
-        const quickRecaps = [
-          "Street-speed pass:",
-          "Hear those roll past:",
-          "One quick pass:",
-          "At real speed:",
-          "Once more at speed:",
-        ];
-        sayEn(renderNarratorTpl(extWorld, pickRotating(quickRecaps, rotBase), baseVars));
-        for (let i = 0; i < picked.length; i++) {
-          sayTg(soloTarget(lang, picked[i]), { pauseAfter: 550 });
-        }
-        if (combo) {
-          sayTg(combo.text, { pauseAfter: 600 });
-          for (let i = 0; i < picked.length; i++) {
-            const sTxt = soloTarget(lang, picked[i]);
-            if (normKey(sTxt) !== normKey(combo.text)) sayTg(sTxt, { pauseAfter: 500 });
-          }
-          sayTg(combo.text, { pauseAfter: 600 });
-        } else {
-          for (let i = 0; i < picked.length; i++) {
-            sayTg(soloTarget(lang, picked[i]), { pauseAfter: 500 });
+        // Natural voice-note moment on Beat 0 when combo exists (100% explained!)
+        if (beatNum === 0 && combo) {
+          const realExchange = isCjk(lang) ? `${greet.p}${combo.text}` : `${greet.p} ${combo.text}`;
+          if (isExplainedOnly(realExchange, allowedStrict)) {
+            const greetMoments = [
+              "Hear it all together like a real voice note:",
+              "Now hear the whole thing in one natural breath:",
+              "Put the greeting right in front like a real text:",
+            ];
+            sayEn(renderNarratorTpl(extWorld, pickRotating(greetMoments, rotBase), baseVars));
+            sayTg(realExchange, { pauseAfter: 650 });
           }
         }
 
         sayEn(handoff.line);
       } else {
-        // ── BAND 0: FIRST-PERSON INTERRUPTED NARRATOR STREAM (2-3 CONCEPTS, ~12-18% TARGET, ZERO BACK-TO-BACK REPEATS) ──
+        // ── BAND 0: FIRST-PERSON INTERRUPTED NARRATOR STREAM (2-3 CONCEPTS, BESPOKE HUMAN INTROS/RECALLS, ZERO MAD-LIBS) ──
         for (let i = 0; i < picked.length; i++) {
           const ch = picked[i];
           const g = glosses[i];
@@ -4033,13 +4079,13 @@
             qClean: g.replace(/\?+$/, ""),
           };
           if (i === 0 && isInterruptedResume) {
-            sayEn(renderNarratorTpl(extWorld, pickRotating(recallPool, rotBase), cVars));
+            sayEn(getHumanRecallLine(extWorld, extMoments, ch, g, rotBase, cVars));
             sayTg(soloTarget(lang, ch), { thinkBefore: 1200, pauseAfter: 650 });
             const ackRaw = renderNarratorTpl(extWorld, pickRotating(resumeAckPool, rotBase), cVars);
             sayEn(ensureNonEchoLength(ackRaw, "let me toss it out one more time before I tell you what happened next."));
             sayTg(soloTarget(lang, ch), { pauseAfter: 550 });
           } else {
-            sayEn(getStoryWeaveLine(extWorld, kind, rotBase + i * 2, cVars, false));
+            sayEn(getHumanIntroLine(extWorld, extMoments, ch, g, kind, rotBase + i, cVars));
             sayTg(soloTarget(lang, ch), { slow: true, pauseAfter: 750 });
             sayEn(buildFriendHook(ch, rotBase + i, kind, g, baseVars));
             sayTg(soloTarget(lang, ch), { pauseAfter: 550 });
@@ -4054,7 +4100,7 @@
           for (let rIdx = 0; rIdx < picked.length; rIdx++) {
             const g = glosses[rIdx];
             const rVars = { ...baseVars, gloss: g, meaning: g, bareVerb: g.replace(/^to\s+/i, ""), qClean: g.replace(/\?+$/, "") };
-            sayEn(renderNarratorTpl(extWorld, pickRotating(recallPool, rotBase + rIdx + 2), rVars));
+            sayEn(getHumanRecallLine(extWorld, extMoments, picked[rIdx], g, rotBase + rIdx + 2, rVars));
             sayTg(soloTarget(lang, picked[rIdx]), { thinkBefore: 1250, pauseAfter: 650 });
           }
           sayEn(renderNarratorTpl(extWorld, pickRotating(comboBridgePool, rotBase), cmVars));
@@ -4066,13 +4112,12 @@
           for (let i = 0; i < picked.length; i++) {
             const g = glosses[i];
             const rVars = { ...baseVars, gloss: g, meaning: g, bareVerb: g.replace(/^to\s+/i, ""), qClean: g.replace(/\?+$/, "") };
-            sayEn(renderNarratorTpl(extWorld, pickRotating(recallPool, rotBase + i + 1), rVars));
+            sayEn(getHumanRecallLine(extWorld, extMoments, picked[i], g, rotBase + i + 1, rVars));
             sayTg(soloTarget(lang, picked[i]), { thinkBefore: 1250, pauseAfter: 650 });
           }
           const wrapPass = [
-            "Hear those roll by once more at local speed:",
-            "Catch those back-to-back like you'd hear in {area}:",
-            "One last quick pass on those before I move:",
+            "Hear how naturally those sound at normal talking speed:",
+            "Catch those once more like you'd hear on a walk around {area}:",
           ];
           sayEn(renderNarratorTpl(extWorld, pickRotating(wrapPass, rotBase), baseVars));
           for (let i = 0; i < picked.length; i++) {
@@ -4101,6 +4146,7 @@
     const themeWhy = buildThemeWhy(theme, scene, cityProfile, startIdx, isSimpler, isInterruptedResume);
     const activeFocusOut = focusChunks.slice(0, 2).map((x) => x.p);
     const narratorUpdate = {
+      personaName: sanitizeEnglish((persona && persona.name) || ""),
       city: cityProfile.city,
       area: cityProfile.area,
       currentScene: String((scene && scene.id) || "daily-stream"),

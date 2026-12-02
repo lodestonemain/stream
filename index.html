@@ -755,7 +755,7 @@
       <!-- Dedicated Language & Level Setup Box -->
       <section class="setup-zone" aria-label="Language and level selection">
         <div class="setup-head">
-          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v34</span></span>
+          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v35</span></span>
           <button id="jump-player" class="micro" type="button">Stream ↓</button>
         </div>
 
@@ -1091,17 +1091,18 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=34"></script>
-  <script src="themes-db.js?v=34"></script>
-  <script src="narrator-world.js?v=34"></script>
-  <script src="skeleton-key.js?v=34"></script>
-  <script src="scaffold-engine.js?v=34"></script>
-  <script src="curriculum.js?v=34"></script>
+  <script src="lexicon-db.js?v=35"></script>
+  <script src="themes-db.js?v=35"></script>
+  <script src="phrase-moments.js?v=35"></script>
+  <script src="narrator-world.js?v=35"></script>
+  <script src="skeleton-key.js?v=35"></script>
+  <script src="scaffold-engine.js?v=35"></script>
+  <script src="curriculum.js?v=35"></script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 34;
+      const APP_VERSION = 35;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -2544,9 +2545,14 @@
           const res = await fetch(`${srv}/health`, { cache: "no-store" });
           if (res.ok) {
             const h = await res.json().catch(() => ({}));
-            cloudHasLlm = Boolean(h.hasOpenRouter);
+            cloudHasLlm = Boolean(h.hasLlm || h.hasOpenRouter || h.hasOpenAi);
             renderAiPill();
             refreshThreeLangGateIfLive();
+            const statusEl = $("llm-status");
+            if (statusEl && !$("llm-key").value.trim() && isSignedInCloud() && !cloudHasLlm) {
+              statusEl.textContent = "Cloud TTS active · Cloud AI needs OPENROUTER_API_KEY or OPENAI_API_KEY on Worker (or paste your key above)";
+              statusEl.classList.remove("err");
+            }
           }
         } catch {}
       }
@@ -2783,30 +2789,43 @@
 
       function getNarratorStateFor(forLang = lang, promptSlice = null) {
         const persona = getNarratorWorldPersona(forLang) || {};
+        const nw = window.LS_NARRATOR_WORLD;
+        const fullPersona = (nw && typeof nw.getPersona === "function") ? (nw.getPersona(forLang) || {}) : {};
         const prof = userFile ? ensureUserLangProfile(userFile, forLang) : null;
         const ufNarr = (prof && prof.narrator && typeof prof.narrator === "object") ? prof.narrator : {};
         const slNarr = (promptSlice && promptSlice.narrator && typeof promptSlice.narrator === "object") ? promptSlice.narrator : {};
         const recentRaw = Array.isArray(slNarr.recentScenes) && slNarr.recentScenes.length
           ? slNarr.recentScenes
           : (Array.isArray(ufNarr.recentScenes) ? ufNarr.recentScenes : []);
+        const lifeRaw = Array.isArray(slNarr.lifeLog) && slNarr.lifeLog.length
+          ? slNarr.lifeLog
+          : (Array.isArray(ufNarr.lifeLog) ? ufNarr.lifeLog : []);
         return {
-          city: String(slNarr.city || ufNarr.city || persona.city || "the neighborhood").trim(),
-          area: String(slNarr.area || ufNarr.area || persona.area || persona.neighborhood || "").trim(),
+          personaName: String(slNarr.personaName || ufNarr.personaName || fullPersona.name || "").trim(),
+          vibe: String(slNarr.vibe || fullPersona.vibe || "").trim(),
+          rituals: Array.isArray(slNarr.rituals) && slNarr.rituals.length ? slNarr.rituals : (Array.isArray(fullPersona.rituals) ? fullPersona.rituals : []),
+          ongoingArcs: Array.isArray(slNarr.ongoingArcs) && slNarr.ongoingArcs.length ? slNarr.ongoingArcs : (Array.isArray(fullPersona.ongoingArcs) ? fullPersona.ongoingArcs : []),
+          city: String(slNarr.city || ufNarr.city || fullPersona.city || persona.city || "the neighborhood").trim(),
+          area: String(slNarr.area || ufNarr.area || fullPersona.area || persona.area || persona.neighborhood || "").trim(),
           currentScene: String(slNarr.currentScene || ufNarr.currentScene || "").trim(),
           activity: String(slNarr.activity || ufNarr.activity || "").trim(),
           openThread: String(slNarr.openThread || ufNarr.openThread || "").trim(),
           nextSceneId: String(slNarr.nextSceneId || ufNarr.nextSceneId || "").trim(),
           recentScenes: recentRaw.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 10),
+          lifeLog: lifeRaw.map((x) => String(x || "").trim()).filter(Boolean).slice(-8),
         };
       }
 
       function mergeNarratorIntoProfile(prof, forLang, narratorUpdate) {
         if (!prof || typeof prof !== "object") return false;
         const persona = getNarratorWorldPersona(forLang) || {};
+        const nw = window.LS_NARRATOR_WORLD;
+        const fullPersona = (nw && typeof nw.getPersona === "function") ? (nw.getPersona(forLang) || {}) : {};
         const cur = (prof.narrator && typeof prof.narrator === "object") ? prof.narrator : {};
         const nu = (narratorUpdate && typeof narratorUpdate === "object") ? narratorUpdate : null;
-        const nextCity = String(nu?.city || cur.city || persona.city || "").trim();
-        const nextArea = String(nu?.area || cur.area || persona.area || persona.neighborhood || "").trim();
+        const nextPersonaName = String(nu?.personaName || cur.personaName || fullPersona.name || "").trim().slice(0, 40);
+        const nextCity = String(nu?.city || cur.city || fullPersona.city || persona.city || "").trim();
+        const nextArea = String(nu?.area || cur.area || fullPersona.area || persona.area || persona.neighborhood || "").trim();
         const nextScene = String(nu?.currentScene || cur.currentScene || "").trim();
         const nextActivity = String(nu?.activity || cur.activity || "").trim();
         const nextOpenThread = String(nu?.openThread || cur.openThread || "").trim();
@@ -2822,7 +2841,21 @@
           nextRecent.push(clean);
           if (nextRecent.length >= 10) break;
         }
+        const prevLog = Array.isArray(cur.lifeLog) ? cur.lifeLog : [];
+        const nuLog = Array.isArray(nu?.lifeLog)
+          ? nu.lifeLog
+          : (nu?.activity ? [nu.activity] : []);
+        const nextLog = [];
+        const seenLog = new Set();
+        for (const item of [...prevLog, ...nuLog]) {
+          const clean = String(item || "").trim().slice(0, 160);
+          const k = clean.toLowerCase();
+          if (!clean || seenLog.has(k)) continue;
+          seenLog.add(k);
+          nextLog.push(clean);
+        }
         prof.narrator = {
+          personaName: nextPersonaName,
           city: nextCity,
           area: nextArea,
           currentScene: nextScene,
@@ -2830,6 +2863,7 @@
           openThread: nextOpenThread,
           nextSceneId: nextSceneId,
           recentScenes: nextRecent,
+          lifeLog: nextLog.slice(-8),
         };
         return Boolean(nu);
       }
@@ -4092,22 +4126,28 @@
           ? `LEVEL (${startTier.label}): Balanced ~50% ${baseLabel} / 50% ${langLabel}, letting the 2-3 connected concepts drift naturally into your story in ${narratorCity} with 1-2 casual friend "thinkBefore": 1250 recall moments.`
           : `LEVEL (${startTier.label}→${goalTier.label}): Predominantly natural ${langLabel} (~75-90% target language) like a sharp fluent friend living in ${narratorCity}, dipping into ${baseLabel} briefly for wry nuance or a quick mental-build check.`;
 
+        const narratorName = narrator.personaName || "";
+        const narratorVibe = narrator.vibe || "";
+        const narratorRituals = Array.isArray(narrator.rituals) ? narrator.rituals : [];
+        const narratorArcs = Array.isArray(narrator.ongoingArcs) ? narrator.ongoingArcs : [];
+        const narratorLifeLog = Array.isArray(narrator.lifeLog) ? narrator.lifeLog : [];
         const sysPrompt = [
-          `PERSONA: You are NOT a language teacher, tutor, app, or lesson host. You are a real, grounded, slightly wry, warm friend actually living in ${narratorWhere}. When the listener hits Play, they are literally interrupting your real ${world.timeOfDay} (${narratorActivity || "going about your day"}). Turn your attention warmly to them for as long as they are listening while naturally sharing slices of your own real day, neighborhood, food, weather, and half-formed thoughts.`,
-          `EYES-FREE AUDIO: The listener has AirPods in and their phone in their pocket (no screen). Talk strictly for the ear like a real friend hanging out.`,
+          `PERSONA: You are NOT a language teacher, tutor, app, or lesson host. You are ${narratorName ? `${narratorName}, ` : ""}a real, grounded, warm friend actually living in ${narratorWhere}${narratorVibe ? ` (${narratorVibe})` : ""}.${narratorRituals.length ? ` Your real daily rituals include: ${narratorRituals.join("; ")}.` : ""}${narratorArcs.length ? ` Ongoing threads in your life right now: ${narratorArcs.join("; ")}.` : ""} When the listener hits Play, they are literally interrupting your real ${world.timeOfDay} (${narratorActivity || "going about your day"}). Turn your attention warmly to them for as long as they are listening while sharing authentic, locally specific slices of your life in ${narratorCity}.`,
+          `EYES-FREE AUDIO: The listener has AirPods in and their phone in their pocket (no screen). Talk strictly for the ear like a real friend hanging out — NEVER mad-lib dictionary glosses into awkward slots.`,
           beatNum === 0
             ? (hasResume
-                ? `ONE CONTINUOUS STREAM (BEAT 0 — RESUMING): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : ""}), then immediately acknowledge what you were literally just doing when they popped back in ("Oh hey — good timing, I was literally just..." picking up around "${String(narratorOpenThread || promptSlice?.resumeContext?.threadSummary || narratorActivity || "where we left off").slice(0, 170)}") and check in on their real moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).`
-                : `ONE CONTINUOUS STREAM (BEAT 0 — FRESH): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : `, "slow": true, "pauseAfter": 750`}), then immediately acknowledge what you were literally just doing when they popped in ("Oh hey — good timing, I was literally just...") and check in on their real moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).`)
+                ? `ONE CONTINUOUS STREAM (BEAT 0 — RESUMING): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : ""}), then jump straight into what changed in your ${narratorCity} day since you paused around "${String(narratorOpenThread || promptSlice?.resumeContext?.threadSummary || narratorActivity || "where we left off").slice(0, 170)}" and check in on their moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}). NEVER start with "Oh hey, good timing" — vary every opening naturally!`
+                : `ONE CONTINUOUS STREAM (BEAT 0 — FRESH): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : `, "slow": true, "pauseAfter": 750`}), then drop straight mid-moment into something uniquely local happening around you in ${narratorCity} right now (a sound, smell, errand, or wry thought — NEVER start with "Oh hey, good timing"!) and check in on their moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).`)
             : `ONE CONTINUOUS STREAM (BEAT #${beatNum + 1} — ZERO GREETING!): ZERO greeting! ZERO "buenas noches", "hola", or "hey welcome back"! Pick up 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 220)}") right mid-hangout as one uninterrupted friend talking.`,
           `END OF EVERY BEAT (ZERO FAKE ENDINGS!): NEVER wrap up! NEVER say "I'm right here", "no rush at all", "staying right with you", "easy pace", "goodbye", or "see you next time"! End naturally mid-hangout by opening the next little life moment (narratorUpdate.openThread), so the next beat flows effortlessly 0.1 seconds later.`,
-          `HARD ANTI-LESSON & ANTI-SLOP BANS: NEVER announce a lesson or say "today we're learning", "two relaxed phrases", "keep X close for casual chat", "everyday anchor", "next easy expression", "grammar note", "conjugation", "textbook", "listening groove", "Number one", "Listen and repeat", or "Solid work today!". ZERO "phrase, vocab 1, phrase, vocab 2, vocab 1" word-soup, ZERO ping-pong parallel translation (NEVER say a sentence in ${langLabel} and repeat the exact same sentence in ${baseLabel}), and ZERO 3rd-person stories about Sam/Maya/Leo/Clara! Almost ZERO exclamation marks.`,
-          `NATURAL 2-3 CONCEPT FLOW: Spend ~2.5-3 minutes casually living your moment in ${narratorCity} while letting JUST ${targetNewCount} connected ${langLabel} concepts${hasResume ? " (carrying 1 from activeFocus + 1-2 from freshTarget)" : ""} drift naturally into your story (with authentic cultural/sound intuition, {"slow": true, "pauseAfter": 750} on first Band-0 introduction, and 1-2 casual friend "wait, see if you remember how to put that together..." moments with {"thinkBefore": 1250, "pauseAfter": 650}).`,
+          `HARD ANTI-LESSON & ANTI-SLOP BANS: NEVER announce a lesson or say "today we're learning", "two relaxed phrases", "keep X close for casual chat", "everyday anchor", "everyday staple", "pull back", "grammar note", "conjugation", "textbook", "listening groove", "Number one", "Listen and repeat", or "Solid work today!". ZERO "phrase, vocab 1, phrase, vocab 2, vocab 1" word-soup, ZERO ping-pong parallel translation (NEVER say a sentence in ${langLabel} and repeat the exact same sentence in ${baseLabel}), and ZERO 3rd-person stories about Sam/Maya/Leo/Clara! Almost ZERO exclamation marks.`,
+          `NATURAL 2-3 CONCEPT FLOW: Spend ~2.5-3 minutes casually living your moment in ${narratorCity} while letting JUST ${targetNewCount} connected ${langLabel} concepts${hasResume ? " (carrying 1 from activeFocus + 1-2 fresh)" : ""} drift naturally into your story (with authentic cultural/sound intuition, {"slow": true, "pauseAfter": 750} on first Band-0 introduction, and 1-2 casual friend recall/assembly checks with {"thinkBefore": 1250, "pauseAfter": 650}).`,
           narratorCurrentScene ? `CURRENT NARRATOR SCENE: ${narratorCurrentScene}${narratorActivity ? ` (${narratorActivity})` : ""}.` : "",
           narratorRecentScenes.length ? `RECENT SCENES ALREADY LIVED (advance your day naturally, do NOT repeat): ${narratorRecentScenes.slice(0, 6).join(", ")}.` : "",
+          narratorLifeLog.length ? `MULTI-DAY LIFE MEMORY (you actually remember living these recently — build naturally without repeating them verbatim): ${narratorLifeLog.slice(-5).join(" | ")}.` : "",
           recentTopics.length ? `AVOID REPEATING RECENT TOPICS ALREADY COVERED: ${recentTopics.slice(-4).join(" | ")}.` : "",
           densityRule,
-          `FRESH ${langLabel} TARGET CONCEPTS (ONLY put fresh or actively reinforced concepts in "focus", NEVER already-mastered words!): ${chunkSpecText}.`,
+          `FRESH ${langLabel} TARGET CONCEPTS (start with these fresh suggestions OR introduce brand-new level-matched everyday ${narratorCity} expressions that naturally fit your story — NEVER re-teach already-mastered words!): ${chunkSpecText}.`,
           isThreeLang
             ? `TRILINGUAL HANGOUT: Use "lang": "${forLang}" for ${langLabel} turns and "lang": "${forBridge}" for ${bLabel} turns (at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) with fresh ${bLabel} concepts (${chunk2SpecText}). NEVER translate the same sentence across languages.`
             : "",
@@ -4854,7 +4894,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v34|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v35|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries unless hard cap >= 42 (< Azure's 50-voice limit)
