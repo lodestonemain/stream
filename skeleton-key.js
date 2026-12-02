@@ -3438,24 +3438,24 @@
     return h;
   }
 
-  function cleanMeanderEn(raw) {
+  function cleanMeanderEn(raw, keepLeadPunct = false) {
     let s = sanitizeEnglish(String(raw || ""));
     s = s.replace(/\s*\u2014\s*/g, ", ");
     s = s.replace(/\s*--\s*/g, ", ");
     s = s.replace(/\bwhile you're\s+(while you're|around the|with\b|now that you)/gi, "$1");
     s = s.replace(/\s+,/g, ",");
     s = s.replace(/,\s*,+/g, ",");
-    s = s.replace(/^\s*,\s*/, "");
+    if (!keepLeadPunct) s = s.replace(/^\s*,\s*/, "");
     s = s.replace(/\s+/g, " ").trim();
     return s;
   }
 
-  function fillMeanderTpl(tpl, vars) {
+  function fillMeanderTpl(tpl, vars, keepLeadPunct = false) {
     const out = String(tpl || "").replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => {
       const v = vars && vars[k];
       return v !== undefined && v !== null ? String(v) : "";
     });
-    return cleanMeanderEn(out);
+    return cleanMeanderEn(out, keepLeadPunct);
   }
 
   function stripLangScenePrefix(rawId, lang) {
@@ -3604,8 +3604,8 @@
     };
 
     const turns = [];
-    const sayEn = (txt, opts) => {
-      const clean = cleanMeanderEn(txt);
+    const sayEn = (txt, opts, keepLeadPunct = false) => {
+      const clean = cleanMeanderEn(txt, keepLeadPunct);
       if (!clean) return;
       turns.push({ lang: "en", say: clean, ...(opts || {}) });
     };
@@ -3661,20 +3661,37 @@
       const allowBonus = opts.allowBonus !== false;
       const slowInline = opts.slowInline === true;
       let pendingEn = "";
+      let pendingLeadPunct = false;
+      let afterTarget = false;
+      let lastTargetTermPunct = false;
+
+      const appendEn = (txt, keepLead) => {
+        if (!txt) return;
+        if (!pendingEn) {
+          pendingEn = txt;
+          pendingLeadPunct = Boolean(keepLead);
+        } else {
+          pendingEn = /^[,.;:!?]/.test(txt) ? `${pendingEn}${txt}` : `${pendingEn} ${txt}`;
+        }
+      };
 
       const flushEn = () => {
         if (!pendingEn) return;
-        sayEn(pendingEn);
+        sayEn(pendingEn, null, pendingLeadPunct);
         pendingEn = "";
+        pendingLeadPunct = false;
       };
 
       for (const seg of segments) {
         if (!seg || typeof seg !== "object") continue;
         if (seg.en) {
-          const rendered = fillMeanderTpl(seg.en, vars);
-          if (rendered) {
-            pendingEn = pendingEn ? `${pendingEn} ${rendered}` : rendered;
+          const keepLead = afterTarget && !pendingEn;
+          let rendered = fillMeanderTpl(seg.en, vars, keepLead);
+          if (keepLead && lastTargetTermPunct && rendered) {
+            rendered = rendered.replace(/^[,.\s]+/, "").trim();
           }
+          lastTargetTermPunct = false;
+          if (rendered) appendEn(rendered, keepLead && /^[,.;:!?]/.test(rendered));
           continue;
         }
         if (seg.w) {
@@ -3697,6 +3714,8 @@
             spOpts.pauseAfter = Number(seg.pause);
           }
           sayTg(phrase, spOpts);
+          afterTarget = true;
+          lastTargetTermPunct = /[.?!。？！]$/.test(String(phrase).trim());
           introducedKeys.add(seg.w);
           recordSceneWord(seg.w, phrase, seg.quote ? "quote" : "core");
           continue;
@@ -3708,18 +3727,20 @@
           const nk = normKey(phrase);
           // If listener already mastered the bonus word, skip the "even though it's advanced" tangent!
           if (knownKeys.has(nk)) continue;
-          const introTxt = fillMeanderTpl(seg.intro || "", vars);
-          if (introTxt) {
-            pendingEn = pendingEn ? `${pendingEn} ${introTxt}` : introTxt;
-          }
+          const introTxt = fillMeanderTpl(seg.intro || "", vars, Boolean(pendingEn || afterTarget));
+          if (introTxt) appendEn(introTxt, Boolean(!pendingEn && afterTarget));
           flushEn();
           const bOpts = { inline: true, pauseAfter: slowInline ? 280 : 120 };
           if (slowInline) bOpts.slow = true;
           sayTg(phrase, bOpts);
+          afterTarget = true;
+          lastTargetTermPunct = /[.?!。？！]$/.test(String(phrase).trim());
           introducedKeys.add(seg.bonus);
           recordSceneWord(seg.bonus, phrase, "bonus");
-          const outroTxt = fillMeanderTpl(seg.outro || "", vars);
-          if (outroTxt) pendingEn = outroTxt;
+          let outroTxt = fillMeanderTpl(seg.outro || "", vars, true);
+          if (lastTargetTermPunct && outroTxt) outroTxt = outroTxt.replace(/^[,.\s]+/, "").trim();
+          lastTargetTermPunct = false;
+          if (outroTxt) appendEn(outroTxt, /^[,.;:!?]/.test(outroTxt));
         }
       }
       flushEn();
@@ -3835,13 +3856,38 @@
       }
       sayEn(driftLine);
     }
-    // ── PATH E: BAND 0 (BRAND NEW MEANDERING — ~14–24% TARGET, 100% INLINE-GLOSSED) ──
+    // ── PATH E: BAND 0 (BRAND NEW MEANDERING — ~12–16% TARGET, 100% INLINE-GLOSSED) ──
     else {
       stepInArc = isInterruptedResume ? "deepen" : "anchor";
       emitSceneOpen();
       if (arcA[0]) emitMovement(arcA[0], { allowBonus: true });
       if (arcA[1]) emitMovement(arcA[1], { allowBonus: true });
       if (arcA[2]) emitMovement(arcA[2], { allowBonus: true });
+      if (quotes[1]) {
+        const qEn = Array.isArray(scene.quoteSpecs) && scene.quoteSpecs[1] ? String(scene.quoteSpecs[1]).trim() : "";
+        const qIntros = [
+          "Halfway through I catch myself thinking,",
+          "I sit with that for a second and think,",
+          "Right in that moment a little line pops into my head,",
+          "Under my breath I basically murmur,",
+          "Honestly the exact thought crossing my mind is,",
+          "You know that quiet little thought that goes,",
+        ];
+        sayEn(qIntros[Math.abs(rotBase + beatNum + hashLangCode(lang)) % qIntros.length]);
+        sayTg(quotes[1], { inline: true });
+        if (qEn) {
+          const cleanEn = /^I(?:'|\s|$)/.test(qEn) ? qEn : (qEn.charAt(0).toLowerCase() + qEn.slice(1));
+          const qTails = [
+            `basically, ${cleanEn}`,
+            `meaning, ${cleanEn}`,
+            `like, ${cleanEn}`,
+            `which is just, ${cleanEn}`,
+            `kind of like saying, ${cleanEn}`,
+            `pretty much, ${cleanEn}`,
+          ];
+          sayEn(qTails[Math.abs(rotBase + beatNum * 2) % qTails.length]);
+        }
+      }
       if (arcB[0]) emitMovement(arcB[0], { allowBonus: true });
       if (arcB[1]) emitMovement(arcB[1], { allowBonus: false });
       if (arcB[2]) emitMovement(arcB[2], { allowBonus: false });

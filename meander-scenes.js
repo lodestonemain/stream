@@ -1,9 +1,9 @@
-// Language Stream — Meandering Scene World & 18-Language Native Packs (v36)
-// Zero rigid flashcard slots, zero colon setups, 100% continuous sensory meandering across all 18 languages.
+// Language Stream — Meandering Scene World & 18-Language Native Packs (v38)
+// Relaxed sensory storytelling, organic bilingual drop-ins, zero vocab-insertion metronome across all 18 languages.
 (function (root) {
   "use strict";
 
-  const VERSION = 36;
+  const VERSION = 38;
   const SCENES = [
   {
     "id": "cafe-window",
@@ -111,45 +111,39 @@
     "arcA": [
       [
         {
-          "en": "So I look down and realize my cup,"
+          "en": "I look down and realize"
         },
         {
-          "w": "my_cup",
-          "swapEn": "my cup"
+          "w": "my_cup"
         },
         {
-          "en": "— actually"
+          "en": ", my cup,"
         },
         {
           "w": "my_fav_cup"
         },
         {
-          "en": "in fact — is already completely empty. I definitely want another one,"
-        },
-        {
-          "w": "another_cup",
-          "pause": 200
-        },
-        {
-          "en": "So what do I do,"
+          "en": "in fact, is already completely empty. So what do I do,"
         },
         {
           "w": "what_do_i_do"
         },
         {
-          "en": "if I want another? I lift"
+          "en": ", if I want another? I lift"
         },
         {
           "w": "my_cup",
           "raw": true
         },
         {
-          "en": "just a little off the saucer and catch the barista's eye in a way that says,"
+          "en": "just an inch off the saucer and catch the barista's eye in a way that says,"
         },
         {
           "w": "another_please",
-          "quote": true,
-          "pause": 260
+          "quote": true
+        },
+        {
+          "en": "."
         }
       ],
       [
@@ -158,73 +152,48 @@
         },
         {
           "bonus": "to_nod",
-          "intro": "Oh, that's actually a fun word — to nod is",
-          "outro": "by the way, even though that's a bit more advanced."
+          "intro": "Oh, by the way, to nod is",
+          "outro": ", bit of a fancier word, I always liked that one."
         },
         {
-          "en": "Anyway, she gives that little nod and turns,"
+          "en": "Anyway, she gives that little nod and"
         },
         {
           "w": "she_turns"
         },
         {
-          "en": "back toward the espresso machine to pull another shot. I set"
+          "en": ", turns around, to head back to the espresso bar and pull another shot. I set"
         },
         {
           "w": "my_cup",
           "raw": true
         },
         {
-          "en": "down on the table,"
+          "en": "down"
         },
         {
           "w": "on_the_table"
         },
         {
-          "en": "and just wait,"
-        },
-        {
-          "w": "i_wait",
-          "pause": 240
+          "en": ", right on the table, and just sit back for a second."
         }
       ],
       [
         {
-          "en": "Looking around while I wait, there are a few other people tucked into the corners. One guy over by the plant is reading a book,"
+          "en": "Looking around while the machine hisses behind the counter, there's a guy over by the plant completely lost in"
         },
         {
-          "w": "a_book",
-          "swapEn": "a book"
+          "w": "a_book"
         },
         {
-          "en": "with a dark green cover,"
-        },
-        {
-          "w": "green"
-        },
-        {
-          "en": "and right next to him someone is leaning over a computer,"
-        },
-        {
-          "w": "a_computer"
-        },
-        {
-          "en": "with big headphones on, totally lost in their own world."
+          "en": ", a thick book with a dark green cover. Right next to him someone else is hunched over a laptop with huge headphones on, totally in their own world."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "I glance back over toward the counter and a little cloud of steam rises off the machine."
-        },
-        {
-          "bonus": "steam",
-          "intro": "Steam is",
-          "outro": "by the way — kind of a great sensory word to have sitting in the back of your head."
-        },
-        {
-          "en": "The barista wipes the rim of a fresh mug and sets it right down on the table,"
+          "en": "A little cloud of steam curls up behind the espresso bar, and a minute later the barista wipes the rim of a fresh mug and sets it right down"
         },
         {
           "w": "on_the_table",
@@ -236,47 +205,32 @@
       ],
       [
         {
-          "en": "Right outside the window,"
+          "en": "Right outside"
         },
         {
-          "w": "the_window",
-          "swapEn": "the window"
+          "w": "the_window"
         },
         {
-          "en": "a scruffy little dog,"
-        },
-        {
-          "w": "a_dog",
-          "swapEn": "a dog"
-        },
-        {
-          "en": "trots right past the glass dragging its owner toward the corner trees. The guy reading"
+          "en": ", the front window, a scruffy little dog trots past dragging its owner straight toward the corner trees. The guy reading"
         },
         {
           "w": "a_book",
           "raw": true
         },
         {
-          "en": "with the"
-        },
-        {
-          "w": "green",
-          "raw": true
-        },
-        {
-          "en": "cover doesn't even blink, just flips another page."
+          "en": "doesn't even look up, just calmly flips another page."
         }
       ],
       [
         {
-          "en": "I wrap my fingers around"
+          "en": "I wrap both hands around"
         },
         {
           "w": "my_cup",
           "raw": true
         },
         {
-          "en": "and just sit there for a second watching the street wake up through"
+          "en": "and watch the street slowly wake up through"
         },
         {
           "w": "the_window",
@@ -409,155 +363,105 @@
     "arcA": [
       [
         {
-          "en": "I'm standing in the kitchen,"
+          "en": "I just shuffled barefoot into"
         },
         {
-          "w": "the_kitchen",
-          "swapEn": "the kitchen"
+          "w": "the_kitchen"
         },
         {
-          "en": "watching the morning light,"
+          "en": ", the kitchen, while the first pale slice of morning light slides across the counter. First order of business before my brain even boots up is putting"
         },
         {
-          "w": "the_light",
-          "swapEn": "the light"
+          "w": "hot_water"
         },
         {
-          "en": "hit the counter at that soft angle. First thing I do is heat up some hot water,"
-        },
-        {
-          "w": "hot_water",
-          "pause": 200
-        },
-        {
-          "bonus": "to_boil",
-          "intro": "By the way, to boil is",
-          "outro": "— super handy little verb when you're staring at a kettle half asleep."
+          "en": ", hot water, on the stove for coffee."
         }
       ],
       [
         {
-          "en": "While that warms up, I pull open the fridge,"
+          "en": "While I wait for the kettle to start whistling,"
         },
         {
-          "w": "the_fridge",
-          "swapEn": "the fridge"
+          "bonus": "to_boil",
+          "intro": "oh, to boil is",
+          "outro": "by the way — always comes up in the morning."
         },
         {
-          "en": "hoping breakfast somehow manifested overnight, and nope — basically empty,"
+          "en": "I swing open"
         },
         {
-          "w": "empty",
-          "pause": 180
+          "w": "the_fridge"
         },
         {
-          "en": "Just a bottle of cold water,"
+          "en": ", the fridge, half hoping real breakfast somehow appeared overnight. No luck at all — it's basically"
         },
         {
-          "w": "cold_water"
+          "w": "empty"
         },
         {
-          "en": "and half a lonely lemon,"
+          "en": ", completely empty, except for a pitcher of cold water and half of"
         },
         {
           "w": "a_lemon"
         },
         {
-          "en": "sitting on the top shelf."
+          "en": ", one lonely lemon on the middle shelf."
         }
       ],
       [
         {
-          "en": "I grab a little spoon,"
-        },
-        {
-          "w": "a_spoon",
-          "swapEn": "a spoon"
-        },
-        {
-          "en": "pour the"
-        },
-        {
-          "w": "hot_water",
-          "raw": true
-        },
-        {
-          "en": "into my mug, and walk over to lean by the window,"
-        },
-        {
-          "w": "the_window",
-          "swapEn": "the window"
-        },
-        {
-          "en": "still a little sleepy,"
-        },
-        {
-          "w": "sleepy",
-          "pause": 220
+          "en": "Honestly I just laugh and shut the door. Coffee first, groceries later — that's just how quiet mornings go around {area}."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "Down on the street,"
+          "en": "Once the coffee's poured I lean my elbows near"
         },
         {
-          "w": "the_street",
-          "swapEn": "the street"
+          "w": "the_window"
         },
         {
-          "en": "you can hear metal shutters rolling up and somebody whistling past the corner. I let out a huge yawn."
-        },
-        {
-          "bonus": "to_yawn",
-          "intro": "Oh, to yawn is",
-          "outro": "by the way — kind of a funny word once you hear it out loud."
+          "en": ", the open window, listening to the street come alive two floors below. Somewhere down the block a delivery van idles at the corner."
         }
       ],
       [
         {
-          "en": "Out in the hallway a neighbor shuts their door,"
-        },
-        {
-          "w": "the_door",
-          "swapEn": "the door"
-        },
-        {
-          "en": "way too enthusiastically for this hour. Meanwhile my"
+          "en": "A neighbor's door clicks shut out in the hallway and I take one last slow sip before rinsing my mug in the sink. Definitely not conjuring breakfast out of"
         },
         {
           "w": "the_fridge",
           "raw": true
         },
         {
-          "en": "is definitely still"
+          "en": "when it's this"
         },
         {
           "w": "empty",
           "raw": true
         },
         {
-          "en": "so I'm not getting out of a bakery run today."
+          "en": "."
         }
       ],
       [
         {
-          "en": "I rinse"
+          "en": "Alright, I'm grabbing"
         },
         {
-          "w": "a_spoon",
+          "w": "my_keys"
+        },
+        {
+          "en": ", my keys, off the little dish by the entryway. Walking out for real food sounds way smarter than pacing around"
+        },
+        {
+          "w": "the_kitchen",
           "raw": true
         },
         {
-          "en": "in the sink and spot my keys,"
-        },
-        {
-          "w": "my_keys",
-          "swapEn": "my keys"
-        },
-        {
-          "en": "right next to the fruit bowl, which feels like the universe nudging me outside."
+          "en": "."
         }
       ]
     ],
@@ -680,159 +584,110 @@
     "arcA": [
       [
         {
-          "en": "I'm not even ten feet onto the sidewalk,"
+          "en": "I wasn't even halfway down the block before"
         },
         {
-          "w": "the_sidewalk",
-          "swapEn": "the sidewalk"
+          "w": "the_smell"
         },
         {
-          "en": "and the smell,"
+          "en": ", that warm bakery smell, hit me right on"
         },
         {
-          "w": "the_smell",
-          "swapEn": "the smell"
+          "w": "the_sidewalk"
         },
         {
-          "en": "of fresh bread,"
+          "en": ", the sidewalk. You literally can't walk past {bakery} in {area} right when they pull"
         },
         {
-          "w": "fresh_bread",
-          "pause": 200
+          "w": "fresh_bread"
         },
         {
-          "en": "hits me like a magnet. There's a little line,"
+          "en": ", fresh bread, out of the ovens."
+        }
+      ],
+      [
+        {
+          "en": "There's already"
         },
         {
           "w": "a_line"
         },
         {
-          "en": "spilling out the doorway already."
+          "en": ", a little line, curling out the doorway — half the neighborhood in hoodies and sneakers looking sleepy and completely committed. Through the front glass I can see trays of pastries stacked three high, all golden and crisp."
+        },
+        {
+          "bonus": "crunchy",
+          "intro": "Oh, crunchy is",
+          "outro": "by the way, one of those words that actually sounds like what it means."
         }
       ],
       [
         {
-          "en": "Ahead of me an older neighbor is murmuring softly with the baker."
-        },
-        {
-          "bonus": "to_whisper",
-          "intro": "Oh, that's a nice subtle verb — to murmur softly is",
-          "outro": "by the way, a little more literary, I just like the sound of it."
-        },
-        {
-          "en": "She's pointing behind the glass,"
-        },
-        {
-          "w": "behind_glass"
-        },
-        {
-          "en": "at a tray that looks still warm,"
-        },
-        {
-          "w": "warm"
-        },
-        {
-          "en": "and slightly sweet,"
-        },
-        {
-          "w": "sweet",
-          "pause": 220
-        }
-      ],
-      [
-        {
-          "en": "When it's finally my turn,"
-        },
-        {
-          "w": "my_turn"
-        },
-        {
-          "en": "I don't even overthink it, I just point at the fresh tray and say,"
-        },
-        {
-          "w": "two_of_these",
-          "quote": true,
-          "pause": 260
-        },
-        {
-          "en": "They slide them right into a paper bag,"
-        },
-        {
-          "w": "a_paper_bag"
-        },
-        {
-          "en": "and hand it across the counter."
+          "en": "Honestly this might be the nicest five-minute wait of the entire week. Nobody's checking email, everybody's just quietly deciding what they're about to point at."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "The second I step back onto"
+          "en": "Finally it's"
+        },
+        {
+          "w": "my_turn"
+        },
+        {
+          "en": ", my turn, at the counter. I barely even hesitate — I just point right behind the glass and say,"
+        },
+        {
+          "w": "two_of_these",
+          "quote": true
+        },
+        {
+          "en": ". The woman behind the register smiles and slides them straight into"
+        },
+        {
+          "w": "a_paper_bag"
+        },
+        {
+          "en": ", a warm paper bag."
+        }
+      ],
+      [
+        {
+          "en": "I step back out onto"
         },
         {
           "w": "the_sidewalk",
           "raw": true
         },
         {
-          "en": "I can feel how"
-        },
-        {
-          "w": "warm",
-          "raw": true
-        },
-        {
-          "en": "the bread is inside"
+          "en": "and the heat is already radiating right through"
         },
         {
           "w": "a_paper_bag",
           "raw": true
         },
         {
-          "en": "against my fingers. Zero self-control — I immediately tear off a little piece,"
-        },
-        {
-          "w": "a_piece",
-          "pause": 200
+          "en": "against my palm. Zero chance this survives the whole walk home untouched."
         }
       ],
       [
         {
-          "en": "The crust is ridiculously crunchy."
-        },
-        {
-          "bonus": "crunchy",
-          "intro": "Crunchy is",
-          "outro": "by the way — one of those words that actually sounds like what it means."
-        },
-        {
-          "en": "Honestly"
-        },
-        {
-          "w": "the_smell",
-          "raw": true
-        },
-        {
-          "en": "of"
+          "en": "I tear off a tiny corner of"
         },
         {
           "w": "fresh_bread",
           "raw": true
         },
         {
-          "en": "fixes about eighty percent of my mood automatically."
-        }
-      ],
-      [
-        {
-          "en": "I'm strolling past the corner,"
+          "en": "before I even reach the corner — still steamy inside, crisp on the outside, totally worth waiting in"
         },
         {
-          "w": "the_corner",
-          "swapEn": "the corner"
+          "w": "a_line",
+          "raw": true
         },
         {
-          "en": "now, crumbs on my sleeve, debating whether to sit down somewhere sunny with this bag."
+          "en": "."
         }
       ]
     ],
@@ -956,91 +811,98 @@
     "arcA": [
       [
         {
-          "en": "I walked in with one cloth bag,"
+          "en": "I brought"
         },
         {
-          "w": "a_bag",
-          "swapEn": "a bag"
+          "w": "a_bag"
         },
         {
-          "en": "swearing I only wanted a few tomatoes,"
+          "en": ", a big cloth bag, down to {market} swearing I was only grabbing two things. Spoiler alert, that plan never survives once you spot the crates of"
         },
         {
           "w": "tomatoes"
         },
         {
-          "en": "— nice deep red ones,"
-        },
-        {
-          "w": "red",
-          "pause": 200
-        },
-        {
-          "bonus": "ripe",
-          "intro": "Oh, ripe is",
-          "outro": "by the way — super useful little word when you're gently poking fruit at a stall."
+          "en": ", bright red tomatoes, piled up in the sun."
         }
       ],
       [
         {
-          "en": "Then the seller,"
-        },
-        {
-          "w": "the_vendor",
-          "swapEn": "the seller"
-        },
-        {
-          "en": "notices me eyeing a pyramid of peaches,"
+          "en": "Right next to them is a wooden box of"
         },
         {
           "w": "peaches"
         },
         {
-          "en": "slices one open with a pocket knife, and holds out a tiny taste,"
+          "en": ", summer peaches, smelling insanely good from five feet away."
         },
         {
-          "w": "a_taste",
-          "pause": 220
+          "bonus": "ripe",
+          "intro": "Oh, ripe is",
+          "outro": "by the way — definitely the word to listen for around the fruit stalls."
         },
         {
-          "en": "Honestly, that's how they get me every single time — it's so fresh,"
+          "en": "Before I can even decide,"
         },
         {
-          "w": "fresh"
+          "w": "the_vendor"
         },
         {
-          "en": "I immediately cave."
+          "en": ", the guy running the stall, slices off a wedge and hands it across for"
+        },
+        {
+          "w": "a_taste"
+        },
+        {
+          "en": ", a quick taste."
         }
       ],
       [
         {
-          "en": "Before I know it, I've tossed in a bunch,"
-        },
-        {
-          "w": "a_bunch"
-        },
-        {
-          "en": "of herbs and some crusty bread,"
-        },
-        {
-          "w": "bread"
-        },
-        {
-          "en": "— way too much,"
-        },
-        {
-          "w": "too_much",
-          "pause": 200
-        },
-        {
-          "en": "for one person, as usual."
+          "en": "Of course it's ridiculous, sweet enough that you immediately forget your original list. Two minutes later I'm tossing in fresh herbs and crusty bread like I'm hosting a whole dinner party tonight."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "He drops my"
+          "en": "I glance down at"
+        },
+        {
+          "w": "a_bag",
+          "raw": true
+        },
+        {
+          "en": "and realize I bought"
+        },
+        {
+          "w": "too_much"
+        },
+        {
+          "en": ", way too much, again — literally every single weekend I pull this exact move."
+        }
+      ],
+      [
+        {
+          "en": "Over behind the crates,"
+        },
+        {
+          "w": "the_vendor",
+          "raw": true
+        },
+        {
+          "en": "just grins as he rings everything up and passes the handles back over. My shoulder drops an inch the second I lift it — seriously"
+        },
+        {
+          "w": "heavy"
+        },
+        {
+          "en": ", way heavier than I planned."
+        }
+      ],
+      [
+        {
+          "en": "Still, walking back through {area} with"
         },
         {
           "w": "tomatoes",
@@ -1054,56 +916,14 @@
           "raw": true
         },
         {
-          "en": "onto the old metal scale to weigh them."
-        },
-        {
-          "bonus": "to_weigh",
-          "intro": "To weigh is",
-          "outro": "by the way — nice practical verb you hear nonstop around markets."
-        }
-      ],
-      [
-        {
-          "en": "I pay,"
-        },
-        {
-          "w": "i_pay"
-        },
-        {
-          "en": "at the counter and hoist"
+          "en": "poking out the top of"
         },
         {
           "w": "a_bag",
           "raw": true
         },
         {
-          "en": "onto my shoulder, and wow, it is heavy,"
-        },
-        {
-          "w": "heavy",
-          "pause": 220
-        },
-        {
-          "en": "Nothing says I'm staying home to cook like carrying five pounds of produce up the block."
-        }
-      ],
-      [
-        {
-          "en": "At least everything is"
-        },
-        {
-          "w": "fresh",
-          "raw": true
-        },
-        {
-          "en": "and I've got real"
-        },
-        {
-          "w": "bread",
-          "raw": true
-        },
-        {
-          "en": "sticking right out the top of the tote like a movie cliché."
+          "en": "might be peak {city} energy."
         }
       ]
     ],
@@ -1227,155 +1047,88 @@
     "arcA": [
       [
         {
-          "en": "I dropped onto a wooden bench,"
+          "en": "I claimed"
         },
         {
-          "w": "a_bench",
-          "swapEn": "a bench"
+          "w": "a_bench"
         },
         {
-          "en": "right under the trees,"
+          "en": ", an empty wooden bench, tucked right under"
         },
         {
-          "w": "the_trees",
-          "swapEn": "the trees"
+          "w": "the_trees"
         },
         {
-          "en": "and the wind,"
+          "en": ", the big shade trees, here in {park} and decided my legs earned a minute off. For once nobody's blasting music from a speaker — just leaves shifting slowly overhead."
+        }
+      ],
+      [
+        {
+          "en": "Every few seconds"
         },
         {
           "w": "the_wind"
         },
         {
-          "en": "is moving through the branches overhead, throwing patterns across the grass,"
-        },
-        {
-          "w": "the_grass",
-          "pause": 220
+          "en": ", a light breeze, rolls through the branches and sets the whole canopy whispering."
         },
         {
           "bonus": "to_rustle",
-          "intro": "That soft sound leaves make — to rustle is",
-          "outro": "by the way, a little poetic, I just love how it rolls off the tongue."
-        }
-      ],
-      [
-        {
-          "en": "Over to my left, two kids are sprinting after a bright blue ball —"
+          "intro": "Oh, to rustle like leaves is",
+          "outro": "by the way — kind of a calming one."
         },
         {
-          "w": "a_ball"
-        },
-        {
-          "en": "in loud neon"
-        },
-        {
-          "w": "blue",
-          "pause": 180
-        },
-        {
-          "en": "— while a huge golden dog,"
-        },
-        {
-          "w": "a_dog",
-          "swapEn": "a dog"
-        },
-        {
-          "en": "is lying totally flat in the sun,"
+          "en": "Meanwhile"
         },
         {
           "w": "the_sun"
         },
         {
-          "en": "refusing to get involved."
+          "en": ", the afternoon sun, keeps flickering through the branches right across my sneakers."
         }
       ],
       [
         {
-          "en": "A bicycle,"
-        },
-        {
-          "w": "a_bicycle"
-        },
-        {
-          "en": "coasts past along the path,"
-        },
-        {
-          "w": "the_path"
-        },
-        {
-          "en": "with a quick little bell ring, and for once nobody out here seems to be moving fast — everyone's just drifting with no rush,"
-        },
-        {
-          "w": "no_rush",
-          "pause": 240
+          "en": "Out across the lawn a couple kids are kicking a bright blue soccer ball back and forth, totally oblivious to everything, while an older guy with a thermos reads the paper like it's still 1998."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "I lean back on"
+          "en": "Wait,"
         },
         {
-          "w": "a_bench",
-          "raw": true
+          "w": "a_dog"
         },
         {
-          "en": "and slide a couple inches into the shade."
-        },
-        {
-          "bonus": "a_shadow",
-          "intro": "Shade is",
-          "outro": "by the way — essential vocabulary the second the afternoon warms up."
-        },
-        {
-          "en": "Someone jogs past on"
-        },
-        {
-          "w": "the_path",
-          "raw": true
-        },
-        {
-          "en": "while another guy strolls by holding something cold,"
-        },
-        {
-          "w": "cold_drink",
-          "pause": 200
+          "en": ", a scruffy little dog, just decided that soccer ball belongs to him now and bolted straight across the grass with his owner jogging ten steps behind laughing."
         }
       ],
       [
         {
-          "en": "That lazy"
+          "en": "A second later"
         },
         {
-          "w": "a_dog",
-          "raw": true
+          "w": "a_bicycle"
         },
         {
-          "en": "finally lifts one ear when"
-        },
-        {
-          "w": "a_ball",
-          "raw": true
-        },
-        {
-          "en": "bounces right past its nose, decides it's not worth the effort, and flops straight back onto"
-        },
-        {
-          "w": "the_grass",
-          "raw": true
-        },
-        {
-          "en": "Honestly, role model behavior."
-        }
-      ],
-      [
-        {
-          "en": "Just sitting under"
+          "en": ", a rusty bicycle, glides past along the gravel path with a tiny brass bell giving one polite ding as it curves under"
         },
         {
           "w": "the_trees",
+          "raw": true
+        },
+        {
+          "en": "."
+        }
+      ],
+      [
+        {
+          "en": "Honestly I could sit right here on"
+        },
+        {
+          "w": "a_bench",
           "raw": true
         },
         {
@@ -1386,7 +1139,13 @@
           "raw": true
         },
         {
-          "en": "for five minutes clears my head faster than anything else."
+          "en": "all afternoon,"
+        },
+        {
+          "w": "no_rush"
+        },
+        {
+          "en": ", with zero rush at all."
         }
       ]
     ],
@@ -1511,177 +1270,112 @@
     "arcA": [
       [
         {
-          "en": "Right as I stepped in, the rain,"
+          "en": "I ducked in here just to dodge"
         },
         {
-          "w": "the_rain",
-          "swapEn": "the rain"
+          "w": "the_rain"
         },
         {
-          "en": "started lightly tapping on the roof,"
-        },
-        {
-          "w": "the_roof"
-        },
-        {
-          "en": "and the whole tiny place smells like old books,"
+          "en": ", the rain, and immediately forgot why I was even hurrying. You know that cozy paper smell of"
         },
         {
           "w": "old_books"
         },
         {
-          "en": "and cedar wood. You know how good it feels to just browse with no plan?"
-        },
-        {
-          "bonus": "to_browse",
-          "intro": "To browse aimlessly is",
-          "outro": "by the way — such a great everyday word once it clicks."
+          "en": ", thousands of old books, the second the door clicks shut behind you?"
         }
       ],
       [
         {
-          "en": "I drift along the shelves,"
+          "en": "The aisles are barely wide enough for one person, with crooked wooden"
         },
         {
-          "w": "shelves",
-          "swapEn": "the shelves"
+          "w": "shelves"
         },
         {
-          "en": "and pull down a thin novel,"
+          "en": ", shelves, packed floor to ceiling."
+        },
+        {
+          "bonus": "to_browse",
+          "intro": "To browse around aimlessly is",
+          "outro": "by the way — honestly one of my favorite ways to kill an hour."
+        },
+        {
+          "en": "I pull down"
         },
         {
           "w": "a_novel"
         },
         {
-          "en": "with a faded yellow cover,"
-        },
-        {
-          "w": "yellow",
-          "pause": 180
-        },
-        {
-          "en": "I always flip straight to a random page,"
-        },
-        {
-          "w": "a_page"
-        },
-        {
-          "en": "somewhere near the middle,"
-        },
-        {
-          "w": "the_middle"
-        },
-        {
-          "en": "just to see if the first sentence hooks me."
+          "en": ", a worn paperback novel with a faded yellow spine, open right to the middle, and read half a page standing there."
         }
       ],
       [
         {
-          "en": "It's so quiet,"
+          "en": "Outside, raindrops are drumming steadily against"
+        },
+        {
+          "w": "the_roof"
+        },
+        {
+          "en": ", the roof, while the whole shop stays ridiculously"
         },
         {
           "w": "quiet"
         },
         {
-          "en": "back here that I almost didn't notice a huge orange cat,"
-        },
-        {
-          "w": "a_cat"
-        },
-        {
-          "en": "fast asleep — just sleeping,"
-        },
-        {
-          "w": "sleeping",
-          "pause": 220
-        },
-        {
-          "en": "right on top of a stack of art magazines."
+          "en": ", hushed and calm."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "A tiny shaft of light hits the top of"
+          "en": "Then I round the corner into the travel aisle and almost step on"
+        },
+        {
+          "w": "a_cat"
+        },
+        {
+          "en": ", a giant orange bookstore cat, curled up fast asleep on a stack of atlases like he owns the lease."
+        }
+      ],
+      [
+        {
+          "en": "He cracks one eye open, decides I'm not interesting enough to get up for, and tucks his nose right back under his paw. Honestly, fair enough."
+        }
+      ],
+      [
+        {
+          "en": "I slide"
+        },
+        {
+          "w": "a_novel",
+          "raw": true
+        },
+        {
+          "en": "back onto"
         },
         {
           "w": "shelves",
           "raw": true
         },
         {
-          "en": "and you can literally see specks of dust floating in the air."
-        },
-        {
-          "bonus": "dust",
-          "intro": "Dust is",
-          "outro": "by the way — a little atmospheric, fits a secondhand shop way too well."
-        },
-        {
-          "en": "Meanwhile"
-        },
-        {
-          "w": "a_cat",
-          "raw": true
-        },
-        {
-          "en": "twitches one paw while"
-        },
-        {
-          "w": "sleeping",
-          "raw": true
-        },
-        {
-          "en": "totally unbothered."
-        }
-      ],
-      [
-        {
-          "en": "Somebody pushes open the door,"
-        },
-        {
-          "w": "the_door",
-          "swapEn": "the door"
-        },
-        {
-          "en": "shakes out a wet umbrella, and brings in the cool scent of"
+          "en": "— or maybe I'm actually taking it home — and listen to"
         },
         {
           "w": "the_rain",
           "raw": true
         },
         {
-          "en": "I tuck that"
+          "en": "tap on"
         },
         {
-          "w": "yellow",
+          "w": "the_roof",
           "raw": true
         },
         {
-          "en": "paperback back after reading one more"
-        },
-        {
-          "w": "a_page",
-          "raw": true
-        }
-      ],
-      [
-        {
-          "en": "Honestly a"
-        },
-        {
-          "w": "quiet",
-          "raw": true
-        },
-        {
-          "en": "room full of"
-        },
-        {
-          "w": "old_books",
-          "raw": true
-        },
-        {
-          "en": "is a dangerous place to kill ten minutes because ten always turns into forty."
+          "en": "for another minute."
         }
       ]
     ],
@@ -1806,167 +1500,98 @@
     "arcA": [
       [
         {
-          "en": "I got lucky on the train,"
+          "en": "I just squeezed onto"
         },
         {
-          "w": "the_train",
-          "swapEn": "the train"
+          "w": "the_train"
         },
         {
-          "en": "and snagged an open seat,"
+          "en": ", the train, half a second before the doors chimed shut and somehow scored"
         },
         {
           "w": "a_seat"
         },
         {
-          "en": "right by the window,"
+          "en": ", an open seat, right beside"
         },
         {
-          "w": "the_window",
-          "swapEn": "the window"
+          "w": "the_window"
         },
         {
-          "en": "The doors,"
-        },
-        {
-          "w": "the_doors"
-        },
-        {
-          "en": "slide shut with a soft beep and we glide out of the station,"
-        },
-        {
-          "w": "the_station",
-          "pause": 220
+          "en": ", the window. Small victories count."
         }
       ],
       [
         {
-          "en": "Right as we hit the first curve, the whole car gives a gentle sway."
+          "en": "As we roll out of"
+        },
+        {
+          "w": "the_station"
+        },
+        {
+          "en": ", the station, the whole car picks up that gentle side-to-side rhythm."
         },
         {
           "bonus": "to_sway",
-          "intro": "Oh, to sway gently like that is",
-          "outro": "by the way — slightly more descriptive word, kinda fun to know."
+          "intro": "Oh, to sway like a train car is",
+          "outro": "by the way — weirdly hypnotizing when you're tired."
         },
         {
-          "en": "Outside,"
-        },
-        {
-          "w": "outside"
-        },
-        {
-          "en": "the buildings open up and you can see all the rooftops,"
-        },
-        {
-          "w": "rooftops"
-        },
-        {
-          "en": "under the sky,"
-        },
-        {
-          "w": "the_sky",
-          "pause": 200
-        }
-      ],
-      [
-        {
-          "en": "Across the aisle, somebody is hugging a huge backpack,"
+          "en": "Across the aisle someone is half-asleep leaning on"
         },
         {
           "w": "a_backpack"
         },
         {
-          "en": "half-dozing, and the person next to them is smiling at a message on their phone,"
-        },
+          "en": ", their backpack, while the person next to them scrolls lazily through photos."
+        }
+      ],
+      [
         {
-          "w": "their_phone"
-        },
-        {
-          "en": "— always makes me wonder what kind of good news they just got."
+          "en": "Watching {city} slide past outside the glass always drops my brain into this calm half-daydreaming gear — rooftops, laundry lines, little corner cafes flashing by."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "We cross over a wide bridge right now."
+          "en": "I glance up at the glowing route map above the doors — still"
         },
         {
-          "bonus": "a_bridge",
-          "intro": "A bridge is",
-          "outro": "by the way — easy one to picture while the view opens up."
+          "w": "two_stops"
         },
         {
-          "en": "Looking"
-        },
+          "en": ", two stops, left before I have to wake my legs up and edge toward the exit."
+        }
+      ],
+      [
         {
-          "w": "outside",
-          "raw": true
-        },
-        {
-          "en": "from"
+          "en": "We glide over an iron bridge and the whole sky opens up for ten straight seconds outside"
         },
         {
           "w": "the_window",
           "raw": true
         },
         {
-          "en": "the light across"
+          "en": "before the buildings close back in around"
         },
         {
-          "w": "the_sky",
+          "w": "the_train",
           "raw": true
         },
         {
-          "en": "makes even regular apartment blocks look cinematic."
+          "en": "."
         }
       ],
       [
         {
-          "en": "Just two stops,"
+          "en": "Alright, the chime just dinged for"
         },
         {
-          "w": "two_stops"
+          "w": "my_stop"
         },
         {
-          "en": "left until my stop,"
-        },
-        {
-          "w": "my_stop",
-          "pause": 200
-        },
-        {
-          "en": "The person with"
-        },
-        {
-          "w": "a_backpack",
-          "raw": true
-        },
-        {
-          "en": "suddenly wakes up, checks the map in mild panic, realizes they're fine, and relaxes back into"
-        },
-        {
-          "w": "a_seat",
-          "raw": true
-        }
-      ],
-      [
-        {
-          "en": "Alright, we're slowing down for"
-        },
-        {
-          "w": "my_stop",
-          "raw": true
-        },
-        {
-          "en": "so let me stand up near"
-        },
-        {
-          "w": "the_doors",
-          "raw": true
-        },
-        {
-          "en": "before they chime open."
+          "en": ", my stop. Time to stand up, grab my stuff, and hop back out into the street."
         }
       ]
     ],
@@ -2089,138 +1714,105 @@
     "arcA": [
       [
         {
-          "en": "Look up and the sky,"
+          "en": "Walking home through {area} right now and"
         },
         {
-          "w": "the_sky",
-          "swapEn": "the sky"
+          "w": "the_sky"
         },
         {
-          "en": "just went that wild peach-orange —"
-        },
-        {
-          "w": "orange"
-        },
-        {
-          "en": "right above the rooflines — and the streetlights,"
+          "en": ", the sky, just turned that deep late-afternoon orange right over the rooftops. One by one"
         },
         {
           "w": "streetlights"
         },
         {
-          "en": "are clicking on one by one down the avenue."
+          "en": ", the streetlights, are flickering on down the block."
         }
       ],
       [
         {
-          "en": "The air,"
+          "en": "Finally"
         },
         {
-          "w": "the_air",
-          "swapEn": "the air"
+          "w": "the_air"
         },
         {
-          "en": "finally turned cool,"
-        },
-        {
-          "w": "cool",
-          "pause": 200
+          "en": ", the air, is cooling off after a long day."
         },
         {
           "bonus": "twilight",
-          "intro": "Oh, twilight — that ten-minute blue-gold hour — is",
-          "outro": "by the way, slightly fancy word, fits this exact moment."
-        }
-      ],
-      [
+          "intro": "That exact blue-gold hour of twilight is",
+          "outro": "by the way — easily the best twenty minutes of the whole day."
+        },
         {
-          "en": "Everyone is spilling out onto the tables outside,"
+          "en": "Down on the corner"
         },
         {
           "w": "sidewalk_tables"
         },
         {
-          "en": "with glasses,"
+          "en": ", all the sidewalk tables, are filling up with friends clinking glasses and"
         },
         {
-          "w": "glasses"
+          "w": "laughing"
         },
         {
-          "en": "clinking, and somewhere up on a balcony,"
-        },
+          "en": ", laughing like they've got nowhere else to be."
+        }
+      ],
+      [
         {
-          "w": "a_balcony"
-        },
-        {
-          "en": "somebody is laughing,"
-        },
-        {
-          "w": "laughing",
-          "pause": 220
-        },
-        {
-          "en": "so hard it's contagious."
+          "en": "Honestly I love walking with my hands tucked in my pockets at this hour, catching little half-sentences of conversation drifting out of every doorway."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "I tuck both hands into my pockets,"
-        },
-        {
-          "w": "my_pockets"
-        },
-        {
-          "en": "and watch the warm windows start to glow up and down the block."
-        },
-        {
-          "bonus": "to_flicker",
-          "intro": "To glow warmly is",
-          "outro": "by the way — lovely little verb for evening walks."
-        }
-      ],
-      [
-        {
-          "en": "Walking past an open ground-floor kitchen, the smell of garlic,"
+          "en": "Passing under a second-floor balcony I catch a sudden whiff of"
         },
         {
           "w": "garlic"
         },
         {
-          "en": "sizzling in a pan drifts right out into"
-        },
-        {
-          "w": "the_air",
-          "raw": true
-        },
-        {
-          "en": "and instantly reminds me I haven't eaten in hours."
+          "en": ", sizzling garlic, from somebody's kitchen and immediately realize I'm starving."
         }
       ],
       [
         {
-          "en": "Only two blocks left to my building,"
-        },
-        {
-          "w": "my_building"
-        },
-        {
-          "en": "now — honestly walking home under"
+          "en": "The glow from"
         },
         {
           "w": "streetlights",
           "raw": true
         },
         {
-          "en": "while"
+          "en": "stretches long shadows across the pavement while"
+        },
+        {
+          "w": "the_air",
+          "raw": true
+        },
+        {
+          "en": "gets just crisp enough to make you walk a touch faster."
+        }
+      ],
+      [
+        {
+          "en": "Okay, I can finally see the front steps of"
+        },
+        {
+          "w": "my_building"
+        },
+        {
+          "en": ", my building, half a block ahead — right as"
         },
         {
           "w": "the_sky",
           "raw": true
         },
         {
-          "en": "fades to dark blue is the best part of the day."
+          "en": "fades into deep night blue."
         }
       ]
     ],
@@ -2342,164 +1934,116 @@
     "arcA": [
       [
         {
-          "en": "I put some quiet music,"
+          "en": "I put some low"
         },
         {
-          "w": "music",
-          "swapEn": "music"
+          "w": "music"
         },
         {
-          "en": "on in the background and start chopping onion,"
-        },
-        {
-          "w": "onion"
-        },
-        {
-          "en": "and garlic,"
-        },
-        {
-          "w": "garlic"
-        },
-        {
-          "en": "— honestly chopping vegetables is weirdly great thinking time."
-        }
-      ],
-      [
-        {
-          "en": "A glug of olive oil,"
+          "en": ", background music, on the speaker, poured a generous glug of"
         },
         {
           "w": "olive_oil"
         },
         {
-          "en": "goes into the pan,"
+          "en": ", olive oil, into"
         },
         {
-          "w": "the_pan",
-          "swapEn": "the pan"
+          "w": "the_pan"
         },
         {
-          "en": "and the second the"
-        },
-        {
-          "w": "garlic",
-          "raw": true
-        },
-        {
-          "en": "hits the heat,"
-        },
-        {
-          "w": "the_heat",
-          "pause": 200
-        },
-        {
-          "en": "the whole apartment instantly smells like a real home. Now I turn it down to simmer gently."
-        },
-        {
-          "bonus": "to_simmer",
-          "intro": "To simmer slowly is",
-          "outro": "by the way — one of the best kitchen verbs to have."
+          "en": ", the pan, and immediately felt my shoulders drop."
         }
       ],
       [
         {
-          "en": "I grab a wooden spoon,"
+          "en": "The second chopped"
         },
         {
-          "w": "a_spoon",
-          "swapEn": "a spoon"
+          "w": "garlic"
         },
         {
-          "en": "give it a quick stir, and taste,"
+          "en": ", garlic, and diced onion hit the warm oil, the entire apartment smells ten times better than whatever takeout I almost ordered. I turn the flame low so everything can just coast along."
         },
         {
-          "w": "i_taste",
-          "pause": 220
-        },
+          "bonus": "to_simmer",
+          "intro": "Oh, to simmer slowly is",
+          "outro": "by the way — makes even a ten-minute dinner feel cozy."
+        }
+      ],
+      [
         {
-          "en": "Pretty close — definitely wants a touch of salt,"
-        },
-        {
-          "w": "salt"
-        },
-        {
-          "en": "and a squeeze of lemon,"
-        },
-        {
-          "w": "lemon"
+          "en": "Honestly I don't even have a real recipe going tonight, just tossing in whatever survived the week in the fridge and trusting the process."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "I toss in one last pinch of"
+          "en": "I sprinkle in a pinch of"
         },
         {
-          "w": "salt",
-          "raw": true
+          "w": "salt"
         },
         {
-          "en": "between my fingers."
-        },
-        {
-          "bonus": "a_pinch",
-          "intro": "A pinch — like a pinch of salt — is",
-          "outro": "by the way, super fun little everyday expression."
-        },
-        {
-          "en": "Taste it again with"
-        },
-        {
-          "w": "a_spoon",
-          "raw": true
-        },
-        {
-          "en": "— yep, that's the spot."
-        }
-      ],
-      [
-        {
-          "en": "I click off"
-        },
-        {
-          "w": "the_heat",
-          "raw": true
-        },
-        {
-          "en": "pull a deep bowl,"
-        },
-        {
-          "w": "a_bowl"
-        },
-        {
-          "en": "down from the cabinet, and scoop straight from"
+          "en": ", salt, stir"
         },
         {
           "w": "the_pan",
           "raw": true
         },
         {
-          "en": "There's honestly nothing better than simple warm food,"
+          "en": "with a wooden spoon, and"
         },
         {
-          "w": "warm_food",
-          "pause": 220
+          "w": "i_taste"
         },
         {
-          "en": "when you didn't even follow a recipe."
+          "en": ", take a little taste. Wait — needs a quick squeeze of lemon to wake it right up."
         }
       ],
       [
         {
-          "en": "With the"
+          "en": "One more stir,"
+        },
+        {
+          "w": "i_taste",
+          "raw": true
+        },
+        {
+          "en": "again — yep, nailed it. Amazing what"
+        },
+        {
+          "w": "garlic",
+          "raw": true
+        },
+        {
+          "en": ", good"
+        },
+        {
+          "w": "olive_oil",
+          "raw": true
+        },
+        {
+          "en": ", and a little patience can pull off."
+        }
+      ],
+      [
+        {
+          "en": "I click off the burner, turn"
         },
         {
           "w": "music",
           "raw": true
         },
         {
-          "en": "still humming softly, I rinse the cutting board so future-me doesn't hate me tomorrow."
+          "en": "down a hair, and scoop a big bowl of"
+        },
+        {
+          "w": "warm_food"
+        },
+        {
+          "en": ", warm homemade food, to carry over to the table."
         }
       ]
     ],
@@ -2623,157 +2167,110 @@
     "arcA": [
       [
         {
-          "en": "I claimed a tiny round table,"
+          "en": "I grabbed"
         },
         {
-          "w": "a_table",
-          "swapEn": "a table"
+          "w": "a_table"
         },
         {
-          "en": "out on the corner waiting for a friend,"
+          "en": ", a corner sidewalk table, here in {area} because I'm meeting"
         },
         {
           "w": "a_friend"
         },
         {
-          "en": "who is, predictably, a little late,"
+          "en": ", a good friend of mine, who is predictably running"
         },
         {
-          "w": "late",
-          "pause": 200
+          "w": "late"
         },
         {
-          "en": "So I went ahead and ordered a cold drink,"
+          "en": ", late. Classic."
+        }
+      ],
+      [
+        {
+          "en": "Honestly I don't even mind having ten quiet minutes to myself. I already ordered"
         },
         {
           "w": "a_drink"
         },
         {
-          "en": "and a small bowl of olives,"
+          "en": ", a drink, and a little dish of"
         },
         {
           "w": "olives"
-        }
-      ],
-      [
-        {
-          "en": "Over at the next table,"
         },
         {
-          "w": "next_table"
-        },
-        {
-          "en": "two people are deep in an intense debate about a movie,"
-        },
-        {
-          "w": "a_movie"
-        },
-        {
-          "en": "and one of them just clinked glasses with the other mid-argument."
+          "en": ", olives, just to keep my hands busy while I watch the corner."
         },
         {
           "bonus": "to_toast",
-          "intro": "To clink glasses or toast is",
-          "outro": "by the way — always a solid verb to keep in your pocket."
+          "intro": "Oh, to clink glasses or toast is",
+          "outro": "by the way — definitely using that in about five minutes."
         }
       ],
       [
         {
-          "en": "Meanwhile the waiter,"
-        },
-        {
-          "w": "the_waiter"
-        },
-        {
-          "en": "glides between the chairs,"
-        },
-        {
-          "w": "the_chairs"
-        },
-        {
-          "en": "balancing a loaded tray,"
-        },
-        {
-          "w": "a_tray"
-        },
-        {
-          "en": "on one hand like it's physics magic."
+          "en": "Two people at the next table are deep in a passionate debate over some movie they saw last night, waving their hands around so much I'm half-worried for their water glasses."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "The guy arguing about"
+          "en": "Just then"
         },
         {
-          "w": "a_movie",
-          "raw": true
+          "w": "the_waiter"
         },
         {
-          "en": "over at"
-        },
-        {
-          "w": "next_table",
-          "raw": true
-        },
-        {
-          "en": "is waving both hands around so dramatically he nearly knocks over his water."
-        },
-        {
-          "bonus": "to_gesticulate",
-          "intro": "Waving your hands when you talk is",
-          "outro": "by the way — a little more advanced, totally fits this neighborhood."
+          "en": ", the waiter, weaves effortlessly through the tight chairs balancing a loaded tray with one hand like it's nothing."
         }
       ],
       [
         {
-          "en": "Then my phone,"
-        },
-        {
-          "w": "my_phone",
-          "swapEn": "my phone"
-        },
-        {
-          "en": "buzzes right on"
+          "en": "My phone buzzes face-up on"
         },
         {
           "w": "a_table",
           "raw": true
         },
         {
-          "en": "and of course it's my"
+          "en": "— sure enough, a text from"
         },
         {
           "w": "a_friend",
           "raw": true
         },
         {
-          "en": "sending the universal lie:"
+          "en": "saying,"
         },
         {
           "w": "five_minutes",
-          "quote": true,
-          "pause": 260
+          "quote": true
+        },
+        {
+          "en": ". Which we both know actually means ten."
         }
       ],
       [
         {
-          "en": "Which realistically means twelve, so I take another slow sip of"
+          "en": "No stress at all — I've got"
         },
         {
           "w": "a_drink",
           "raw": true
         },
         {
-          "en": "and steal two more"
+          "en": ", plenty of"
         },
         {
           "w": "olives",
           "raw": true
         },
         {
-          "en": "while the evening breeze drifts down the block."
+          "en": ", and front-row seats to {area} winding down."
         }
       ]
     ],
@@ -2896,121 +2393,90 @@
     "arcA": [
       [
         {
-          "en": "Out here on the balcony,"
+          "en": "I stepped out onto"
         },
         {
-          "w": "the_balcony",
-          "swapEn": "the balcony"
+          "w": "the_balcony"
         },
         {
-          "en": "there's a soft breeze,"
+          "en": ", the little balcony, for a minute of fresh air and got caught by"
         },
         {
           "w": "a_breeze"
         },
         {
-          "en": "brushing past, and the moon,"
+          "en": ", this super gentle night breeze, drifting up from the street."
+        }
+      ],
+      [
+        {
+          "en": "Look straight up past the rooftops and"
         },
         {
           "w": "the_moon"
         },
         {
-          "en": "is half-hiding behind a couple thin clouds,"
+          "en": ", the moon, is half-tucked behind thin drifting clouds. I meant to come out for thirty seconds and now I'm just leaning on the railing."
         },
         {
-          "w": "clouds",
-          "pause": 220
+          "bonus": "to_linger",
+          "intro": "Oh, to linger a little longer is",
+          "outro": "by the way — literally what I'm doing right now."
         }
       ],
       [
         {
-          "en": "It's one of those nights where you just want to linger a few extra minutes."
-        },
-        {
-          "bonus": "to_linger",
-          "intro": "To linger or stay a bit longer is",
-          "outro": "by the way — feels like the exact verb for this hour."
-        },
-        {
-          "en": "Across the street,"
+          "en": "Right"
         },
         {
           "w": "across_street"
         },
         {
-          "en": "a single window,"
+          "en": ", across the street,"
         },
         {
           "w": "a_window"
         },
         {
-          "en": "is glowing with warm light,"
+          "en": ", one lonely window, is glowing with soft"
         },
         {
-          "w": "warm_light",
-          "pause": 200
+          "w": "warm_light"
         },
         {
-          "en": "— somebody's either cooking super late or reading in bed."
-        }
-      ],
-      [
-        {
-          "en": "Far away,"
-        },
-        {
-          "w": "far_away"
-        },
-        {
-          "en": "a scooter hums and fades into the dark,"
-        },
-        {
-          "w": "the_dark"
-        },
-        {
-          "en": "and the plants,"
-        },
-        {
-          "w": "the_plants"
-        },
-        {
-          "en": "along the railing nod gently in the wind."
+          "en": ", warm lamp light, while the rest of the building has already gone dark."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "It's genuinely quiet,"
+          "en": "Far down the avenue a lone scooter hums past and fades out, leaving the whole block weirdly"
         },
         {
           "w": "quiet"
         },
         {
-          "en": "enough right now that you notice the stillness between sounds."
-        },
-        {
-          "bonus": "silence",
-          "intro": "That deep stillness is",
-          "outro": "by the way — kind of grounding just to say out loud."
+          "en": ", completely still and peaceful."
         }
       ],
       [
         {
-          "en": "If you squint past the rooftops you can just make out a couple faint stars,"
+          "en": "The potted plants along"
         },
         {
-          "w": "stars"
-        },
-        {
-          "en": "above"
-        },
-        {
-          "w": "the_moon",
+          "w": "the_balcony",
           "raw": true
         },
         {
-          "en": "while that"
+          "en": "nod softly in"
+        },
+        {
+          "w": "a_breeze",
+          "raw": true
+        },
+        {
+          "en": ", and right as I glance over,"
         },
         {
           "w": "a_window",
@@ -3029,21 +2495,14 @@
       ],
       [
         {
-          "en": "One last deep breath of"
+          "en": "One last look up at"
         },
         {
-          "w": "a_breeze",
+          "w": "the_moon",
           "raw": true
         },
         {
-          "en": "out on"
-        },
-        {
-          "w": "the_balcony",
-          "raw": true
-        },
-        {
-          "en": "before I slide the glass shut."
+          "en": "and one deep breath out here before I slide the glass door shut."
         }
       ]
     ],
@@ -3166,38 +2625,25 @@
     "arcA": [
       [
         {
-          "en": "I drop a bag of herbal tea,"
+          "en": "I dropped a bag of herbal"
         },
         {
-          "w": "tea",
-          "swapEn": "tea"
+          "w": "tea"
         },
         {
-          "en": "into a big mug,"
+          "en": ", tea, into"
         },
         {
           "w": "a_mug"
         },
         {
-          "en": "and let it steep for a minute."
-        },
-        {
-          "bonus": "to_steep",
-          "intro": "To steep tea is",
-          "outro": "by the way — super cozy little kitchen verb."
-        },
-        {
-          "en": "Then I wrap both of my hands,"
+          "en": ", a huge ceramic mug, and wrapped both of"
         },
         {
           "w": "my_hands"
         },
         {
-          "en": "right around the ceramic just for the warmth,"
-        },
-        {
-          "w": "warmth",
-          "pause": 220
+          "en": ", my hands, right around the warm sides while it steeps."
         }
       ],
       [
@@ -3209,96 +2655,75 @@
           "raw": true
         },
         {
-          "en": "over to the couch,"
+          "en": "over to"
         },
         {
-          "w": "the_couch",
-          "swapEn": "the couch"
+          "w": "the_couch"
         },
         {
-          "en": "kick off my shoes,"
-        },
-        {
-          "w": "my_shoes"
-        },
-        {
-          "en": "and click on just the small corner lamp,"
+          "en": ", the couch, kick my shoes off, and click on just"
         },
         {
           "w": "the_lamp"
         },
         {
-          "en": "so the room goes nice and soft,"
-        },
-        {
-          "w": "soft",
-          "pause": 200
+          "en": ", the small corner lamp, so the whole living room drops into soft golden glow."
         }
       ],
       [
         {
-          "en": "Honestly this is my favorite way to unwind after a long day."
+          "en": "Honestly this is my favorite way to power down after a noisy day."
         },
         {
           "bonus": "to_unwind",
-          "intro": "To unwind or decompress is",
-          "outro": "by the way — a little higher level, totally worth knowing."
+          "intro": "To unwind or switch off is",
+          "outro": "by the way — bit of a higher-level one, feels good just saying it."
         },
         {
-          "en": "I pull up a blanket,"
+          "en": "I pull"
         },
         {
           "w": "a_blanket"
         },
         {
-          "en": "and sip slowly,"
-        },
-        {
-          "w": "slowly",
-          "pause": 220
+          "en": ", a soft blanket, up over my knees and take a slow sip."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "Halfway through"
+          "en": "Halfway through my"
         },
         {
           "w": "tea",
           "raw": true
         },
         {
-          "en": "I start feeling that good kind of tired,"
-        },
-        {
-          "w": "tired"
-        },
-        {
-          "en": "where your shoulders finally drop two inches without you even realizing they were up."
+          "en": "my shoulders finally drop two inches without me even realizing they'd been tense all evening."
         }
       ],
       [
         {
-          "en": "I think briefly about everything on my list for tomorrow,"
+          "en": "My brain briefly tries to pull up my to-do list for"
         },
         {
           "w": "tomorrow"
         },
         {
-          "en": "and then immediately decide"
+          "en": ", tomorrow, and I immediately tell it"
         },
         {
           "w": "tomorrow",
           "raw": true
         },
         {
-          "en": "can figure itself out after coffee."
+          "en": "can wait until after morning coffee."
         }
       ],
       [
         {
-          "en": "Sitting here under"
+          "en": "Curled up under"
         },
         {
           "w": "a_blanket",
@@ -3312,14 +2737,14 @@
           "raw": true
         },
         {
-          "en": "by the glow of"
+          "en": "in the soft glow of"
         },
         {
           "w": "the_lamp",
           "raw": true
         },
         {
-          "en": "makes the whole apartment feel like a tiny sanctuary."
+          "en": "makes the apartment feel like a tiny fortress."
         }
       ]
     ],
@@ -3445,109 +2870,76 @@
     "arcA": [
       [
         {
-          "en": "I keep thinking about taking a weekend,"
+          "en": "Random thought, I've been daydreaming all week about escaping for"
         },
         {
           "w": "a_weekend"
         },
         {
-          "en": "out by the coast,"
+          "en": ", a quick weekend, out by"
         },
         {
-          "w": "the_coast",
-          "swapEn": "the coast"
+          "w": "the_coast"
         },
         {
-          "en": "You know that moment when you smell the salty air,"
+          "en": ". You know that exact second when you smell"
         },
         {
           "w": "salt_air"
         },
         {
-          "en": "before you even see the sea,"
+          "en": ", salty ocean air, before you even spot"
         },
         {
-          "w": "the_sea",
-          "pause": 220
+          "w": "the_sea"
+        },
+        {
+          "en": ", the sea?"
         }
       ],
       [
         {
-          "en": "Just walking barefoot,"
-        },
-        {
-          "w": "barefoot"
-        },
-        {
-          "en": "across warm sand,"
+          "en": "Just kicking off your shoes and walking barefoot across"
         },
         {
           "w": "warm_sand"
         },
         {
-          "en": "while small waves,"
+          "en": ", warm sand, while"
         },
         {
           "w": "the_waves"
         },
         {
-          "en": "roll in and the tide creeps up."
+          "en": ", small waves, keep rolling up and sliding back out."
         },
         {
           "bonus": "the_tide",
           "intro": "Oh, the tide is",
-          "outro": "by the way — slightly more advanced word, weirdly satisfying to know."
+          "outro": "by the way — love having that one tucked away for beach days."
         }
       ],
       [
         {
-          "en": "Finding a quiet spot over by the rocks,"
+          "en": "Finding a quiet perch out by"
         },
         {
           "w": "the_rocks"
         },
         {
-          "en": "and just watching a tiny white boat —"
-        },
-        {
-          "w": "a_boat"
-        },
-        {
-          "en": "bright"
-        },
-        {
-          "w": "white"
-        },
-        {
-          "en": "— drifting far out,"
-        },
-        {
-          "w": "far_out",
-          "pause": 220
+          "en": ", the rocks, and watching a tiny white sailboat drift lazily along the horizon with zero notifications buzzing in your pocket."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "Out along the horizon, the sky and"
-        },
-        {
-          "w": "the_water",
-          "swapEn": "the water"
-        },
-        {
-          "en": "basically blur into one pale stripe."
-        },
-        {
-          "bonus": "the_horizon",
-          "intro": "The horizon is",
-          "outro": "by the way — easy to remember and great for travel stories."
+          "en": "Out that far, the pale sky and the water practically melt into one soft stripe and time stops making any sense at all."
         }
       ],
       [
         {
-          "en": "Just sitting near"
+          "en": "Just sitting by"
         },
         {
           "w": "the_rocks",
@@ -3561,19 +2953,19 @@
           "raw": true
         },
         {
-          "en": "with your feet in"
+          "en": "with your toes buried in"
         },
         {
           "w": "warm_sand",
           "raw": true
         },
         {
-          "en": "and zero notifications buzzing in your pocket."
+          "en": "and nowhere you have to rush off to."
         }
       ],
       [
         {
-          "en": "Okay, back to reality in {city} — though seriously, a quick"
+          "en": "Okay, snapping back to reality here in {city} — though seriously, sneaking away for"
         },
         {
           "w": "a_weekend",
@@ -3587,7 +2979,7 @@
           "raw": true
         },
         {
-          "en": "might be happening sooner than later."
+          "en": "might happen sooner than later."
         }
       ]
     ],
@@ -3711,88 +3103,66 @@
     "arcA": [
       [
         {
-          "en": "I ducked into the corner shop,"
+          "en": "I just pushed open the door of"
         },
         {
-          "w": "corner_shop",
-          "swapEn": "the corner shop"
+          "w": "corner_shop"
         },
         {
-          "en": "and a tiny bell,"
-        },
-        {
-          "w": "a_bell"
-        },
-        {
-          "en": "chimes above the door. Honestly I got hit by a totally random craving out of nowhere."
+          "en": ", the little corner shop down the block, and that tiny bell over the frame gave a lazy jingle behind me. Honestly I wasn't even hungry ten minutes ago."
         },
         {
           "bonus": "a_craving",
-          "intro": "A sudden craving is",
-          "outro": "by the way — awesome everyday word you'll use constantly."
+          "intro": "I just got hit out of nowhere by",
+          "outro": ", by the way that's what people call a totally random craving, when your brain suddenly decides you need snacks right now."
         }
       ],
       [
         {
-          "en": "Along the back wall, rows of cold bottles,"
-        },
-        {
-          "w": "cold_bottles"
-        },
-        {
-          "en": "glow behind the glass. I reach in for sparkling water,"
+          "en": "The back wall is all glowing glass coolers humming quietly in the empty shop. I pop the door open, reach way to the back where the coldest bottles hide, and pull out"
         },
         {
           "w": "sparkling_water"
         },
         {
-          "en": "— and then immediately drift down the snack shelf looking for something sweet,"
+          "en": ", sparkling water. Then of course I start drifting down the snack aisle pretending I'm just browsing, when really I'm hunting for"
         },
         {
-          "w": "something_sweet",
-          "pause": 200
+          "w": "something_sweet"
+        },
+        {
+          "en": ", something sweet."
         }
       ],
       [
         {
-          "en": "I spot a bar of dark chocolate —"
+          "en": "There's a whole row of candy bars staring back at me, and I end up grabbing dark"
         },
         {
           "w": "chocolate"
         },
         {
-          "en": "the extra"
+          "en": "— the bitter kind that somehow feels more respectable than buying gummy bears at this hour — and carry both up to"
         },
         {
-          "w": "dark"
+          "w": "the_counter"
         },
         {
-          "en": "kind — and carry both up to the counter,"
-        },
-        {
-          "w": "the_counter",
-          "pause": 220
+          "en": ", the counter."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "The cooler behind me keeps humming away in the quiet shop."
+          "en": "The guy behind"
         },
         {
-          "bonus": "to_hum",
-          "intro": "To hum softly like a fridge or a tune is",
-          "outro": "by the way — neat little sound word."
+          "w": "the_counter",
+          "raw": true
         },
         {
-          "en": "The cashier,"
-        },
-        {
-          "w": "the_cashier"
-        },
-        {
-          "en": "rings up my"
+          "en": "barely looks up from his phone, scans"
         },
         {
           "w": "sparkling_water",
@@ -3806,47 +3176,36 @@
           "raw": true
         },
         {
-          "en": "with a sleepy grin."
+          "en": ", and gives me that sleepy half-smile you only get in a quiet neighborhood shop."
         }
       ],
       [
         {
-          "en": "I tap my card,"
+          "en": "I tap"
         },
         {
           "w": "my_card"
         },
         {
-          "en": "say I don't need a receipt,"
+          "en": ", my card, wave off the receipt, and push back outside into"
         },
         {
-          "w": "a_receipt"
+          "w": "night_air"
         },
         {
-          "en": "and push back out under"
-        },
-        {
-          "w": "a_bell",
-          "raw": true
-        },
-        {
-          "en": "into the cool air,"
-        },
-        {
-          "w": "night_air",
-          "pause": 220
+          "en": ", the cool air. The street feels weirdly peaceful after those bright fluorescent lights inside."
         }
       ],
       [
         {
-          "en": "Honestly, five minutes in"
+          "en": "Wild how five random minutes in"
         },
         {
           "w": "corner_shop",
           "raw": true
         },
         {
-          "en": "always cures a late slump faster than anything."
+          "en": "completely resets your whole afternoon."
         }
       ]
     ],
@@ -3970,158 +3329,116 @@
     "arcA": [
       [
         {
-          "en": "I'm parked at my desk,"
+          "en": "I'm parked at"
         },
         {
-          "w": "my_desk",
-          "swapEn": "my desk"
+          "w": "my_desk"
         },
         {
-          "en": "staring at the screen,"
+          "en": ", my desk, staring blankly at"
         },
         {
           "w": "the_screen"
         },
         {
-          "en": "with an open notebook,"
+          "en": ", the screen, with"
         },
         {
           "w": "a_notebook"
         },
         {
-          "en": "and a pen,"
-        },
-        {
-          "w": "a_pen"
-        },
-        {
-          "en": "doing basically nothing useful. I push my chair,"
-        },
-        {
-          "w": "my_chair"
-        },
-        {
-          "en": "back to stretch."
+          "en": ", an open notebook, beside me doing basically nothing useful. I push my chair back and reach my arms overhead."
         },
         {
           "bonus": "to_stretch",
-          "intro": "To stretch your arms or legs is",
-          "outro": "by the way — super handy everyday verb."
+          "intro": "Oh, to stretch out is",
+          "outro": "by the way — definitely overdue for that right now."
         }
       ],
       [
         {
-          "en": "I take a sip from a glass of water,"
-        },
-        {
-          "w": "a_glass"
-        },
-        {
-          "en": "and glance at the clock,"
+          "en": "I take a sip of water and glance over at"
         },
         {
           "w": "the_clock"
         },
         {
-          "en": "— how did half the afternoon already disappear? Classic putting things off."
-        },
-        {
-          "bonus": "to_procrastinate",
-          "intro": "To put things off or procrastinate is",
-          "outro": "by the way, definitely one I use way too often."
+          "en": ", the clock. Seriously, how did half the afternoon vanish while I was pretending to reorganize folders?"
         }
       ],
       [
         {
-          "en": "Just then a message,"
-        },
-        {
-          "w": "a_message"
-        },
-        {
-          "en": "pops up on the corner of"
+          "en": "Just then a message pings in the corner of"
         },
         {
           "w": "the_screen",
           "raw": true
         },
         {
-          "en": "and right outside,"
-        },
-        {
-          "w": "outside"
-        },
-        {
-          "en": "a tiny bird,"
+          "en": "and right outside the glass"
         },
         {
           "w": "a_bird"
         },
         {
-          "en": "hops straight onto the windowsill like it's judging my productivity."
+          "en": ", a tiny bird, hops straight onto the windowsill and tilts its head like it's judging my productivity."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "That little"
+          "en": "Out on the ledge,"
         },
         {
           "w": "a_bird",
           "raw": true
         },
         {
-          "en": "tilts its head, decides I'm boring, and takes off back over the street. Honestly it's right — I need a short break,"
+          "en": "stares at me for three solid seconds, decides I'm boring, and takes off across the street. Honestly it has a point — I clearly need"
         },
         {
-          "w": "a_break",
-          "pause": 220
+          "w": "a_break"
+        },
+        {
+          "en": ", a real short break."
         }
       ],
       [
         {
-          "en": "I cap"
-        },
-        {
-          "w": "a_pen",
-          "raw": true
-        },
-        {
-          "en": "shut"
+          "en": "I shut"
         },
         {
           "w": "a_notebook",
           "raw": true
         },
         {
-          "en": "and pull my jacket,"
+          "en": ", toss my pen down, and pull"
         },
         {
           "w": "my_jacket"
         },
         {
-          "en": "off the back of"
-        },
-        {
-          "w": "my_chair",
-          "raw": true
+          "en": ", my jacket, off the back of the chair."
         }
       ],
       [
         {
-          "en": "Leaving"
+          "en": "Stepping away from"
         },
         {
           "w": "my_desk",
           "raw": true
         },
         {
-          "en": "for fifteen minutes always saves me an hour of staring blankly at"
+          "en": "for fifteen minutes always saves me an hour of blinking at"
         },
         {
           "w": "the_screen",
           "raw": true
+        },
+        {
+          "en": "."
         }
       ]
     ],
@@ -4246,141 +3563,109 @@
     "arcA": [
       [
         {
-          "en": "Out of nowhere we got hit with sudden rain,"
+          "en": "Out of nowhere we just got ambushed by"
         },
         {
           "w": "sudden_rain"
         },
         {
-          "en": "and naturally I left home without an umbrella,"
+          "en": ", a sudden downpour, and naturally I walked out the door without"
         },
         {
-          "w": "an_umbrella",
-          "pause": 200
+          "w": "an_umbrella"
         },
         {
-          "en": "Right now it's genuinely pouring down."
+          "en": ", an umbrella. Classic move."
         },
         {
           "bonus": "to_pour",
-          "intro": "When rain really pours down like this, that verb is",
+          "intro": "When it really pours down like this, that verb is",
           "outro": "by the way — way more vivid than just saying it's raining."
         }
       ],
       [
         {
-          "en": "Big puddles,"
+          "en": "Big"
         },
         {
           "w": "puddles"
         },
         {
-          "en": "are already forming along the wet street,"
+          "en": ", puddles, are already spreading along"
         },
         {
           "w": "wet_street"
         },
         {
-          "en": "as the cars,"
-        },
-        {
-          "w": "cars"
-        },
-        {
-          "en": "hiss past through the spray. Standing right beside me under the canopy, a stranger,"
+          "en": ", the wet street, as cars hiss past throwing up little fans of spray. Right beside me under the shop awning,"
         },
         {
           "w": "a_stranger"
         },
         {
-          "en": "looks up at the sky and gives me a dry little smile,"
+          "en": ", a stranger, glances up at the sky and shoots me"
         },
         {
-          "w": "a_smile",
-          "pause": 220
+          "w": "a_smile"
+        },
+        {
+          "en": ", a dry little smile."
         }
       ],
       [
         {
-          "en": "Across the street someone dashes for the corner in a bright red coat,"
-        },
-        {
-          "w": "red_coat"
-        },
-        {
-          "en": "leaping over the curb to avoid wet shoes,"
-        },
-        {
-          "w": "footprints"
-        },
-        {
-          "en": "— honestly impressive athleticism."
+          "en": "Across the intersection someone in a bright red coat makes a heroic sprint for the corner, leaping cleanly over the curb like an Olympic hurdler just to save their sneakers."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "Look down at"
+          "en": "Down in"
         },
         {
           "w": "puddles",
           "raw": true
         },
         {
-          "en": "and every neon sign has a shaky reflection dancing across the pavement."
-        },
-        {
-          "bonus": "a_reflection",
-          "intro": "A reflection is",
-          "outro": "by the way — nice visual word when the whole street turns glossy."
+          "en": "every neon shop sign turns into a wobbly glowing watercolor stretching across the pavement."
         }
       ],
       [
         {
-          "en": "Up above, the dark clouds,"
+          "en": "Wait, look up on the far side of the block — the dark clouds are already splitting open and it's"
         },
         {
-          "w": "clouds"
+          "w": "clearing_up"
         },
         {
-          "en": "are already breaking open on the far side — it's clearing up,"
-        },
-        {
-          "w": "clearing_up",
-          "pause": 200
-        },
-        {
-          "en": "and that clean fresh air,"
-        },
-        {
-          "w": "fresh_air"
-        },
-        {
-          "en": "after a quick shower hits so nicely."
+          "en": ", clearing up fast. That clean fresh smell right after a quick shower hits so nicely."
         }
       ],
       [
         {
-          "en": "The"
+          "en": "Right next to me,"
         },
         {
           "w": "a_stranger",
           "raw": true
         },
         {
-          "en": "next to me tests the air with one hand, gives another quick"
+          "en": "sticks a hand out to test the drizzle, gives one last"
         },
         {
           "w": "a_smile",
           "raw": true
         },
         {
-          "en": "and steps back out onto"
+          "en": ", and steps back out onto"
         },
         {
           "w": "wet_street",
           "raw": true
+        },
+        {
+          "en": "."
         }
       ]
     ],
@@ -4505,128 +3790,96 @@
     "arcA": [
       [
         {
-          "en": "I just dumped a warm pile of clean clothes,"
+          "en": "I just dumped a warm mountain of"
         },
         {
           "w": "clean_clothes"
         },
         {
-          "en": "right onto the bed,"
+          "en": ", fresh clean clothes, straight onto"
         },
         {
           "w": "the_bed"
         },
         {
-          "en": "before I lose motivation to fold them."
+          "en": ", the bed, so I'm legally forced to deal with them before bedtime."
         },
         {
           "bonus": "to_fold",
-          "intro": "To fold clothes is",
-          "outro": "by the way — super practical home verb."
-        },
-        {
-          "en": "First up is a soft shirt,"
-        },
-        {
-          "w": "a_shirt"
-        },
-        {
-          "en": "still slightly warm,"
-        },
-        {
-          "w": "warm",
-          "pause": 200
+          "intro": "Oh, to fold laundry is",
+          "outro": "by the way — never exciting, slightly better with music on."
         }
       ],
       [
         {
-          "en": "A great old song,"
+          "en": "Right on cue"
         },
         {
           "w": "a_song"
         },
         {
-          "en": "comes on over the speaker,"
+          "en": ", an old favorite song, comes on over the speaker. I grab"
         },
         {
-          "w": "the_radio"
+          "w": "a_shirt"
         },
         {
-          "en": "while I shake out my favorite gray sweater —"
+          "en": ", a soft shirt still warm from the dryer, then shake out"
         },
         {
           "w": "a_sweater"
         },
         {
-          "en": "faded"
-        },
-        {
-          "w": "gray"
-        },
-        {
-          "en": "— and smooth the sleeves out flat."
+          "en": ", my faded gray sweater, and smooth the sleeves flat."
         }
       ],
       [
         {
-          "en": "Then I hit the pile of socks,"
+          "en": "Then of course I reach the pile of"
         },
         {
           "w": "socks"
         },
         {
-          "en": "and of course, true to the laws of physics, there is always one missing,"
+          "en": ", socks, and true to the laws of physics,"
         },
         {
-          "w": "one_missing",
-          "pause": 240
+          "w": "one_missing"
         },
         {
-          "en": "I genuinely think washing machines eat them for fuel."
+          "en": ", there's always one missing. I genuinely believe washing machines eat them for fuel."
         }
       ]
     ],
     "arcB": [
       [
         {
-          "en": "One"
+          "en": "Wait,"
         },
         {
           "w": "a_shirt",
           "raw": true
         },
         {
-          "en": "at the bottom came out a tiny bit wrinkled."
-        },
-        {
-          "bonus": "wrinkled",
-          "intro": "Wrinkled is",
-          "outro": "by the way — funny descriptive word that's great when you're packing or getting dressed."
-        },
-        {
-          "en": "Give it two hard shakes and call it good enough."
+          "en": "near the bottom came out a little crumpled — give it two dramatic snaps in the air and call it good enough."
         }
       ],
       [
         {
-          "en": "I carry the stacks over to the closet,"
+          "en": "I carry the neat little stacks over to"
         },
         {
           "w": "the_closet"
         },
         {
-          "en": "tuck"
+          "en": ", the closet, tuck"
         },
         {
           "w": "a_sweater",
           "raw": true
         },
         {
-          "en": "onto the shelf, and step back — the whole room suddenly looks neat,"
-        },
-        {
-          "w": "tidy",
-          "pause": 220
+          "en": "onto the shelf, and suddenly the whole bedroom looks like an adult lives here."
         }
       ],
       [
@@ -4638,14 +3891,14 @@
           "raw": true
         },
         {
-          "en": "while listening to"
+          "en": "with"
         },
         {
           "w": "a_song",
           "raw": true
         },
         {
-          "en": "makes you feel like you have your entire life sorted out."
+          "en": "playing makes you feel like your entire life is sorted out."
         }
       ]
     ],
@@ -4669,9 +3922,6 @@
     ]
   }
 ];
-  const BY_ID = Object.create(null);
-  for (const s of SCENES) BY_ID[s.id] = s;
-
   const PACKS = {
   "es-AR": {
     "cafe-window": {
@@ -14232,21 +13482,11 @@
     }
   }
 };
+  const BY_ID = Object.create(null);
+  for (const sc of SCENES) BY_ID[sc.id] = sc;
 
-  const api = {
-    VERSION,
-    SCENES,
-    BY_ID,
-    PACKS,
-    getScene(id) {
-      return BY_ID[String(id || "").trim()] || null;
-    },
-    getPack(lang, sceneId) {
-      const lp = PACKS[String(lang || "").trim()];
-      return (lp && lp[String(sceneId || "").trim()]) || null;
-    },
-  };
-
-  if (root && typeof root === "object") root.LS_MEANDER_SCENES = api;
+  const api = { VERSION, SCENES, PACKS, BY_ID };
+  if (root) root.LS_MEANDER_SCENES = api;
+  if (typeof globalThis !== "undefined") globalThis.LS_MEANDER_SCENES = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

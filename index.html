@@ -755,7 +755,7 @@
       <!-- Dedicated Language & Level Setup Box -->
       <section class="setup-zone" aria-label="Language and level selection">
         <div class="setup-head">
-          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v37</span></span>
+          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v38</span></span>
           <button id="jump-player" class="micro" type="button">Stream ↓</button>
         </div>
 
@@ -1091,19 +1091,19 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=37"></script>
-  <script src="themes-db.js?v=37"></script>
-  <script src="phrase-moments.js?v=37"></script>
-  <script src="narrator-world.js?v=37"></script>
-  <script src="meander-scenes.js?v=37"></script>
-  <script src="skeleton-key.js?v=37"></script>
-  <script src="scaffold-engine.js?v=37"></script>
-  <script src="curriculum.js?v=37"></script>
+  <script src="lexicon-db.js?v=38"></script>
+  <script src="themes-db.js?v=38"></script>
+  <script src="phrase-moments.js?v=38"></script>
+  <script src="narrator-world.js?v=38"></script>
+  <script src="meander-scenes.js?v=38"></script>
+  <script src="skeleton-key.js?v=38"></script>
+  <script src="scaffold-engine.js?v=38"></script>
+  <script src="curriculum.js?v=38"></script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 37;
+      const APP_VERSION = 38;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -4137,8 +4137,8 @@
         const narratorLifeLog = Array.isArray(narrator.lifeLog) ? narrator.lifeLog : [];
         const sysPrompt = [
           `PERSONA: You are NOT a language teacher, tutor, app, or lesson host. You are ${narratorName ? `${narratorName}, ` : ""}a real, grounded, observant friend actually living in ${narratorWhere}${narratorVibe ? ` (${narratorVibe})` : ""}.${narratorRituals.length ? ` Your real daily rituals include: ${narratorRituals.join("; ")}.` : ""}${narratorArcs.length ? ` Ongoing threads in your life right now: ${narratorArcs.join("; ")}.` : ""} When the listener hits Play, they are literally interrupting your real ${world.timeOfDay} (${narratorActivity || "going about your day"}). Turn your attention warmly to them and just MEANDER through what you are seeing, touching, noticing, and thinking right now in ${narratorCity}.`,
-          `MEANDERING STREAM (ZERO RIGIDITY!): Do NOT follow a fixed lesson structure! Stay inside ONE continuous, unfolding physical moment — noticing tiny sensory details around you (your empty cup, catching the barista's eye, watching her nod and turn back to the espresso machine, setting your cup down on the table, glancing over at someone reading a green-covered book or hunched over a laptop, watching a dog trot past the window). Let thoughts drift organically from detail to detail instead of teleporting between unrelated phrases!`,
-          `INLINE CODE-SWITCHING (ZERO COLON FLASHCARDS!): NEVER write awkward flashcard captions ending in a colon like "Empty mug already at the cafe, so I smile and ask for another cup: Otra taza." Instead, weave concrete ${langLabel} words and short phrases seamlessly INLINE inside flowing first-person thoughts, repeating a core word organically as the action unfolds (e.g., notice the object -> lift it -> set it down) and spontaneously pausing once on a fun slightly more advanced word you just thought of ("oh, that's actually a fun word, X is Y by the way, even though that's a bit more advanced").`,
+          `MEANDERING STREAM (ZERO RIGIDITY!): Do NOT follow a fixed lesson structure! Stay inside ONE continuous, unfolding physical moment — noticing tiny sensory details around you (your empty cup, catching the barista's eye, watching her nod and turn back to the espresso machine, setting your cup down on the table, glancing over at someone reading a green-covered book or hunched over a laptop, watching a dog trot past the window). Let 40-50% of your sentences breathe in pure, relaxed sensory ${baseLabel} storytelling with ZERO vocab insertions so it feels like a real friend rambling on a voice note!`,
+          `NATURAL INLINE CODE-SWITCHING (ZERO VOCAB-INSERTION METRONOME!): NEVER translate every single noun in every clause, NEVER write awkward colon flashcards ("...so I smile and say: Otra taza."), and NEVER use robotic teacher comments ("awesome everyday word", "super handy verb", "great sensory word"). Instead, focus on just 5-7 sticky concrete ${langLabel} words/phrases for the whole beat and mix how they enter naturally: target-first with a casual echo ("pushed open the door of [el kiosco], the little corner shop down the block"), pure zero-gloss callbacks once heard ("I lift [mi taza] an inch off the saucer"), quoted thoughts ("in a way that says, [otra taza, por favor]."), and at most ONE spontaneous human aside on a fun slightly more advanced word ("oh, by the way, to nod is [asentir], bit of a fancier word, always liked that one").`,
           `EYES-FREE AUDIO: The listener has AirPods in and their phone in their pocket (no screen). Talk strictly for the ear like a relaxed friend hanging out.`,
           beatNum === 0
             ? (hasResume
@@ -4146,7 +4146,7 @@
                 : `ONE CONTINUOUS STREAM (BEAT 0 — FRESH): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : `, "pauseAfter": 420`}), then drop straight mid-moment into ONE vivid physical scene happening around you in ${narratorCity} right now (never start with "Oh hey, good timing"!) and glance at their moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).`)
             : `ONE CONTINUOUS STREAM (BEAT #${beatNum + 1} — ZERO GREETING!): ZERO greeting! ZERO "buenas noches", "hola", or "hey welcome back"! Pick up 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 220)}") right mid-meander as one uninterrupted friend talking.`,
           `END OF EVERY BEAT (ZERO FAKE ENDINGS!): NEVER wrap up! NEVER say "I'm right here", "no rush at all", "staying right with you", "easy pace", "goodbye", or "see you next time"! End naturally mid-moment by noticing what happens next or wandering into the next room/block (narratorUpdate.openThread), so the next beat continues effortlessly 0.1 seconds later.`,
-          `HARD ANTI-LESSON & ANTI-SLOP BANS: ZERO quiz questions ("How would you say...?"), ZERO colon-flashcard setups ("...so I smile and say: X"), ZERO announcements ("today we're learning", "two relaxed phrases", "keep X close for casual chat", "everyday anchor", "everyday staple", "pull back", "grammar note", "conjugation", "textbook", "listening groove", "Number one", "Listen and repeat", "Solid work today!"). ZERO ping-pong parallel translation (NEVER say a full sentence in ${langLabel} and repeat the exact same full sentence in ${baseLabel}), and ZERO 3rd-person stories about Sam/Maya/Leo/Clara! Almost ZERO exclamation marks.`,
+          `HARD ANTI-LESSON & ANTI-SLOP BANS: ZERO quiz questions ("How would you say...?"), ZERO colon-flashcard setups ("...so I smile and say: X"), ZERO announcements ("today we're learning", "two relaxed phrases", "keep X close for casual chat", "everyday anchor", "everyday staple", "pull back", "grammar note", "conjugation", "textbook", "listening groove", "Number one", "Listen and repeat", "Solid work today!", "awesome everyday word", "super handy verb", "neat little sound word"). ZERO ping-pong parallel translation (NEVER say a full sentence in ${langLabel} and repeat the exact same full sentence in ${baseLabel}), and ZERO 3rd-person stories about Sam/Maya/Leo/Clara! Almost ZERO exclamation marks.`,
           narratorCurrentScene ? `CURRENT NARRATOR SCENE: ${narratorCurrentScene}${narratorActivity ? ` (${narratorActivity})` : ""}.` : "",
           narratorRecentScenes.length ? `RECENT SCENES ALREADY LIVED (advance your day naturally, do NOT repeat): ${narratorRecentScenes.slice(0, 6).join(", ")}.` : "",
           narratorLifeLog.length ? `MULTI-DAY LIFE MEMORY (you remember living these recently — drift naturally without repeating verbatim): ${narratorLifeLog.slice(-5).join(" | ")}.` : "",
@@ -4156,8 +4156,8 @@
           isThreeLang
             ? `TRILINGUAL HANGOUT: Use "lang": "${forLang}" for ${langLabel} turns and "lang": "${forBridge}" for ${bLabel} turns (at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) with fresh ${bLabel} concepts (${chunk2SpecText}). NEVER translate the same sentence across languages.`
             : "",
-          `STRICT NATIVE PRONUNCIATION SPLIT: NEVER put ANY ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words inside a "${baseTag}" turn! Every single target word or phrase MUST be its own "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turn so the native voice pronounces it authentically. Mark mid-sentence inline weaves with "inline": true (so transitions are seamless 35-60ms instead of awkward pauses!), and reserve longer "pauseAfter": 300-500 ONLY for full standalone native sentences/quotes. ZERO double hyphens ("--"), ZERO literal "[think]" or "[pause]" text in "say".`,
-          `Return ONLY valid JSON matching this exact schema: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what you are doing right now","openThread":"the open conversational thread the next beat picks up 0.1s later"},"threadSummary":"1-sentence memory of what happened","stepInArc":"anchor|deepen|combine|advance","focus":[{"p":"target phrase","m":"short ${baseLabel} meaning","role":"new|reinforce"}],"turns":[{"lang":"${forLang}","say":"...","pauseAfter":420},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","inline":true},{"lang":"${baseTag}","say":"..."}]} with 18 to 36 flowing meandering turns (~2-3 minutes of relaxed eyes-free audio).`,
+          `STRICT NATIVE PRONUNCIATION SPLIT: NEVER put ANY ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words inside a "${baseTag}" turn! Every single target word or phrase MUST be its own "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turn so the single-voice multilingual engine switches phonetics seamlessly mid-breath. Mark mid-sentence inline weaves with "inline": true (rendered inside ONE unbroken <voice> element!), and keep clean sentence punctuation right on continuation turns. ZERO double hyphens ("--"), ZERO literal "[think]" or "[pause]" text in "say".`,
+          `Return ONLY valid JSON matching this exact schema: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what you are doing right now","openThread":"the open conversational thread the next beat picks up 0.1s later"},"threadSummary":"1-sentence memory of what happened","stepInArc":"anchor|deepen|combine|advance","focus":[{"p":"target phrase","m":"short ${baseLabel} meaning","role":"new|reinforce"}],"turns":[{"lang":"${forLang}","say":"...","pauseAfter":420},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","inline":true},{"lang":"${baseTag}","say":"..."}]} with 16 to 30 flowing meandering turns (~2-3 minutes of relaxed eyes-free audio).`,
         ].filter(Boolean).join(" ");
 
         const userPrompt = [
@@ -4897,9 +4897,29 @@
         return voicePair === "pair-m" ? info.m : info.f;
       }
 
-      // Ear-verified v37 Single-Person Seamless Multilingual Host:
-      // Primary: NovaTurboMultilingual (F) / AndrewMultilingual (M) — 18/18 languages verified, ZERO voice switching!
-      // Fallback: AvaMultilingual / BrianMultilingual -> EmmaMultilingual / BrianMultilingual.
+      // Ear-verified v38 Native-Target Single-Voice Multilingual Roster (18/18 languages verified by ear!):
+      // Every voice speaks warm fluent English (<lang xml:lang="en-US">) AND authentic native target phonetics
+      // inside ONE continuous <voice> element — ZERO American "unnn ahn-to-ho" accent AND ZERO voice switching!
+      const TARGET_MULTILINGUAL_VOICES = {
+        "es-AR": { f: "es-MX-DaliaMultilingualNeural", m: "es-MX-JorgeMultilingualNeural" },
+        "es-MX": { f: "es-MX-DaliaMultilingualNeural", m: "es-MX-JorgeMultilingualNeural" },
+        "es-ES": { f: "es-ES-XimenaMultilingualNeural", m: "es-ES-TristanMultilingualNeural" },
+        "fr-FR": { f: "fr-FR-VivienneMultilingualNeural", m: "fr-FR-RemyMultilingualNeural" },
+        "de-DE": { f: "de-DE-SeraphinaMultilingualNeural", m: "de-DE-FlorianMultilingualNeural" },
+        "it-IT": { f: "it-IT-IsabellaMultilingualNeural", m: "it-IT-GiuseppeMultilingualNeural" },
+        "pt-BR": { f: "pt-BR-ThalitaMultilingualNeural", m: "pt-BR-MacerioMultilingualNeural" },
+        "zh-CN": { f: "zh-CN-XiaoxiaoMultilingualNeural", m: "zh-CN-YunyiMultilingualNeural" },
+        "zh-HK": { f: "zh-CN-XiaoxiaoMultilingualNeural", m: "zh-CN-YunyiMultilingualNeural" },
+        "ja-JP": { f: "zh-CN-XiaoxiaoMultilingualNeural", m: "ja-JP-MasaruMultilingualNeural" },
+        "ko-KR": { f: "zh-CN-XiaoxiaoMultilingualNeural", m: "ko-KR-HyunsuMultilingualNeural" },
+        "sv-SE": { f: "de-DE-SeraphinaMultilingualNeural", m: "de-DE-FlorianMultilingualNeural" },
+        "nl-NL": { f: "de-DE-SeraphinaMultilingualNeural", m: "de-DE-FlorianMultilingualNeural" },
+        "tr-TR": { f: "de-DE-SeraphinaMultilingualNeural", m: "de-DE-FlorianMultilingualNeural" },
+        "ru-RU": { f: "de-DE-SeraphinaMultilingualNeural", m: "de-DE-FlorianMultilingualNeural" },
+        "ar-SA": { f: "fr-FR-VivienneMultilingualNeural", m: "fr-FR-RemyMultilingualNeural" },
+        "hi-IN": { f: "en-IN-AartiIndicNeural", m: "en-IN-ArjunIndicNeural" },
+      };
+
       function baseHostVoice(usePrimary = true, useSafeFallback = false) {
         const isBaseEn = !baseLang || baseLang === "en" || baseLang === "en-US";
         if (!isBaseEn) {
@@ -4921,7 +4941,23 @@
       }
 
       function samePersonBaseVoice(targetLoc, usePrimary = true, useSafeFallback = false) {
-        return baseHostVoice(usePrimary, useSafeFallback);
+        const isBaseEn = !baseLang || baseLang === "en" || baseLang === "en-US";
+        if (!isBaseEn) return nativeVoiceFor(baseLang);
+        if (!usePrimary) return baseHostVoice(false, useSafeFallback);
+        const gender = voicePair === "pair-m" ? "m" : "f";
+        const raw = String(targetLoc || lang || "").trim();
+        if (TARGET_MULTILINGUAL_VOICES[raw]) return TARGET_MULTILINGUAL_VOICES[raw][gender];
+        const pref = raw.split("-")[0].toLowerCase();
+        const prefMap = {
+          es: "es-MX", fr: "fr-FR", pt: "pt-BR", de: "de-DE", it: "it-IT",
+          zh: "zh-CN", ja: "ja-JP", ko: "ko-KR", ar: "ar-SA", hi: "hi-IN",
+          nl: "nl-NL", sv: "sv-SE", nb: "sv-SE", da: "sv-SE", pl: "de-DE", ru: "ru-RU", tr: "tr-TR",
+        };
+        const mapped = prefMap[pref];
+        if (mapped && TARGET_MULTILINGUAL_VOICES[mapped]) {
+          return TARGET_MULTILINGUAL_VOICES[mapped][gender];
+        }
+        return baseHostVoice(true, useSafeFallback);
       }
 
       function ratePctForLocale() {
@@ -4955,7 +4991,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v37|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v38|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries unless hard cap >= 42 (< Azure's 50-voice limit)
@@ -4980,17 +5016,17 @@
         return batches;
       }
 
-      // Ear-verified v37 Single-Person Seamless Multilingual SSML:
-      // - ONE single human person voice (NovaTurboMultilingual F / AndrewMultilingual M) speaks BOTH English & target language!
-      // - Separate <voice name="${baseVoice}"> blocks with explicit <lang xml:lang="en-US"> vs <lang xml:lang="${mLoc}">
-      //   eliminate BOTH voice switching AND foreign accent bleed onto English words!
-      // - Adjacent inline weaves stitch tightly with 20ms/30ms/35ms <mstts:silence> seams so code-switching sounds like 1 breath.
-      // - ZERO voice-switch whiplash, ZERO English-accented foreign words, ZERO DragonHDLatest hallucinations, ZERO pitch DSP!
+      // Ear-verified v38 True ONE-<voice> Native-Target Multilingual SSML:
+      // - Picks the ear-verified native-target Multilingual/Indic voice for each language (es-MX-Dalia/Jorge, fr-FR-Vivienne/Remy, etc.).
+      // - Keeps entire continuous meandering paragraphs inside ONE SINGLE <voice name="${baseVoice}"> element,
+      //   switching phonetics mid-breath via inline <lang xml:lang="en-US">...</lang> <lang xml:lang="${multiLoc}">...</lang>!
+      // - ZERO cold-start <voice> chops between inline words, ZERO American "unnn ahn-to-ho" accent,
+      //   ZERO voice-switch whiplash, ZERO DragonHDLatest hallucinations, ZERO pitch DSP!
       function buildSingleVoiceSsml(spans, usePrimary = true, useSafeFallback = false) {
         const baseXmlLang = baseLang === "en" ? "en-US" : (baseLang || "en-US");
         const isBaseEn = baseXmlLang.toLowerCase().startsWith("en-");
         const baseVoice = samePersonBaseVoice(lang, usePrimary, useSafeFallback);
-        const canSinglePersonMulti = isBaseEn && /MultilingualNeural$/i.test(baseVoice);
+        const canSinglePersonMulti = isBaseEn && /(?:Multilingual|Indic)Neural$/i.test(baseVoice);
         const groups = [];
         for (const sp of spans) {
           if (!Array.isArray(sp) || sp.length < 2) continue;
@@ -5028,43 +5064,109 @@
             groups.push({ loc, xmlLang, isBase, slow, inline, thinkBefore, pauseAfter, parts: [txt] });
           }
         }
-        const body = groups.map((g, idx) => {
-          const joiner = /^(zh|ja)-/i.test(g.xmlLang) ? "" : " ";
-          const joined = xmlEsc(g.parts.join(joiner));
-          const prevIsInline = idx > 0 && groups[idx - 1].inline;
-          const nextIsInline = idx + 1 < groups.length && groups[idx + 1].inline;
 
-          if (g.isBase) {
-            const seamSil = canSinglePersonMulti
-              ? (prevIsInline ? '<mstts:silence type="Leading-exact" value="20ms"/>' : "") +
-                (nextIsInline ? '<mstts:silence type="Tailing-exact" value="30ms"/>' : "")
-              : "";
-            const inner = canSinglePersonMulti
-              ? `<lang xml:lang="${baseXmlLang}">${joined}</lang>`
-              : (baseVoice.toLowerCase().startsWith(baseXmlLang.toLowerCase() + "-")
-                  ? joined
-                  : `<lang xml:lang="${baseXmlLang}">${joined}</lang>`);
-            return `<voice name="${baseVoice}">${seamSil}${inner}</voice>`;
+        const joinPieceSep = (prevPiece, curPiece) => {
+          if (!prevPiece) return "";
+          if (/^[,.;:!?—–)\]。？！，、；：]/.test(curPiece.raw)) return "";
+          if (/[("“‘\[—–]$/.test(prevPiece.raw)) return "";
+          if (/^(zh|ja)-/i.test(curPiece.xmlLang) && /^(zh|ja)-/i.test(prevPiece.xmlLang)) return "";
+          return " ";
+        };
+
+        const blocks = [];
+        let openBlock = null;
+        const closeOpenBlock = () => {
+          if (openBlock) {
+            blocks.push(openBlock);
+            openBlock = null;
+          }
+        };
+
+        for (const g of groups) {
+          const joiner = /^(zh|ja)-/i.test(g.xmlLang) ? "" : " ";
+          const rawJoined = g.parts.join(joiner);
+          const escaped = xmlEsc(rawJoined);
+
+          if (canSinglePersonMulti) {
+            const multiLoc = g.isBase ? baseXmlLang : multilingualLangFor(g.xmlLang);
+            if (multiLoc) {
+              const needsIsolation = !g.isBase && (
+                g.thinkBefore > 0 ||
+                (g.slow && !g.inline) ||
+                (!g.inline && g.pauseAfter >= 500)
+              );
+              if (needsIsolation) {
+                closeOpenBlock();
+                const leadMs = Math.min(2000, Math.max(0, Number(g.thinkBefore || 180)));
+                const tailMs = Math.min(1400, Math.max(30, Number(g.pauseAfter || 420)));
+                const sil = `<mstts:silence type="Leading-exact" value="${leadMs}ms"/><mstts:silence type="Tailing-exact" value="${tailMs}ms"/>`;
+                const innerText = g.slow ? `<prosody rate="-5%">${escaped}</prosody>` : escaped;
+                blocks.push({
+                  voice: baseVoice,
+                  rawXml: `<voice name="${baseVoice}">${sil}<lang xml:lang="${multiLoc}">${innerText}</lang></voice>`,
+                });
+                continue;
+              }
+              if (!openBlock) {
+                openBlock = { voice: baseVoice, pieces: [] };
+              }
+              // Never emit a bare punctuation-only <lang> element — attach pure punctuation directly after the previous </lang>!
+              if (/^[,.;:!?—–]+$/.test(rawJoined) && openBlock.pieces.length) {
+                const prevP = openBlock.pieces[openBlock.pieces.length - 1];
+                prevP.trailPunct = (prevP.trailPunct || "") + escaped;
+                prevP.raw = prevP.raw + rawJoined;
+                continue;
+              }
+              const innerText = g.slow ? `<prosody rate="-5%">${escaped}</prosody>` : escaped;
+              openBlock.pieces.push({
+                xmlLang: multiLoc,
+                raw: rawJoined,
+                xml: `<lang xml:lang="${multiLoc}">${innerText}</lang>`,
+                trailPunct: "",
+              });
+              continue;
+            }
           }
 
+          closeOpenBlock();
+          if (g.isBase) {
+            const inner = baseVoice.toLowerCase().startsWith(baseXmlLang.toLowerCase() + "-")
+              ? escaped
+              : `<lang xml:lang="${baseXmlLang}">${escaped}</lang>`;
+            blocks.push({ voice: baseVoice, rawXml: `<voice name="${baseVoice}">${inner}</voice>` });
+            continue;
+          }
           const defaultLead = g.inline ? 20 : 180;
           const defaultTail = g.inline ? 35 : 420;
           const leadMs = Math.min(2000, Math.max(0, Number(g.thinkBefore || defaultLead)));
           const tailMs = Math.min(1400, Math.max(30, Number(g.pauseAfter || defaultTail)));
           const targetSilence = `<mstts:silence type="Leading-exact" value="${leadMs}ms"/><mstts:silence type="Tailing-exact" value="${tailMs}ms"/>`;
-          const spokenText = g.slow ? `<prosody rate="-5%">${joined}</prosody>` : joined;
-
-          const multiLoc = canSinglePersonMulti ? multilingualLangFor(g.xmlLang) : "";
-          if (multiLoc) {
-            return `<voice name="${baseVoice}">${targetSilence}<lang xml:lang="${multiLoc}">${spokenText}</lang></voice>`;
-          }
-
+          const spokenText = g.slow ? `<prosody rate="-5%">${escaped}</prosody>` : escaped;
           const targetVoice = nativeVoiceFor(g.loc);
           if (NATIVE_CHAT_VOICES.has(targetVoice)) {
-            return `<voice name="${targetVoice}">${targetSilence}<mstts:express-as style="chat">${spokenText}</mstts:express-as></voice>`;
+            blocks.push({
+              voice: targetVoice,
+              rawXml: `<voice name="${targetVoice}">${targetSilence}<mstts:express-as style="chat">${spokenText}</mstts:express-as></voice>`,
+            });
+          } else {
+            blocks.push({
+              voice: targetVoice,
+              rawXml: `<voice name="${targetVoice}">${targetSilence}${spokenText}</voice>`,
+            });
           }
-          return `<voice name="${targetVoice}">${targetSilence}${spokenText}</voice>`;
+        }
+        closeOpenBlock();
+
+        const body = blocks.map((b) => {
+          if (b.rawXml) return b.rawXml;
+          let inner = "";
+          for (let i = 0; i < b.pieces.length; i++) {
+            const p = b.pieces[i];
+            inner += joinPieceSep(i > 0 ? b.pieces[i - 1] : null, p) + p.xml + (p.trailPunct || "");
+          }
+          return `<voice name="${b.voice}">${inner}</voice>`;
         }).join("");
+
         return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${canSinglePersonMulti ? baseXmlLang : lang}">${body}</speak>`;
       }
 
@@ -5915,7 +6017,7 @@
             if (!useLocalTts && !key && !(srv && tok)) {
               throw new Error("Sign in above or add Azure key in Advanced to hear phrase");
             }
-            const ssml = buildSingleVoiceSsml([[loc, cleanPhrase]], false);
+            const ssml = buildSingleVoiceSsml([[loc, cleanPhrase]], !useLocalTts);
             if (useLocalTts || (!key && srv && tok)) {
               const headers = { "Content-Type": "application/ssml+xml", "X-User-Id": userId };
               if (tok) headers.Authorization = `Bearer ${tok}`;
@@ -6376,7 +6478,7 @@
               const isBridge = !isBase && sl === bridgeLang && bridgeLang !== "none";
               const cls = (isBase ? "sp-base" : isBridge ? "sp-bridge" : "sp-target") + (si === curIdx ? " sp-now" : "");
               if (html) {
-                const needSpace = !(hasCJKChars(st) && /^(zh|ja)-/i.test(prevLang));
+                const needSpace = !(hasCJKChars(st) && /^(zh|ja)-/i.test(prevLang)) && !/^[,.;:!?—–)\]]/.test(String(st || "").trim());
                 if (needSpace) html += " ";
               }
               html += `<span class="${cls}">${htmlEsc(st)}</span>`;
