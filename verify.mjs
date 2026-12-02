@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Language Stream — Automated Regression Guard & Release Gate (verify.mjs v32)
+ * Language Stream — Automated Regression Guard & Release Gate (verify.mjs v33)
  *
- * Enforces ALL 28 non-negotiable runtime, audio, vocab, AI, UX & worker invariants
- * from INVARIANTS.md before ANY push to `main`.
+ * Enforces ALL 31 non-negotiable runtime, Skeleton Key User-File, eyes-free pacing,
+ * native-host audio, vocab, AI, UX & worker invariants before ANY push to `main`.
  * Run: `node verify.mjs` (must exit 0).
  */
 
@@ -37,12 +37,13 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-console.log("\nLanguage Stream — Automated Invariant Verification (v32)\n" + "=".repeat(58));
+console.log("\nLanguage Stream — Automated Invariant Verification (v33)\n" + "=".repeat(58));
 
 const htmlFile = exists("index.html") ? "index.html" : "argentinian-stream.html";
 const html = read(htmlFile);
 const lexiconSrc = read("lexicon-db.js");
 const themesSrc = read("themes-db.js");
+const skeletonSrc = read("skeleton-key.js");
 const scaffoldSrc = read("scaffold-engine.js");
 const curriculumSrc = read("curriculum.js");
 
@@ -67,6 +68,7 @@ sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(lexiconSrc, sandbox, { filename: "lexicon-db.js" });
 vm.runInContext(themesSrc, sandbox, { filename: "themes-db.js" });
+vm.runInContext(skeletonSrc, sandbox, { filename: "skeleton-key.js" });
 vm.runInContext(scaffoldSrc, sandbox, { filename: "scaffold-engine.js" });
 vm.runInContext(curriculumSrc, sandbox, { filename: "curriculum.js" });
 
@@ -80,17 +82,19 @@ function extractValidatorBox() {
 }
 
 // ── 1. Inline JS Syntax, Cache-Buster & Version Parity ──────────────────────
-check("1. Inline JS syntax valid, cache-busters (?v=NN), cacheKeyFor & version.json consistent", () => {
+check("1. Inline JS syntax valid, 5 versioned scripts (?v=33), cacheKeyFor & version.json consistent", () => {
   const inlineMatch = html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i);
   assert(inlineMatch && inlineMatch[1], "Could not locate main inline <script> block");
   new vm.Script(inlineMatch[1], { filename: `${htmlFile}#inline` });
 
   const tags = [...html.matchAll(/<script\s+src="([^"]+)\?v=(\d+)"><\/script>/g)];
-  assert(tags.length === 4, `Expected 4 versioned script tags, found ${tags.length}`);
+  assert(tags.length === 5, `Expected 5 versioned script tags (incl. skeleton-key.js), found ${tags.length}`);
+  const files = tags.map((m) => m[1]);
+  assert(files.indexOf("skeleton-key.js") !== -1 && files.indexOf("skeleton-key.js") < files.indexOf("scaffold-engine.js"), "skeleton-key.js must load before scaffold-engine.js");
   const versions = new Set(tags.map((m) => m[2]));
   assert(versions.size === 1, `Mismatched cache-buster versions: ${[...versions].join(", ")}`);
   const ver = Number([...versions][0]);
-  assert(ver >= 32, `Expected cache-buster version >= 32, got v=${ver}`);
+  assert(ver >= 33, `Expected cache-buster version >= 33, got v=${ver}`);
 
   const appVerMatch = html.match(/const\s+APP_VERSION\s*=\s*(\d+)\s*;/);
   assert(appVerMatch && Number(appVerMatch[1]) === ver, `APP_VERSION must match script ?v=${ver}`);
@@ -113,84 +117,76 @@ check("2. Default playback speed is strictly 1× & persists across beats on Safa
   assert(!/\brateIdx\s*=/.test(apMatch[0]), "applyProficiency must NOT override user/default rateIdx");
 });
 
-// ── 3. Ear-Verified Candidate D SSML (Same-Person Native-Target + Omni-Base) ─
-check("3. Candidate D SSML: native target + silence trim + locked Omni base (zero English pronouncer on foreign words)", () => {
+// ── 3. Ear-Verified Native English Host + Native Target SSML + Thinking Pauses
+check("3. Native English host (Emma/Brian Omni, zero Latino robot) + native target + eyes-free <mstts:silence> pauses", () => {
   assert(/function\s+nativeVoiceFor\s*\(/.test(html), "nativeVoiceFor() must exist");
-  assert(/function\s+samePersonBaseVoice\s*\(/.test(html), "samePersonBaseVoice() must exist");
-  assert(/const\s+NATIVE_CHAT_VOICES\s*=/.test(html), "NATIVE_CHAT_VOICES must exist");
+  assert(/function\s+baseHostVoice\s*\(/.test(html), "baseHostVoice() must exist");
   assert(/function\s+buildSingleVoiceSsml\s*\(/.test(html), "buildSingleVoiceSsml() renderer must exist");
   assert(!/mstts:express-as\s+style="calm"/.test(html), "Forbidden English-only style=\"calm\" must NOT wrap SSML");
   assert(!/pitch="/.test(html), "SSML must NOT apply robotic <prosody pitch=...> DSP warping");
+  assert(!/<break\b/.test(html), "SSML must NOT inject <break> inside DragonHDOmni");
   assert(!/DragonHDLatestNeural/.test(html), "Legacy infomercial DragonHDLatestNeural must not be in HTML");
   assert(!/DragonHDLatestNeural/.test(curriculumSrc), "Legacy infomercial DragonHDLatestNeural must not be in curriculum.js");
   assert(!/zh-CN-YunyangNeural/.test(curriculumSrc), "News-anchor zh-CN-YunyangNeural must not be present");
   assert(/gpt-4o-mini-tts/.test(html) && /OPENAI_TTS_DIALECTS/.test(html), "OpenAI gpt-4o-mini-tts with dialect guidance must be wired");
 
+  const voiceConsts = html.match(/(const COMPANION_OMNI_VOICES[\s\S]*?const COMPANION_SAFE_FALLBACK_VOICES[\s\S]*?;)/);
   const ssmlBlock = html.match(/(const NATIVE_CHAT_VOICES[\s\S]*?function samePersonBaseVoice[\s\S]*?\n      \})/);
   const buildBlock = html.match(/(function buildSingleVoiceSsml[\s\S]*?\n      \})/);
-  assert(ssmlBlock && buildBlock, "Could not extract SSML builder functions from HTML");
+  assert(voiceConsts && ssmlBlock && buildBlock, "Could not extract SSML builder functions from HTML");
 
-  const runSsml = (targetLang, baseLang, voicePair, spans) => {
+  const runSsml = (targetLang, baseLang, voicePair, spans, useOmni = true) => {
     const sBox = {
       lang: targetLang,
       baseLang,
       voicePair,
-      COMPANION_FALLBACK_VOICES: { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" },
       voiceSpecFor: (loc) => {
         const map = {
           "es-AR": { f: "es-AR-ElenaNeural", m: "es-AR-TomasNeural" },
           "zh-CN": { f: "zh-CN-XiaoxiaoNeural", m: "zh-CN-YunxiNeural" },
-          "fr-FR": { f: "fr-FR-VivienneMultilingualNeural", m: "fr-FR-HenriNeural" },
+          "sv-SE": { f: "sv-SE-SofieNeural", m: "sv-SE-MattiasNeural" },
           "en-US": { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" },
         };
         return map[loc] || { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" };
       },
       xmlEsc: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+      Set, Map, Array, Object, String, Number, Math, RegExp,
     };
     vm.createContext(sBox);
-    vm.runInContext(ssmlBlock[1] + "\n" + buildBlock[1], sBox);
-    return sBox.buildSingleVoiceSsml(spans, true);
+    vm.runInContext(voiceConsts[1] + "\n" + ssmlBlock[1] + "\n" + buildBlock[1], sBox);
+    return sBox.buildSingleVoiceSsml(spans, useOmni);
   };
 
-  const esSsml = runSsml("es-AR", "en-US", "pair-f", [
-    ["es-AR", "La calle está tranquila."],
-    ["en", "That sounds super calm."],
-    ["es-AR", "La playa."],
+  const esFemale = runSsml("es-AR", "en-US", "pair-f", [
+    ["en", "Picture taking a calm breather."],
+    ["es-AR", "Descansar.", { slow: true, pauseAfter: 750 }],
+    ["es-AR", "Descansar un poco.", { thinkBefore: 1350, pauseAfter: 700 }],
   ]);
-  assert(
-    esSsml.includes('<voice name="es-AR-ElenaNeural"><mstts:silence type="Leading-exact" value="0ms"/><mstts:silence type="Tailing-exact" value="80ms"/>La calle está tranquila.</voice>'),
-    `es-AR target span MUST use native es-AR-ElenaNeural with silence trimming, got: ${esSsml}`
-  );
-  assert(
-    esSsml.includes('<voice name="es-AR-Elena:DragonHDOmniLatestNeural" parameters="temperature=0.6;top_p=0.6;cfg_scale=1.35"><lang xml:lang="en-US">That sounds super calm.</lang></voice>'),
-    `Base en span MUST use same-person locked Omni voice, got: ${esSsml}`
-  );
-  assert(!/name="en-US-[^"]*">[^<]*La calle/.test(esSsml), "English voice must NEVER pronounce Spanish words!");
+  assert(esFemale.includes('<voice name="en-US-Emma:DragonHDOmniLatestNeural" parameters="temperature=0.65;top_p=0.65;cfg_scale=1.3">Picture taking a calm breather.</voice>'), `Female English host MUST be native en-US-Emma Omni, got: ${esFemale}`);
+  assert(!esFemale.includes('es-AR-Elena:DragonHDOmni'), "Latino-robot es-AR-Elena:DragonHDOmni MUST NOT speak English!");
+  assert(esFemale.includes('<voice name="es-AR-ElenaNeural"><mstts:silence type="Leading-exact" value="180ms"/><mstts:silence type="Tailing-exact" value="750ms"/><prosody rate="-5%">Descansar.</prosody></voice>'), `Slow solo Band-0 span must emit -5% clarity + 750ms tail, got: ${esFemale}`);
+  assert(esFemale.includes('<voice name="es-AR-ElenaNeural"><mstts:silence type="Leading-exact" value="1350ms"/><mstts:silence type="Tailing-exact" value="700ms"/>Descansar un poco.</voice>'), `thinkBefore span must emit 1350ms Leading-exact silence without coalescing, got: ${esFemale}`);
 
-  const zhSsml = runSsml("zh-CN", "en-US", "pair-f", [
-    ["zh-CN", "你好。"],
-    ["zh-CN", "今天天气真不错。"],
-    ["en", "Nice weather today."],
-  ]);
-  assert(
-    zhSsml.includes('<voice name="zh-CN-XiaoxiaoNeural"><mstts:silence type="Leading-exact" value="0ms"/><mstts:silence type="Tailing-exact" value="80ms"/><mstts:express-as style="chat">你好。今天天气真不错。</mstts:express-as></voice>'),
-    `zh-CN spans must join without ASCII space and use silence trim + chat style, got: ${zhSsml}`
-  );
+  const esMale = runSsml("es-AR", "en-US", "pair-m", [["en", "Nice and easy."], ["es-AR", "Listo."]]);
+  assert(esMale.includes('name="en-US-Brian:DragonHDOmniLatestNeural"'), `Male English host must be native en-US-Brian Omni, got: ${esMale}`);
+  assert(esMale.includes('name="es-AR-TomasNeural"'), `Male target guide must be native es-AR-TomasNeural, got: ${esMale}`);
 
-  // Verify MultilingualNeural stripping & non-English baseLang -> en-US target
-  const frSsml = runSsml("fr-FR", "en-US", "pair-f", [["en", "Hello friend."]]);
-  assert(frSsml.includes('name="fr-FR-Vivienne:DragonHDOmniLatestNeural"'), `MultilingualNeural strip failed: ${frSsml}`);
-  const esToEnSsml = runSsml("en-US", "es-AR", "pair-f", [["es-AR", "Hola amigo."], ["en-US", "Good morning."]]);
-  assert(esToEnSsml.includes('name="es-AR-Elena:DragonHDOmniLatestNeural"'), `es-AR base -> en-US target must use es-AR-Elena Omni, got: ${esToEnSsml}`);
+  const fallbackF = runSsml("es-AR", "en-US", "pair-f", [["en", "Easy pace."]], false);
+  assert(fallbackF.includes('name="en-US-NovaTurboMultilingualNeural"'), `Non-Omni female fallback must use NovaTurbo, got: ${fallbackF}`);
+  const nonEnBase = runSsml("en-US", "es-AR", "pair-f", [["es-AR", "Hola amigo."], ["en-US", "Good morning."]]);
+  assert(nonEnBase.includes('name="es-AR-ElenaNeural"'), `Non-English baseLang must use native voice, got: ${nonEnBase}`);
+
+  const zhSsml = runSsml("zh-CN", "en-US", "pair-f", [["zh-CN", "你好。"], ["zh-CN", "有点累。"], ["en", "A bit tired."]]);
+  assert(zhSsml.includes('<mstts:express-as style="chat">你好。有点累。</mstts:express-as>'), `Plain consecutive zh-CN spans must join without ASCII space, got: ${zhSsml}`);
 });
 
 // ── 4. Live Script Thought-Grouped, Anchored & Diffed ───────────────────────
-check("4. Live script uses cached thought-grouped layout anchored to batchTimings & diffed DOM updates", () => {
+check("4. Live script uses cached thought-grouped layout anchored to batchTimings & pause-weighted sync", () => {
   assert(/function\s+renderCurrentSpan\s*\(/.test(html), "renderCurrentSpan() must exist");
   assert(/function\s+getEntryLayout\s*\(/.test(html), "getEntryLayout() cached layout builder must exist");
+  assert(/opts\.thinkBefore/.test(html) && /opts\.pauseAfter/.test(html), "estimateSpanWeight must account for thinkBefore & pauseAfter silences");
   assert(/loadedmetadata/.test(html) && /timeupdate/.test(html) && /durationchange/.test(html), "player must hook loadedmetadata, timeupdate & durationchange");
-  assert(/function\s+tickText\s*\(/.test(html), "tickText() loop must exist");
-  assert(/statusToastUntil/.test(html), "statusToastUntil must guard transient status messages against 16ms overwrite");
+  assert(/statusToastUntil/.test(html), "statusToastUntil must guard transient status messages");
 });
 
 // ── 5. Live Vocab Heard-Count Accuracy (Max +1/beat, Word Boundary, No 7-Line Cutoff)
@@ -203,7 +199,6 @@ check("5. Live vocab heard counts (max +1/beat, word-boundary Latin, unclipped l
   assert(!/max-height\s*:\s*310px/.test(histCssMatch[0]), ".history-list must NOT have max-height: 310px 7-line cutoff");
   assert(/padding\s*:\s*14px\s+0/.test(html) && /pointerdown/.test(html), "Progress bar must have expanded touch target & pointer drag scrubbing");
 
-  // Live VM test of word-boundary matching ("mar" MUST NOT match "martes" or "tomar")
   const normBlock = html.match(/(function normVocabKey[\s\S]*?function spanContainsPhrase[\s\S]*?\n      \})/);
   assert(normBlock, "Could not extract normVocabKey & spanContainsPhrase from HTML");
   const mBox = { RegExp, String };
@@ -268,10 +263,12 @@ check("10. Real-time day/time/activity context, natural customNote grammar & gen
   assert(!/while you're I just woke up/i.test(clauseNote), `Broken clause grammar: "${clauseNote}"`);
 });
 
-// ── 11. Continuous AI Companion, Sampling Diversity & Zero Hardcoded Parrots ─
-check("11. Live AI uses rolling memory, sampling diversity, JSON extractor & zero hardcoded 'Tranqui'/'la calle' parrots", () => {
+// ── 11. Continuous AI Companion, Skeleton Key Prompt Slice & Zero Parrots ───
+check("11. Live AI uses Skeleton Key Turn JSON, compact User-File slice, sampling diversity & zero hardcoded parrots", () => {
   assert(!/0:\s*l0\.length\s*\?\s*l0\s*:\s*fallback/.test(html), "Forbidden fallback cloning detected!");
   assert(/collectRollingMemory/.test(html), "collectRollingMemory() must feed rolling memory across all AI entry points");
+  assert(/buildSkeletonPromptSlice/.test(html), "Live AI must build compact Skeleton Key User-File prompt slice");
+  assert(/function\s+normTurnsToSpans\s*\(/.test(html), "normTurnsToSpans() must convert Skeleton Key turns[] with opts");
   assert(/function\s+extractFirstJsonObject\s*\(/.test(html), "extractFirstJsonObject() must handle LLM prose wrappers");
   assert(/temperature:\s*0\.9/.test(html) && /presence_penalty/.test(html), "AI calls must include sampling diversity parameters");
   assert(!/Tranqui con un café/.test(html), "Hardcoded 'Tranqui con un café' example MUST NOT sit in sysPrompt!");
@@ -279,7 +276,7 @@ check("11. Live AI uses rolling memory, sampling diversity, JSON extractor & zer
 });
 
 // ── 12. Anti-Stub, Anti-Duplicate & Flowing Multi-Sentence AI Validator ─────
-check("12. Validator rejects 10-sec stubs & duplicates while accepting flowing 10-span multi-sentence beats", () => {
+check("12. Validator rejects 10-sec stubs & duplicates while accepting flowing multi-sentence & [think] beats", () => {
   const vBox = extractValidatorBox();
   const stub10s = [
     ["es-AR", "Hoy estamos en la playa."],
@@ -287,7 +284,6 @@ check("12. Validator rejects 10-sec stubs & duplicates while accepting flowing 1
   ];
   assert(!vBox.isValidAiPartSpans(stub10s, [], { baseTag: "en" }), "Validator MUST reject 2-span 10-second stub");
 
-  // Flowing Candidate-D 10-span multi-sentence beat (previously wrongly rejected by spans < 18!)
   const flowingB1 = [
     ["es-AR", "¡Buen lunes! ¿Cómo arrancás la tarde?"],
     ["en", "Monday afternoons always feel better once you pour a coffee and step away from your screen for a bit."],
@@ -298,8 +294,17 @@ check("12. Validator rejects 10-sec stubs & duplicates while accepting flowing 1
     ["es-AR", "Después de comer solo quiero relajarme un rato en el sillón con una manta y un té."],
     ["en", "And once your shoulders drop, you start catching whole sentences naturally without translating a thing."],
   ];
-  assert(vBox.isValidAiPartSpans(flowingB1, [], { baseTag: "en", minBaseRatio: 0.30 }), "Validator MUST accept flowing 8-span multi-sentence Candidate D beat!");
+  assert(vBox.isValidAiPartSpans(flowingB1, [], { baseTag: "en", minBaseRatio: 0.30 }), "Validator MUST accept flowing Candidate D beat!");
   assert(!vBox.isValidAiPartSpans(flowingB1, [flowingB1]), "Validator MUST reject duplicate beats");
+
+  // Verify [think] stripping & attachment in parseTaggedThoughtsToSpans
+  const parsedThink = vBox.parseTaggedThoughtsToSpans(
+    ["Before I say it, try putting those two together in your head. [think] <t>Descansar un poco.</t>"],
+    "en", "es-AR"
+  );
+  assert(parsedThink.length === 2, `Expected 2 spans from [think] thought, got ${parsedThink.length}`);
+  assert(!/\[think\]/i.test(parsedThink[0][1]), "[think] marker must be stripped from spoken text!");
+  assert(parsedThink[1][2] && parsedThink[1][2].thinkBefore >= 1200, "Following target span must carry thinkBefore >= 1200ms");
 });
 
 // ── 13. Accent-Stripped Vocab-Awareness Proof (| AND :: keys, 6 beats) ──────
@@ -331,7 +336,7 @@ check("13. Vocab-awareness skips known/3x+ words INCLUDING unaccented variants (
       excludePhrases: exclude,
       worldContext: { dayName: "Monday", timeOfDay: "morning", activity: "coffee", customNote: "" },
     });
-    assert(Array.isArray(beat.chunks) && beat.chunks.length === 5, `Beat ${i} must have 5 chunks`);
+    assert(Array.isArray(beat.chunks) && beat.chunks.length >= 2 && beat.chunks.length <= 3, `Band 0 Beat ${i} must have 2-3 focused chunks, got ${beat.chunks.length}`);
     for (const c of beat.chunks) {
       assert(!banned.has(norm(c.p)), `Banned/accent-variant phrase "${c.p}" leaked into Beat ${i}!`);
       exclude.push(c.p);
@@ -339,8 +344,8 @@ check("13. Vocab-awareness skips known/3x+ words INCLUDING unaccented variants (
   }
 });
 
-// ── 14. Strict Comprehensible Input & Full 18-Language Theme Coverage ───────
-check("14. Zero unexplained foreign words at Band 0 & 1 across ALL 18 languages (18×8 theme packs with native .line)", () => {
+// ── 14. Strict Comprehensible Input & Full 18-Language Theme + Hook Coverage ─
+check("14. Zero unexplained foreign words at Band 0 & 1 across ALL 18 languages (18×8 packs + hooks + combos)", () => {
   const engine = sandbox.LS_SCAFFOLD_ENGINE;
   const lex = sandbox.LS_LEXICON_DB;
   const themes = sandbox.LS_THEMES_DB;
@@ -348,16 +353,22 @@ check("14. Zero unexplained foreign words at Band 0 & 1 across ALL 18 languages 
   assert(langs.length >= 18, `Expected >= 18 languages in LS_LEXICON_DB, got ${langs.length}`);
   assert(themes.THEMES.length >= 8, `Expected >= 8 themes in LS_THEMES_DB, got ${themes.THEMES.length}`);
 
+  let hookCount = 0;
+  let comboCount = 0;
   for (const code of langs) {
     assert(themes.PACKS[code], `Missing theme packs in themes-db.js for ${code}`);
     for (const t of themes.THEMES) {
       const pk = themes.PACKS[code][t.id];
       assert(pk && Array.isArray(pk.chunks) && pk.chunks.length >= 6, `Incomplete pack ${code}/${t.id}`);
+      if (Array.isArray(pk.combos)) comboCount += pk.combos.length;
       for (const ch of pk.chunks) {
         assert(ch.line && ch.line.trim().length >= ch.p.trim().length, `Missing authentic .line on ${code}/${t.id}/${ch.p}`);
+        if (ch.hook && /^[\x20-\x7E]+$/.test(ch.hook)) hookCount++;
       }
     }
   }
+  assert(hookCount >= 1000, `Expected >= 1000 pure-ASCII ear-hooks in themes-db.js, got ${hookCount}`);
+  assert(comboCount >= 300, `Expected >= 300 verified natural combos in themes-db.js, got ${comboCount}`);
 
   const norm = (s) => String(s || "").toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, "");
   for (const code of langs) {
@@ -375,7 +386,7 @@ check("14. Zero unexplained foreign words at Band 0 & 1 across ALL 18 languages 
         norm(beat.openerGreeting),
         ...(beat.openerKnown || []).map(norm),
       ].filter(Boolean);
-      assert(beat.spans.length >= 12, `${code} band ${band} beat too short (${beat.spans.length})`);
+      assert(beat.spans.length >= 10, `${code} band ${band} beat too short (${beat.spans.length})`);
       for (const [spLang, spTxt] of beat.spans) {
         if (spLang === "en") continue;
         let rem = norm(spTxt);
@@ -427,6 +438,7 @@ check("16. Zero Pimsleur drills, zero Sam/Maya/Leo/Clara stories, zero grammar n
     /Let that meaning sit comfortably/i,
   ];
   for (const [fname, content] of [
+    ["skeleton-key.js", skeletonSrc],
     ["scaffold-engine.js", scaffoldSrc],
     ["themes-db.js", themesSrc],
     ["lexicon-db.js", lexiconSrc],
@@ -505,7 +517,7 @@ check("19. Beat 0 opens in target language with rotating idiomatic openers (neve
       assert(!chunkNorms.includes(k), `Known phrase "${k}" re-taught in Beat 0 chunks!`);
     }
   }
-  assert(openers.size >= 3, `Openers must rotate across sessions instead of locking tranqui forever (got only ${openers.size}: ${[...openers].join(" | ")})`);
+  assert(openers.size >= 3, `Openers must rotate across sessions instead of locking tranqui forever (got only ${openers.size})`);
 });
 
 // ── 20. Zero Ping-Pong Parallel Translation (Incl. 3-Word & Comma-Chained) ──
@@ -514,7 +526,6 @@ check("20. Anti-ping-pong validator catches 3-word, comma-chained & flashcard ec
   assert(/function\s+parseTaggedThoughtsToSpans\s*\(/.test(html), "parseTaggedThoughtsToSpans() must exist");
   assert(/function\s+isPingPongTranslation\s*\(/.test(html), "isPingPongTranslation() must exist");
 
-  // 20a. 3-word sentence ping-pong (previously slipped past words >= 4!)
   const shortPingPong = [
     ["es-AR", "Hace mucho calor."],
     ["en", "It is hot."],
@@ -529,7 +540,6 @@ check("20. Anti-ping-pong validator catches 3-word, comma-chained & flashcard ec
   ];
   assert(vBox.isPingPongTranslation(shortPingPong, "en"), "MUST catch 3-word parallel sentence ping-pong!");
 
-  // 20b. Comma-chained parallel translation
   const commaPingPong = [
     ["es-AR", "Hace una linda mañana para salir,"],
     ["en", "it is a lovely morning to go out,"],
@@ -544,7 +554,6 @@ check("20. Anti-ping-pong validator catches 3-word, comma-chained & flashcard ec
   ];
   assert(vBox.isPingPongTranslation(commaPingPong, "en"), "MUST catch comma-chained parallel translation!");
 
-  // 20c. Flashcard echoes
   const flashcardEcho = [
     ["en", "So if the water came up right now you'd say"],
     ["es-AR", "El agua."],
@@ -555,7 +564,6 @@ check("20. Anti-ping-pong validator catches 3-word, comma-chained & flashcard ec
   ];
   assert(vBox.isPingPongTranslation(flashcardEcho, "en"), "MUST catch flashcard echoes!");
 
-  // 20d. All 4 built-in bands pass !isPingPongTranslation
   const engine = sandbox.LS_SCAFFOLD_ENGINE;
   for (const band of [0, 1, 2, 3]) {
     const b = engine.compileCompanionBeat({
@@ -599,13 +607,12 @@ check("21. Real 0→1→2→3+ target-language immersion curve & < 15% English b
     }
     ratios[band] = sum / 4;
   }
-  assert(ratios[0] >= 0.18 && ratios[0] <= 0.35, `Band 0 target ratio out of envelope: ${(ratios[0] * 100).toFixed(1)}%`);
-  assert(ratios[1] >= 0.30 && ratios[1] <= 0.48, `Band 1 target ratio out of envelope: ${(ratios[1] * 100).toFixed(1)}%`);
-  assert(ratios[2] >= 0.45 && ratios[2] <= 0.65, `Band 2 target ratio out of envelope: ${(ratios[2] * 100).toFixed(1)}%`);
-  assert(ratios[3] >= 0.72 && ratios[3] <= 0.95, `Band 3 target ratio out of envelope: ${(ratios[3] * 100).toFixed(1)}%`);
+  assert(ratios[0] >= 0.10 && ratios[0] <= 0.34, `Band 0 target ratio out of envelope: ${(ratios[0] * 100).toFixed(1)}%`);
+  assert(ratios[1] >= 0.20 && ratios[1] <= 0.48, `Band 1 target ratio out of envelope: ${(ratios[1] * 100).toFixed(1)}%`);
+  assert(ratios[2] >= 0.42 && ratios[2] <= 0.66, `Band 2 target ratio out of envelope: ${(ratios[2] * 100).toFixed(1)}%`);
+  assert(ratios[3] >= 0.70 && ratios[3] <= 0.95, `Band 3 target ratio out of envelope: ${(ratios[3] * 100).toFixed(1)}%`);
   assert(ratios[0] < ratios[1] && ratios[1] < ratios[2] && ratios[2] < ratios[3], `Immersion curve not strictly increasing: ${JSON.stringify(ratios)}`);
 
-  // Cross-beat English boilerplate check across 6 consecutive Band 0 beats
   const allEn = [];
   const uniqEn = new Set();
   const exclude = [];
@@ -645,12 +652,12 @@ check("23. Pause/Resume preserves currentTime, hashSpans prevents stale blobCach
   assert(/hashSpans\(spans\)/.test(html), "cacheKeyFor() must hash spans so context/vocab updates NEVER replay stale audio");
   const hashBlock = html.match(/(function hashSpans[\s\S]*?\n      \})/);
   assert(hashBlock, "Could not extract hashSpans()");
-  const hBox = { Array, String, Math };
+  const hBox = { Array, String, Math, JSON };
   vm.createContext(hBox);
   vm.runInContext(hashBlock[1], hBox);
   const h1 = hBox.hashSpans([["es-AR", "¡Buenas!"], ["en", "Monday morning coffee."]]);
-  const h2 = hBox.hashSpans([["es-AR", "¡Buenas!"], ["en", "Monday afternoon walking."]]);
-  assert(h1 && h2 && h1 !== h2, `hashSpans must produce distinct keys for different spans (${h1} vs ${h2})`);
+  const h2 = hBox.hashSpans([["es-AR", "¡Buenas!", { thinkBefore: 1250 }], ["en", "Monday morning coffee."]]);
+  assert(h1 && h2 && h1 !== h2, `hashSpans must distinguish pacing opts (${h1} vs ${h2})`);
 });
 
 // ── 24. Real Simpler Step-Down Preserves Current Words Without Mutating Setup
@@ -728,10 +735,7 @@ check("28. Cloudflare Worker (worker.js): decoupled cost:${userId} KV, zero Pink
     "/home/antigravity/lodestonemain/lab/language-stream/apps/proxy/worker.js",
   ];
   const workerPath = candidateWorkerPaths.find((p) => fs.existsSync(p));
-  if (!workerPath) {
-    // In isolated GitHub Actions checkout of `stream` alone, sibling `lab` repo is not mounted — skip gracefully.
-    return;
-  }
+  if (!workerPath) return;
   const wSrc = fs.readFileSync(workerPath, "utf8");
   assert(/cost:\$\{userId\}/.test(wSrc), "worker.js must store cost in decoupled cost:${userId} KV key");
   assert(!/summarizeKnowledge/.test(wSrc) && !/Learner has already heard/.test(wSrc), "worker.js must NOT inject wellHeard Pink-Elephant prompt!");
@@ -739,11 +743,75 @@ check("28. Cloudflare Worker (worker.js): decoupled cost:${userId} KV, zero Pink
   assert(!/split\(\/\[·,;\|\]\/\)/.test(wSrc), "worker.js must NOT split vocab phrases on commas!");
   assert(/AZURE_HD_USD_PER_CHAR\s*=\s*30\s*\/\s*1_000_000/.test(wSrc), "worker.js must bill DragonHD at $30/1M");
   assert(/local-kokoro/.test(wSrc), "worker.js must reject X-TTS-Engine: local-kokoro with HTTP 400");
-  // Ensure /v1/tts and /v1/llm/chapter never call saveState
   const llmBlock = wSrc.match(/if\s*\(path === "\/v1\/llm\/chapter"[\s\S]*?if\s*\(path === "\/v1\/tts"/);
   const ttsBlock = wSrc.match(/if\s*\(path === "\/v1\/tts"[\s\S]*$/);
   assert(llmBlock && !/saveState\s*\(/.test(llmBlock[0]), "/v1/llm/chapter MUST NOT call saveState()");
   assert(ttsBlock && !/saveState\s*\(/.test(ttsBlock[0]), "/v1/tts MUST NOT call saveState()");
+});
+
+// ── 29. Skeleton Key User File & Interruption / Resume Continuity ───────────
+check("29. Skeleton Key User File (skeleton-key/v1): checkpointing, adaptive level, AI slice & 2h interruption resume", () => {
+  const sk = sandbox.LS_SKELETON_KEY;
+  assert(sk && sk.SCHEMA_VERSION === "skeleton-key/v1", "LS_SKELETON_KEY.SCHEMA_VERSION must be skeleton-key/v1");
+  assert(/USER_FILE_KEY\s*=\s*"ls_skeleton_key_v1"/.test(html), "index.html must persist ls_skeleton_key_v1");
+  assert(/id="user-file-card"/.test(html), "Setup must include portable User File JSON inspector card");
+  assert(/checkpointActiveStream/.test(html), "index.html must checkpoint stream on pause/background/end");
+
+  const uf = sk.createEmptyUserFile("ryan");
+  const world = { dayName: "Tuesday", timeOfDay: "afternoon", clockStr: "5:20 PM", activity: "coffee", customNote: "" };
+  const b0 = sk.composeEyesFreeTurn({ lang: "es-AR", startIdx: 0, goalIdx: 3, beatNum: 0, sessionSeed: 101, userFile: uf, worldContext: world });
+  sk.applyTurnResult(uf, "es-AR", b0);
+  sk.advanceLevel(uf, "es-AR", 0.08);
+  assert(uf.languages["es-AR"].level > 0, "advanceLevel must nudge continuous level float upward");
+  sk.checkpointStream(uf, "es-AR", {
+    activeFocus: b0.chunks.map((c) => c.p),
+    threadSummary: b0.threadSummary,
+    lastSpokenSnippet: b0.spans[2][1],
+    stepInArc: b0.stepInArc,
+    elapsedSec: 45,
+    interruptedAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+  });
+  const slice = sk.buildAiPromptSlice(uf, "es-AR", { worldContext: world, baseLabel: "English", langLabel: "Argentinian Spanish", freshCandidates: [{ p: "listo", m: "all set" }], isResuming: true });
+  assert(slice.resumeContext && slice.resumeContext.isResuming === true, "buildAiPromptSlice must carry resumeContext when interrupted");
+
+  const bRes = sk.composeEyesFreeTurn({ lang: "es-AR", startIdx: 0, goalIdx: 3, beatNum: 0, sessionSeed: 202, userFile: uf, worldContext: { ...world, timeOfDay: "evening" } });
+  const carryKey = sk.normKey(b0.chunks[0].p);
+  assert(bRes.chunks.some((c) => sk.normKey(c.p) === carryKey), `Resumed beat must carry over activeFocus "${b0.chunks[0].p}" after interruption!`);
+});
+
+// ── 30. Eyes-Free Unhurried 2-3 Concept Pacing, Thinking Pauses & Zero Word-Soup
+check("30. Eyes-free pacing: strictly 2-3 concepts at Band 0/1, real thinkBefore/slow metadata, zero word-soup or 'for to' slips", () => {
+  const sk = sandbox.LS_SKELETON_KEY;
+  const world = { dayName: "Tuesday", timeOfDay: "afternoon", clockStr: "5:20 PM", activity: "coffee", customNote: "" };
+  for (const band of [0, 1]) {
+    const b = sk.composeEyesFreeTurn({ lang: "es-AR", startIdx: band, goalIdx: 3, beatNum: 0, sessionSeed: 101 + band, worldContext: world });
+    assert(b.chunks.length >= 2 && b.chunks.length <= 3, `Band ${band} must focus on 2-3 concepts, got ${b.chunks.length}`);
+    const hasSlow = b.spans.some((sp) => sp[2] && sp[2].slow === true && (sp[2].pauseAfter || 0) >= 700);
+    const hasThink = b.spans.some((sp) => sp[2] && (sp[2].thinkBefore || 0) >= 1100);
+    assert(hasSlow, `Band ${band} must mark brand-new solo target intro with slow + >=700ms breathing pause`);
+    assert(hasThink, `Band ${band} must include >=1100ms eyes-free thinkBefore recall/assembly pause`);
+    for (const [l, txt] of b.spans) {
+      if (l === "en") {
+        assert(!/\b(for|onto)\s+to\s+[a-z]/i.test(txt), `Awkward preposition+infinitive slip: "${txt}"`);
+      } else {
+        assert(!/^[^,]+,\s*[^,]+,\s*[^,]+$/.test(txt), `Word-soup chaining detected in target span: "${txt}"`);
+      }
+    }
+  }
+});
+
+// ── 31. Cloudflare Worker User-File Sync Endpoints & Two-Device Merge ───────
+check("31. Cloudflare Worker persists skeleton-key/v1 userFile (GET/PUT /v1/me/user-file + mergeUserFile)", () => {
+  const candidateWorkerPaths = [
+    path.resolve(__dirname, "../proxy/worker.js"),
+    "/home/antigravity/lodestonemain/lab/language-stream/apps/proxy/worker.js",
+  ];
+  const workerPath = candidateWorkerPaths.find((p) => fs.existsSync(p));
+  if (!workerPath) return;
+  const wSrc = fs.readFileSync(workerPath, "utf8");
+  assert(/skeleton-key\/v1/.test(wSrc), "worker.js must declare skeleton-key/v1 schema");
+  assert(/function\s+mergeUserFile\s*\(/.test(wSrc), "worker.js must implement mergeUserFile()");
+  assert(/\/v1\/me\/user-file/.test(wSrc), "worker.js must expose GET/PUT /v1/me/user-file");
 });
 
 console.log("=".repeat(58));

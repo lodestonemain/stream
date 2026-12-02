@@ -416,6 +416,16 @@
       font-family: var(--mono); font-size: 9.5px; color: var(--dim);
       background: rgba(255,255,255,0.03); border-radius: 6px; padding: 4px 7px;
     }
+    .uf-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    }
+    .uf-acts {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    }
+    .uf-json-box {
+      display: none; flex-direction: column; gap: 6px; margin-top: 2px;
+    }
+    .uf-json-box.open { display: flex; }
     .btn-regen {
       width: 100%; height: 38px; border: 0; border-radius: 10px;
       background: linear-gradient(135deg, var(--accent), #2dd4bf);
@@ -745,7 +755,7 @@
       <!-- Dedicated Language & Level Setup Box -->
       <section class="setup-zone" aria-label="Language and level selection">
         <div class="setup-head">
-          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v32</span></span>
+          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v33</span></span>
           <button id="jump-player" class="micro" type="button">Stream ↓</button>
         </div>
 
@@ -821,6 +831,29 @@
               <span>✦ 3-language companion mode requires Live AI (OpenRouter / OpenAI key in Advanced).</span>
               <button id="connect-ai-key-btn" type="button">Connect AI Key</button>
             </div>
+          </div>
+        </div>
+
+        <!-- 4. Lightweight User File (skeleton-key/v1) Inspector -->
+        <div class="setup-card" id="user-file-card">
+          <div class="uf-head">
+            <span class="label">User File (skeleton-key/v1)</span>
+            <div class="uf-acts">
+              <button id="uf-view-btn" class="micro" type="button">View / Copy JSON</button>
+              <button id="uf-download-btn" class="micro" type="button">Download .json</button>
+              <button id="uf-import-btn" class="micro" type="button">Import JSON</button>
+              <input id="uf-import-file" type="file" accept=".json,application/json" style="display:none;" />
+            </div>
+          </div>
+          <div id="uf-summary" class="start-hint">Level 0.0 · 0 known · ready</div>
+          <div id="uf-json-box" class="uf-json-box">
+            <textarea id="uf-json-ta" class="vocab-ta" spellcheck="false" style="min-height:110px;" aria-label="User File JSON"></textarea>
+            <div class="uf-acts">
+              <button id="uf-copy-btn" class="micro" type="button">Copy JSON</button>
+              <button id="uf-apply-paste-btn" class="micro" type="button">Apply JSON</button>
+              <button id="uf-close-btn" class="micro" type="button">Close</button>
+            </div>
+            <div id="uf-msg" class="acct-msg"></div>
           </div>
         </div>
 
@@ -1058,15 +1091,16 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=32"></script>
-  <script src="themes-db.js?v=32"></script>
-  <script src="scaffold-engine.js?v=32"></script>
-  <script src="curriculum.js?v=32"></script>
+  <script src="lexicon-db.js?v=33"></script>
+  <script src="themes-db.js?v=33"></script>
+  <script src="skeleton-key.js?v=33"></script>
+  <script src="scaffold-engine.js?v=33"></script>
+  <script src="curriculum.js?v=33"></script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 32;
+      const APP_VERSION = 33;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -1087,6 +1121,7 @@
       const COST_KEY = "ls_v7_cost";
       const DEV_KEY = "ls_v7_device_id";
       const EXTRA_LANGS_KEY = "ls_v7_extra_langs";
+      const USER_FILE_KEY = "ls_skeleton_key_v1";
       const RATES = [1, 1.15, 0.85];
 
       // Language-native proficiency scales (7 tiers each, honest listening-hour benchmarks)
@@ -1388,29 +1423,131 @@
         const denom = Math.max(1, Math.min(setA.size, setB.size));
         return inter / denom >= 0.65;
       }
+      function cleanSpanOpts(raw) {
+        if (!raw || typeof raw !== "object") return null;
+        const out = {};
+        if (raw.slow === true) out.slow = true;
+        const pa = Number(raw.pauseAfter);
+        if (Number.isFinite(pa) && pa > 0) out.pauseAfter = Math.round(pa);
+        const tb = Number(raw.thinkBefore);
+        if (Number.isFinite(tb) && tb > 0) out.thinkBefore = Math.round(tb);
+        return Object.keys(out).length ? out : null;
+      }
       function parseTaggedThoughtsToSpans(thoughts, baseTag, targetLang, bridgeLang = "") {
         if (!Array.isArray(thoughts) || !thoughts.length) return [];
         const bTag = baseTag || "en";
         const out = [];
-        const tagRx = /<(t|b2)>([\s\S]*?)<\/\1>/gi;
+        const markerRx = /\[(?:think|pause)(?:\s*\d*\s*m?s?)?\]/gi;
+        const tokenRx = /<(t|b2)>([\s\S]*?)<\/\1>|\[(?:think|pause)(?:\s*\d*\s*m?s?)?\]/gi;
+        let pendingThink = false;
+        const pushPlainBase = (raw) => {
+          const clean = String(raw || "").replace(markerRx, " ").replace(/\s+/g, " ").trim();
+          if (clean) out.push([bTag, clean]);
+        };
         for (const rawItem of thoughts) {
           const para = String(rawItem || "").trim();
           if (!para) continue;
           let lastIdx = 0;
-          tagRx.lastIndex = 0;
+          tokenRx.lastIndex = 0;
           let m;
-          while ((m = tagRx.exec(para)) !== null) {
-            const before = para.slice(lastIdx, m.index).replace(/\s+/g, " ").trim();
-            if (before) out.push([bTag, before]);
-            const kind = m[1].toLowerCase();
-            const inner = String(m[2] || "").replace(/\s+/g, " ").trim();
-            if (inner) {
-              out.push([kind === "b2" && bridgeLang ? bridgeLang : targetLang, inner]);
+          while ((m = tokenRx.exec(para)) !== null) {
+            if (m.index > lastIdx) {
+              pushPlainBase(para.slice(lastIdx, m.index));
+            }
+            if (m[1]) {
+              const kind = m[1].toLowerCase();
+              const rawInner = String(m[2] || "");
+              const hasInnerLead = /^\s*\[(?:think|pause)(?:\s*\d*\s*m?s?)?\]/i.test(rawInner);
+              const hasInnerTrail = /\[(?:think|pause)(?:\s*\d*\s*m?s?)?\]\s*$/i.test(rawInner);
+              const inner = rawInner.replace(markerRx, " ").replace(/\s+/g, " ").trim();
+              if (inner) {
+                const loc = kind === "b2" && bridgeLang ? bridgeLang : targetLang;
+                let opts = null;
+                if (pendingThink || hasInnerLead) {
+                  opts = { thinkBefore: 1250, pauseAfter: 650 };
+                  pendingThink = false;
+                } else if (hasInnerTrail) {
+                  opts = { pauseAfter: 800 };
+                }
+                out.push(opts ? [loc, inner, opts] : [loc, inner]);
+              }
+            } else {
+              pendingThink = true;
             }
             lastIdx = m.index + m[0].length;
           }
-          const tail = para.slice(lastIdx).replace(/\s+/g, " ").trim();
-          if (tail) out.push([bTag, tail]);
+          if (lastIdx < para.length) {
+            pushPlainBase(para.slice(lastIdx));
+          }
+        }
+        if (pendingThink && out.length) {
+          const last = out[out.length - 1];
+          const prevOpts = (last[2] && typeof last[2] === "object") ? { ...last[2] } : {};
+          prevOpts.pauseAfter = Math.max(Number(prevOpts.pauseAfter || 0), 800);
+          out[out.length - 1] = [last[0], last[1], prevOpts];
+        }
+        return out;
+      }
+      function normTurnsToSpans(turns, baseTag = "en", forLang = "es-AR", forBridge = "") {
+        if (!Array.isArray(turns) || !turns.length) return [];
+        const bTag = baseTag || "en";
+        const bLow = String(bTag).toLowerCase();
+        const tLow = String(forLang || "").toLowerCase();
+        const hasBridge = Boolean(forBridge && forBridge !== "none" && forBridge !== forLang);
+        const brLow = hasBridge ? String(forBridge).toLowerCase() : "";
+        const markerRx = /\[(?:think|pause)(?:\s*\d*\s*m?s?)?\]/gi;
+        const resolveTurnLoc = (rawLoc) => {
+          const r = String(rawLoc || "").trim();
+          const s = r.toLowerCase();
+          if (!s) return bTag;
+          if (s === "t" || s === "target" || s === tLow) return forLang;
+          if (hasBridge && (s === "b2" || s === "bridge" || s === brLow)) return forBridge;
+          if (s === "base" || s === bLow) return bTag;
+          if (s === "en" || s.startsWith("en-")) {
+            if (tLow.startsWith("en")) return forLang;
+            if (hasBridge && brLow.startsWith("en")) return forBridge;
+            return bTag;
+          }
+          const prefix = s.split("-")[0];
+          if (hasBridge && (brLow === prefix || brLow.startsWith(prefix + "-"))) return forBridge;
+          if (tLow && (tLow === prefix || tLow.startsWith(prefix + "-"))) return forLang;
+          if (bLow && (bLow === prefix || bLow.startsWith(prefix + "-"))) return bTag;
+          return forLang || bTag;
+        };
+        const out = [];
+        let pendingThink = false;
+        for (const item of turns) {
+          if (!item || typeof item !== "object") continue;
+          const rawSay = String(item.say ?? item.text ?? "").trim();
+          const hadMarker = markerRx.test(rawSay);
+          markerRx.lastIndex = 0;
+          const cleanSay = rawSay.replace(markerRx, " ").replace(/\s+/g, " ").trim();
+          if (!cleanSay) {
+            if (hadMarker || Number(item.thinkBefore) > 0 || Number(item.pauseAfter) > 0) {
+              pendingThink = true;
+            }
+            continue;
+          }
+          const loc = resolveTurnLoc(item.lang ?? item.loc);
+          const isBase = loc === bTag || (bLow === "en" && loc.toLowerCase().startsWith("en"));
+          const rawOpts = {
+            slow: item.slow === true,
+            pauseAfter: item.pauseAfter,
+            thinkBefore: item.thinkBefore,
+          };
+          if (!isBase && (pendingThink || hadMarker)) {
+            if (!(Number(rawOpts.thinkBefore) > 0)) rawOpts.thinkBefore = 1250;
+            if (!(Number(rawOpts.pauseAfter) > 0)) rawOpts.pauseAfter = 650;
+            pendingThink = false;
+          }
+          const opts = cleanSpanOpts(rawOpts);
+          out.push(opts ? [loc, cleanSay, opts] : [loc, cleanSay]);
+        }
+        if (pendingThink && out.length) {
+          const last = out[out.length - 1];
+          const prevOpts = (last[2] && typeof last[2] === "object") ? { ...last[2] } : {};
+          prevOpts.pauseAfter = Math.max(Number(prevOpts.pauseAfter || 0), 800);
+          out[out.length - 1] = [last[0], last[1], prevOpts];
         }
         return out;
       }
@@ -1451,7 +1588,7 @@
         let flashcardHits = 0;
         let backToBackTargetEchoes = 0;
         for (let i = 0; i < spans.length; i++) {
-          const [loc, txt] = spans[i] || [];
+          const [loc, txt, spOpts] = spans[i] || [];
           const s = String(txt || "").trim();
           if (isBaseLoc(loc)) {
             if (flashcardRxs.some((rx) => rx.test(s))) flashcardHits++;
@@ -1459,7 +1596,8 @@
             const prevTarget = normVocabKey(spans[i - 2]?.[1]);
             const curTarget = normVocabKey(s);
             const midBaseLen = String(spans[i - 1]?.[1] || "").trim().length;
-            if (prevTarget && prevTarget === curTarget && midBaseLen <= 48) {
+            const isMentalRecall = Number(spOpts?.thinkBefore || 0) >= 800;
+            if (!isMentalRecall && prevTarget && prevTarget === curTarget && midBaseLen <= 48) {
               backToBackTargetEchoes++;
             }
           }
@@ -1794,6 +1932,8 @@
           themeId: beat.themeId || "",
           themeLabel: beat.themeLabel || "",
           themeWhy: beat.themeWhy || "",
+          threadSummary: beat.threadSummary || "",
+          stepInArc: beat.stepInArc || "anchor",
           bandProf: beat.bandProf,
           goalProf: beat.goalProf,
           isCompanion: true,
@@ -1832,6 +1972,7 @@
           goalIdx: gIdx,
           secondLang: "none",
           heardConcepts,
+          userFile,
           beatNum,
           sessionSeed,
           recentThemeIds: recentIds,
@@ -2016,10 +2157,11 @@
       }
 
       const MAX_ACTIVE_LANGS = 6;
-      // Single-person fluent multilingual companion voices (Azure Dragon HD Omni -> calm natural human voice across ALL languages!)
+      // Ear-verified Native English Host voices (warm human podcast friend — zero Latino robot!)
       const COMPANION_OMNI_VOICES = { f: "en-US-Emma:DragonHDOmniLatestNeural", m: "en-US-Brian:DragonHDOmniLatestNeural" };
-      const COMPANION_FALLBACK_VOICES = { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" };
-      const EN_VOICE_SPEC = { f: COMPANION_FALLBACK_VOICES.f, m: COMPANION_FALLBACK_VOICES.m, tag: "en-US", label: "English (US)", scale: "CEFR" };
+      const COMPANION_FALLBACK_VOICES = { f: "en-US-NovaTurboMultilingualNeural", m: "en-US-AndrewMultilingualNeural" };
+      const COMPANION_SAFE_FALLBACK_VOICES = { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" };
+      const EN_VOICE_SPEC = { f: COMPANION_SAFE_FALLBACK_VOICES.f, m: COMPANION_SAFE_FALLBACK_VOICES.m, tag: "en-US", label: "English (US)", scale: "CEFR" };
 
       function voiceSpecFor(code) {
         if (code === "en" || code === "en-US") return EN_VOICE_SPEC;
@@ -2550,6 +2692,553 @@
       loadCfg();
       renderAccountUI();
 
+      // ── Skeleton Key Single User File (ls_skeleton_key_v1) ───────────────
+      let userFile = null;
+      let lastCheckpointAt = 0;
+
+      function skApi() {
+        return window.LS_SKELETON_KEY || null;
+      }
+
+      function createFallbackUserFile() {
+        return {
+          schema: skApi()?.SCHEMA_VERSION || "skeleton-key/v1",
+          userId,
+          updatedAt: new Date().toISOString(),
+          languages: {},
+        };
+      }
+
+      function getLangBucketMap(uf) {
+        if (!uf || typeof uf !== "object") return {};
+        if (uf.languages && typeof uf.languages === "object") return uf.languages;
+        if (uf.langs && typeof uf.langs === "object") return uf.langs;
+        uf.languages = {};
+        return uf.languages;
+      }
+
+      function getProfVocabMap(prof) {
+        if (!prof || typeof prof !== "object") return {};
+        if (prof.vocab && typeof prof.vocab === "object") return prof.vocab;
+        if (prof.concepts && typeof prof.concepts === "object") return prof.concepts;
+        prof.vocab = {};
+        return prof.vocab;
+      }
+
+      function ensureUserLangProfile(uf, forLang = lang) {
+        if (!uf || typeof uf !== "object" || !forLang) return null;
+        const sk = skApi();
+        if (sk && typeof sk.ensureLangProfile === "function") {
+          try {
+            const p = sk.ensureLangProfile(uf, forLang);
+            if (p && typeof p === "object") return p;
+          } catch {}
+        }
+        const map = getLangBucketMap(uf);
+        if (!map[forLang] || typeof map[forLang] !== "object") {
+          const lvl = Number(effectiveStartIdx(forLang) || 0);
+          map[forLang] = {
+            level: lvl,
+            band: Math.min(3, Math.max(0, Math.floor(lvl))),
+            pace: "unhurried",
+            minutes: Number(minsByLang[forLang] || 0),
+            vocab: {},
+            stream: {
+              sessionSeq: 0,
+              activeFocus: [],
+              threadSummary: "",
+              lastSpokenSnippet: "",
+              stepInArc: "anchor",
+              elapsedSec: 0,
+              interruptedAt: null,
+              recentTopics: [],
+              recentOpeners: [],
+            },
+          };
+        }
+        return map[forLang];
+      }
+
+      function syncFallbackUserFileWithHeard(uf) {
+        if (!uf || typeof uf !== "object") return uf;
+        const sk = skApi();
+        const keyFn = (p) => (sk && typeof sk.normKey === "function") ? sk.normKey(p) : normVocabKey(p);
+        for (const c of Object.values(heardConcepts || {})) {
+          if (!c || !c.lang || !c.phrase) continue;
+          const prof = ensureUserLangProfile(uf, c.lang);
+          if (!prof) continue;
+          const vMap = getProfVocabMap(prof);
+          const k = keyFn(c.phrase);
+          if (!k) continue;
+          const prev = vMap[k];
+          const isKnown = c.status === "known" || prev?.state === "known";
+          const exp = Math.max(Number(prev?.exposures || 0), Number(c.count || 0));
+          vMap[k] = {
+            ...(prev || {}),
+            p: c.phrase,
+            m: c.meaning || prev?.m || "",
+            state: isKnown ? "known" : (exp >= 1 ? "active" : "new"),
+            exposures: exp,
+            needsReview: Boolean(c.needsReview || prev?.needsReview) && !isKnown,
+            lastSeen: c.lastHeardAt || prev?.lastSeen || "",
+          };
+        }
+        for (const [lCode, mins] of Object.entries(minsByLang || {})) {
+          const prof = ensureUserLangProfile(uf, lCode);
+          if (prof) prof.minutes = Math.max(Number(prof.minutes || 0), Number(mins || 0));
+        }
+        return uf;
+      }
+
+      function renderUserFileSummary() {
+        const el = $("uf-summary");
+        if (!el || !userFile) return;
+        const prof = ensureUserLangProfile(userFile, lang);
+        const rawLvl = Number(prof?.level);
+        const lvlStr = Number.isFinite(rawLvl) ? rawLvl.toFixed(1) : Number(effectiveStartIdx(lang) || 0).toFixed(1);
+        const vMap = prof?.vocab || prof?.concepts;
+        const vocabVals = vMap && typeof vMap === "object"
+          ? Object.values(vMap)
+          : Object.values(heardConcepts || {}).filter((c) => c && c.lang === lang);
+        const knownCount = vocabVals.filter((c) => c && (c.state === "known" || c.status === "known")).length;
+        const st = prof?.stream || prof?.resume || prof?.checkpoint || {};
+        const focusArr = Array.isArray(st.activeFocus) ? st.activeFocus : [];
+        const focusLabels = focusArr
+          .map((x) => (typeof x === "string" ? x : String(x?.p || x?.phrase || "")).trim())
+          .filter(Boolean)
+          .slice(0, 3);
+        const resumePart = focusLabels.length ? `resuming: ${focusLabels.join(", ")}` : "ready";
+        el.textContent = `Level ${lvlStr} · ${knownCount} known · ${resumePart}`;
+        const box = $("uf-json-box");
+        const ta = $("uf-json-ta");
+        if (box && box.classList.contains("open") && ta && document.activeElement !== ta) {
+          ta.value = JSON.stringify(userFile, null, 2);
+        }
+      }
+
+      function isRootUserFile(obj) {
+        return Boolean(obj && typeof obj === "object" && (obj.languages || obj.langs || obj.schema || obj.schemaVersion));
+      }
+
+      function saveUserFile() {
+        if (!userFile || typeof userFile !== "object") return;
+        userFile.userId = userId;
+        userFile.updatedAt = new Date().toISOString();
+        saveJson(USER_FILE_KEY, userFile);
+        renderUserFileSummary();
+      }
+
+      function syncUserFileFromHeardConcepts() {
+        if (!userFile || typeof userFile !== "object") return;
+        const sk = skApi();
+        let synced = false;
+        if (sk && typeof sk.syncUserFileWithHeardConcepts === "function") {
+          try {
+            const res = sk.syncUserFileWithHeardConcepts(userFile, heardConcepts);
+            if (res && isRootUserFile(res.userFile)) userFile = res.userFile;
+            else if (isRootUserFile(res)) userFile = res;
+            synced = true;
+          } catch {}
+        }
+        if (!synced) syncFallbackUserFileWithHeard(userFile);
+        const prof = ensureUserLangProfile(userFile, lang);
+        if (prof && Number(minsByLang[lang] || 0) > Number(prof.minutes || 0)) {
+          prof.minutes = Number(minsByLang[lang] || 0);
+        }
+        saveUserFile();
+      }
+
+      function initUserFile() {
+        const stored = loadJson(USER_FILE_KEY, null);
+        const sk = skApi();
+        let uf = null;
+        if (isRootUserFile(stored)) {
+          uf = stored;
+        } else if (sk && typeof sk.migrateFromLegacy === "function") {
+          try {
+            const mig = sk.migrateFromLegacy({
+              userId,
+              heardConcepts,
+              minsByLang,
+              startByLang,
+              profByLang,
+            });
+            if (isRootUserFile(mig)) uf = mig;
+          } catch {}
+        } else if (sk && typeof sk.createEmptyUserFile === "function") {
+          try {
+            const empty = sk.createEmptyUserFile(userId);
+            if (isRootUserFile(empty)) uf = empty;
+          } catch {}
+        }
+        if (!isRootUserFile(uf)) uf = createFallbackUserFile();
+        ensureUserLangProfile(uf, lang);
+        if (sk && typeof sk.syncUserFileWithHeardConcepts === "function") {
+          try {
+            const res = sk.syncUserFileWithHeardConcepts(uf, heardConcepts);
+            if (res && isRootUserFile(res.userFile)) uf = res.userFile;
+            else if (isRootUserFile(res)) uf = res;
+          } catch {
+            syncFallbackUserFileWithHeard(uf);
+          }
+        } else {
+          syncFallbackUserFileWithHeard(uf);
+        }
+        uf.userId = userId;
+        uf.updatedAt = uf.updatedAt || new Date().toISOString();
+        saveJson(USER_FILE_KEY, uf);
+        return uf;
+      }
+
+      userFile = initUserFile();
+
+      function getCurrentSpokenSnippet(curCh) {
+        if (Array.isArray(activeSpans) && activeSpans.length) {
+          const idx = Math.max(0, Math.min(activeSpans.length - 1, lastRenderedSpanIdx >= 0 ? lastRenderedSpanIdx : 0));
+          const sp = activeSpans[idx];
+          if (sp && sp[1]) return String(sp[1]).trim().slice(0, 220);
+        }
+        return String(curCh?.lastThought || "").trim().slice(0, 220);
+      }
+
+      function checkpointActiveStream(reason = "pause") {
+        if (!userFile || typeof userFile !== "object") return;
+        const list = curChapters();
+        const curCh = list[chIdx] || list[0];
+        if (!curCh || curCh.isThreeLangGate || curCh.isNonEnBaseGate) return;
+        const tr = curCh.tracks?.[trIdx] || curCh.tracks?.[0];
+        const chunks = Array.isArray(tr?.chunks) ? tr.chunks : [];
+        const activeFocus = chunks
+          .filter((c) => c && c.p && (!c.lang || c.lang === lang))
+          .slice(0, 3)
+          .map((c) => ({ p: String(c.p).trim(), m: String(c.m || "").trim() }));
+        const cp = {
+          activeFocus,
+          threadSummary: String(curCh.threadSummary || curCh.why || curCh.themeWhy || "").trim(),
+          lastSpokenSnippet: getCurrentSpokenSnippet(curCh),
+          stepInArc: curCh.stepInArc || "anchor",
+          elapsedSec: Math.round(Number(player.currentTime) || 0),
+          interruptedAt: reason === "ended" ? null : new Date().toISOString(),
+          themeId: curCh.themeId || "",
+        };
+        const sk = skApi();
+        let handled = false;
+        if (sk && typeof sk.checkpointStream === "function") {
+          try {
+            const res = sk.checkpointStream(userFile, lang, cp);
+            if (isRootUserFile(res)) userFile = res;
+            handled = true;
+          } catch {}
+        }
+        if (!handled) {
+          const prof = ensureUserLangProfile(userFile, lang);
+          if (prof) {
+            prof.stream = {
+              ...(prof.stream || {}),
+              ...cp,
+              activeFocus: activeFocus.map((x) => x.p),
+            };
+          }
+        }
+        saveUserFile();
+      }
+
+      function advanceUserFileLevel(forLang, delta) {
+        if (!userFile || typeof userFile !== "object" || !forLang) return;
+        const sk = skApi();
+        let handled = false;
+        if (sk && typeof sk.advanceLevel === "function") {
+          try {
+            const res = sk.advanceLevel(userFile, forLang, delta);
+            if (isRootUserFile(res)) userFile = res;
+            handled = true;
+          } catch {}
+        }
+        if (!handled) {
+          const prof = ensureUserLangProfile(userFile, forLang);
+          if (prof) {
+            const cur = Number.isFinite(Number(prof.level)) ? Number(prof.level) : Number(effectiveStartIdx(forLang) || 0);
+            prof.level = Math.max(0, Math.min(5, Math.round((cur + Number(delta || 0)) * 1000) / 1000));
+            prof.band = Math.min(3, Math.max(0, Math.floor(prof.level)));
+          }
+        }
+        saveUserFile();
+      }
+
+      function recordUserFileExposure(forLang, phrase, meaning = "", opts = {}) {
+        if (!userFile || typeof userFile !== "object" || !forLang || !phrase) return;
+        const sk = skApi();
+        let handled = false;
+        if (sk && typeof sk.recordExposure === "function") {
+          try {
+            const res = sk.recordExposure(userFile, forLang, {
+              p: phrase,
+              m: meaning || "",
+              status: opts.status,
+              increment: opts.noIncrement ? 0 : 1,
+              needsReview: opts.needsReview,
+            });
+            if (isRootUserFile(res)) userFile = res;
+            handled = true;
+          } catch {}
+        }
+        if (!handled) {
+          const prof = ensureUserLangProfile(userFile, forLang);
+          if (prof) {
+            const vMap = getProfVocabMap(prof);
+            const k = (sk && typeof sk.normKey === "function") ? sk.normKey(phrase) : normVocabKey(phrase);
+            if (k) {
+              const cur = vMap[k] || { p: phrase, m: meaning || "", state: "new", exposures: 0, needsReview: false };
+              if (!opts.noIncrement) cur.exposures = Number(cur.exposures || 0) + 1;
+              if (!cur.m && meaning) cur.m = meaning;
+              if (opts.needsReview !== undefined) cur.needsReview = Boolean(opts.needsReview);
+              if (opts.status === "known") cur.state = "known";
+              else if (cur.state !== "known" && cur.exposures >= 1) cur.state = "active";
+              cur.lastSeen = new Date().toISOString();
+              vMap[k] = cur;
+            }
+          }
+        }
+        saveUserFile();
+      }
+
+      function markActiveConceptsNeedsReview(forLang, chunks) {
+        if (!userFile || typeof userFile !== "object" || !Array.isArray(chunks)) return;
+        const sk = skApi();
+        const keyFn = (p) => (sk && typeof sk.normKey === "function") ? sk.normKey(p) : normVocabKey(p);
+        for (const c of chunks) {
+          if (!c || !c.p) continue;
+          const cLang = c.lang || forLang;
+          if (sk && typeof sk.recordExposure === "function") {
+            try {
+              sk.recordExposure(userFile, cLang, { p: c.p, m: c.m || "", needsReview: true, increment: 0 });
+              continue;
+            } catch {}
+          }
+          const pProf = ensureUserLangProfile(userFile, cLang);
+          if (!pProf) continue;
+          const vMap = getProfVocabMap(pProf);
+          const k = keyFn(c.p);
+          if (!k) continue;
+          const cur = vMap[k] || { p: c.p, m: c.m || "", state: "active", exposures: 0 };
+          cur.needsReview = true;
+          cur.lastSeen = new Date().toISOString();
+          vMap[k] = cur;
+        }
+        saveUserFile();
+      }
+
+      function applyAiTurnResultToUserFile(forLang, turnResult) {
+        if (!userFile || typeof userFile !== "object" || !forLang || !turnResult) return;
+        const sk = skApi();
+        let handled = false;
+        if (sk && typeof sk.applyTurnResult === "function") {
+          try {
+            const res = sk.applyTurnResult(userFile, forLang, turnResult);
+            if (isRootUserFile(res)) userFile = res;
+            handled = true;
+          } catch {}
+        }
+        if (!handled) {
+          const prof = ensureUserLangProfile(userFile, forLang);
+          if (prof) {
+            if (!prof.stream || typeof prof.stream !== "object") prof.stream = {};
+            const focusPhrases = (Array.isArray(turnResult.focus) ? turnResult.focus : [])
+              .map((f) => String(f?.p || f || "").trim())
+              .filter(Boolean)
+              .slice(0, 3);
+            if (focusPhrases.length) prof.stream.activeFocus = focusPhrases;
+            if (turnResult.threadSummary) prof.stream.threadSummary = turnResult.threadSummary;
+            if (turnResult.stepInArc) prof.stream.stepInArc = turnResult.stepInArc;
+            if (turnResult.themeId || turnResult.themeLabel) {
+              const tKey = turnResult.themeId || turnResult.themeLabel;
+              const prevTopics = Array.isArray(prof.stream.recentTopics) ? prof.stream.recentTopics : [];
+              prof.stream.recentTopics = [tKey, ...prevTopics.filter((t) => t !== tKey)].slice(0, 8);
+            }
+          }
+        }
+        saveUserFile();
+      }
+
+      function buildSkeletonPromptSlice({ forLang, sIdx, gIdx, verifiedChunks, world, recentTopics, momentTopic, beatNum, lastThought }) {
+        const sk = skApi();
+        const langLabel = VOICE_PAIRS[forLang]?.label || forLang;
+        const baseLabel = voiceSpecFor(baseLang)?.label || "English";
+        if (sk && typeof sk.buildAiPromptSlice === "function") {
+          try {
+            const slice = sk.buildAiPromptSlice(userFile, forLang, {
+              worldContext: world,
+              baseLabel,
+              langLabel,
+              freshCandidates: verifiedChunks,
+            });
+            if (slice && typeof slice === "object") return slice;
+          } catch {}
+        }
+        const prof = ensureUserLangProfile(userFile, forLang);
+        const knownSample = Object.values(heardConcepts || {})
+          .filter((c) => c && c.lang === forLang && (c.status === "known" || (c.count || 0) >= 3) && c.phrase)
+          .sort((a, b) => (b.count || 0) - (a.count || 0))
+          .slice(0, 6)
+          .map((c) => c.phrase);
+        const st = prof?.stream || prof?.resume || prof?.checkpoint || {};
+        const activeFocus = Array.isArray(st.activeFocus) ? st.activeFocus.slice(0, 2) : [];
+        const resumeContext = {
+          isResuming: Boolean(st.interruptedAt && activeFocus.length > 0),
+          threadSummary: st.threadSummary || "",
+          lastSpokenSnippet: st.lastSpokenSnippet || "",
+          stepInArc: st.stepInArc || "anchor",
+          sessionSeq: Number(st.sessionSeq || 0),
+        };
+        return {
+          schema: sk?.SCHEMA_VERSION || "skeleton-key/v1",
+          lang: forLang,
+          langLabel,
+          baseLabel,
+          level: Number(Number(prof?.level ?? sIdx).toFixed(2)),
+          band: Math.min(3, Math.max(0, Math.floor(Number(prof?.level ?? sIdx)))),
+          pace: "unhurried-eyes-free",
+          knownSample,
+          activeFocus,
+          freshTarget: (verifiedChunks || []).map((c) => ({ p: c.p, m: c.m })),
+          resumeContext,
+          recentTopics: (recentTopics || []).slice(-5),
+          world: {
+            dayName: world.dayName,
+            timeOfDay: world.timeOfDay,
+            moment: momentTopic || world.activityDesc || "going about your day",
+          },
+        };
+      }
+
+      function mergeRemoteUserFile(remoteUf) {
+        if (!remoteUf || typeof remoteUf !== "object") return false;
+        const remoteMap = remoteUf.languages || remoteUf.langs;
+        if (!remoteMap || typeof remoteMap !== "object") return false;
+        let changed = false;
+        for (const [lCode, rProf] of Object.entries(remoteMap)) {
+          if (!rProf || typeof rProf !== "object") continue;
+          const lProf = ensureUserLangProfile(userFile, lCode);
+          if (!lProf) continue;
+          const rLvl = Number(rProf.level);
+          const lLvl = Number(lProf.level);
+          if (Number.isFinite(rLvl) && (!Number.isFinite(lLvl) || rLvl > lLvl)) {
+            lProf.level = rLvl;
+            lProf.band = Math.min(3, Math.max(0, Math.floor(rLvl)));
+            changed = true;
+          }
+          const rMins = Number(rProf.minutes ?? rProf.minsListened ?? 0);
+          const lMins = Number(lProf.minutes ?? lProf.minsListened ?? 0);
+          if (rMins > lMins) {
+            lProf.minutes = rMins;
+            changed = true;
+          }
+          const rVocab = rProf.vocab || rProf.concepts;
+          if (rVocab && typeof rVocab === "object") {
+            const lVocab = getProfVocabMap(lProf);
+            for (const [ck, rc] of Object.entries(rVocab)) {
+              if (!rc || typeof rc !== "object") continue;
+              const lc = lVocab[ck];
+              if (!lc) {
+                lVocab[ck] = { ...rc };
+                changed = true;
+              } else {
+                const nextExp = Math.max(Number(lc.exposures || 0), Number(rc.exposures || 0));
+                const isKnown = lc.state === "known" || rc.state === "known" || lc.status === "known" || rc.status === "known";
+                const nextState = isKnown ? "known" : (lc.state || rc.state || (nextExp >= 1 ? "active" : "new"));
+                const nextMean = lc.m || rc.m || "";
+                if (nextExp !== lc.exposures || nextState !== lc.state || nextMean !== lc.m) changed = true;
+                lVocab[ck] = {
+                  ...rc,
+                  ...lc,
+                  m: nextMean,
+                  exposures: nextExp,
+                  state: nextState,
+                  needsReview: Boolean(lc.needsReview || rc.needsReview) && !isKnown,
+                };
+              }
+            }
+          }
+          const rStream = rProf.stream || rProf.resume || rProf.checkpoint;
+          const lStream = lProf.stream || lProf.resume || lProf.checkpoint || {};
+          if (rStream && typeof rStream === "object") {
+            const rTs = Date.parse(rStream.interruptedAt || 0) || 0;
+            const lTs = Date.parse(lStream.interruptedAt || 0) || 0;
+            const rSeq = Number(rStream.sessionSeq || 0);
+            const lSeq = Number(lStream.sessionSeq || 0);
+            if (rTs > lTs || rSeq > lSeq || (!lStream.threadSummary && rStream.threadSummary)) {
+              lProf.stream = { ...lStream, ...rStream };
+              changed = true;
+            }
+          }
+        }
+        if (changed) saveUserFile();
+        return changed;
+      }
+
+      function applyImportedUserFile(rawText) {
+        const msgEl = $("uf-msg");
+        const setMsg = (t, isErr = false) => {
+          if (!msgEl) return;
+          msgEl.textContent = t;
+          msgEl.classList.toggle("err", isErr);
+        };
+        try {
+          const parsed = JSON.parse(String(rawText || "").trim());
+          if (!parsed || typeof parsed !== "object" || (!parsed.languages && !parsed.langs && !parsed.schema)) {
+            setMsg("Invalid User File JSON — expected a skeleton-key/v1 object with languages.", true);
+            return false;
+          }
+          userFile = parsed;
+          ensureUserLangProfile(userFile, lang);
+          // Hydrate heardConcepts from imported User File vocab so Vocab + Firewall + Proven stay in sync
+          const langMap = getLangBucketMap(userFile);
+          const nowIso = new Date().toISOString();
+          const nowMs = Date.now();
+          for (const [lCode, prof] of Object.entries(langMap)) {
+            if (!prof || typeof prof !== "object") continue;
+            const pMins = Number(prof.minutes ?? prof.minsListened ?? 0);
+            if (pMins > Number(minsByLang[lCode] || 0)) {
+              minsByLang[lCode] = pMins;
+            }
+            const vMap = prof.vocab || prof.concepts;
+            if (vMap && typeof vMap === "object") {
+              for (const c of Object.values(vMap)) {
+                if (!c || !(c.p || c.phrase)) continue;
+                const phrase = String(c.p || c.phrase).trim();
+                const ck = canonicalConceptKey(lCode, phrase);
+                if (!ck) continue;
+                const isKnown = c.state === "known" || c.status === "known";
+                heardConcepts[ck] = mergeConceptEntry(heardConcepts[ck], {
+                  phrase,
+                  meaning: String(c.m || c.meaning || "").trim(),
+                  lang: lCode,
+                  count: Number(c.exposures ?? c.count ?? 0),
+                  maxLevel: Math.floor(Number(prof.level || 0)),
+                  status: isKnown ? "known" : "learning",
+                  statusUpdatedAt: nowMs,
+                  needsReview: Boolean(c.needsReview) && !isKnown,
+                  lastHeardAt: c.lastSeen || c.lastSeenAt || c.lastHeardAt || nowIso,
+                  fromTitle: "User File import",
+                });
+              }
+            }
+          }
+          saveJson(CONCEPTS_KEY, heardConcepts);
+          saveJson(MINS_KEY, minsByLang);
+          syncUserFileFromHeardConcepts();
+          renderVocabPanel();
+          renderFluencyBar();
+          if (!playing) invalidateCurrentBeatIfPaused();
+          void pushRemoteState("stream: imported skeleton-key user file");
+          setMsg("Imported User File (skeleton-key/v1) — memory & resume context loaded!", false);
+          return true;
+        } catch (err) {
+          setMsg(`JSON parse error: ${err?.message || "invalid JSON"}`, true);
+          return false;
+        }
+      }
+
       function curChapters() { return chaptersForBand(lang, effectiveStartIdx(lang), bridgeLang); }
 
       function applyProficiency(goalIdx, resetCursor = true) {
@@ -2660,6 +3349,9 @@
           migrateAndDedupeHeardConcepts();
           saveJson(CONCEPTS_KEY, heardConcepts);
         }
+        const remoteUserFile = userNode?.userFile || parsed?.userFile;
+        const mergedUserFile = remoteUserFile ? mergeRemoteUserFile(remoteUserFile) : false;
+        if (mergedVocab || mergedUserFile) syncUserFileFromHeardConcepts();
         if (parsed?.cost && typeof parsed.cost === "object") {
           applyServerCostSnapshot(parsed.cost);
         } else if (parsed?.users && typeof parsed.users === "object") {
@@ -2673,8 +3365,9 @@
         renderHistory();
         renderFluencyBar();
         renderCostStrip();
-        // If Cloud vocab just synced before the user pressed Play, re-compile Beat 0 so it skips already-heard/known words!
-        if (mergedVocab && !playing) {
+        renderUserFileSummary();
+        // If Cloud vocab/userFile just synced before the user pressed Play, re-compile Beat 0 so it skips already-heard/known words!
+        if ((mergedVocab || mergedUserFile) && !playing) {
           invalidateCurrentBeatIfPaused();
         }
       }
@@ -2741,8 +3434,8 @@
             const url = newItem ? `${srv}/v1/me/finish` : `${srv}/v1/me/profile`;
             const method = newItem ? "POST" : "PUT";
             const body = newItem
-              ? { ...newItem, profByLang, startByLang, heardConcepts, upcomingQueue }
-              : { profByLang, startByLang, heardConcepts, upcomingQueue };
+              ? { ...newItem, profByLang, startByLang, heardConcepts, upcomingQueue, userFile }
+              : { profByLang, startByLang, heardConcepts, upcomingQueue, userFile };
             const res = await fetch(url, {
               method,
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-User-Id": userId },
@@ -2769,6 +3462,7 @@
               updatedAt: new Date().toISOString(),
               profByLang,
               minsByLang,
+              userFile,
               costByDevice: ensureUserCostBucket(userId) ? usersCost[userId].costByDevice : {},
               lifetimeUsd: Number(life.totalUsd.toFixed(6)),
               upcomingQueue: upcomingQueue.map(({ id, topic, lang: ql, bridgeLang: qb, profIdx: qp, profLabel, status, chapterNum, createdAt }) => ({
@@ -2948,10 +3642,23 @@
           return { chunks: out, themeId: chosenTheme.themeId, themeLabel: chosenTheme.themeLabel };
         }
 
-        const pick1 = pickFreshForCompanion(forLang, bannedPrimary, sIdx, 5);
+        const targetNewCount = sIdx >= 3 ? 4 : (sIdx === 2 ? 3 : 2);
+        const pick1 = pickFreshForCompanion(forLang, bannedPrimary, sIdx, targetNewCount);
         const verifiedChunks = pick1.chunks;
-        const pick2 = isThreeLang ? pickFreshForCompanion(forBridge, bannedSecondary, bSIdx, 4) : { chunks: [] };
+        const pick2 = isThreeLang ? pickFreshForCompanion(forBridge, bannedSecondary, bSIdx, Math.min(3, targetNewCount)) : { chunks: [] };
         const verifiedChunks2 = pick2.chunks;
+
+        const promptSlice = buildSkeletonPromptSlice({
+          forLang,
+          sIdx,
+          gIdx,
+          verifiedChunks,
+          world,
+          recentTopics,
+          momentTopic,
+          beatNum,
+          lastThought,
+        });
 
         async function postAiJson(messages, maxTokens) {
           let endpoint = "";
@@ -3038,11 +3745,17 @@
           const allowed = new Set(["en", baseTag, forLang, ...(isThreeLang ? [forBridge] : [])]);
           return arr
             .filter((x) => Array.isArray(x) && x.length >= 2 && String(x[1] || "").trim())
-            .map(([l, txt]) => [normLoc(l), String(txt).trim()])
+            .map((x) => {
+              const l = normLoc(x[0]);
+              const txt = String(x[1]).trim();
+              const opts = cleanSpanOpts(x[2]);
+              return opts ? [l, txt, opts] : [l, txt];
+            })
             .filter(([l]) => allowed.has(l));
         }
 
         function sanitizeChunksWithFirewall(rawList, targetCode, bannedSet, fallbackList) {
+          const maxOut = Math.max(3, targetNewCount + 1);
           const out = [];
           const seen = new Set();
           if (Array.isArray(rawList)) {
@@ -3053,12 +3766,12 @@
               const nk = normVocabKey(pStr);
               if (!pStr || !mStr || !nk || seen.has(nk) || isBannedPhrase(pStr, bannedSet)) continue;
               seen.add(nk);
-              out.push({ p: pStr, m: mStr, lang: targetCode });
-              if (out.length >= 5) break;
+              out.push({ p: pStr, m: mStr, lang: targetCode, role: c.role === "reinforce" ? "reinforce" : "new" });
+              if (out.length >= maxOut) break;
             }
           }
           for (const c of (fallbackList || [])) {
-            if (out.length >= 5) break;
+            if (out.length >= maxOut) break;
             const nk = normVocabKey(c.p);
             if (!nk || seen.has(nk) || isBannedPhrase(c.p, bannedSet)) continue;
             seen.add(nk);
@@ -3067,67 +3780,89 @@
           return out;
         }
 
-        const knownToOpenWith = Object.values(heardConcepts)
-          .filter((c) => c && c.lang === forLang && (c.status === "known" || (c.count || 0) >= 3) && c.phrase)
-          .sort((a, b) => (b.count || 0) - (a.count || 0))
-          .slice(0, 8)
-          .map((c) => c.phrase);
+        const knownToOpenWith = Array.isArray(promptSlice?.knownSample) && promptSlice.knownSample.length
+          ? promptSlice.knownSample.slice(0, 8)
+          : Object.values(heardConcepts)
+              .filter((c) => c && c.lang === forLang && (c.status === "known" || (c.count || 0) >= 3) && c.phrase)
+              .sort((a, b) => (b.count || 0) - (a.count || 0))
+              .slice(0, 8)
+              .map((c) => c.phrase);
 
+        const activeFocusList = Array.isArray(promptSlice?.activeFocus) ? promptSlice.activeFocus : [];
+        const hasResume = Boolean(promptSlice?.resumeContext?.isResuming || (promptSlice?.resumeContext?.threadSummary && activeFocusList.length));
         const chunkSpecText = verifiedChunks.map((c) => `"${c.p}" (${c.m})`).join(", ");
         const chunk2SpecText = verifiedChunks2.map((c) => `"${c.p}" (${c.m})`).join(", ");
         const densityRule = sIdx <= 1
-          ? `LEVEL (${startTier.label}): Majority ${baseLabel} (~65-75%). STRICT COMPREHENSIBLE INPUT: NEVER drop unexplained foreign words or untranslated sentences! Introduce each fresh ${langLabel} phrase cleanly at a clause or sentence boundary with its natural ${baseLabel} meaning right beside it in the flow.`
+          ? `LEVEL (${startTier.label}): Majority ${baseLabel} (~65-75%) with unhurried, crystal-clear ${langLabel} spotlights. STRICT COMPREHENSIBLE INPUT: NEVER drop unexplained foreign words! Introduce each fresh ${langLabel} phrase cleanly in its own "${forLang}" turn (use "slow": true and "pauseAfter": 700 on first spotlight), unpack its sound/cultural feel in ${baseLabel}, and invite 1-2 quick mental-recall checks with "thinkBefore": 1250.`
           : sIdx === 2
-          ? `LEVEL (${startTier.label}): Balanced ~50% ${baseLabel} / 50% ${langLabel}, alternating natural clause- or sentence-boundary bilingual turns that keep pushing the conversation forward.`
-          : `LEVEL (${startTier.label}→${goalTier.label}): Predominantly natural ${langLabel} (~75-90% target language) like a fluent friend talking directly to you in your day, dipping into ${baseLabel} only briefly when framing a fresh nuance.`;
+          ? `LEVEL (${startTier.label}): Balanced ~50% ${baseLabel} / 50% ${langLabel}, building natural sentences out of the 2-3 focus concepts and using 1-2 casual "thinkBefore": 1250 mental-recall moments.`
+          : `LEVEL (${startTier.label}→${goalTier.label}): Predominantly natural ${langLabel} (~75-90% target language) like a sharp fluent friend walking beside you, dipping into ${baseLabel} briefly for cultural nuance or a quick mental-build check.`;
 
         const sysPrompt = [
-          `You are ONE warm, grounded, observant human companion talking directly to your friend ("you") in real time — like walking beside them or sitting across the table while they go about their day.`,
-          `THIS IS NOT A PIMSLEUR TAPE, FLASHCARD DRILL, GRAMMAR LECTURE, OR TRANSLATION TAPE!`,
-          `HARD BAN ON PING-PONG / PARALLEL TRANSLATION: NEVER say a sentence in ${langLabel} and then repeat or translate that exact same sentence in ${baseLabel} (or vice versa)! NEVER echo a phrase twice in a row. Every single sentence MUST move the conversation FORWARD with a genuinely new thought.`,
-          `CLAUSE & SENTENCE-BOUNDARY BILINGUAL TURNS: Switch languages cleanly at natural clause or sentence boundaries — NEVER do choppy mid-clause 1-word switches! Keep each ${langLabel} turn complete, natural, and idiomatic while letting the surrounding ${baseLabel} clauses carry the conversation forward.`,
-          `HARD ANTI-PIMSLEUR BANS: NEVER say "Number one", "Number two", "Let's pause and recap", "What does this one mean?", "Listen and repeat", "Let's do an ear check", "Part 1", "Lesson", "Scenario", "Solid work today", "Awesome!", "Amazing job!", or any grammar lecture / drill language. Almost ZERO exclamation marks!`,
-          `HARD BAN ON STORIES: NEVER invent 3rd-person stories about fictional characters ("Sam", "Maya", "Leo", "Clara"). Speak ONLY to "you" in YOUR real world right now!`,
-          `BE IN THEIR WORLD RIGHT NOW: Naturally acknowledge the actual day (${world.dayName}), time of day (${world.timeOfDay}, ${world.clockStr}), and what they're doing (${activityPhrase}). Riff like a thoughtful friend on the vibe of a ${world.dayName} ${world.timeOfDay} and let 4-5 fresh ${langLabel} phrases sit naturally at clean clause or sentence boundaries — tucking a brief casual ${baseLabel} meaning right alongside a brand-new phrase without breaking momentum.`,
+          `You are a warm, casual, sharp human friend and eyes-free language guide (think Language Transfer meets Coffee Break) talking directly to "you" in real time.`,
+          `EYES-FREE AUDIO DESIGN: The listener is NOT looking at a screen — AirPods in, phone in pocket, walking/commuting/making coffee. Optimize 100% for the ear!`,
+          `DEEP FOCUS ON JUST 2-3 CONNECTED CONCEPTS: Spend ~2.5-3 minutes casually unpacking ONLY ${targetNewCount} connected ${langLabel} concepts${hasResume ? " (carry over 1 from activeFocus when resuming + connect 1-2 freshTarget concepts that genuinely fit together)" : " that genuinely connect in real speech"} — give real cultural or sound/rhythm hooks and include 1-2 casual mental-recall moments where you prompt the listener in ${baseLabel} and then give the native answer with "thinkBefore": 1250 and "pauseAfter": 650 so they have a real breath to try it in their head!`,
+          `STRICT ZERO-SLOP & ANTI-DRILL RULES: ZERO textbook dryness, ZERO "grammar note" or "quick little pattern" lectures, ZERO repetitive "phrase, vocab 1, phrase, vocab 2, vocab 1" chaining, ZERO ping-pong parallel translation (NEVER say a sentence in ${langLabel} and repeat the exact same sentence in ${baseLabel}!), ZERO fictional 3rd-person stories or invented character names, ZERO "Number one / Listen and repeat / Awesome! / Solid work today!". Almost ZERO exclamation marks!`,
+          `BE IN THEIR WORLD RIGHT NOW: Naturally weave in their actual day (${world.dayName}), time of day (${world.timeOfDay}, ${world.clockStr}), and activity (${activityPhrase}).`,
           beatNum === 0
-            ? (knownToOpenWith.length
-                ? `OPEN IMMEDIATELY IN ${langLabel}: Start thoughts[0] with <t>...</t> right at character 0! Greet the listener warmly in ${langLabel} weaving 1-2 words they ALREADY know (${knownToOpenWith.join(", ")}) naturally, then continue straight into their ${world.dayName} ${world.timeOfDay}. NEVER lecture or re-explain those already-known words; just USE them and move into today's 5 fresh words!`
-                : `OPEN IMMEDIATELY IN ${langLabel}: Start thoughts[0] with a warm natural greeting in <t>...</t> (casually noting its ${baseLabel} meaning right after), then warmly step into their ${world.dayName} ${world.timeOfDay}.`)
-            : `CONTINUATION BEAT #${beatNum + 1} (MID-CONVERSATION!): DO NOT re-greet, DO NOT say "Hey welcome back" or "Alright let's get started". Pick up seamlessly mid-hangout from what you just said: "${String(lastThought || "").slice(0, 220)}".`,
-          recentTopics.length ? `AVOID REPEATING RECENT ANGLES OR TOPICS ALREADY COVERED: ${recentTopics.slice(-4).join(" | ")}.` : "",
+            ? (hasResume
+                ? `RESUMING AN INTERRUPTED STREAM: Open immediately in ${langLabel} (turns[0].lang === "${forLang}"), then naturally pick up right in the conceptual neighborhood of their last thread ("${String(promptSlice?.resumeContext?.threadSummary || "").slice(0, 160)}") without sounding robotic.`
+                : knownToOpenWith.length
+                  ? `OPEN IMMEDIATELY IN ${langLabel}: Start turns[0] with "lang": "${forLang}" using a warm natural greeting weaving 1-2 words they ALREADY know (${knownToOpenWith.slice(0, 4).join(", ")}), then slide smoothly into their ${world.dayName} ${world.timeOfDay} and today's ${targetNewCount} fresh concepts. NEVER re-teach already-known words.`
+                  : `OPEN IMMEDIATELY IN ${langLabel}: Start turns[0] with a warm natural greeting ("lang": "${forLang}", "slow": true, "pauseAfter": 650), casually note its ${baseLabel} meaning in turns[1], then step into their ${world.dayName} ${world.timeOfDay}.`)
+            : `CONTINUATION BEAT #${beatNum + 1} (MID-CONVERSATION!): DO NOT re-greet or reset. Pick up smoothly mid-hangout from: "${String(lastThought || "").slice(0, 220)}".`,
+          recentTopics.length ? `AVOID REPEATING RECENT TOPICS ALREADY COVERED: ${recentTopics.slice(-4).join(" | ")}.` : "",
           densityRule,
-          `FRESH ${langLabel} WORDS TO WEAVE NATURALLY (NEVER put already-mastered words in the "chunks" output array — only fresh words!): ${chunkSpecText}.`,
+          `FRESH ${langLabel} TARGET CONCEPTS (ONLY put fresh or actively reinforced concepts in "focus", NEVER already-mastered words!): ${chunkSpecText}.`,
           isThreeLang
-            ? `TRILINGUAL COMPANION: Wrap ${langLabel} turns in <t>...</t> and ${bLabel} turns in <b2>...</b2> (at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) using fresh ${bLabel} words (${chunk2SpecText}). NEVER translate the same sentence across languages.`
+            ? `TRILINGUAL COMPANION: Use "lang": "${forLang}" for ${langLabel} turns and "lang": "${forBridge}" for ${bLabel} turns (at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) with fresh ${bLabel} concepts (${chunk2SpecText}). NEVER translate the same sentence across languages.`
             : "",
-          `SPOKEN HUMAN FLOW: Write strictly how a real person talks out loud — natural contractions, relaxed conversational rhythm, ZERO double hyphens ("--"), ZERO meditation/teacher clichés ("let it land softly", "let your ear catch the cadence", "without trying to memorize").`,
-          `STRICT NATIVE-VOICE INLINE TAG RULE: Wrap EVERY ${langLabel} word, clause, or sentence in <t>...</t>${isThreeLang ? ` and EVERY ${bLabel} word, clause, or sentence in <b2>...</b2>` : ""}. NEVER leave ANY foreign word untagged outside <t>...</t>${isThreeLang ? "/<b2>...</b2>" : ""}! Everything outside tags MUST be 100% pure ${baseLabel}.`,
-          `Return ONLY valid JSON: {"themeWhy":"short 1-line description of what we're exploring","thoughts":["<t>...</t> Flowing conversational turn 1...", "Flowing conversational turn 2...", ...],"chunks":[{"p":"target phrase","m":"short ${baseLabel} meaning"}]} with 8 to 12 rich flowing conversational turns (~2 minutes of relaxed speech). NEVER return fewer than 7 turns!`,
+          `STRICT NATIVE-VOICE LANGUAGE SEPARATION: NEVER put ANY ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words inside a "${baseTag}" turn! Every single foreign word or clause MUST sit in its own "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turn so the native voice pronounces it cleanly. Switch languages only at clean clause/sentence boundaries — ZERO choppy 1-word mid-clause cuts, ZERO double hyphens ("--"), ZERO literal "[think]" or "[pause]" text in "say" (use numeric "thinkBefore" and "pauseAfter" fields instead!).`,
+          `Return ONLY valid Skeleton Key JSON matching this exact schema: {"threadSummary":"1-sentence memory of what we explored so next beat or resume picks up right here","stepInArc":"anchor|deepen|combine|advance","focus":[{"p":"target phrase","m":"short ${baseLabel} meaning","role":"new|reinforce"}],"turns":[{"lang":"${forLang}","say":"...","slow":true,"pauseAfter":700},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","thinkBefore":1250,"pauseAfter":650}]} with 12 to 20 flowing conversational turns (~2.5-3 minutes of relaxed eyes-free audio).`,
         ].filter(Boolean).join(" ");
 
         const userPrompt = [
-          `Right now: ${world.summary}.`,
-          momentTopic ? `What they're up to right now: "${momentTopic}". Speak directly into this moment!` : `What they're up to: ${activityPhrase}.`,
-          `Language: ${langLabel} (${startTier.code}→${goalTier.code})${isThreeLang ? ` + ${bLabel}` : ""}.`,
-          beatNum > 0 ? `Continue the exact same conversation seamlessly (beat ${beatNum + 1}) without resetting.` : `Open right in ${langLabel} using what they know, switch cleanly at clause or sentence boundaries with <t>...</t>, and NEVER translate sentences back and forth.`,
+          `Skeleton Key Context JSON: ${JSON.stringify(promptSlice)}`,
+          momentTopic ? `Listener note right now: "${momentTopic}". Speak directly into this moment!` : "",
+          `Target: ${langLabel} (${startTier.code}→${goalTier.code})${isThreeLang ? ` + ${bLabel}` : ""}.`,
+          beatNum > 0
+            ? `Continue the same eyes-free hangout seamlessly (beat ${beatNum + 1}) without resetting.`
+            : `Open right in ${langLabel}, unpack just ${targetNewCount} connected concepts deeply for eyes-free listening with 1-2 "thinkBefore": 1250 recall pauses, and NEVER translate sentences back and forth.`,
         ].filter(Boolean).join(" ");
 
         async function runBeatCall(extraNote = "") {
           const parsed = await postAiJson([
             { role: "system", content: sysPrompt },
             { role: "user", content: extraNote ? `${userPrompt} ${extraNote}` : userPrompt },
-          ], 2800);
+          ], 3000);
           let spans = [];
-          if (Array.isArray(parsed?.thoughts) && parsed.thoughts.length) {
+          const rawTurns = Array.isArray(parsed?.turns) ? parsed.turns : [];
+          if (rawTurns.length) {
+            spans = normSpans(normTurnsToSpans(rawTurns, baseTag, forLang, isThreeLang ? forBridge : ""));
+          }
+          if (!spans.length && Array.isArray(parsed?.thoughts) && parsed.thoughts.length) {
             spans = normSpans(parseTaggedThoughtsToSpans(parsed.thoughts, baseTag, forLang, isThreeLang ? forBridge : ""));
           }
           if (!spans.length) {
             spans = normSpans(parsed?.spans || parsed?.levels?.["0"] || parsed?.levels?.[0]);
           }
+          const rawChunks = Array.isArray(parsed?.focus) && parsed.focus.length
+            ? parsed.focus
+            : (Array.isArray(parsed?.chunks) ? parsed.chunks : []);
+          const threadSummary = typeof parsed?.threadSummary === "string" ? parsed.threadSummary.trim() : "";
+          const stepInArc = ["anchor", "deepen", "combine", "advance"].includes(parsed?.stepInArc)
+            ? parsed.stepInArc
+            : (beatNum === 0 ? "anchor" : "deepen");
+          const themeWhy = (typeof parsed?.themeWhy === "string" && parsed.themeWhy.trim())
+            ? parsed.themeWhy.trim()
+            : threadSummary;
           return {
             spans,
-            rawChunks: Array.isArray(parsed?.chunks) ? parsed.chunks : [],
-            themeWhy: typeof parsed?.themeWhy === "string" ? parsed.themeWhy.trim() : "",
+            rawTurns,
+            rawChunks,
+            threadSummary,
+            stepInArc,
+            themeWhy,
           };
         }
 
@@ -3138,7 +3873,7 @@
         };
         const comparePrev = Array.isArray(prevSpans) && prevSpans.length ? [prevSpans] : [];
 
-        let result = { spans: [], rawChunks: [], themeWhy: "" };
+        let result = { spans: [], rawTurns: [], rawChunks: [], threadSummary: "", stepInArc: "anchor", themeWhy: "" };
         let lastErrMsg = "";
         try {
           result = await runBeatCall();
@@ -3152,8 +3887,8 @@
           wasPingPong = isPingPongTranslation(result.spans, baseTag);
           try {
             result = await runBeatCall(wasPingPong
-              ? "CORRECTION: Your previous draft sounded like ping-pong parallel translation (saying the same sentence in one language and then repeating it in the other). DO NOT translate sentences back and forth! Write 8-12 flowing spoken turns in thoughts[] using clean clause/sentence-boundary <t>...</t> turns where every sentence moves the conversation forward."
-              : "CORRECTION: Your previous draft was too short or too similar to what you already said. Write 8-12 rich flowing conversational turns in thoughts[] using <t>...</t> tags.");
+              ? `CORRECTION: Your previous draft sounded like ping-pong parallel translation. DO NOT translate sentences back and forth! Return 12-18 flowing Skeleton Key turns[] (strictly pure "${baseTag}" turns and native "${forLang}" turns, with 1-2 "thinkBefore": 1250 mental-recall moments) unpacking just ${targetNewCount} connected concepts forward.`
+              : `CORRECTION: Your previous draft was too short or too similar to what you already said. Return 12-18 rich eyes-free Skeleton Key turns[] unpacking just ${targetNewCount} connected concepts with natural pauses.`);
           } catch (err) {
             lastErrMsg = err?.message || lastErrMsg;
           }
@@ -3179,6 +3914,7 @@
               startIdx: sIdx,
               goalIdx: gIdx,
               heardConcepts,
+              userFile,
               beatNum,
               sessionSeed: sessionSeed + beatNum + 11,
               verifiedChunks: finalChunks1,
@@ -3191,7 +3927,7 @@
               beatNum === 0
                 ? `<t>${finalChunks1[0]?.p || "Hola"},</t> happy ${world.dayName} ${world.timeOfDay}. While you're ${activityPhrase}, let's drift casually between ${langLabel}${isThreeLang ? ` and ${bLabel}` : ""} without making it feel like a lesson.`
                 : `Staying right with you this ${world.dayName} ${world.timeOfDay} while you're ${activityPhrase}.`,
-              ...finalChunks1.slice(0, 4).map((c, idx) =>
+              ...finalChunks1.slice(0, 3).map((c, idx) =>
                 idx === 0
                   ? `A handy expression for a moment like this is <t>${c.p}.</t> It carries the sense of ${c.m}, and it fits right into an ordinary ${world.dayName} pause.`
                   : `Right along that same train of thought sits <t>${c.p}.</t> Locals reach for it whenever they mean ${c.m}.`
@@ -3213,6 +3949,21 @@
         if (pick1.themeId) recordRecentTheme(forLang, pick1.themeId);
         const vocabStr = allChunks.map((c) => c.p).join(" · ");
         const beatWhy = result.themeWhy || fbMeta?.themeWhy || momentTopic || (pick1.themeLabel ? `${pick1.themeLabel} · ${activityPhrase}` : world.summary);
+        const beatThreadSummary = result.threadSummary || fbMeta?.threadSummary || beatWhy;
+        const beatStepInArc = result.stepInArc || fbMeta?.stepInArc || (beatNum === 0 ? "anchor" : "deepen");
+
+        if (!usedFallback) {
+          applyAiTurnResultToUserFile(forLang, {
+            threadSummary: beatThreadSummary,
+            stepInArc: beatStepInArc,
+            focus: finalChunks1,
+            turns: result.rawTurns,
+            themeId: pick1.themeId || "",
+            themeLabel: pick1.themeLabel || "",
+            lastThought: finalSpans.slice(-3).map((s) => s[1]).join(" "),
+            openerUsed: finalSpans[0]?.[0] === forLang ? String(finalSpans[0][1] || "").slice(0, 60) : "",
+          });
+        }
 
         return {
           id: `${bandKey(forLang, sIdx, forBridge)}-${usedFallback ? "fb" : "ai"}-b${beatNum}-${Date.now().toString(36)}`,
@@ -3221,6 +3972,8 @@
           themeId: fbMeta?.themeId || pick1.themeId || "",
           themeLabel: fbMeta?.themeLabel || pick1.themeLabel || "",
           themeWhy: beatWhy,
+          threadSummary: beatThreadSummary,
+          stepInArc: beatStepInArc,
           bandProf: sIdx,
           goalProf: gIdx,
           isCompanion: true,
@@ -3694,7 +4447,12 @@
         const rawSpans = tr.levels?.[lv] || tr.levels?.[0] || [];
         return rawSpans
           .filter((x) => Array.isArray(x) && x.length >= 2 && String(x[1] || "").trim())
-          .map(([l, txt]) => [l === "en" ? (lang === "en-US" ? "en-US" : "en") : l, String(txt).trim()])
+          .map((x) => {
+            const l = x[0] === "en" ? (lang === "en-US" ? "en-US" : "en") : x[0];
+            const txt = String(x[1]).trim();
+            const opts = cleanSpanOpts(x[2]);
+            return opts ? [l, txt, opts] : [l, txt];
+          })
           .filter(([l]) => allowed.has(l));
       }
 
@@ -3705,24 +4463,30 @@
         return voicePair === "pair-m" ? info.m : info.f;
       }
 
-      // Same-person Omni persona for base-language spans (strips MultilingualNeural or Neural -> :DragonHDOmniLatestNeural)
-      function samePersonBaseVoice(targetLoc, useOmni = true) {
-        const isTargetEn = !targetLoc || targetLoc === "en" || targetLoc === "en-US";
+      // Ear-verified Native English Host (Emma/Brian DragonHDOmni -> NovaTurbo/Andrew -> Emma/Brian Multilingual)
+      // + 100% Native non-English base voice. ZERO Latino-accented English robot!
+      function baseHostVoice(useOmni = true, useSafeFallback = false) {
         const isBaseEn = !baseLang || baseLang === "en" || baseLang === "en-US";
-        if (useOmni) {
-          const sourceLoc = (isTargetEn && !isBaseEn) ? baseLang : targetLoc;
-          if (sourceLoc && sourceLoc !== "en" && sourceLoc !== "en-US") {
-            const targetNative = nativeVoiceFor(sourceLoc);
-            if (targetNative && /(?:Multilingual)?Neural$/.test(targetNative) && !/:/.test(targetNative)) {
-              return targetNative.replace(/(?:Multilingual)?Neural$/, ":DragonHDOmniLatestNeural");
-            }
-          }
-          return voicePair === "pair-m" ? "en-US-Brian:DragonHDOmniLatestNeural" : "en-US-Emma:DragonHDOmniLatestNeural";
-        }
         if (!isBaseEn) {
           return nativeVoiceFor(baseLang);
         }
-        return voicePair === "pair-m" ? COMPANION_FALLBACK_VOICES.m : COMPANION_FALLBACK_VOICES.f;
+        if (useOmni) {
+          return voicePair === "pair-m"
+            ? "en-US-Brian:DragonHDOmniLatestNeural"
+            : "en-US-Emma:DragonHDOmniLatestNeural";
+        }
+        if (useSafeFallback) {
+          return voicePair === "pair-m"
+            ? "en-US-BrianMultilingualNeural"
+            : "en-US-EmmaMultilingualNeural";
+        }
+        return voicePair === "pair-m"
+          ? "en-US-AndrewMultilingualNeural"
+          : "en-US-NovaTurboMultilingualNeural";
+      }
+
+      function samePersonBaseVoice(targetLoc, useOmni = true, useSafeFallback = false) {
+        return baseHostVoice(useOmni, useSafeFallback);
       }
 
       function ratePctForLocale() {
@@ -3735,7 +4499,11 @@
         if (Array.isArray(spans)) {
           for (let i = 0; i < spans.length; i++) {
             const sp = spans[i];
-            const str = `${sp?.[0] || ""}|${sp?.[1] || ""}\n`;
+            const o = sp?.[2];
+            const optSig = o && typeof o === "object"
+              ? `|${o.slow ? 1 : 0}:${Number(o.pauseAfter || 0)}:${Number(o.thinkBefore || 0)}`
+              : "";
+            const str = `${sp?.[0] || ""}|${sp?.[1] || ""}${optSig}\n`;
             for (let j = 0; j < str.length; j++) {
               h ^= str.charCodeAt(j);
               h = Math.imul(h, 16777619) >>> 0;
@@ -3752,7 +4520,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v32|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v33|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries unless hard cap >= 42 (< Azure's 50-voice limit)
@@ -3777,40 +4545,68 @@
         return batches;
       }
 
-      // Ear-verified Candidate D — Same-Person Native-Target + Omni-Base SSML:
-      // - Target spans ALWAYS use 100% NATIVE target voice WITH Leading/Tailing-exact silence trim (0ms / 80ms)
-      // - Base-language spans use THE EXACT SAME PERSON's :DragonHDOmniLatestNeural WITH parameters="temperature=0.6;top_p=0.6;cfg_scale=1.35"
-      // - ZERO English pronouncer on foreign words, ZERO calm style, ZERO pitch DSP, ZERO artificial break cuts!
-      function buildSingleVoiceSsml(spans, useOmni = true) {
+      // Ear-verified v33 Eyes-Free SSML:
+      // - Base (en-US) host: en-US-Emma/Brian:DragonHDOmniLatestNeural (temp=0.65, top_p=0.65, cfg=1.3) — ZERO Latino robot!
+      // - Target spans: 100% NATIVE nativeVoiceFor(g.loc) with Leading/Tailing-exact eyes-free thinking pauses & gentle slow (-5%)!
+      // - ZERO English host on foreign words, ZERO calm express-as wrapper, ZERO pitch DSP, ZERO SSML break tags inside DragonHDOmni!
+      function buildSingleVoiceSsml(spans, useOmni = true, useSafeFallback = false) {
         const baseXmlLang = baseLang === "en" ? "en-US" : (baseLang || "en-US");
-        const baseVoice = samePersonBaseVoice(lang, useOmni);
-        const omniParams = /:DragonHDOmniLatestNeural$/.test(baseVoice)
-          ? ' parameters="temperature=0.6;top_p=0.6;cfg_scale=1.35"'
+        const baseVoice = samePersonBaseVoice(lang, useOmni, useSafeFallback);
+        const omniParams = /:DragonHDOmni/i.test(baseVoice)
+          ? ' parameters="temperature=0.65;top_p=0.65;cfg_scale=1.3"'
           : "";
-        const targetSilence = '<mstts:silence type="Leading-exact" value="0ms"/><mstts:silence type="Tailing-exact" value="80ms"/>';
         const groups = [];
-        for (const [loc, rawTxt] of spans) {
-          const txt = String(rawTxt || "").trim().replace(/\s*--\s*/g, ", ");
+        for (const sp of spans) {
+          if (!Array.isArray(sp) || sp.length < 2) continue;
+          const loc = sp[0];
+          const rawTxt = sp[1];
+          const opts = (sp[2] && typeof sp[2] === "object") ? sp[2] : {};
+          const txt = String(rawTxt || "")
+            .replace(/\[(?:think|pause)(?:\s*\d*\s*m?s?)?\]/gi, " ")
+            .replace(/\s*--\s*/g, ", ")
+            .replace(/\s+/g, " ")
+            .trim();
           if (!txt) continue;
           const xmlLang = loc === "en" ? "en-US" : loc;
-          if (groups.length && groups[groups.length - 1].xmlLang === xmlLang) {
-            groups[groups.length - 1].parts.push(txt);
+          const isBase = xmlLang === baseXmlLang;
+          const slow = opts.slow === true;
+          const thinkBefore = Number(opts.thinkBefore) > 0 ? Number(opts.thinkBefore) : 0;
+          const pauseAfter = Number(opts.pauseAfter) > 0 ? Number(opts.pauseAfter) : 0;
+          const prev = groups.length ? groups[groups.length - 1] : null;
+          const canCoalesce = Boolean(
+            prev &&
+            prev.xmlLang === xmlLang &&
+            (isBase || (
+              thinkBefore === 0 &&
+              !prev.slow &&
+              !slow &&
+              prev.pauseAfter === 0 &&
+              pauseAfter === 0
+            ))
+          );
+          if (canCoalesce) {
+            prev.parts.push(txt);
           } else {
-            groups.push({ loc, xmlLang, parts: [txt] });
+            groups.push({ loc, xmlLang, isBase, slow, thinkBefore, pauseAfter, parts: [txt] });
           }
         }
         const body = groups.map((g) => {
           const joiner = /^(zh|ja)-/i.test(g.xmlLang) ? "" : " ";
           const joined = xmlEsc(g.parts.join(joiner));
-          const isBase = g.xmlLang === baseXmlLang;
-          if (isBase) {
-            return `<voice name="${baseVoice}"${omniParams}><lang xml:lang="${baseXmlLang}">${joined}</lang></voice>`;
+          if (g.isBase) {
+            const sameLocale = baseVoice.toLowerCase().startsWith(baseXmlLang.toLowerCase() + "-");
+            const inner = sameLocale ? joined : `<lang xml:lang="${baseXmlLang}">${joined}</lang>`;
+            return `<voice name="${baseVoice}"${omniParams}>${inner}</voice>`;
           }
           const targetVoice = nativeVoiceFor(g.loc);
+          const leadMs = Math.min(2000, Math.max(0, Number(g.thinkBefore || 180)));
+          const tailMs = Math.min(1400, Math.max(80, Number(g.pauseAfter || 420)));
+          const targetSilence = `<mstts:silence type="Leading-exact" value="${leadMs}ms"/><mstts:silence type="Tailing-exact" value="${tailMs}ms"/>`;
+          const spokenText = g.slow ? `<prosody rate="-5%">${joined}</prosody>` : joined;
           if (NATIVE_CHAT_VOICES.has(targetVoice)) {
-            return `<voice name="${targetVoice}">${targetSilence}<mstts:express-as style="chat">${joined}</mstts:express-as></voice>`;
+            return `<voice name="${targetVoice}">${targetSilence}<mstts:express-as style="chat">${spokenText}</mstts:express-as></voice>`;
           }
-          return `<voice name="${targetVoice}">${targetSilence}${joined}</voice>`;
+          return `<voice name="${targetVoice}">${targetSilence}${spokenText}</voice>`;
         }).join("");
         return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${lang}">${body}</speak>`;
       }
@@ -3969,11 +4765,11 @@
 
       function openAiTtsInstructions(forLang = lang, forBridge = bridgeLang) {
         const parts = [
-          "Speak like a warm, relaxed, completely natural real human friend sitting beside the listener. No announcer, infomercial, or teacher cadence.",
+          "Speak like a warm, unhurried, completely natural real human friend sitting beside the listener, designed 100% for eyes-free listening with AirPods in and no screen. No announcer, infomercial, or teacher cadence.",
         ];
         if (OPENAI_TTS_DIALECTS[forLang]) parts.push(OPENAI_TTS_DIALECTS[forLang]);
         if (forBridge && forBridge !== "none" && OPENAI_TTS_DIALECTS[forBridge]) parts.push(OPENAI_TTS_DIALECTS[forBridge]);
-        parts.push("Pronounce every foreign phrase effortlessly in its native accent inside the flow of the sentence.");
+        parts.push("Keep an unhurried eyes-free pace with clear native pronunciation on new foreign phrases, gentle breathing space after new expressions, and natural thinking pauses whenever inviting the listener to recall a phrase in their head.");
         return parts.join(" ");
       }
 
@@ -4005,7 +4801,15 @@
           const spokenChars = spans.reduce((acc, [, txt]) => acc + String(txt || "").length, 0);
 
           if (useOpenAiTts) {
-            const plainText = spans.map(([, txt]) => String(txt || "").trim().replace(/\s*--\s*/g, ", ")).filter(Boolean).join(" ");
+            const plainText = spans.map((sp) => {
+              const txt = String(sp?.[1] || "")
+                .replace(/\[(?:think|pause)(?:\s*\d*\s*m?s?)?\]/gi, " ")
+                .replace(/\s*--\s*/g, ", ")
+                .replace(/\s+/g, " ")
+                .trim();
+              if (!txt) return "";
+              return Number(sp?.[2]?.thinkBefore || 0) >= 800 ? `... ${txt}` : txt;
+            }).filter(Boolean).join(" ");
             const res = await fetch("https://api.openai.com/v1/audio/speech", {
               method: "POST",
               headers: {
@@ -4058,11 +4862,16 @@
 
           async function synthBatch(batchSpans) {
             let usedOmni = !useLocalTts;
-            let res = await postSsml(buildSingleVoiceSsml(batchSpans, usedOmni));
+            let res = await postSsml(buildSingleVoiceSsml(batchSpans, usedOmni, false));
             // Graceful fallback if a BYOK region/tier doesn't allow DragonHDOmni (400 / 403 / 404)
             if (!res.ok && usedOmni && (res.status === 400 || res.status === 403 || res.status === 404)) {
               usedOmni = false;
-              res = await postSsml(buildSingleVoiceSsml(batchSpans, false));
+              res = await postSsml(buildSingleVoiceSsml(batchSpans, false, false));
+            }
+            // Safe fallback to widely deployed EmmaMultilingual / BrianMultilingual if NovaTurbo/Andrew unavailable
+            if (!res.ok && (res.status === 400 || res.status === 403 || res.status === 404)) {
+              usedOmni = false;
+              res = await postSsml(buildSingleVoiceSsml(batchSpans, false, true));
             }
             if (!res.ok) {
               const errBody = await res.text().catch(() => "");
@@ -4566,6 +5375,7 @@
           }
         }
         saveJson(CONCEPTS_KEY, heardConcepts);
+        syncUserFileFromHeardConcepts();
         vocabSyncMsg = `Imported ${added} new (${updated} updated) into ${VOICE_PAIRS[lang]?.tag || lang} as ${asStatus === "known" ? "Known" : "Learning"} — AI memory updated!`;
         renderVocabPanel();
         renderFluencyBar();
@@ -4900,6 +5710,7 @@
         minsByLang[lang] = (Number(minsByLang[lang] || 0)) + (durationSec > 5 ? durationSec / 60 : 1);
         saveJson(HIST_KEY, trackHistory.slice(0, 250));
         saveJson(MINS_KEY, minsByLang);
+        syncUserFileFromHeardConcepts();
         renderHistory();
         renderFluencyBar();
         void pushRemoteState(`stream(${userId}): ${item.profCode} ${item.trackId} ${item.title}`, item);
@@ -4951,6 +5762,7 @@
             if (!cur.meaning && meaning) cur.meaning = meaning;
             if (cur.source === "import") cur.source = "heard";
             heardConcepts[k] = cur;
+            recordUserFileExposure(cLang, phrase, meaning);
             hitKeys.add(k);
             liveCountedChunksForTrack.add(k);
           }
@@ -4964,20 +5776,26 @@
         }
       }
 
-      function estimateSpanWeight(loc, txt) {
+      function estimateSpanWeight(spOrLoc, maybeTxt, maybeOpts) {
+        const isTuple = Array.isArray(spOrLoc);
+        const loc = isTuple ? spOrLoc[0] : spOrLoc;
+        const txt = isTuple ? spOrLoc[1] : maybeTxt;
+        const opts = isTuple ? spOrLoc[2] : maybeOpts;
         const s = String(txt || "");
         const cjkCount = (s.match(/[\u3000-\u9fff\uac00-\ud7af]/g) || []).length;
         const otherCount = Math.max(0, s.length - cjkCount);
         const rateMult = 1 / Math.max(0.7, 1 + ratePctForLocale(loc) / 100);
-        const spokenUnits = (cjkCount * 3.3 + otherCount * 1.0) * rateMult;
+        const slowMult = opts?.slow ? 1.06 : 1;
+        const spokenUnits = (cjkCount * 3.3 + otherCount * 1.0) * rateMult * slowMult;
         const pauseUnits = /[.?!。？！।؟…]["'”’»)\]]*$/.test(s) ? 6.5 : 1.8;
-        return Math.max(6, spokenUnits) + pauseUnits;
+        const silenceUnits = ((Number(opts?.thinkBefore) || 0) + (Number(opts?.pauseAfter) || 0)) / 65;
+        return Math.max(6, spokenUnits) + pauseUnits + silenceUnits;
       }
 
       // Build and cache thought-grouped layout + batchTiming-anchored span boundaries (ZERO per-frame allocation!)
       function getEntryLayout(entry, spans) {
         if (entry && entry._layout && entry._layout.spansRef === spans) return entry._layout;
-        const weights = spans.map(([l, t]) => estimateSpanWeight(l, t));
+        const weights = spans.map((sp) => estimateSpanWeight(sp));
         const spanRanges = new Array(spans.length);
         const timings = Array.isArray(entry?.batchTimings) && entry.batchTimings.length ? entry.batchTimings : null;
         const totalMeasured = timings ? timings[timings.length - 1].endSec : 0;
@@ -5146,7 +5964,16 @@
         }
       });
       player.addEventListener("timeupdate", () => {
-        if (playing && !waitingOnSilent) renderCurrentSpan();
+        if (playing && !waitingOnSilent) {
+          renderCurrentSpan();
+          if (!player.paused) {
+            const now = Date.now();
+            if (now - lastCheckpointAt >= 10000) {
+              lastCheckpointAt = now;
+              checkpointActiveStream("tick");
+            }
+          }
+        }
       });
       player.addEventListener("error", () => {
         if (waitingOnSilent) return;
@@ -5338,6 +6165,7 @@
         playing = on;
         if (on) void playCurrent("smooth");
         else {
+          checkpointActiveStream("pause");
           activePlayToken += 1;
           waitingOnSilent = false;
           if (rafId) cancelAnimationFrame(rafId);
@@ -5387,6 +6215,8 @@
       player.addEventListener("ended", () => {
         if (waitingOnSilent) return;
         const finishedCh = chIdx, dur = player.duration || 60;
+        checkpointActiveStream("ended");
+        advanceUserFileLevel(lang, +0.08);
         recordFinished(finishedCh, 0, 0, dur);
         if (!playing) return;
         resetSimplerState();
@@ -5485,6 +6315,8 @@
           heardConcepts[ck] = existing;
         }
         saveJson(CONCEPTS_KEY, heardConcepts);
+        advanceUserFileLevel(lang, -0.35);
+        markActiveConceptsNeedsReview(lang, beatChunks);
 
         const baseBand = effectiveStartIdx(lang);
         const targetBand = Math.max(0, baseBand - simplerDepth);
@@ -5513,6 +6345,7 @@
           const simplerCompiled = compileScaffoldForBand(lang, targetBand, "none", curBeat.beatNum || chIdx, [], {
             simplerFromBeat: simplerPayload,
             verifiedChunks: beatChunks.length ? beatChunks : undefined,
+            userFile,
           });
           if (simplerCompiled) {
             simplerCompiled.isSimplerReplay = true;
@@ -5576,6 +6409,7 @@
             if (cur.source === "import") cur.source = "reviewed";
             heardConcepts[ck] = cur;
             saveJson(CONCEPTS_KEY, heardConcepts);
+            syncUserFileFromHeardConcepts();
             const chipEl = chipKnow.closest(".focus-chip");
             if (chipEl) chipEl.classList.toggle("chip-known", cur.status === "known");
             chipKnow.classList.toggle("known", cur.status === "known");
@@ -5842,6 +6676,7 @@
             if (heardConcepts[k].status === "known") heardConcepts[k].needsReview = false;
             if (heardConcepts[k].source === "import") heardConcepts[k].source = "reviewed";
             saveJson(CONCEPTS_KEY, heardConcepts);
+            syncUserFileFromHeardConcepts();
             renderVocabPanel();
             renderFluencyBar();
             if (!playing) invalidateCurrentBeatIfPaused();
@@ -5858,6 +6693,7 @@
             if (heardConcepts[k].status === "known") heardConcepts[k].needsReview = false;
             if (heardConcepts[k].source === "import") heardConcepts[k].source = "reviewed";
             saveJson(CONCEPTS_KEY, heardConcepts);
+            syncUserFileFromHeardConcepts();
             void pushRemoteState(`stream: flashcard ${heardConcepts[k].status} "${heardConcepts[k].phrase}"`);
           }
           fcIdx += 1;
@@ -5898,6 +6734,7 @@
         renderAiPill();
         applyProficiency(profIdx, true);
         saveCfg();
+        saveUserFile();
         renderDeck(true, "instant");
         renderFluencyBar();
         if (playing) {
@@ -5915,6 +6752,7 @@
         renderProfOptions();
         applyProficiency(profIdx, true);
         saveCfg();
+        saveUserFile();
         renderDeck(true, "instant");
         renderFluencyBar();
         fcIdx = 0; fcRevealed = false;
@@ -6016,6 +6854,7 @@
         renderProfOptions();
         applyProficiency(profIdx, true);
         saveCfg();
+        saveUserFile();
         renderDeck(true, "instant");
         renderFluencyBar();
         fcIdx = 0; fcRevealed = false;
@@ -6166,8 +7005,90 @@
       }
       if ($("app-ver-tag")) $("app-ver-tag").textContent = `v${APP_VERSION}`;
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") void checkAppVersion(false);
+        if (document.visibilityState === "hidden") checkpointActiveStream("bg");
+        else if (document.visibilityState === "visible") void checkAppVersion(false);
       });
+      window.addEventListener("pagehide", () => checkpointActiveStream("bg"));
+
+      // ── Lightweight User File (skeleton-key/v1) Inspector Controls (Setup) ──
+      if ($("uf-view-btn")) {
+        $("uf-view-btn").addEventListener("click", () => {
+          const box = $("uf-json-box");
+          const ta = $("uf-json-ta");
+          const msg = $("uf-msg");
+          if (!box || !ta) return;
+          const willOpen = !box.classList.contains("open");
+          box.classList.toggle("open", willOpen);
+          if (willOpen) {
+            const jsonText = JSON.stringify(userFile, null, 2);
+            ta.value = jsonText;
+            if (msg) { msg.classList.remove("err"); msg.textContent = ""; }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(jsonText).then(() => {
+                if (msg) { msg.classList.remove("err"); msg.textContent = "Copied skeleton-key/v1 JSON to clipboard."; }
+              }).catch(() => {});
+            }
+          }
+        });
+      }
+      if ($("uf-copy-btn")) {
+        $("uf-copy-btn").addEventListener("click", () => {
+          const ta = $("uf-json-ta");
+          const msg = $("uf-msg");
+          const jsonText = ta?.value || JSON.stringify(userFile, null, 2);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(jsonText).then(() => {
+              if (msg) { msg.classList.remove("err"); msg.textContent = "Copied to clipboard."; }
+            }).catch(() => {
+              try { ta?.select(); document.execCommand("copy"); } catch {}
+              if (msg) { msg.classList.remove("err"); msg.textContent = "Copied to clipboard."; }
+            });
+          } else {
+            try { ta?.select(); document.execCommand("copy"); } catch {}
+            if (msg) { msg.classList.remove("err"); msg.textContent = "Copied to clipboard."; }
+          }
+        });
+      }
+      if ($("uf-apply-paste-btn")) {
+        $("uf-apply-paste-btn").addEventListener("click", () => {
+          applyImportedUserFile($("uf-json-ta")?.value || "");
+        });
+      }
+      if ($("uf-close-btn")) {
+        $("uf-close-btn").addEventListener("click", () => {
+          $("uf-json-box")?.classList.remove("open");
+        });
+      }
+      if ($("uf-download-btn")) {
+        $("uf-download-btn").addEventListener("click", () => {
+          const stamp = new Date().toISOString().slice(0, 10);
+          downloadTextFile(
+            `language-stream-user-file-${userId}-${stamp}.json`,
+            JSON.stringify(userFile, null, 2) + "\n",
+            "application/json;charset=utf-8"
+          );
+          const msg = $("uf-msg");
+          if (msg) { msg.classList.remove("err"); msg.textContent = "Downloaded .json user file."; }
+        });
+      }
+      if ($("uf-import-btn") && $("uf-import-file")) {
+        $("uf-import-btn").addEventListener("click", () => $("uf-import-file").click());
+        $("uf-import-file").addEventListener("change", (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const raw = String(reader.result || "");
+            const box = $("uf-json-box");
+            const ta = $("uf-json-ta");
+            if (box) box.classList.add("open");
+            if (ta) ta.value = raw;
+            applyImportedUserFile(raw);
+            e.target.value = "";
+          };
+          reader.readAsText(file);
+        });
+      }
 
       if ("mediaSession" in navigator) {
         navigator.mediaSession.setActionHandler("play", () => setPlaying(true));
@@ -6244,6 +7165,7 @@
       renderCostStrip();
       renderHistory();
       renderAiPill();
+      renderUserFileSummary();
       if ($("llm-key").value.trim()) void verifyOpenRouterKey();
       void checkCloudHealth();
       void pullRemoteHistory();
