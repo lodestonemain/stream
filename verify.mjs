@@ -39,7 +39,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-console.log("\nLanguage Stream — Automated Invariant Verification (v36)\n" + "=".repeat(58));
+console.log("\nLanguage Stream — Automated Invariant Verification (v37)\n" + "=".repeat(58));
 
 const htmlFile = exists("index.html") ? "index.html" : "argentinian-stream.html";
 const html = read(htmlFile);
@@ -90,7 +90,7 @@ function extractValidatorBox() {
 }
 
 // ── 1. Inline JS Syntax, Cache-Buster & Version Parity ──────────────────────
-check("1. Inline JS syntax valid, 8 versioned scripts (?v=36), cacheKeyFor & version.json consistent", () => {
+check("1. Inline JS syntax valid, 8 versioned scripts (?v=37), cacheKeyFor & version.json consistent", () => {
   const inlineMatch = html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i);
   assert(inlineMatch && inlineMatch[1], "Could not locate main inline <script> block");
   new vm.Script(inlineMatch[1], { filename: `${htmlFile}#inline` });
@@ -112,7 +112,7 @@ check("1. Inline JS syntax valid, 8 versioned scripts (?v=36), cacheKeyFor & ver
   const versions = new Set(tags.map((m) => m[2]));
   assert(versions.size === 1, `Mismatched cache-buster versions: ${[...versions].join(", ")}`);
   const ver = Number([...versions][0]);
-  assert(ver >= 36, `Expected cache-buster version >= 36, got v=${ver}`);
+  assert(ver >= 37, `Expected cache-buster version >= 37, got v=${ver}`);
 
   const appVerMatch = html.match(/const\s+APP_VERSION\s*=\s*(\d+)\s*;/);
   assert(appVerMatch && Number(appVerMatch[1]) === ver, `APP_VERSION must match script ?v=${ver}`);
@@ -135,16 +135,17 @@ check("2. Default playback speed is strictly 1× & persists across beats on Safa
   assert(!/\brateIdx\s*=/.test(apMatch[0]), "applyProficiency must NOT override user/default rateIdx");
 });
 
-// ── 3. Ear-Verified Native English Host + Native Target SSML + Thinking Pauses
-check("3. Native English host (Emma/Brian Omni, zero Latino robot) + native target + eyes-free <mstts:silence> pauses", () => {
+// ── 3. Single-Person Seamless Multilingual Voice Stitching (ZERO Voice Switching)
+check("3. Single-person seamless multilingual voice (NovaTurbo F / Andrew M) + explicit <lang> tags + 20ms/30ms stitched inline seams", () => {
   assert(/function\s+nativeVoiceFor\s*\(/.test(html), "nativeVoiceFor() must exist");
   assert(/function\s+baseHostVoice\s*\(/.test(html), "baseHostVoice() must exist");
+  assert(/function\s+multilingualLangFor\s*\(/.test(html), "multilingualLangFor() must exist");
   assert(/function\s+buildSingleVoiceSsml\s*\(/.test(html), "buildSingleVoiceSsml() renderer must exist");
   assert(!/mstts:express-as\s+style="calm"/.test(html), "Forbidden English-only style=\"calm\" must NOT wrap SSML");
   assert(!/pitch="/.test(html), "SSML must NOT apply robotic <prosody pitch=...> DSP warping");
-  assert(!/<break\b/.test(html), "SSML must NOT inject <break> inside DragonHDOmni");
-  assert(!/DragonHDLatestNeural/.test(html), "Legacy infomercial DragonHDLatestNeural must not be in HTML");
-  assert(!/DragonHDLatestNeural/.test(curriculumSrc), "Legacy infomercial DragonHDLatestNeural must not be in curriculum.js");
+  assert(!/<break\b/.test(html), "SSML must NOT inject <break> tags");
+  assert(!/DragonHDLatestNeural/.test(html), "Hallucinating DragonHDLatestNeural must not be in HTML");
+  assert(!/DragonHDLatestNeural/.test(curriculumSrc), "Hallucinating DragonHDLatestNeural must not be in curriculum.js");
   assert(!/zh-CN-YunyangNeural/.test(curriculumSrc), "News-anchor zh-CN-YunyangNeural must not be present");
   assert(/gpt-4o-mini-tts/.test(html) && /OPENAI_TTS_DIALECTS/.test(html), "OpenAI gpt-4o-mini-tts with dialect guidance must be wired");
 
@@ -153,7 +154,7 @@ check("3. Native English host (Emma/Brian Omni, zero Latino robot) + native targ
   const buildBlock = html.match(/(function buildSingleVoiceSsml[\s\S]*?\n      \})/);
   assert(voiceConsts && ssmlBlock && buildBlock, "Could not extract SSML builder functions from HTML");
 
-  const runSsml = (targetLang, baseLang, voicePair, spans, useOmni = true) => {
+  const runSsml = (targetLang, baseLang, voicePair, spans, usePrimary = true) => {
     const sBox = {
       lang: targetLang,
       baseLang,
@@ -172,30 +173,37 @@ check("3. Native English host (Emma/Brian Omni, zero Latino robot) + native targ
     };
     vm.createContext(sBox);
     vm.runInContext(voiceConsts[1] + "\n" + ssmlBlock[1] + "\n" + buildBlock[1], sBox);
-    return sBox.buildSingleVoiceSsml(spans, useOmni);
+    return sBox.buildSingleVoiceSsml(spans, usePrimary);
   };
 
   const esFemale = runSsml("es-AR", "en-US", "pair-f", [
-    ["en", "Picture taking a calm breather."],
+    ["en", "I lift"],
+    ["es-AR", "mi taza", { inline: true }],
+    ["en", "and say,"],
     ["es-AR", "Descansar.", { slow: true, pauseAfter: 750 }],
     ["es-AR", "Descansar un poco.", { thinkBefore: 1350, pauseAfter: 700 }],
   ]);
-  assert(esFemale.includes('<voice name="en-US-Emma:DragonHDOmniLatestNeural" parameters="temperature=0.65;top_p=0.65;cfg_scale=1.3">Picture taking a calm breather.</voice>'), `Female English host MUST be native en-US-Emma Omni, got: ${esFemale}`);
-  assert(!esFemale.includes('es-AR-Elena:DragonHDOmni'), "Latino-robot es-AR-Elena:DragonHDOmni MUST NOT speak English!");
-  assert(esFemale.includes('<voice name="es-AR-ElenaNeural"><mstts:silence type="Leading-exact" value="180ms"/><mstts:silence type="Tailing-exact" value="750ms"/><prosody rate="-5%">Descansar.</prosody></voice>'), `Slow solo Band-0 span must emit -5% clarity + 750ms tail, got: ${esFemale}`);
-  assert(esFemale.includes('<voice name="es-AR-ElenaNeural"><mstts:silence type="Leading-exact" value="1350ms"/><mstts:silence type="Tailing-exact" value="700ms"/>Descansar un poco.</voice>'), `thinkBefore span must emit 1350ms Leading-exact silence without coalescing, got: ${esFemale}`);
+  // Strictly ONE single human voice across BOTH English and Spanish (ZERO voice switching!)
+  const voicesF = new Set([...esFemale.matchAll(/<voice\s+name="([^"]+)"/g)].map((m) => m[1]));
+  assert(voicesF.size === 1 && voicesF.has("en-US-NovaTurboMultilingualNeural"), `Female stream MUST use strictly 1 voice (NovaTurboMultilingual), got: ${[...voicesF].join(", ")}`);
+  assert(esFemale.includes('<lang xml:lang="en-US">I lift</lang>'), `English span must have explicit en-US lang tag to prevent accent bleed, got: ${esFemale}`);
+  assert(esFemale.includes('<mstts:silence type="Leading-exact" value="20ms"/><mstts:silence type="Tailing-exact" value="35ms"/><lang xml:lang="es-MX">mi taza</lang>'), `Inline es-AR span must map to es-MX with 20ms/35ms stitched silence, got: ${esFemale}`);
+  assert(esFemale.includes('<mstts:silence type="Tailing-exact" value="30ms"/><lang xml:lang="en-US">I lift</lang>'), `English clause before inline span must tighten trailing seam to 30ms, got: ${esFemale}`);
+  assert(!esFemale.includes('xml:lang="es-AR"'), `Must NOT emit raw xml:lang="es-AR" into MultilingualNeural (silently ignored by Azure!), got: ${esFemale}`);
+  assert(esFemale.includes('<mstts:silence type="Leading-exact" value="180ms"/><mstts:silence type="Tailing-exact" value="750ms"/><lang xml:lang="es-MX"><prosody rate="-5%">Descansar.</prosody></lang>'), `Slow solo span must emit -5% clarity + 750ms tail, got: ${esFemale}`);
+  assert(esFemale.includes('<mstts:silence type="Leading-exact" value="1350ms"/><mstts:silence type="Tailing-exact" value="700ms"/><lang xml:lang="es-MX">Descansar un poco.</lang>'), `thinkBefore span must emit 1350ms Leading-exact silence without coalescing, got: ${esFemale}`);
 
-  const esMale = runSsml("es-AR", "en-US", "pair-m", [["en", "Nice and easy."], ["es-AR", "Listo."]]);
-  assert(esMale.includes('name="en-US-Brian:DragonHDOmniLatestNeural"'), `Male English host must be native en-US-Brian Omni, got: ${esMale}`);
-  assert(esMale.includes('name="es-AR-TomasNeural"'), `Male target guide must be native es-AR-TomasNeural, got: ${esMale}`);
+  const esMale = runSsml("es-AR", "en-US", "pair-m", [["en", "Nice and easy."], ["es-AR", "Listo.", { inline: true }]]);
+  const voicesM = new Set([...esMale.matchAll(/<voice\s+name="([^"]+)"/g)].map((m) => m[1]));
+  assert(voicesM.size === 1 && voicesM.has("en-US-AndrewMultilingualNeural"), `Male stream MUST use strictly 1 voice (AndrewMultilingual), got: ${[...voicesM].join(", ")}`);
 
   const fallbackF = runSsml("es-AR", "en-US", "pair-f", [["en", "Easy pace."]], false);
-  assert(fallbackF.includes('name="en-US-NovaTurboMultilingualNeural"'), `Non-Omni female fallback must use NovaTurbo, got: ${fallbackF}`);
+  assert(fallbackF.includes('name="en-US-AvaMultilingualNeural"'), `Tier-2 female fallback must use AvaMultilingual, got: ${fallbackF}`);
   const nonEnBase = runSsml("en-US", "es-AR", "pair-f", [["es-AR", "Hola amigo."], ["en-US", "Good morning."]]);
   assert(nonEnBase.includes('name="es-AR-ElenaNeural"'), `Non-English baseLang must use native voice, got: ${nonEnBase}`);
 
   const zhSsml = runSsml("zh-CN", "en-US", "pair-f", [["zh-CN", "你好。"], ["zh-CN", "有点累。"], ["en", "A bit tired."]]);
-  assert(zhSsml.includes('<mstts:express-as style="chat">你好。有点累。</mstts:express-as>'), `Plain consecutive zh-CN spans must join without ASCII space, got: ${zhSsml}`);
+  assert(zhSsml.includes('<lang xml:lang="zh-CN">你好。有点累。</lang>'), `Plain consecutive zh-CN spans must join without ASCII space in single multilingual voice, got: ${zhSsml}`);
 });
 
 // ── 4. Live Script Thought-Grouped, Anchored & Diffed ───────────────────────
@@ -1077,7 +1085,7 @@ check("37. Meandering Stream: 17 scenes × 18 langs, silky inline code-switching
       }
     }
   }
-  assert(/defaultLead\s*=\s*g\.inline\s*\?\s*35/.test(html) && /defaultTail\s*=\s*g\.inline\s*\?\s*55/.test(html), "buildSingleVoiceSsml must use tight 35ms/55ms silence for inline: true spans");
+  assert(/defaultLead\s*=\s*g\.inline\s*\?\s*20/.test(html) && /defaultTail\s*=\s*g\.inline\s*\?\s*35/.test(html), "buildSingleVoiceSsml must use tight 20ms/35ms stitched silence for inline: true spans");
 });
 
 console.log("=".repeat(58));

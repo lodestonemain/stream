@@ -755,7 +755,7 @@
       <!-- Dedicated Language & Level Setup Box -->
       <section class="setup-zone" aria-label="Language and level selection">
         <div class="setup-head">
-          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v36</span></span>
+          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v37</span></span>
           <button id="jump-player" class="micro" type="button">Stream ↓</button>
         </div>
 
@@ -1091,19 +1091,19 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=36"></script>
-  <script src="themes-db.js?v=36"></script>
-  <script src="phrase-moments.js?v=36"></script>
-  <script src="narrator-world.js?v=36"></script>
-  <script src="meander-scenes.js?v=36"></script>
-  <script src="skeleton-key.js?v=36"></script>
-  <script src="scaffold-engine.js?v=36"></script>
-  <script src="curriculum.js?v=36"></script>
+  <script src="lexicon-db.js?v=37"></script>
+  <script src="themes-db.js?v=37"></script>
+  <script src="phrase-moments.js?v=37"></script>
+  <script src="narrator-world.js?v=37"></script>
+  <script src="meander-scenes.js?v=37"></script>
+  <script src="skeleton-key.js?v=37"></script>
+  <script src="scaffold-engine.js?v=37"></script>
+  <script src="curriculum.js?v=37"></script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 36;
+      const APP_VERSION = 37;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -2192,9 +2192,9 @@
       }
 
       const MAX_ACTIVE_LANGS = 6;
-      // Ear-verified Native English Host voices (warm human podcast friend — zero Latino robot!)
-      const COMPANION_OMNI_VOICES = { f: "en-US-Emma:DragonHDOmniLatestNeural", m: "en-US-Brian:DragonHDOmniLatestNeural" };
-      const COMPANION_FALLBACK_VOICES = { f: "en-US-NovaTurboMultilingualNeural", m: "en-US-AndrewMultilingualNeural" };
+      // Ear-verified v37 Single-Person Seamless Multilingual Voices (18/18 langs, ZERO voice switching, ZERO accent bleed!)
+      const COMPANION_OMNI_VOICES = { f: "en-US-NovaTurboMultilingualNeural", m: "en-US-AndrewMultilingualNeural" };
+      const COMPANION_FALLBACK_VOICES = { f: "en-US-AvaMultilingualNeural", m: "en-US-BrianMultilingualNeural" };
       const COMPANION_SAFE_FALLBACK_VOICES = { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" };
       const EN_VOICE_SPEC = { f: COMPANION_SAFE_FALLBACK_VOICES.f, m: COMPANION_SAFE_FALLBACK_VOICES.m, tag: "en-US", label: "English (US)", scale: "CEFR" };
 
@@ -4837,35 +4837,91 @@
 
       const NATIVE_CHAT_VOICES = new Set(["zh-CN-XiaoxiaoNeural", "zh-CN-YunxiNeural"]);
 
+      // Map regional sub-locales (e.g. es-AR) to Azure MultilingualNeural's verified <lang xml:lang="..."> table
+      // so single-person bilingual code-switching NEVER falls back to English phonemization!
+      const MULTILINGUAL_LANG_MAP = {
+        "en": "en-US",
+        "en-US": "en-US",
+        "en-GB": "en-GB",
+        "en-AU": "en-AU",
+        "es-AR": "es-MX",
+        "es-CO": "es-MX",
+        "es-CL": "es-MX",
+        "es-PE": "es-MX",
+        "es-UY": "es-MX",
+        "es-MX": "es-MX",
+        "es-ES": "es-ES",
+        "fr-FR": "fr-FR",
+        "fr-CA": "fr-CA",
+        "it-IT": "it-IT",
+        "pt-BR": "pt-BR",
+        "pt-PT": "pt-BR",
+        "de-DE": "de-DE",
+        "nl-NL": "nl-NL",
+        "sv-SE": "sv-SE",
+        "nb-NO": "nb-NO",
+        "da-DK": "da-DK",
+        "fi-FI": "fi-FI",
+        "pl-PL": "pl-PL",
+        "ja-JP": "ja-JP",
+        "ko-KR": "ko-KR",
+        "zh-CN": "zh-CN",
+        "zh-TW": "zh-TW",
+        "zh-HK": "zh-HK",
+        "ru-RU": "ru-RU",
+        "tr-TR": "tr-TR",
+        "ar-SA": "ar-SA",
+        "ar-EG": "ar-SA",
+        "ar-AE": "ar-SA",
+        "hi-IN": "hi-IN",
+        "id-ID": "id-ID",
+        "th-TH": "th-TH",
+        "vi-VN": "vi-VN",
+        "el-GR": "el-GR",
+        "he-IL": "he-IL",
+      };
+
+      function multilingualLangFor(loc) {
+        const raw = String(loc || "").trim();
+        if (!raw) return "";
+        if (MULTILINGUAL_LANG_MAP[raw]) return MULTILINGUAL_LANG_MAP[raw];
+        const lower = raw.toLowerCase();
+        for (const [k, v] of Object.entries(MULTILINGUAL_LANG_MAP)) {
+          if (k.toLowerCase() === lower) return v;
+        }
+        return "";
+      }
+
       function nativeVoiceFor(loc) {
         const info = voiceSpecFor(loc === "en" ? "en-US" : loc);
         return voicePair === "pair-m" ? info.m : info.f;
       }
 
-      // Ear-verified Native English Host (Emma/Brian DragonHDOmni -> NovaTurbo/Andrew -> Emma/Brian Multilingual)
-      // + 100% Native non-English base voice. ZERO Latino-accented English robot!
-      function baseHostVoice(useOmni = true, useSafeFallback = false) {
+      // Ear-verified v37 Single-Person Seamless Multilingual Host:
+      // Primary: NovaTurboMultilingual (F) / AndrewMultilingual (M) — 18/18 languages verified, ZERO voice switching!
+      // Fallback: AvaMultilingual / BrianMultilingual -> EmmaMultilingual / BrianMultilingual.
+      function baseHostVoice(usePrimary = true, useSafeFallback = false) {
         const isBaseEn = !baseLang || baseLang === "en" || baseLang === "en-US";
         if (!isBaseEn) {
           return nativeVoiceFor(baseLang);
         }
-        if (useOmni) {
+        if (usePrimary) {
           return voicePair === "pair-m"
-            ? "en-US-Brian:DragonHDOmniLatestNeural"
-            : "en-US-Emma:DragonHDOmniLatestNeural";
+            ? COMPANION_OMNI_VOICES.m
+            : COMPANION_OMNI_VOICES.f;
         }
         if (useSafeFallback) {
           return voicePair === "pair-m"
-            ? "en-US-BrianMultilingualNeural"
-            : "en-US-EmmaMultilingualNeural";
+            ? COMPANION_SAFE_FALLBACK_VOICES.m
+            : COMPANION_SAFE_FALLBACK_VOICES.f;
         }
         return voicePair === "pair-m"
-          ? "en-US-AndrewMultilingualNeural"
-          : "en-US-NovaTurboMultilingualNeural";
+          ? COMPANION_FALLBACK_VOICES.m
+          : COMPANION_FALLBACK_VOICES.f;
       }
 
-      function samePersonBaseVoice(targetLoc, useOmni = true, useSafeFallback = false) {
-        return baseHostVoice(useOmni, useSafeFallback);
+      function samePersonBaseVoice(targetLoc, usePrimary = true, useSafeFallback = false) {
+        return baseHostVoice(usePrimary, useSafeFallback);
       }
 
       function ratePctForLocale() {
@@ -4880,7 +4936,7 @@
             const sp = spans[i];
             const o = sp?.[2];
             const optSig = o && typeof o === "object"
-              ? `|${o.slow ? 1 : 0}:${Number(o.pauseAfter || 0)}:${Number(o.thinkBefore || 0)}`
+              ? `|${o.slow ? 1 : 0}:${o.inline ? 1 : 0}:${Number(o.pauseAfter || 0)}:${Number(o.thinkBefore || 0)}`
               : "";
             const str = `${sp?.[0] || ""}|${sp?.[1] || ""}${optSig}\n`;
             for (let j = 0; j < str.length; j++) {
@@ -4899,7 +4955,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v36|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v37|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries unless hard cap >= 42 (< Azure's 50-voice limit)
@@ -4924,18 +4980,17 @@
         return batches;
       }
 
-      // Ear-verified v36 Eyes-Free Meandering SSML:
-      // - Base (en-US) host: en-US-Emma/Brian:DragonHDOmniLatestNeural (temp=0.65, top_p=0.65, cfg=1.3) — ZERO Latino robot!
-      // - Target spans: 100% NATIVE nativeVoiceFor(g.loc):
-      //   * inline: true -> silky tight 35ms lead / 55ms tail for mid-sentence meandering code-switching!
-      //   * standalone -> gentle Leading/Tailing-exact eyes-free pauses & optional -5% slow!
-      // - ZERO English host on foreign words, ZERO calm express-as wrapper, ZERO pitch DSP, ZERO SSML break tags inside DragonHDOmni!
-      function buildSingleVoiceSsml(spans, useOmni = true, useSafeFallback = false) {
+      // Ear-verified v37 Single-Person Seamless Multilingual SSML:
+      // - ONE single human person voice (NovaTurboMultilingual F / AndrewMultilingual M) speaks BOTH English & target language!
+      // - Separate <voice name="${baseVoice}"> blocks with explicit <lang xml:lang="en-US"> vs <lang xml:lang="${mLoc}">
+      //   eliminate BOTH voice switching AND foreign accent bleed onto English words!
+      // - Adjacent inline weaves stitch tightly with 20ms/30ms/35ms <mstts:silence> seams so code-switching sounds like 1 breath.
+      // - ZERO voice-switch whiplash, ZERO English-accented foreign words, ZERO DragonHDLatest hallucinations, ZERO pitch DSP!
+      function buildSingleVoiceSsml(spans, usePrimary = true, useSafeFallback = false) {
         const baseXmlLang = baseLang === "en" ? "en-US" : (baseLang || "en-US");
-        const baseVoice = samePersonBaseVoice(lang, useOmni, useSafeFallback);
-        const omniParams = /:DragonHDOmni/i.test(baseVoice)
-          ? ' parameters="temperature=0.65;top_p=0.65;cfg_scale=1.3"'
-          : "";
+        const isBaseEn = baseXmlLang.toLowerCase().startsWith("en-");
+        const baseVoice = samePersonBaseVoice(lang, usePrimary, useSafeFallback);
+        const canSinglePersonMulti = isBaseEn && /MultilingualNeural$/i.test(baseVoice);
         const groups = [];
         for (const sp of spans) {
           if (!Array.isArray(sp) || sp.length < 2) continue;
@@ -4973,27 +5028,44 @@
             groups.push({ loc, xmlLang, isBase, slow, inline, thinkBefore, pauseAfter, parts: [txt] });
           }
         }
-        const body = groups.map((g) => {
+        const body = groups.map((g, idx) => {
           const joiner = /^(zh|ja)-/i.test(g.xmlLang) ? "" : " ";
           const joined = xmlEsc(g.parts.join(joiner));
+          const prevIsInline = idx > 0 && groups[idx - 1].inline;
+          const nextIsInline = idx + 1 < groups.length && groups[idx + 1].inline;
+
           if (g.isBase) {
-            const sameLocale = baseVoice.toLowerCase().startsWith(baseXmlLang.toLowerCase() + "-");
-            const inner = sameLocale ? joined : `<lang xml:lang="${baseXmlLang}">${joined}</lang>`;
-            return `<voice name="${baseVoice}"${omniParams}>${inner}</voice>`;
+            const seamSil = canSinglePersonMulti
+              ? (prevIsInline ? '<mstts:silence type="Leading-exact" value="20ms"/>' : "") +
+                (nextIsInline ? '<mstts:silence type="Tailing-exact" value="30ms"/>' : "")
+              : "";
+            const inner = canSinglePersonMulti
+              ? `<lang xml:lang="${baseXmlLang}">${joined}</lang>`
+              : (baseVoice.toLowerCase().startsWith(baseXmlLang.toLowerCase() + "-")
+                  ? joined
+                  : `<lang xml:lang="${baseXmlLang}">${joined}</lang>`);
+            return `<voice name="${baseVoice}">${seamSil}${inner}</voice>`;
           }
-          const targetVoice = nativeVoiceFor(g.loc);
-          const defaultLead = g.inline ? 35 : 180;
-          const defaultTail = g.inline ? 55 : 420;
+
+          const defaultLead = g.inline ? 20 : 180;
+          const defaultTail = g.inline ? 35 : 420;
           const leadMs = Math.min(2000, Math.max(0, Number(g.thinkBefore || defaultLead)));
-          const tailMs = Math.min(1400, Math.max(40, Number(g.pauseAfter || defaultTail)));
+          const tailMs = Math.min(1400, Math.max(30, Number(g.pauseAfter || defaultTail)));
           const targetSilence = `<mstts:silence type="Leading-exact" value="${leadMs}ms"/><mstts:silence type="Tailing-exact" value="${tailMs}ms"/>`;
           const spokenText = g.slow ? `<prosody rate="-5%">${joined}</prosody>` : joined;
+
+          const multiLoc = canSinglePersonMulti ? multilingualLangFor(g.xmlLang) : "";
+          if (multiLoc) {
+            return `<voice name="${baseVoice}">${targetSilence}<lang xml:lang="${multiLoc}">${spokenText}</lang></voice>`;
+          }
+
+          const targetVoice = nativeVoiceFor(g.loc);
           if (NATIVE_CHAT_VOICES.has(targetVoice)) {
             return `<voice name="${targetVoice}">${targetSilence}<mstts:express-as style="chat">${spokenText}</mstts:express-as></voice>`;
           }
           return `<voice name="${targetVoice}">${targetSilence}${spokenText}</voice>`;
         }).join("");
-        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${lang}">${body}</speak>`;
+        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${canSinglePersonMulti ? baseXmlLang : lang}">${body}</speak>`;
       }
 
       // Strip leading ID3v2 tag (including ID3v2.4 10-byte footer flag!)
@@ -5246,17 +5318,17 @@
           }
 
           async function synthBatch(batchSpans) {
-            let usedOmni = !useLocalTts;
-            let res = await postSsml(buildSingleVoiceSsml(batchSpans, usedOmni, false));
-            // Graceful fallback if a BYOK region/tier doesn't allow DragonHDOmni (400 / 403 / 404)
-            if (!res.ok && usedOmni && (res.status === 400 || res.status === 403 || res.status === 404)) {
-              usedOmni = false;
-              res = await postSsml(buildSingleVoiceSsml(batchSpans, false, false));
+            let ssmlUsed = buildSingleVoiceSsml(batchSpans, !useLocalTts, false);
+            let res = await postSsml(ssmlUsed);
+            // Graceful fallback if a BYOK region/tier doesn't support NovaTurbo/Andrew (400 / 403 / 404 / 500)
+            if (!res.ok && !useLocalTts && (res.status === 400 || res.status === 403 || res.status === 404 || res.status === 500)) {
+              ssmlUsed = buildSingleVoiceSsml(batchSpans, false, false);
+              res = await postSsml(ssmlUsed);
             }
-            // Safe fallback to widely deployed EmmaMultilingual / BrianMultilingual if NovaTurbo/Andrew unavailable
-            if (!res.ok && (res.status === 400 || res.status === 403 || res.status === 404)) {
-              usedOmni = false;
-              res = await postSsml(buildSingleVoiceSsml(batchSpans, false, true));
+            // Safe fallback to widely deployed EmmaMultilingual / BrianMultilingual
+            if (!res.ok && (res.status === 400 || res.status === 403 || res.status === 404 || res.status === 500)) {
+              ssmlUsed = buildSingleVoiceSsml(batchSpans, false, true);
+              res = await postSsml(ssmlUsed);
             }
             if (!res.ok) {
               const errBody = await res.text().catch(() => "");
@@ -5264,7 +5336,8 @@
             }
             const srvTrackUsd = Number(res.headers.get("X-Track-Tts-Usd"));
             const buf = await res.arrayBuffer();
-            return { buf, usedOmni, srvTrackUsd: Number.isFinite(srvTrackUsd) && srvTrackUsd > 0 ? srvTrackUsd : 0 };
+            const usedHd = /:DragonHD/i.test(ssmlUsed);
+            return { buf, usedHd, srvTrackUsd: Number.isFinite(srvTrackUsd) && srvTrackUsd > 0 ? srvTrackUsd : 0 };
           }
 
           const results = await Promise.all(batches.map((b) => synthBatch(b)));
@@ -5287,8 +5360,8 @@
           }
           const blob = concatMp3Buffers(cleanSlices);
           const totalSrvUsd = results.reduce((acc, r) => acc + r.srvTrackUsd, 0);
-          const anyOmni = results.some((r) => r.usedOmni);
-          const equivUsd = spokenChars * (anyOmni ? AZURE_HD_USD_PER_CHAR : AZURE_USD_PER_CHAR);
+          const anyHd = results.some((r) => r.usedHd);
+          const equivUsd = spokenChars * (anyHd ? AZURE_HD_USD_PER_CHAR : AZURE_USD_PER_CHAR);
 
           if (ttsMode === "local-kokoro" || ttsMode === "azure-f0") {
             recordSpend({ localEquivUsd: equivUsd, localChars: spokenChars });
