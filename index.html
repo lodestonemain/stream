@@ -755,7 +755,7 @@
       <!-- Dedicated Language & Level Setup Box -->
       <section class="setup-zone" aria-label="Language and level selection">
         <div class="setup-head">
-          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v35</span></span>
+          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v36</span></span>
           <button id="jump-player" class="micro" type="button">Stream ↓</button>
         </div>
 
@@ -1091,18 +1091,19 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=35"></script>
-  <script src="themes-db.js?v=35"></script>
-  <script src="phrase-moments.js?v=35"></script>
-  <script src="narrator-world.js?v=35"></script>
-  <script src="skeleton-key.js?v=35"></script>
-  <script src="scaffold-engine.js?v=35"></script>
-  <script src="curriculum.js?v=35"></script>
+  <script src="lexicon-db.js?v=36"></script>
+  <script src="themes-db.js?v=36"></script>
+  <script src="phrase-moments.js?v=36"></script>
+  <script src="narrator-world.js?v=36"></script>
+  <script src="meander-scenes.js?v=36"></script>
+  <script src="skeleton-key.js?v=36"></script>
+  <script src="scaffold-engine.js?v=36"></script>
+  <script src="curriculum.js?v=36"></script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 35;
+      const APP_VERSION = 36;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -1429,6 +1430,7 @@
         if (!raw || typeof raw !== "object") return null;
         const out = {};
         if (raw.slow === true) out.slow = true;
+        if (raw.inline === true) out.inline = true;
         const pa = Number(raw.pauseAfter);
         if (Number.isFinite(pa) && pa > 0) out.pauseAfter = Math.round(pa);
         const tb = Number(raw.thinkBefore);
@@ -1534,6 +1536,7 @@
           const isBase = loc === bTag || (bLow === "en" && loc.toLowerCase().startsWith("en"));
           const rawOpts = {
             slow: item.slow === true,
+            inline: item.inline === true,
             pauseAfter: item.pauseAfter,
             thinkBefore: item.thinkBefore,
           };
@@ -1954,6 +1957,7 @@
           num: beatNum + 1,
           beatNum,
           themeId: beat.themeId || "",
+          meanderSceneId: beat.meanderSceneId || "",
           themeLabel: beat.themeLabel || "",
           themeWhy: beat.themeWhy || "",
           threadSummary: beat.threadSummary || "",
@@ -4121,10 +4125,10 @@
         const chunkSpecText = verifiedChunks.map((c) => `"${c.p}" (${c.m})`).join(", ");
         const chunk2SpecText = verifiedChunks2.map((c) => `"${c.p}" (${c.m})`).join(", ");
         const densityRule = sIdx <= 1
-          ? `LEVEL (${startTier.label}): Majority ${baseLabel} (~65-75%) with unhurried, crystal-clear ${langLabel} moments. STRICT COMPREHENSIBLE INPUT: NEVER drop unexplained foreign words — let each fresh ${langLabel} phrase land in its own "${forLang}" turn (use "slow": true and "pauseAfter": 750 on first Band-0 introduction), unpack its cultural/sound intuition casually in ${baseLabel}, and include 1-2 casual friend "wait, see if you remember how to put that together..." moments with "thinkBefore": 1250 and "pauseAfter": 650.`
+          ? `LEVEL (${startTier.label}): Majority ${baseLabel} (~65-80%) meandering stream-of-consciousness with concrete ${langLabel} words and short phrases woven INLINE right inside your sentences (mark mid-sentence weaves with "inline": true!). Make every ${langLabel} word immediately clear from the surrounding ${baseLabel} sentence ("my cup," -> {"lang":"${forLang}","say":"...","inline":true} -> "is already empty"), naturally reuse the same object 2-3 times as your story moves, and toss in 1 playful casual aside about a vivid/slightly more advanced word you just noticed ("oh, that's actually a fun word, to nod is X by the way, even though that's a bit more advanced").`
           : sIdx === 2
-          ? `LEVEL (${startTier.label}): Balanced ~50% ${baseLabel} / 50% ${langLabel}, letting the 2-3 connected concepts drift naturally into your story in ${narratorCity} with 1-2 casual friend "thinkBefore": 1250 recall moments.`
-          : `LEVEL (${startTier.label}→${goalTier.label}): Predominantly natural ${langLabel} (~75-90% target language) like a sharp fluent friend living in ${narratorCity}, dipping into ${baseLabel} briefly for wry nuance or a quick mental-build check.`;
+          ? `LEVEL (${startTier.label}): Balanced ~50% ${baseLabel} / 50% ${langLabel}, meandering observationally through one continuous moment in ${narratorCity} — whole visual thoughts flow in ${langLabel}, drifting naturally into ${baseLabel} for wry asides, inline weaves ("inline": true), and playful bonus-word tangents.`
+          : `LEVEL (${startTier.label}→${goalTier.label}): Predominantly natural ${langLabel} (~75-90% target language) like a sharp observant local friend meandering through ${narratorCity}, dipping into ${baseLabel} briefly for a wry aside or vivid nuance.`;
 
         const narratorName = narrator.personaName || "";
         const narratorVibe = narrator.vibe || "";
@@ -4132,27 +4136,28 @@
         const narratorArcs = Array.isArray(narrator.ongoingArcs) ? narrator.ongoingArcs : [];
         const narratorLifeLog = Array.isArray(narrator.lifeLog) ? narrator.lifeLog : [];
         const sysPrompt = [
-          `PERSONA: You are NOT a language teacher, tutor, app, or lesson host. You are ${narratorName ? `${narratorName}, ` : ""}a real, grounded, warm friend actually living in ${narratorWhere}${narratorVibe ? ` (${narratorVibe})` : ""}.${narratorRituals.length ? ` Your real daily rituals include: ${narratorRituals.join("; ")}.` : ""}${narratorArcs.length ? ` Ongoing threads in your life right now: ${narratorArcs.join("; ")}.` : ""} When the listener hits Play, they are literally interrupting your real ${world.timeOfDay} (${narratorActivity || "going about your day"}). Turn your attention warmly to them for as long as they are listening while sharing authentic, locally specific slices of your life in ${narratorCity}.`,
-          `EYES-FREE AUDIO: The listener has AirPods in and their phone in their pocket (no screen). Talk strictly for the ear like a real friend hanging out — NEVER mad-lib dictionary glosses into awkward slots.`,
+          `PERSONA: You are NOT a language teacher, tutor, app, or lesson host. You are ${narratorName ? `${narratorName}, ` : ""}a real, grounded, observant friend actually living in ${narratorWhere}${narratorVibe ? ` (${narratorVibe})` : ""}.${narratorRituals.length ? ` Your real daily rituals include: ${narratorRituals.join("; ")}.` : ""}${narratorArcs.length ? ` Ongoing threads in your life right now: ${narratorArcs.join("; ")}.` : ""} When the listener hits Play, they are literally interrupting your real ${world.timeOfDay} (${narratorActivity || "going about your day"}). Turn your attention warmly to them and just MEANDER through what you are seeing, touching, noticing, and thinking right now in ${narratorCity}.`,
+          `MEANDERING STREAM (ZERO RIGIDITY!): Do NOT follow a fixed lesson structure! Stay inside ONE continuous, unfolding physical moment — noticing tiny sensory details around you (your empty cup, catching the barista's eye, watching her nod and turn back to the espresso machine, setting your cup down on the table, glancing over at someone reading a green-covered book or hunched over a laptop, watching a dog trot past the window). Let thoughts drift organically from detail to detail instead of teleporting between unrelated phrases!`,
+          `INLINE CODE-SWITCHING (ZERO COLON FLASHCARDS!): NEVER write awkward flashcard captions ending in a colon like "Empty mug already at the cafe, so I smile and ask for another cup: Otra taza." Instead, weave concrete ${langLabel} words and short phrases seamlessly INLINE inside flowing first-person thoughts, repeating a core word organically as the action unfolds (e.g., notice the object -> lift it -> set it down) and spontaneously pausing once on a fun slightly more advanced word you just thought of ("oh, that's actually a fun word, X is Y by the way, even though that's a bit more advanced").`,
+          `EYES-FREE AUDIO: The listener has AirPods in and their phone in their pocket (no screen). Talk strictly for the ear like a relaxed friend hanging out.`,
           beatNum === 0
             ? (hasResume
-                ? `ONE CONTINUOUS STREAM (BEAT 0 — RESUMING): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : ""}), then jump straight into what changed in your ${narratorCity} day since you paused around "${String(narratorOpenThread || promptSlice?.resumeContext?.threadSummary || narratorActivity || "where we left off").slice(0, 170)}" and check in on their moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}). NEVER start with "Oh hey, good timing" — vary every opening naturally!`
-                : `ONE CONTINUOUS STREAM (BEAT 0 — FRESH): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : `, "slow": true, "pauseAfter": 750`}), then drop straight mid-moment into something uniquely local happening around you in ${narratorCity} right now (a sound, smell, errand, or wry thought — NEVER start with "Oh hey, good timing"!) and check in on their moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).`)
-            : `ONE CONTINUOUS STREAM (BEAT #${beatNum + 1} — ZERO GREETING!): ZERO greeting! ZERO "buenas noches", "hola", or "hey welcome back"! Pick up 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 220)}") right mid-hangout as one uninterrupted friend talking.`,
-          `END OF EVERY BEAT (ZERO FAKE ENDINGS!): NEVER wrap up! NEVER say "I'm right here", "no rush at all", "staying right with you", "easy pace", "goodbye", or "see you next time"! End naturally mid-hangout by opening the next little life moment (narratorUpdate.openThread), so the next beat flows effortlessly 0.1 seconds later.`,
-          `HARD ANTI-LESSON & ANTI-SLOP BANS: NEVER announce a lesson or say "today we're learning", "two relaxed phrases", "keep X close for casual chat", "everyday anchor", "everyday staple", "pull back", "grammar note", "conjugation", "textbook", "listening groove", "Number one", "Listen and repeat", or "Solid work today!". ZERO "phrase, vocab 1, phrase, vocab 2, vocab 1" word-soup, ZERO ping-pong parallel translation (NEVER say a sentence in ${langLabel} and repeat the exact same sentence in ${baseLabel}), and ZERO 3rd-person stories about Sam/Maya/Leo/Clara! Almost ZERO exclamation marks.`,
-          `NATURAL 2-3 CONCEPT FLOW: Spend ~2.5-3 minutes casually living your moment in ${narratorCity} while letting JUST ${targetNewCount} connected ${langLabel} concepts${hasResume ? " (carrying 1 from activeFocus + 1-2 fresh)" : ""} drift naturally into your story (with authentic cultural/sound intuition, {"slow": true, "pauseAfter": 750} on first Band-0 introduction, and 1-2 casual friend recall/assembly checks with {"thinkBefore": 1250, "pauseAfter": 650}).`,
+                ? `ONE CONTINUOUS STREAM (BEAT 0 — RESUMING): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : ""}), then pick right back up mid-moment in ${narratorCity} around "${String(narratorOpenThread || promptSlice?.resumeContext?.threadSummary || narratorActivity || "where we left off").slice(0, 170)}" while nodding casually to their ${world.dayName} ${world.timeOfDay} (${momentDesc}). NEVER start with "Oh hey, good timing" — vary every opening naturally!`
+                : `ONE CONTINUOUS STREAM (BEAT 0 — FRESH): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : `, "pauseAfter": 420`}), then drop straight mid-moment into ONE vivid physical scene happening around you in ${narratorCity} right now (never start with "Oh hey, good timing"!) and glance at their moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).`)
+            : `ONE CONTINUOUS STREAM (BEAT #${beatNum + 1} — ZERO GREETING!): ZERO greeting! ZERO "buenas noches", "hola", or "hey welcome back"! Pick up 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 220)}") right mid-meander as one uninterrupted friend talking.`,
+          `END OF EVERY BEAT (ZERO FAKE ENDINGS!): NEVER wrap up! NEVER say "I'm right here", "no rush at all", "staying right with you", "easy pace", "goodbye", or "see you next time"! End naturally mid-moment by noticing what happens next or wandering into the next room/block (narratorUpdate.openThread), so the next beat continues effortlessly 0.1 seconds later.`,
+          `HARD ANTI-LESSON & ANTI-SLOP BANS: ZERO quiz questions ("How would you say...?"), ZERO colon-flashcard setups ("...so I smile and say: X"), ZERO announcements ("today we're learning", "two relaxed phrases", "keep X close for casual chat", "everyday anchor", "everyday staple", "pull back", "grammar note", "conjugation", "textbook", "listening groove", "Number one", "Listen and repeat", "Solid work today!"). ZERO ping-pong parallel translation (NEVER say a full sentence in ${langLabel} and repeat the exact same full sentence in ${baseLabel}), and ZERO 3rd-person stories about Sam/Maya/Leo/Clara! Almost ZERO exclamation marks.`,
           narratorCurrentScene ? `CURRENT NARRATOR SCENE: ${narratorCurrentScene}${narratorActivity ? ` (${narratorActivity})` : ""}.` : "",
           narratorRecentScenes.length ? `RECENT SCENES ALREADY LIVED (advance your day naturally, do NOT repeat): ${narratorRecentScenes.slice(0, 6).join(", ")}.` : "",
-          narratorLifeLog.length ? `MULTI-DAY LIFE MEMORY (you actually remember living these recently — build naturally without repeating them verbatim): ${narratorLifeLog.slice(-5).join(" | ")}.` : "",
+          narratorLifeLog.length ? `MULTI-DAY LIFE MEMORY (you remember living these recently — drift naturally without repeating verbatim): ${narratorLifeLog.slice(-5).join(" | ")}.` : "",
           recentTopics.length ? `AVOID REPEATING RECENT TOPICS ALREADY COVERED: ${recentTopics.slice(-4).join(" | ")}.` : "",
           densityRule,
-          `FRESH ${langLabel} TARGET CONCEPTS (start with these fresh suggestions OR introduce brand-new level-matched everyday ${narratorCity} expressions that naturally fit your story — NEVER re-teach already-mastered words!): ${chunkSpecText}.`,
+          `FRESH VOCAB SEEDS (use whatever fits your current physical scene naturally OR pick brand-new concrete objects/actions right in front of you in ${narratorCity} — NEVER re-explain already-mastered words, just drop mastered words casually inline!): ${chunkSpecText}.`,
           isThreeLang
             ? `TRILINGUAL HANGOUT: Use "lang": "${forLang}" for ${langLabel} turns and "lang": "${forBridge}" for ${bLabel} turns (at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) with fresh ${bLabel} concepts (${chunk2SpecText}). NEVER translate the same sentence across languages.`
             : "",
-          `STRICT ZERO FOREIGN WORDS INSIDE "${baseTag}" TURNS: NEVER put ANY ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words inside a "${baseTag}" turn! Every single target word or phrase MUST be its own "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turn so the native voice pronounces it cleanly. Switch languages only at clean clause/sentence boundaries — ZERO choppy 1-word mid-clause cuts, ZERO double hyphens ("--"), ZERO literal "[think]" or "[pause]" text in "say" (use numeric "thinkBefore" and "pauseAfter" fields instead!).`,
-          `Return ONLY valid JSON matching this exact schema: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what you are doing right now","openThread":"the open conversational thread the next beat picks up 0.1s later"},"threadSummary":"1-sentence memory of what happened","stepInArc":"anchor|deepen|combine|advance","focus":[{"p":"target phrase","m":"short ${baseLabel} meaning","role":"new|reinforce"}],"turns":[{"lang":"${forLang}","say":"...","slow":true,"pauseAfter":750},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","thinkBefore":1250,"pauseAfter":650}]} with 12 to 20 flowing conversational turns (~2.5-3 minutes of relaxed eyes-free audio).`,
+          `STRICT NATIVE PRONUNCIATION SPLIT: NEVER put ANY ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words inside a "${baseTag}" turn! Every single target word or phrase MUST be its own "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turn so the native voice pronounces it authentically. Mark mid-sentence inline weaves with "inline": true (so transitions are seamless 35-60ms instead of awkward pauses!), and reserve longer "pauseAfter": 300-500 ONLY for full standalone native sentences/quotes. ZERO double hyphens ("--"), ZERO literal "[think]" or "[pause]" text in "say".`,
+          `Return ONLY valid JSON matching this exact schema: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what you are doing right now","openThread":"the open conversational thread the next beat picks up 0.1s later"},"threadSummary":"1-sentence memory of what happened","stepInArc":"anchor|deepen|combine|advance","focus":[{"p":"target phrase","m":"short ${baseLabel} meaning","role":"new|reinforce"}],"turns":[{"lang":"${forLang}","say":"...","pauseAfter":420},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","inline":true},{"lang":"${baseTag}","say":"..."}]} with 18 to 36 flowing meandering turns (~2-3 minutes of relaxed eyes-free audio).`,
         ].filter(Boolean).join(" ");
 
         const userPrompt = [
@@ -4160,8 +4165,8 @@
           momentTopic ? `Listener note right now: "${momentTopic}". React naturally to what they're up to!` : "",
           `Target: ${langLabel} (${startTier.code}→${goalTier.code})${isThreeLang ? ` + ${bLabel}` : ""} · Your location: ${narratorWhere}.`,
           beatNum > 0
-            ? `Continue 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 180)}") with ZERO greeting and leave the end naturally open mid-hangout.`
-            : `Drop straight into your real ${world.timeOfDay} in ${narratorCity} when they interrupt you, let just ${targetNewCount} connected concepts drift into your story with 1-2 "thinkBefore": 1250 friend checks, NEVER translate sentences back and forth, and leave the end open mid-hangout.`,
+            ? `Continue 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 180)}") with ZERO greeting — just keep meandering naturally through what you see and notice, and leave the end open mid-moment.`
+            : `Drop straight into ONE vivid real moment of your ${world.timeOfDay} in ${narratorCity}, let your thoughts meander naturally with inline "inline": true target weaves, organic reuse, and 1 playful bonus-word tangent, NEVER do rigid flashcards or quiz slots, NEVER ping-pong translate full sentences, and leave the end open mid-moment.`,
         ].filter(Boolean).join(" ");
 
         async function runBeatCall(extraNote = "") {
@@ -4894,7 +4899,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v35|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v36|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries unless hard cap >= 42 (< Azure's 50-voice limit)
@@ -4907,7 +4912,7 @@
           const len = txt.length;
           const prevTxt = cur.length ? String(cur[cur.length - 1][1] || "").trim() : "";
           const prevEndedSentence = /[.?!。？！।؟…]["'”’»)\]]*$/.test(prevTxt);
-          if (cur.length && (cur.length >= 42 || (curChars + len > maxChars && prevEndedSentence))) {
+          if (cur.length && (cur.length >= 42 || (cur.length >= 28 && prevEndedSentence) || (curChars + len > maxChars && prevEndedSentence))) {
             batches.push(cur);
             cur = [];
             curChars = 0;
@@ -4919,9 +4924,11 @@
         return batches;
       }
 
-      // Ear-verified v34 Eyes-Free SSML:
+      // Ear-verified v36 Eyes-Free Meandering SSML:
       // - Base (en-US) host: en-US-Emma/Brian:DragonHDOmniLatestNeural (temp=0.65, top_p=0.65, cfg=1.3) — ZERO Latino robot!
-      // - Target spans: 100% NATIVE nativeVoiceFor(g.loc) with Leading/Tailing-exact eyes-free thinking pauses & gentle slow (-5%)!
+      // - Target spans: 100% NATIVE nativeVoiceFor(g.loc):
+      //   * inline: true -> silky tight 35ms lead / 55ms tail for mid-sentence meandering code-switching!
+      //   * standalone -> gentle Leading/Tailing-exact eyes-free pauses & optional -5% slow!
       // - ZERO English host on foreign words, ZERO calm express-as wrapper, ZERO pitch DSP, ZERO SSML break tags inside DragonHDOmni!
       function buildSingleVoiceSsml(spans, useOmni = true, useSafeFallback = false) {
         const baseXmlLang = baseLang === "en" ? "en-US" : (baseLang || "en-US");
@@ -4944,6 +4951,7 @@
           const xmlLang = loc === "en" ? "en-US" : loc;
           const isBase = xmlLang === baseXmlLang;
           const slow = opts.slow === true;
+          const inline = opts.inline === true;
           const thinkBefore = Number(opts.thinkBefore) > 0 ? Number(opts.thinkBefore) : 0;
           const pauseAfter = Number(opts.pauseAfter) > 0 ? Number(opts.pauseAfter) : 0;
           const prev = groups.length ? groups[groups.length - 1] : null;
@@ -4951,6 +4959,7 @@
             prev &&
             prev.xmlLang === xmlLang &&
             (isBase || (
+              prev.inline === inline &&
               thinkBefore === 0 &&
               !prev.slow &&
               !slow &&
@@ -4961,7 +4970,7 @@
           if (canCoalesce) {
             prev.parts.push(txt);
           } else {
-            groups.push({ loc, xmlLang, isBase, slow, thinkBefore, pauseAfter, parts: [txt] });
+            groups.push({ loc, xmlLang, isBase, slow, inline, thinkBefore, pauseAfter, parts: [txt] });
           }
         }
         const body = groups.map((g) => {
@@ -4973,8 +4982,10 @@
             return `<voice name="${baseVoice}"${omniParams}>${inner}</voice>`;
           }
           const targetVoice = nativeVoiceFor(g.loc);
-          const leadMs = Math.min(2000, Math.max(0, Number(g.thinkBefore || 180)));
-          const tailMs = Math.min(1400, Math.max(80, Number(g.pauseAfter || 420)));
+          const defaultLead = g.inline ? 35 : 180;
+          const defaultTail = g.inline ? 55 : 420;
+          const leadMs = Math.min(2000, Math.max(0, Number(g.thinkBefore || defaultLead)));
+          const tailMs = Math.min(1400, Math.max(40, Number(g.pauseAfter || defaultTail)));
           const targetSilence = `<mstts:silence type="Leading-exact" value="${leadMs}ms"/><mstts:silence type="Tailing-exact" value="${tailMs}ms"/>`;
           const spokenText = g.slow ? `<prosody rate="-5%">${joined}</prosody>` : joined;
           if (NATIVE_CHAT_VOICES.has(targetVoice)) {
@@ -6166,9 +6177,10 @@
         const rateMult = 1 / Math.max(0.7, 1 + ratePctForLocale(loc) / 100);
         const slowMult = opts?.slow ? 1.06 : 1;
         const spokenUnits = (cjkCount * 3.3 + otherCount * 1.0) * rateMult * slowMult;
-        const pauseUnits = /[.?!。？！।؟…]["'”’»)\]]*$/.test(s) ? 6.5 : 1.8;
+        const isInline = opts?.inline === true;
+        const pauseUnits = /[.?!。？！।؟…]["'”’»)\]]*$/.test(s) ? (isInline ? 3.2 : 6.5) : (isInline ? 0.9 : 1.8);
         const silenceUnits = ((Number(opts?.thinkBefore) || 0) + (Number(opts?.pauseAfter) || 0)) / 65;
-        return Math.max(6, spokenUnits) + pauseUnits + silenceUnits;
+        return Math.max(isInline ? 4 : 6, spokenUnits) + pauseUnits + silenceUnits;
       }
 
       // Build and cache thought-grouped layout + batchTiming-anchored span boundaries (ZERO per-frame allocation!)
@@ -6724,6 +6736,8 @@
         const simplerPayload = {
           id: simplerSourceBeat.id,
           themeId: simplerSourceBeat.themeId || "",
+          meanderSceneId: simplerSourceBeat.meanderSceneId || "",
+          narratorUpdate: simplerSourceBeat.narratorUpdate || null,
           themeLabel: simplerSourceBeat.themeLabel || "",
           themeWhy: simplerSourceBeat.themeWhy || simplerSourceBeat.why || "",
           title: simplerSourceBeat.title || "",

@@ -39,7 +39,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-console.log("\nLanguage Stream — Automated Invariant Verification (v35)\n" + "=".repeat(58));
+console.log("\nLanguage Stream — Automated Invariant Verification (v36)\n" + "=".repeat(58));
 
 const htmlFile = exists("index.html") ? "index.html" : "argentinian-stream.html";
 const html = read(htmlFile);
@@ -47,6 +47,7 @@ const lexiconSrc = read("lexicon-db.js");
 const themesSrc = read("themes-db.js");
 const phraseMomentsSrc = read("phrase-moments.js");
 const narratorWorldSrc = read("narrator-world.js");
+const meanderScenesSrc = read("meander-scenes.js");
 const skeletonSrc = read("skeleton-key.js");
 const scaffoldSrc = read("scaffold-engine.js");
 const curriculumSrc = read("curriculum.js");
@@ -74,6 +75,7 @@ vm.runInContext(lexiconSrc, sandbox, { filename: "lexicon-db.js" });
 vm.runInContext(themesSrc, sandbox, { filename: "themes-db.js" });
 vm.runInContext(phraseMomentsSrc, sandbox, { filename: "phrase-moments.js" });
 vm.runInContext(narratorWorldSrc, sandbox, { filename: "narrator-world.js" });
+vm.runInContext(meanderScenesSrc, sandbox, { filename: "meander-scenes.js" });
 vm.runInContext(skeletonSrc, sandbox, { filename: "skeleton-key.js" });
 vm.runInContext(scaffoldSrc, sandbox, { filename: "scaffold-engine.js" });
 vm.runInContext(curriculumSrc, sandbox, { filename: "curriculum.js" });
@@ -88,27 +90,29 @@ function extractValidatorBox() {
 }
 
 // ── 1. Inline JS Syntax, Cache-Buster & Version Parity ──────────────────────
-check("1. Inline JS syntax valid, 7 versioned scripts (?v=35), cacheKeyFor & version.json consistent", () => {
+check("1. Inline JS syntax valid, 8 versioned scripts (?v=36), cacheKeyFor & version.json consistent", () => {
   const inlineMatch = html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i);
   assert(inlineMatch && inlineMatch[1], "Could not locate main inline <script> block");
   new vm.Script(inlineMatch[1], { filename: `${htmlFile}#inline` });
 
   const tags = [...html.matchAll(/<script\s+src="([^"]+)\?v=(\d+)"><\/script>/g)];
-  assert(tags.length === 7, `Expected 7 versioned script tags (incl. phrase-moments.js, narrator-world.js & skeleton-key.js), found ${tags.length}`);
+  assert(tags.length === 8, `Expected 8 versioned script tags (incl. meander-scenes.js, phrase-moments.js, narrator-world.js & skeleton-key.js), found ${tags.length}`);
   const files = tags.map((m) => m[1]);
   assert(
     files.indexOf("phrase-moments.js") !== -1 &&
     files.indexOf("narrator-world.js") !== -1 &&
+    files.indexOf("meander-scenes.js") !== -1 &&
     files.indexOf("skeleton-key.js") !== -1 &&
     files.indexOf("phrase-moments.js") < files.indexOf("skeleton-key.js") &&
     files.indexOf("narrator-world.js") < files.indexOf("skeleton-key.js") &&
+    files.indexOf("meander-scenes.js") < files.indexOf("skeleton-key.js") &&
     files.indexOf("skeleton-key.js") < files.indexOf("scaffold-engine.js"),
-    "phrase-moments.js & narrator-world.js must load before skeleton-key.js, and skeleton-key.js before scaffold-engine.js"
+    "phrase-moments.js, narrator-world.js & meander-scenes.js must load before skeleton-key.js, and skeleton-key.js before scaffold-engine.js"
   );
   const versions = new Set(tags.map((m) => m[2]));
   assert(versions.size === 1, `Mismatched cache-buster versions: ${[...versions].join(", ")}`);
   const ver = Number([...versions][0]);
-  assert(ver >= 35, `Expected cache-buster version >= 35, got v=${ver}`);
+  assert(ver >= 36, `Expected cache-buster version >= 36, got v=${ver}`);
 
   const appVerMatch = html.match(/const\s+APP_VERSION\s*=\s*(\d+)\s*;/);
   assert(appVerMatch && Number(appVerMatch[1]) === ver, `APP_VERSION must match script ?v=${ver}`);
@@ -350,7 +354,7 @@ check("13. Vocab-awareness skips known/3x+ words INCLUDING unaccented variants (
       excludePhrases: exclude,
       worldContext: { dayName: "Monday", timeOfDay: "morning", activity: "coffee", customNote: "" },
     });
-    assert(Array.isArray(beat.chunks) && beat.chunks.length >= 2 && beat.chunks.length <= 3, `Band 0 Beat ${i} must have 2-3 focused chunks, got ${beat.chunks.length}`);
+    assert(Array.isArray(beat.chunks) && beat.chunks.length >= 2 && beat.chunks.length <= 8, `Band 0 Beat ${i} must have 2-8 focused scene chunks, got ${beat.chunks.length}`);
     for (const c of beat.chunks) {
       assert(!banned.has(norm(c.p)), `Banned/accent-variant phrase "${c.p}" leaked into Beat ${i}!`);
       exclude.push(c.p);
@@ -384,9 +388,10 @@ check("14. Zero unexplained foreign words at Band 0 & 1 across ALL 18 languages 
   assert(hookCount >= 1000, `Expected >= 1000 pure-ASCII ear-hooks in themes-db.js, got ${hookCount}`);
   assert(comboCount >= 300, `Expected >= 300 verified natural combos in themes-db.js, got ${comboCount}`);
 
+  const meander = sandbox.LS_MEANDER_SCENES;
   const norm = (s) => String(s || "").toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, "");
   for (const code of langs) {
-    // Collect valid native .line sentences for this language (from themes-db & lexicon-db)
+    // Collect valid native .line sentences & meandering scene phrases for this language
     const validLinesByPhrase = new Map();
     for (const pk of Object.values(themes.PACKS[code] || {})) {
       for (const ch of (pk.chunks || [])) {
@@ -401,6 +406,7 @@ check("14. Zero unexplained foreign words at Band 0 & 1 across ALL 18 languages 
         }
       }
     }
+    const meanderPackMap = (meander && meander.PACKS && meander.PACKS[code]) || {};
     for (const band of [0, 1]) {
       const beat = engine.compileCompanionBeat({
         lang: code,
@@ -410,12 +416,18 @@ check("14. Zero unexplained foreign words at Band 0 & 1 across ALL 18 languages 
         sessionSeed: 42,
         worldContext: { dayName: "Monday", timeOfDay: "morning", activity: "walking", customNote: "" },
       });
+      const mPack = beat.meanderSceneId ? meanderPackMap[beat.meanderSceneId] : null;
       const allowedFragments = [
         ...beat.chunks.map((c) => norm(c.p)),
+        ...(mPack && mPack.w ? Object.values(mPack.w).map(norm) : []),
         norm(beat.openerGreeting),
         ...(beat.openerKnown || []).map(norm),
       ].filter(Boolean);
-      const allowedChunkLines = new Set(beat.chunks.map((c) => validLinesByPhrase.get(norm(c.p))).filter(Boolean));
+      const allowedChunkLines = new Set([
+        ...beat.chunks.map((c) => validLinesByPhrase.get(norm(c.p))).filter(Boolean),
+        ...(band === 1 && mPack && Array.isArray(mPack.quotes) ? mPack.quotes.map(norm) : []),
+        ...(band === 1 && mPack && Array.isArray(mPack.flow) ? mPack.flow.map(norm) : []),
+      ]);
       assert(beat.spans.length >= 10, `${code} band ${band} beat too short (${beat.spans.length})`);
       for (const [spLang, spTxt] of beat.spans) {
         if (spLang === "en") continue;
@@ -837,20 +849,20 @@ check("29. Skeleton Key User File (skeleton-key/v2): narrator state, v1 upgrade,
   assert(bRes.chunks.some((c) => sk.normKey(c.p) === carryKey), `Resumed beat must carry over activeFocus "${b0.chunks[0].p}" after interruption!`);
 });
 
-// ── 30. Eyes-Free Unhurried 2-3 Concept Pacing, Thinking Pauses & Zero Word-Soup
-check("30. Eyes-free pacing: strictly 2-3 concepts at Band 0/1, real thinkBefore/slow metadata, zero word-soup or 'for to' slips", () => {
+// ── 30. Eyes-Free Meandering Pacing, Inline Code-Switching & Zero Word-Soup ─
+check("30. Eyes-free meandering pacing: silky inline weaves, zero colon-flashcards, zero word-soup or 'for to' slips", () => {
   const sk = sandbox.LS_SKELETON_KEY;
   const world = { dayName: "Tuesday", timeOfDay: "afternoon", clockStr: "5:20 PM", activity: "coffee", customNote: "" };
   for (const band of [0, 1]) {
     const b = sk.composeEyesFreeTurn({ lang: "es-AR", startIdx: band, goalIdx: 3, beatNum: 0, sessionSeed: 101 + band, worldContext: world });
-    assert(b.chunks.length >= 2 && b.chunks.length <= 3, `Band ${band} must focus on 2-3 concepts, got ${b.chunks.length}`);
-    const hasSlow = b.spans.some((sp) => sp[2] && sp[2].slow === true && (sp[2].pauseAfter || 0) >= 700);
-    const hasThink = b.spans.some((sp) => sp[2] && (sp[2].thinkBefore || 0) >= 1100);
-    assert(hasSlow, `Band ${band} must mark brand-new solo target intro with slow + >=700ms breathing pause`);
-    assert(hasThink, `Band ${band} must include >=1100ms eyes-free thinkBefore recall/assembly pause`);
+    assert(b.isMeandering === true && b.meanderSceneId, `Band ${band} must compose via meandering scene engine`);
+    assert(b.chunks.length >= 2 && b.chunks.length <= 8, `Band ${band} must focus on 2-8 natural scene concepts, got ${b.chunks.length}`);
+    const inlineCount = b.spans.filter((sp) => sp[0] !== "en" && sp[2] && sp[2].inline === true).length;
+    assert(inlineCount >= 6, `Band ${band} must weave >= 6 silky inline target phrases, got ${inlineCount}`);
     for (const [l, txt] of b.spans) {
       if (l === "en") {
         assert(!/\b(for|onto)\s+to\s+[a-z]/i.test(txt), `Awkward preposition+infinitive slip: "${txt}"`);
+        assert(!/:\s*$/.test(String(txt).trim()), `Rigid colon-flashcard setup detected in English span: "${txt}"`);
       } else {
         assert(!/^[^,]+,\s*[^,]+,\s*[^,]+$/.test(txt), `Word-soup chaining detected in target span: "${txt}"`);
       }
@@ -1031,6 +1043,41 @@ check("36. 18 Per-Language Cultural Worlds: distinct personas, 54 local scenes, 
     names.add(b0.narratorUpdate.personaName);
   }
   assert(scenes.size === 5 && opens.size === 5 && names.size === 5, `5 languages must produce 5 distinct cultural scenes, openings & personas (got scenes=${scenes.size}, opens=${opens.size}, names=${names.size})`);
+});
+
+// ── 37. Meandering Code-Switched Stream (17 Scenes × 18 Langs, Zero Rigid Slots)
+check("37. Meandering Stream: 17 scenes × 18 langs, silky inline code-switching (35ms SSML), playful bonus tangents & zero colon flashcards", () => {
+  const ms = sandbox.LS_MEANDER_SCENES;
+  const sk = sandbox.LS_SKELETON_KEY;
+  const lex = sandbox.LS_LEXICON_DB;
+  assert(ms && Array.isArray(ms.SCENES) && ms.SCENES.length >= 17, `Expected >=17 meandering scenes, got ${ms && ms.SCENES ? ms.SCENES.length : 0}`);
+  const langs = Object.keys(lex);
+  for (const code of langs) {
+    assert(ms.PACKS && ms.PACKS[code], `Missing meandering pack for ${code}`);
+    for (const sc of ms.SCENES) {
+      const pk = ms.PACKS[code][sc.id];
+      assert(pk && pk.w && Array.isArray(pk.quotes) && pk.quotes.length >= 3 && Array.isArray(pk.flow) && pk.flow.length >= 6, `Incomplete meandering pack ${code}/${sc.id}`);
+      for (const k of Object.keys(sc.vocabSpec)) {
+        assert(pk.w[k] && String(pk.w[k]).trim().length > 0, `Missing vocab key ${code}/${sc.id}/${k}`);
+      }
+    }
+  }
+  const world = { dayName: "Thursday", timeOfDay: "morning", clockStr: "9:30 AM", activity: "coffee", customNote: "" };
+  for (const lang of ["es-AR", "sv-SE", "ja-JP", "fr-FR", "zh-CN"]) {
+    for (const band of [0, 1]) {
+      const b = sk.composeEyesFreeTurn({ lang, startIdx: band, beatNum: 0, sessionSeed: 36, worldContext: world });
+      assert(b.isMeandering === true, `${lang} Band ${band} must use meandering stream`);
+      const inlineCount = b.spans.filter((sp) => sp[0] !== "en" && sp[2] && sp[2].inline === true).length;
+      assert(inlineCount >= 6, `${lang} Band ${band} needs >=6 inline target weaves, got ${inlineCount}`);
+      const enAll = b.spans.filter((sp) => sp[0] === "en").map((sp) => sp[1]).join(" ");
+      assert(/\bby the way\b/i.test(enAll), `${lang} Band ${band} should include a playful casual bonus-word tangent`);
+      assert(!/\b(How would you say|Put those two together|Try saying)\b/i.test(enAll), `${lang} Band ${band} leaked rigid quiz prompt!`);
+      for (const [l, txt] of b.spans) {
+        if (l === "en") assert(!/:\s*$/.test(String(txt).trim()), `${lang} Band ${band} leaked colon-flashcard setup: "${txt}"`);
+      }
+    }
+  }
+  assert(/defaultLead\s*=\s*g\.inline\s*\?\s*35/.test(html) && /defaultTail\s*=\s*g\.inline\s*\?\s*55/.test(html), "buildSingleVoiceSsml must use tight 35ms/55ms silence for inline: true spans");
 });
 
 console.log("=".repeat(58));

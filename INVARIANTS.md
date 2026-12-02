@@ -45,6 +45,7 @@
 12. **Default Speed `1×` & WebKit Rate Persistence** (`RATES = [1, 1.15, 0.85]`, `defaultPlaybackRate`).
 13. **Honest Cost Counter (`Lifetime >= Session`) & Live Proven Heatmap.**
 14. **iPhone PWA Polish:** `primeSilentAudio()`, `hashSpans()`, `version.json` auto-update check, `36px+` scrub bar, `16px` mobile inputs, `didInitialScroll`, tappable `<button>` tooltips with detached-node pruning, and zero committed secrets.
+15. **Meandering Code-Switched Stream (`meander-scenes.js` + `skeleton-key.js` + `index.html` v36):** 17 continuous sensory meandering scenes × 18 native language packs (4,080 inline phrases, 918 quotes, 1,836 native flow lines), silky `inline: true` SSML transitions (`35ms` lead / `55ms` tail) with 100% native target pronunciation, organic vocab-aware gloss dropping, playful casual bonus-word tangents, zero colon-flashcards (`... : Phrase.`), zero rigid quiz slots, and matching meandering Live AI prompts.
 
 ---
 
@@ -53,4 +54,4 @@
 ```bash
 node verify.mjs
 ```
-All **36 invariants** must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.
+All **37 invariants** must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.

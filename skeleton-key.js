@@ -342,6 +342,20 @@
     return null;
   }
 
+  function getExternalMeanderScenes() {
+    if (root && root.LS_MEANDER_SCENES && typeof root.LS_MEANDER_SCENES === "object") return root.LS_MEANDER_SCENES;
+    if (typeof globalThis !== "undefined" && globalThis.LS_MEANDER_SCENES && typeof globalThis.LS_MEANDER_SCENES === "object") {
+      return globalThis.LS_MEANDER_SCENES;
+    }
+    if (typeof require === "function") {
+      try {
+        const mod = require("./meander-scenes.js");
+        if (mod && typeof mod === "object") return mod;
+      } catch (_) {}
+    }
+    return null;
+  }
+
   function getNarratorPersona(lang) {
     const ext = getExternalNarratorWorld();
     const code = String(lang || "es-AR").trim() || "es-AR";
@@ -1008,6 +1022,7 @@
       if (!loc || !say) continue;
       const opts = {};
       if (t.slow === true) opts.slow = true;
+      if (t.inline === true) opts.inline = true;
       if (t.pauseAfter !== undefined && Number.isFinite(Number(t.pauseAfter)) && Number(t.pauseAfter) > 0) {
         opts.pauseAfter = Math.round(Number(t.pauseAfter));
       }
@@ -3382,6 +3397,536 @@
   }
 
   // ════════════════════════════════════════════════════════════════════════
+  // v36 MEANDERING STREAM COMPOSER (ZERO RIGID SLOTS, ZERO COLON FLASHCARDS)
+  // Continuous sensory first-person stream with silky inline code-switching!
+  // ════════════════════════════════════════════════════════════════════════
+
+  const LANG_MEANDER_AFFINITY = {
+    "es-AR": ["cafe-window", "sunset-walk", "corner-kiosk", "corner-hangout"],
+    "sv-SE": ["street-bakery", "park-bench", "rain-awning", "seaside-daydream"],
+    "ja-JP": ["rainy-bookstore", "transit-ride", "corner-kiosk", "late-night-tea"],
+    "fr-FR": ["morning-kitchen", "street-bakery", "cafe-window", "rainy-bookstore"],
+    "zh-CN": ["neighborhood-market", "transit-ride", "park-bench", "evening-cooking"],
+    "es-MX": ["neighborhood-market", "corner-hangout", "sunset-walk", "street-bakery"],
+    "es-ES": ["corner-hangout", "sunset-walk", "cafe-window", "park-bench"],
+    "it-IT": ["cafe-window", "neighborhood-market", "evening-cooking", "balcony-night"],
+    "pt-BR": ["seaside-daydream", "park-bench", "corner-hangout", "street-bakery"],
+    "de-DE": ["desk-break", "rainy-bookstore", "transit-ride", "park-bench"],
+    "nl-NL": ["rain-awning", "cafe-window", "street-bakery", "park-bench"],
+    "ko-KR": ["corner-kiosk", "cafe-window", "transit-ride", "late-night-tea"],
+    "zh-HK": ["transit-ride", "corner-kiosk", "street-bakery", "sunset-walk"],
+    "ru-RU": ["rainy-bookstore", "late-night-tea", "morning-kitchen", "sunset-walk"],
+    "tr-TR": ["balcony-night", "neighborhood-market", "street-bakery", "seaside-daydream"],
+    "ar-SA": ["balcony-night", "seaside-daydream", "corner-hangout", "late-night-tea"],
+    "hi-IN": ["morning-kitchen", "rain-awning", "neighborhood-market", "transit-ride"],
+    "en-US": ["laundry-fold", "desk-break", "cafe-window", "park-bench"],
+  };
+
+  const ACTIVITY_TO_MEANDER = {
+    coffee: ["cafe-window", "morning-kitchen", "street-bakery"],
+    walking: ["sunset-walk", "park-bench", "street-bakery", "rain-awning"],
+    commuting: ["transit-ride", "cafe-window", "corner-kiosk"],
+    cooking: ["evening-cooking", "morning-kitchen", "neighborhood-market"],
+    working: ["desk-break", "cafe-window", "laundry-fold"],
+    winding_down: ["late-night-tea", "balcony-night", "seaside-daydream", "corner-kiosk"],
+  };
+
+  function hashLangCode(code) {
+    let h = 0;
+    const s = String(code || "es-AR");
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h;
+  }
+
+  function cleanMeanderEn(raw) {
+    let s = sanitizeEnglish(String(raw || ""));
+    s = s.replace(/\s*\u2014\s*/g, ", ");
+    s = s.replace(/\s*--\s*/g, ", ");
+    s = s.replace(/\bwhile you're\s+(while you're|around the|with\b|now that you)/gi, "$1");
+    s = s.replace(/\s+,/g, ",");
+    s = s.replace(/,\s*,+/g, ",");
+    s = s.replace(/^\s*,\s*/, "");
+    s = s.replace(/\s+/g, " ").trim();
+    return s;
+  }
+
+  function fillMeanderTpl(tpl, vars) {
+    const out = String(tpl || "").replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => {
+      const v = vars && vars[k];
+      return v !== undefined && v !== null ? String(v) : "";
+    });
+    return cleanMeanderEn(out);
+  }
+
+  function stripLangScenePrefix(rawId, lang) {
+    const s = String(rawId || "").trim();
+    if (!s) return "";
+    const pref = `${lang}:`;
+    if (s.startsWith(pref)) return s.slice(pref.length);
+    const idx = s.indexOf(":");
+    return idx >= 0 ? s.slice(idx + 1) : s;
+  }
+
+  function composeMeanderingTurn(ctx) {
+    const {
+      c,
+      extMeander,
+      extWorld,
+      lang,
+      userFile,
+      prof,
+      streamState,
+      narratorState,
+      simplerFrom,
+      isSimpler,
+      startIdx,
+      goalIdx,
+      heardConcepts,
+      beatNum,
+      seqOffset,
+      sessionSeed,
+      world,
+      cityProfile,
+      persona,
+      day,
+      tod,
+      custom,
+      momentClause,
+      shortMoment,
+      greet,
+      knownKeys,
+      chosenKnown,
+      greetAlreadyKnown,
+      isInterruptedResume,
+      recentScenes,
+      preferredSceneId,
+      rotBase,
+      effectiveExclude,
+      nativeFlows,
+    } = ctx;
+
+    const langPacks = extMeander.PACKS[lang];
+    const allScenes = extMeander.SCENES;
+    const byId = extMeander.BY_ID || {};
+    const excludeSet = new Set(effectiveExclude.map((s) => normKey(s)).filter(Boolean));
+    const recentRawIds = recentScenes.map((id) => stripLangScenePrefix(id, lang)).filter(Boolean);
+    const recentRawSet = new Set(recentRawIds);
+
+    // Count fresh (unmastered, non-excluded) vocab inside a scene for this user
+    function sceneFreshRatio(sc) {
+      const pk = langPacks[sc.id];
+      if (!pk || !pk.w) return 0;
+      const vals = Object.values(pk.w);
+      if (!vals.length) return 0;
+      let fresh = 0;
+      for (const p of vals) {
+        const nk = normKey(p);
+        if (nk && !knownKeys.has(nk) && !excludeSet.has(nk)) fresh++;
+      }
+      return fresh / vals.length;
+    }
+
+    // Select meandering scene with Beat 0->1->2 continuity, cultural uniqueness & vocab freshness
+    let scene = null;
+    if (isSimpler && simplerFrom) {
+      const simpRaw = stripLangScenePrefix(simplerFrom.meanderSceneId || (simplerFrom.narratorUpdate && simplerFrom.narratorUpdate.currentScene) || "", lang);
+      if (simpRaw && byId[simpRaw] && langPacks[simpRaw]) scene = byId[simpRaw];
+    }
+    if (!scene && beatNum > 0 && preferredSceneId) {
+      const prefRaw = stripLangScenePrefix(preferredSceneId, lang);
+      if (prefRaw && byId[prefRaw] && langPacks[prefRaw]) scene = byId[prefRaw];
+    }
+    if (!scene && isInterruptedResume && narratorState && narratorState.currentScene) {
+      const resRaw = stripLangScenePrefix(narratorState.currentScene, lang);
+      if (resRaw && byId[resRaw] && langPacks[resRaw]) scene = byId[resRaw];
+    }
+    if (!scene) {
+      const act = String(world.activity || "auto").toLowerCase();
+      const actPrefs = ACTIVITY_TO_MEANDER[act] || [];
+      const langPrefs = LANG_MEANDER_AFFINITY[lang] || [];
+      const lHash = hashLangCode(lang);
+      const scored = allScenes
+        .filter((sc) => langPacks[sc.id])
+        .map((sc, idx) => {
+          let score = 0;
+          if (!recentRawSet.has(sc.id)) score += 100;
+          if (Array.isArray(sc.tods) && sc.tods.includes(tod)) score += 26;
+          if (beatNum === 0 && langPrefs.includes(sc.id)) {
+            score += 36 - langPrefs.indexOf(sc.id) * 6;
+          }
+          if (actPrefs.includes(sc.id)) score += 18;
+          score += Math.round(sceneFreshRatio(sc) * 75);
+          // Slight deterministic tie-breaker so stateless multi-beat calls traverse distinct scenes
+          const rotPenalty = ((idx + lHash + sessionSeed + beatNum * 5 + seqOffset * 3) % allScenes.length) * 0.4;
+          return { sc, score: score - rotPenalty };
+        })
+        .sort((a, b) => b.score - a.score);
+      if (beatNum === 0 && !isInterruptedResume && scored.length) {
+        const topScore = scored[0].score;
+        const pool = scored.filter((x) => x.score >= topScore - 16);
+        scene = pool[(Math.abs(sessionSeed + seqOffset + lHash)) % pool.length].sc;
+      } else if (scored.length) {
+        scene = scored[0].sc;
+      }
+    }
+    if (!scene) scene = allScenes[0];
+    const pack = langPacks[scene.id];
+
+    // Pick open drift handoff to a fresh connected scene (NEVER self, prefers unvisited!)
+    const nextRecentRaw = new Set([...recentRawIds, scene.id]);
+    const drifts = Array.isArray(scene.exitDrifts) && scene.exitDrifts.length ? scene.exitDrifts : [];
+    const freshDrifts = drifts.filter((d) => d.next && d.next !== scene.id && byId[d.next] && langPacks[d.next] && !nextRecentRaw.has(d.next));
+    const validDrifts = drifts.filter((d) => d.next && d.next !== scene.id && byId[d.next] && langPacks[d.next]);
+    const driftPool = freshDrifts.length ? freshDrifts : validDrifts;
+    const chosenDrift = driftPool.length
+      ? driftPool[Math.abs(rotBase + hashLangCode(lang)) % driftPool.length]
+      : { line: "Let me step outside for a minute and see what the street is doing.", next: allScenes.find((s) => s.id !== scene.id && langPacks[s.id])?.id || scene.id };
+
+    // Merge persona's real neighborhood (Palermo, Södermalm, Shimokitazawa...) with city profile!
+    const vividArea = (persona && persona.area && persona.area !== "my neighborhood")
+      ? persona.area
+      : cityProfile.area;
+    const vars = {
+      ...cityProfile,
+      area: vividArea,
+      neighborhood: vividArea,
+      personaName: (persona && persona.name) || "",
+      day,
+      dayName: day,
+      tod,
+      timeOfDay: tod,
+      userMoment: momentClause,
+      moment: momentClause,
+      momentClause,
+      shortMoment,
+      customNote: custom,
+      activity: sanitizeEnglish(scene.activity || shortMoment),
+    };
+
+    const turns = [];
+    const sayEn = (txt, opts) => {
+      const clean = cleanMeanderEn(txt);
+      if (!clean) return;
+      turns.push({ lang: "en", say: clean, ...(opts || {}) });
+    };
+    const sayTg = (txt, opts) => {
+      const clean = String(txt || "").trim();
+      if (!clean) return;
+      turns.push({ lang, say: clean, ...(opts || {}) });
+    };
+
+    let openerSpokenText = "";
+    let emittedGreeting = false;
+    function emitTargetOpener() {
+      emittedGreeting = true;
+      if (chosenKnown) {
+        const kNorm = normKey(chosenKnown);
+        const gNorm = normKey(greet.p);
+        if (kNorm === gNorm) {
+          openerSpokenText = greet.p;
+        } else if (SELF_GREETING_KEYS.has(kNorm)) {
+          openerSpokenText = formatKnownOpenerClause(lang, chosenKnown);
+        } else {
+          const tail = formatKnownOpenerClause(lang, chosenKnown);
+          openerSpokenText = isCjk(lang) ? `${greet.p}${tail}` : `${greet.p} ${tail}`;
+        }
+      } else {
+        openerSpokenText = greet.p;
+      }
+      sayTg(openerSpokenText, { pauseAfter: 420 });
+    }
+
+    const introducedKeys = new Set();
+    const spokenVocab = [];
+    const spokenVocabSeen = new Set();
+
+    function recordSceneWord(key, phrase, role) {
+      const nk = normKey(phrase);
+      if (!nk || spokenVocabSeen.has(nk)) return;
+      spokenVocabSeen.add(nk);
+      const spec = (scene.vocabSpec && scene.vocabSpec[key]) || {};
+      spokenVocab.push({
+        key,
+        p: String(phrase).trim(),
+        m: sanitizeEnglish(spec.en || key.replace(/_/g, " ")),
+        role: role || spec.role || "core",
+        lang,
+        source: knownKeys.has(nk) ? "known" : "new",
+      });
+    }
+
+    // Render one continuous sensory movement with vocab-aware inline code-switching
+    function emitMovement(segments, opts = {}) {
+      if (!Array.isArray(segments) || !segments.length) return;
+      const allowBonus = opts.allowBonus !== false;
+      const slowInline = opts.slowInline === true;
+      let pendingEn = "";
+
+      const flushEn = () => {
+        if (!pendingEn) return;
+        sayEn(pendingEn);
+        pendingEn = "";
+      };
+
+      for (const seg of segments) {
+        if (!seg || typeof seg !== "object") continue;
+        if (seg.en) {
+          const rendered = fillMeanderTpl(seg.en, vars);
+          if (rendered) {
+            pendingEn = pendingEn ? `${pendingEn} ${rendered}` : rendered;
+          }
+          continue;
+        }
+        if (seg.w) {
+          const phrase = pack.w && pack.w[seg.w];
+          if (!phrase) continue;
+          const nk = normKey(phrase);
+          const alreadyKnownOrSeen = introducedKeys.has(seg.w) || knownKeys.has(nk);
+          // Vocab-aware organic drop-in: if listener already knows/heard it, drop redundant English gloss right before it!
+          if (seg.swapEn && alreadyKnownOrSeen && pendingEn) {
+            const esc = seg.swapEn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const stripped = pendingEn.replace(new RegExp(`\\b${esc},?\\s*$`, "i"), "").trim();
+            if (stripped.length >= 6) pendingEn = stripped;
+          }
+          flushEn();
+          const spOpts = { inline: true };
+          if (slowInline) {
+            spOpts.slow = true;
+            spOpts.pauseAfter = Math.max(Number(seg.pause || 0), 280);
+          } else if (seg.pause) {
+            spOpts.pauseAfter = Number(seg.pause);
+          }
+          sayTg(phrase, spOpts);
+          introducedKeys.add(seg.w);
+          recordSceneWord(seg.w, phrase, seg.quote ? "quote" : "core");
+          continue;
+        }
+        if (seg.bonus) {
+          if (!allowBonus) continue;
+          const phrase = pack.w && pack.w[seg.bonus];
+          if (!phrase) continue;
+          const nk = normKey(phrase);
+          // If listener already mastered the bonus word, skip the "even though it's advanced" tangent!
+          if (knownKeys.has(nk)) continue;
+          const introTxt = fillMeanderTpl(seg.intro || "", vars);
+          if (introTxt) {
+            pendingEn = pendingEn ? `${pendingEn} ${introTxt}` : introTxt;
+          }
+          flushEn();
+          const bOpts = { inline: true, pauseAfter: slowInline ? 280 : 120 };
+          if (slowInline) bOpts.slow = true;
+          sayTg(phrase, bOpts);
+          introducedKeys.add(seg.bonus);
+          recordSceneWord(seg.bonus, phrase, "bonus");
+          const outroTxt = fillMeanderTpl(seg.outro || "", vars);
+          if (outroTxt) pendingEn = outroTxt;
+        }
+      }
+      flushEn();
+    }
+
+    // Helper: pick opening line for Beat 0 vs Resume vs Beat 1+ continuation
+    function emitSceneOpen(compactOpen = false) {
+      if (beatNum === 0) {
+        emitTargetOpener();
+        const pool = isInterruptedResume
+          ? (scene.resumeOpens || scene.beat0Opens || [])
+          : (scene.beat0Opens || []);
+        const raw = pickRotating(pool, rotBase + hashLangCode(lang));
+        let txt = fillMeanderTpl(raw, vars);
+        if (!chosenKnown && !greetAlreadyKnown && greet.m && !compactOpen) {
+          txt = `${txt}`;
+        }
+        sayEn(txt);
+      } else {
+        const pool = scene.continueOpens || scene.resumeOpens || [];
+        const raw = pickRotating(pool, rotBase + beatNum);
+        sayEn(fillMeanderTpl(raw, vars));
+      }
+    }
+
+    const arcA = Array.isArray(scene.arcA) ? scene.arcA : [];
+    const arcB = Array.isArray(scene.arcB) ? scene.arcB : [];
+    const quotes = Array.isArray(pack.quotes) ? pack.quotes : [];
+    const flows = Array.isArray(pack.flow) ? pack.flow : [];
+    const driftLine = fillMeanderTpl(chosenDrift.line, vars);
+
+    let stepInArc = "anchor";
+
+    // ── PATH A: REAL SIMPLER STEP-DOWN ──
+    if (isSimpler) {
+      stepInArc = "deepen";
+      sayEn(fillMeanderTpl("Totally, let me slow that whole moment down a notch right here in {area}.", vars));
+      if (arcA[0]) emitMovement(arcA[0], { allowBonus: true, slowInline: true });
+      if (arcA[1]) emitMovement(arcA[1], { allowBonus: true, slowInline: true });
+      if (arcB[0]) emitMovement(arcB[0], { allowBonus: false, slowInline: true });
+      sayEn(driftLine);
+    }
+    // ── PATH B: BAND 3+ (FLUENT LOCAL FRIEND MEANDERING — ~76–86% TARGET) ──
+    else if (startIdx >= 3) {
+      stepInArc = "advance";
+      const nf0 = pickRotating(nativeFlows, rotBase);
+      const nf1 = pickRotating(nativeFlows, rotBase + 2);
+      const nf2 = pickRotating(nativeFlows, rotBase + 4);
+      const nf3 = pickRotating(nativeFlows, rotBase + 1);
+      if (beatNum === 0) {
+        emitTargetOpener();
+        sayEn(fillMeanderTpl("Out here in {area} on a {day} {tod} {userMoment}.", vars));
+      } else {
+        sayTg(nf0, { pauseAfter: 380 });
+      }
+      if (flows[0]) sayTg(flows[0], { pauseAfter: 420 });
+      if (flows[1]) sayTg(flows[1], { pauseAfter: 420 });
+      if (quotes[0]) sayTg(quotes[0], { pauseAfter: 380 });
+      if (flows[2]) sayTg(flows[2], { pauseAfter: 420 });
+      if (nf3) sayTg(nf3, { pauseAfter: 380 });
+
+      // One short wry English companion remark mid-stream
+      sayEn(fillMeanderTpl("Honestly love this exact hour around {area}.", vars));
+
+      if (flows[3]) sayTg(flows[3], { pauseAfter: 420 });
+      if (quotes[1]) sayTg(quotes[1], { pauseAfter: 380 });
+      if (flows[4]) sayTg(flows[4], { pauseAfter: 420 });
+      if (flows[5]) sayTg(flows[5], { pauseAfter: 420 });
+      if (quotes[2]) sayTg(quotes[2], { pauseAfter: 380 });
+      if (nf1) sayTg(nf1, { pauseAfter: 380 });
+      if (nf2) sayTg(nf2, { pauseAfter: 380 });
+      sayEn(driftLine);
+
+      // Register scene vocab cleanly for tracking
+      for (const [k, p] of Object.entries(pack.w || {})) recordSceneWord(k, p);
+    }
+    // ── PATH C: BAND 2 (BILINGUAL MEANDERING — ~48–66% TARGET) ──
+    else if (startIdx === 2) {
+      stepInArc = isInterruptedResume ? "deepen" : "combine";
+      emitSceneOpen(true);
+      if (arcA[0]) emitMovement(arcA[0], { allowBonus: true });
+      if (flows[0]) sayTg(flows[0], { pauseAfter: 420 });
+      if (flows[1]) sayTg(flows[1], { pauseAfter: 420 });
+      if (arcA[1]) emitMovement(arcA[1], { allowBonus: true });
+      if (flows[2]) sayTg(flows[2], { pauseAfter: 420 });
+      if (quotes[1]) sayTg(quotes[1], { pauseAfter: 380 });
+      if (flows[3]) sayTg(flows[3], { pauseAfter: 420 });
+      if (arcB[0]) emitMovement(arcB[0], { allowBonus: true });
+      if (flows[4]) sayTg(flows[4], { pauseAfter: 420 });
+      if (flows[5]) sayTg(flows[5], { pauseAfter: 420 });
+      if (quotes[2]) sayTg(quotes[2], { pauseAfter: 380 });
+      sayEn(driftLine);
+    }
+    // ── PATH D: BAND 1 (EARLY MEANDERING + NATURAL SCENE QUOTES/FLOW — ~26–42% TARGET) ──
+    else if (startIdx === 1) {
+      stepInArc = isInterruptedResume ? "deepen" : "combine";
+      emitSceneOpen();
+      if (arcA[0]) emitMovement(arcA[0], { allowBonus: true });
+      if (arcA[1]) emitMovement(arcA[1], { allowBonus: true });
+      if (quotes[1]) {
+        sayEn("And honestly, right in that moment I'm thinking,");
+        sayTg(quotes[1], { inline: true, pauseAfter: 320 });
+      }
+      if (arcA[2]) emitMovement(arcA[2], { allowBonus: true });
+      if (flows[2]) sayTg(flows[2], { pauseAfter: 400 });
+      if (arcB[0]) emitMovement(arcB[0], { allowBonus: true });
+      if (arcB[1]) emitMovement(arcB[1], { allowBonus: true });
+      if (flows[4]) sayTg(flows[4], { pauseAfter: 400 });
+      if (arcB[2]) emitMovement(arcB[2], { allowBonus: true });
+      if (quotes[2]) {
+        sayEn("Little inner voice in my head just goes,");
+        sayTg(quotes[2], { inline: true, pauseAfter: 320 });
+      }
+      sayEn(driftLine);
+    }
+    // ── PATH E: BAND 0 (BRAND NEW MEANDERING — ~14–24% TARGET, 100% INLINE-GLOSSED) ──
+    else {
+      stepInArc = isInterruptedResume ? "deepen" : "anchor";
+      emitSceneOpen();
+      if (arcA[0]) emitMovement(arcA[0], { allowBonus: true });
+      if (arcA[1]) emitMovement(arcA[1], { allowBonus: true });
+      if (arcA[2]) emitMovement(arcA[2], { allowBonus: true });
+      if (arcB[0]) emitMovement(arcB[0], { allowBonus: true });
+      if (arcB[1]) emitMovement(arcB[1], { allowBonus: false });
+      if (arcB[2]) emitMovement(arcB[2], { allowBonus: false });
+      sayEn(driftLine);
+    }
+
+    // Build vocab-aware focusChunks (NEVER claims mastered/excluded words as newly focused!)
+    let focusChunks = [];
+    if (isSimpler && simplerFrom && Array.isArray(simplerFrom.chunks)) {
+      const origSet = new Set(simplerFrom.chunks.map((x) => normKey(x.p)));
+      focusChunks = spokenVocab
+        .filter((x) => origSet.has(normKey(x.p)))
+        .map((x) => ({ p: x.p, m: x.m, lang, kind: "reinforce" }));
+      if (!focusChunks.length) {
+        focusChunks = simplerFrom.chunks.slice(0, 4).map((x) => ({ p: x.p, m: x.m, lang, kind: "reinforce" }));
+      }
+    } else {
+      const freshOnes = spokenVocab.filter((x) => {
+        const nk = normKey(x.p);
+        return nk && !knownKeys.has(nk) && !excludeSet.has(nk);
+      });
+      const cap = startIdx >= 3 ? 8 : (startIdx === 2 ? 6 : 6);
+      focusChunks = freshOnes.slice(0, cap).map((x) => ({
+        p: x.p,
+        m: x.m,
+        lang,
+        kind: x.role === "bonus" ? "bonus" : "new",
+      }));
+    }
+
+    const spans = turnsToSpans(turns);
+    const vocab = focusChunks.map((x) => x.p).join(" · ");
+    const sceneTitle = sanitizeEnglish(scene.activity ? scene.activity.charAt(0).toUpperCase() + scene.activity.slice(1) : `${day} · ${tod}`);
+    const themeId = (isSimpler && simplerFrom && simplerFrom.themeId) ? simplerFrom.themeId : (scene.themeHint || scene.id);
+    const narratorUpdate = {
+      personaName: sanitizeEnglish((persona && persona.name) || ""),
+      city: cityProfile.city,
+      area: vividArea,
+      currentScene: `${lang}:${scene.id}`,
+      activity: sanitizeEnglish(scene.activity || shortMoment),
+      openThread: driftLine,
+      nextSceneId: `${lang}:${chosenDrift.next}`,
+    };
+    const threadSummary = sanitizeEnglish(
+      `${vividArea} (${narratorUpdate.activity}): ${focusChunks.map((x) => x.m).slice(0, 4).join(", ") || scene.activity}.`
+    );
+
+    return {
+      schema: SCHEMA_VERSION,
+      id: `beat-${lang}-b${startIdx}-${beatNum}-${(Math.abs(sessionSeed) % 100000).toString(36)}`,
+      beatNum,
+      themeId,
+      meanderSceneId: scene.id,
+      themeLabel: sceneTitle,
+      themeWhy: sanitizeEnglish(`Meandering through ${vividArea} — ${scene.activity}.`),
+      lang,
+      bandProf: startIdx,
+      goalProf: goalIdx,
+      pace: "meandering",
+      stepInArc,
+      isResuming: isInterruptedResume,
+      isCompanion: true,
+      isScaffold: true,
+      isSkeletonKey: true,
+      isMeandering: true,
+      isSimpler,
+      title: sceneTitle,
+      subtitle: shortMoment,
+      focus: vocab,
+      vocab,
+      chunks: focusChunks,
+      activeFocus: focusChunks.slice(0, 3).map((x) => x.p),
+      threadSummary,
+      narratorUpdate,
+      openerGreeting: emittedGreeting ? greet.p : "",
+      openerKnown: (emittedGreeting && chosenKnown) ? [chosenKnown] : [],
+      openerUsed: openerSpokenText,
+      turns,
+      spans,
+      lastThought: spans.slice(-3).map((s) => s[1]).join(" "),
+      lastSpokenSnippet: spans.slice(-2).map((s) => s[1]).join(" "),
+    };
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
   // CORE INTERRUPTED NARRATOR LIFE-STREAM COMPOSER (composeEyesFreeTurn)
   // ════════════════════════════════════════════════════════════════════════
 
@@ -3458,6 +4003,7 @@
 
     const extWorld = getExternalNarratorWorld();
     const extMoments = getExternalPhraseMoments();
+    const extMeander = getExternalMeanderScenes();
     const cityProfile = getNarratorCityProfile(lang);
     const persona = getNarratorPersona(lang);
     const day = sanitizeEnglish(world.dayName || "today");
@@ -3500,8 +4046,64 @@
       preferredSceneId = (narratorState && (narratorState.currentScene || narratorState.nextSceneId)) || "";
     }
 
-    // Use stride-1 rotation on beatNum so 6 consecutive beats ALWAYS pick distinct slots regardless of array length!
     const rotBase = Math.abs((Number(sessionSeed) || 0) + beatNum + seqOffset);
+    const recentActiveExcludes = (beatNum > 0 && !isSimpler && !isInterruptedResume && streamState)
+      ? [
+          ...(Array.isArray(streamState.activeFocus) ? streamState.activeFocus : []),
+          ...(Array.isArray(streamState.lastBeatChunks) ? streamState.lastBeatChunks : []),
+        ].map((x) => extractFocusPhrase(x)).filter(Boolean)
+      : [];
+    const effectiveExclude = (beatNum === 0 && !isSimpler && !isInterruptedResume)
+      ? [...excludePhrases, greet.p]
+      : [...excludePhrases, ...recentActiveExcludes];
+    const nativeFlows = getNativeFlowLines(lang);
+
+    // PRIMARY v36 ENGINE: Meandering Code-Switched Stream (ZERO rigid slots, ZERO colon flashcards!)
+    if (
+      extMeander &&
+      Array.isArray(extMeander.SCENES) &&
+      extMeander.SCENES.length > 0 &&
+      extMeander.PACKS &&
+      extMeander.PACKS[lang] &&
+      (isSimpler || !(Array.isArray(c.verifiedChunks) && c.verifiedChunks.length))
+    ) {
+      return composeMeanderingTurn({
+        c,
+        extMeander,
+        extWorld,
+        lang,
+        userFile,
+        prof,
+        streamState,
+        narratorState,
+        simplerFrom,
+        isSimpler,
+        startIdx,
+        goalIdx,
+        heardConcepts,
+        beatNum,
+        seqOffset,
+        sessionSeed,
+        world,
+        cityProfile,
+        persona,
+        day,
+        tod,
+        custom,
+        momentClause,
+        shortMoment,
+        greet,
+        knownKeys,
+        chosenKnown,
+        greetAlreadyKnown,
+        isInterruptedResume,
+        recentScenes,
+        preferredSceneId,
+        rotBase,
+        effectiveExclude,
+        nativeFlows,
+      });
+    }
     const scene = resolveNarratorScene(extWorld, {
       lang,
       tod,
@@ -3576,18 +4178,7 @@
       }
     }
 
-    const recentActiveExcludes = (beatNum > 0 && !isSimpler && !isInterruptedResume && streamState)
-      ? [
-          ...(Array.isArray(streamState.activeFocus) ? streamState.activeFocus : []),
-          ...(Array.isArray(streamState.lastBeatChunks) ? streamState.lastBeatChunks : []),
-        ].map((x) => extractFocusPhrase(x)).filter(Boolean)
-      : [];
-    const effectiveExclude = (beatNum === 0 && !isSimpler && !isInterruptedResume)
-      ? [...excludePhrases, greet.p]
-      : [...excludePhrases, ...recentActiveExcludes];
-
     const compact = isCompactScript(lang);
-    const nativeFlows = getNativeFlowLines(lang);
 
     const baseVars = {
       ...cityProfile,
