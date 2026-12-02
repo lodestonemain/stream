@@ -755,7 +755,7 @@
       <!-- Dedicated Language & Level Setup Box -->
       <section class="setup-zone" aria-label="Language and level selection">
         <div class="setup-head">
-          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v33</span></span>
+          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v34</span></span>
           <button id="jump-player" class="micro" type="button">Stream ↓</button>
         </div>
 
@@ -775,8 +775,8 @@
             </div>
           </div>
           <div class="field">
-            <span class="label">Lesson Mode</span>
-            <div id="ai-mode-seg" class="voice-seg" role="group" aria-label="Lesson generation mode">
+            <span class="label">Companion Mode</span>
+            <div id="ai-mode-seg" class="voice-seg" role="group" aria-label="Companion generation mode">
               <button type="button" data-aimode="standard" class="active">Standard ($0)</button>
               <button type="button" data-aimode="ai">✦ Live AI</button>
             </div>
@@ -834,10 +834,10 @@
           </div>
         </div>
 
-        <!-- 4. Lightweight User File (skeleton-key/v1) Inspector -->
+        <!-- 4. Lightweight User File (skeleton-key/v2) Inspector -->
         <div class="setup-card" id="user-file-card">
           <div class="uf-head">
-            <span class="label">User File (skeleton-key/v1)</span>
+            <span class="label">User File (skeleton-key/v2)</span>
             <div class="uf-acts">
               <button id="uf-view-btn" class="micro" type="button">View / Copy JSON</button>
               <button id="uf-download-btn" class="micro" type="button">Download .json</button>
@@ -887,10 +887,10 @@
         </div>
       </details>
 
-      <!-- Separate Collapsible Drawer: Queue Custom Lesson -->
+      <!-- Separate Collapsible Drawer: Queue Custom Topic -->
       <details id="queue-drawer" class="setup-drawer">
         <summary>
-          <span>Queue Custom Lesson</span>
+          <span>Queue Custom Topic</span>
           <span id="queue-target-tag" class="target-tag">es-AR · 0→B1 ▾</span>
         </summary>
         <div class="drawer-body">
@@ -1004,8 +1004,8 @@
       <!-- Companion Header -->
       <div class="ch-outer">
         <div class="ch-outer-mid">
-          <div id="ch-title" class="ch-outer-title"><span id="live-dot" class="live-dot"></span><span id="ch-title-text">Your Companion</span></div>
-          <div id="ch-sub" class="ch-outer-sub">Live companion ready</div>
+          <div id="ch-title" class="ch-outer-title"><span id="live-dot" class="live-dot"></span><span id="ch-title-text">Live Companion</span></div>
+          <div id="ch-sub" class="ch-outer-sub">Just hit Play</div>
         </div>
       </div>
 
@@ -1091,16 +1091,17 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=33"></script>
-  <script src="themes-db.js?v=33"></script>
-  <script src="skeleton-key.js?v=33"></script>
-  <script src="scaffold-engine.js?v=33"></script>
-  <script src="curriculum.js?v=33"></script>
+  <script src="lexicon-db.js?v=34"></script>
+  <script src="themes-db.js?v=34"></script>
+  <script src="narrator-world.js?v=34"></script>
+  <script src="skeleton-key.js?v=34"></script>
+  <script src="scaffold-engine.js?v=34"></script>
+  <script src="curriculum.js?v=34"></script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 33;
+      const APP_VERSION = 34;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -1645,10 +1646,32 @@
         }
         return false;
       }
+      function hasLessonCliche(spans, baseTag = "en") {
+        if (!Array.isArray(spans) || !spans.length) return false;
+        const bLow = String(baseTag || "en").toLowerCase();
+        const isBaseLoc = (loc) => {
+          const l = String(loc || "").toLowerCase();
+          return l === bLow || (bLow === "en" && l.startsWith("en"));
+        };
+        const clicheRxs = [
+          /keep\s+.{1,40}\s+close\s+for\s+casual\s+chat/i,
+          /\b(i['’]?m|i\s+am)\s+right\s+here(\s+with\s+you)?\b/i,
+          /\bstaying\s+right\s+(with|beside)\s+you\b/i,
+          /\b(today\s+we['’]?re\s+(going\s+to\s+)?learn|just\s+two\s+relaxed\s+phrases|easy\s+pace\s+around|no\s+rush\s+at\s+all|listening\s+groove|quick\s+little\s+grammar\s+note)\b/i,
+        ];
+        for (const sp of spans) {
+          if (!Array.isArray(sp) || sp.length < 2) continue;
+          if (!isBaseLoc(sp[0])) continue;
+          const txt = String(sp[1] || "");
+          if (clicheRxs.some((rx) => rx.test(txt))) return true;
+        }
+        return false;
+      }
       function isValidAiPartSpans(spans, otherParts = [], opts = {}) {
         if (!Array.isArray(spans) || spans.length < 6) return false;
         if (totalSpanChars(spans) < 480) return false;
         if (isPingPongTranslation(spans, opts.baseTag || "en")) return false;
+        if (hasLessonCliche(spans, opts.baseTag || "en")) return false;
         for (const other of otherParts) {
           if (partsTooSimilar(spans, other)) return false;
         }
@@ -1668,7 +1691,7 @@
         return true;
       }
 
-      // Automatically purge old tiny, duplicate-part, or ping-pong legacy AI chapters on boot!
+      // Automatically purge old tiny, duplicate-part, ping-pong, or cliché legacy AI chapters on boot!
       (function pruneTinySavedChapters() {
         let dirty = false;
         for (const [bk, arr] of Object.entries(savedCustomChapters)) {
@@ -1678,14 +1701,14 @@
             return ch.tracks.every((t) => {
               const lv0 = t?.levels?.[0] || t?.levels?.["0"] || [];
               if (lv0.length < 6 || totalSpanChars(lv0) < 480) return false;
-              if (isPingPongTranslation(lv0, "en")) return false;
+              if (isPingPongTranslation(lv0, "en") || hasLessonCliche(lv0, "en")) return false;
               const lv1 = t?.levels?.[1] || t?.levels?.["1"];
               const lv2 = t?.levels?.[2] || t?.levels?.["2"];
               if (Array.isArray(lv1) && lv1.length) {
-                if (lv1.length < 6 || totalSpanChars(lv1) < 480 || partsTooSimilar(lv0, lv1) || isPingPongTranslation(lv1, "en")) return false;
+                if (lv1.length < 6 || totalSpanChars(lv1) < 480 || partsTooSimilar(lv0, lv1) || isPingPongTranslation(lv1, "en") || hasLessonCliche(lv1, "en")) return false;
               }
               if (Array.isArray(lv2) && lv2.length) {
-                if (lv2.length < 6 || totalSpanChars(lv2) < 480 || partsTooSimilar(lv0, lv2) || isPingPongTranslation(lv2, "en")) return false;
+                if (lv2.length < 6 || totalSpanChars(lv2) < 480 || partsTooSimilar(lv0, lv2) || isPingPongTranslation(lv2, "en") || hasLessonCliche(lv2, "en")) return false;
               }
               return true;
             });
@@ -1934,6 +1957,7 @@
           themeWhy: beat.themeWhy || "",
           threadSummary: beat.threadSummary || "",
           stepInArc: beat.stepInArc || "anchor",
+          narratorUpdate: (beat.narratorUpdate && typeof beat.narratorUpdate === "object") ? beat.narratorUpdate : null,
           bandProf: beat.bandProf,
           goalProf: beat.goalProf,
           isCompanion: true,
@@ -1942,6 +1966,7 @@
           isSimplerReplay: Boolean(beat.isSimplerReplay),
           aiFallbackReason: beat.aiFallbackReason || "",
           openerGreeting: beat.openerGreeting || "",
+          openerUsed: beat.openerUsed || "",
           openerKnown: Array.isArray(beat.openerKnown) ? beat.openerKnown : [],
           title: beat.title,
           why: beat.themeWhy || beat.why || beat.subtitle || "",
@@ -1982,7 +2007,12 @@
           ...(extraOpts && typeof extraOpts === "object" ? extraOpts : {}),
         });
         if (beat && beat.themeId && !extraOpts?.simplerFromBeat) recordRecentTheme(l, beat.themeId);
-        return wrapCompanionBeatAsStreamItem(beat, beatNum);
+        const wrapped = wrapCompanionBeatAsStreamItem(beat, beatNum);
+        if (wrapped && wrapped.narratorUpdate && !extraOpts?.simplerFromBeat && beatNum > 0 && typeof applyBeatNarratorToUserFile === "function") {
+          applyBeatNarratorToUserFile(l, wrapped);
+          wrapped._narratorApplied = true;
+        }
+        return wrapped;
       }
 
       function chaptersForBand(l = lang, pIdx = effectiveStartIdx(lang), bLang = bridgeLang) {
@@ -2692,17 +2722,121 @@
       loadCfg();
       renderAccountUI();
 
-      // ── Skeleton Key Single User File (ls_skeleton_key_v1) ───────────────
+      // ── Skeleton Key Single User File (skeleton-key/v2 · ls_skeleton_key_v1) ──
       let userFile = null;
       let lastCheckpointAt = 0;
+      let userFileSyncTimer = null;
+      let userFileEndpointDisabled = false;
+      let lastUserFileSyncAt = 0;
+
+      const DEFAULT_NARRATOR_CITIES = {
+        "es-AR": { city: "Buenos Aires", area: "Palermo" },
+        "es-ES": { city: "Madrid", area: "Malasana" },
+        "es-MX": { city: "Mexico City", area: "Roma Norte" },
+        "fr-FR": { city: "Lyon", area: "Croix-Rousse" },
+        "de-DE": { city: "Berlin", area: "Kreuzberg" },
+        "it-IT": { city: "Bologna", area: "Santo Stefano" },
+        "pt-BR": { city: "Rio de Janeiro", area: "Botafogo" },
+        "ja-JP": { city: "Osaka", area: "Nakazakicho" },
+        "ko-KR": { city: "Seoul", area: "Yeonnam-dong" },
+        "zh-CN": { city: "Taipei", area: "Da'an" },
+        "sv-SE": { city: "Stockholm", area: "Sodermalm" },
+        "nl-NL": { city: "Utrecht", area: "Wittevrouwen" },
+        "ru-RU": { city: "Tbilisi", area: "Vera" },
+        "ar-EG": { city: "Cairo", area: "Zamalek" },
+        "hi-IN": { city: "Mumbai", area: "Bandra" },
+        "tr-TR": { city: "Istanbul", area: "Kadikoy" },
+        "he-IL": { city: "Tel Aviv", area: "Florentin" },
+        "en-US": { city: "Portland", area: "Hawthorne" },
+      };
 
       function skApi() {
         return window.LS_SKELETON_KEY || null;
       }
 
+      function getNarratorWorldPersona(forLang = lang) {
+        const nw = window.LS_NARRATOR_WORLD;
+        if (nw && typeof nw === "object") {
+          try {
+            if (typeof nw.getCityProfile === "function") {
+              const p = nw.getCityProfile(forLang);
+              if (p && typeof p === "object") return p;
+            }
+            if (typeof nw.getPersona === "function") {
+              const p = nw.getPersona(forLang);
+              if (p && typeof p === "object") return p;
+            }
+            if (typeof nw.getNarratorForLang === "function") {
+              const p = nw.getNarratorForLang(forLang);
+              if (p && typeof p === "object") return p;
+            }
+            if (typeof nw.getWorld === "function") {
+              const p = nw.getWorld(forLang);
+              if (p && typeof p === "object") return p;
+            }
+            const map = nw.CITY_PROFILES || nw.PERSONAS || nw.WORLDS || nw.NARRATORS || nw.CITIES;
+            if (map && typeof map === "object" && map[forLang]) return map[forLang];
+          } catch {}
+        }
+        return DEFAULT_NARRATOR_CITIES[forLang] || { city: VOICE_PAIRS[forLang]?.label || "the neighborhood", area: "" };
+      }
+
+      function getNarratorStateFor(forLang = lang, promptSlice = null) {
+        const persona = getNarratorWorldPersona(forLang) || {};
+        const prof = userFile ? ensureUserLangProfile(userFile, forLang) : null;
+        const ufNarr = (prof && prof.narrator && typeof prof.narrator === "object") ? prof.narrator : {};
+        const slNarr = (promptSlice && promptSlice.narrator && typeof promptSlice.narrator === "object") ? promptSlice.narrator : {};
+        const recentRaw = Array.isArray(slNarr.recentScenes) && slNarr.recentScenes.length
+          ? slNarr.recentScenes
+          : (Array.isArray(ufNarr.recentScenes) ? ufNarr.recentScenes : []);
+        return {
+          city: String(slNarr.city || ufNarr.city || persona.city || "the neighborhood").trim(),
+          area: String(slNarr.area || ufNarr.area || persona.area || persona.neighborhood || "").trim(),
+          currentScene: String(slNarr.currentScene || ufNarr.currentScene || "").trim(),
+          activity: String(slNarr.activity || ufNarr.activity || "").trim(),
+          openThread: String(slNarr.openThread || ufNarr.openThread || "").trim(),
+          nextSceneId: String(slNarr.nextSceneId || ufNarr.nextSceneId || "").trim(),
+          recentScenes: recentRaw.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 10),
+        };
+      }
+
+      function mergeNarratorIntoProfile(prof, forLang, narratorUpdate) {
+        if (!prof || typeof prof !== "object") return false;
+        const persona = getNarratorWorldPersona(forLang) || {};
+        const cur = (prof.narrator && typeof prof.narrator === "object") ? prof.narrator : {};
+        const nu = (narratorUpdate && typeof narratorUpdate === "object") ? narratorUpdate : null;
+        const nextCity = String(nu?.city || cur.city || persona.city || "").trim();
+        const nextArea = String(nu?.area || cur.area || persona.area || persona.neighborhood || "").trim();
+        const nextScene = String(nu?.currentScene || cur.currentScene || "").trim();
+        const nextActivity = String(nu?.activity || cur.activity || "").trim();
+        const nextOpenThread = String(nu?.openThread || cur.openThread || "").trim();
+        const nextSceneId = String(nu?.nextSceneId || cur.nextSceneId || "").trim();
+        const prevRecent = Array.isArray(cur.recentScenes) ? cur.recentScenes : [];
+        const nuRecent = Array.isArray(nu?.recentScenes) ? nu.recentScenes : [];
+        const nextRecent = [];
+        const seen = new Set();
+        for (const s of [nextScene, ...nuRecent, ...prevRecent]) {
+          const clean = String(s || "").trim();
+          if (!clean || seen.has(clean)) continue;
+          seen.add(clean);
+          nextRecent.push(clean);
+          if (nextRecent.length >= 10) break;
+        }
+        prof.narrator = {
+          city: nextCity,
+          area: nextArea,
+          currentScene: nextScene,
+          activity: nextActivity,
+          openThread: nextOpenThread,
+          nextSceneId: nextSceneId,
+          recentScenes: nextRecent,
+        };
+        return Boolean(nu);
+      }
+
       function createFallbackUserFile() {
         return {
-          schema: skApi()?.SCHEMA_VERSION || "skeleton-key/v1",
+          schema: skApi()?.SCHEMA_VERSION || "skeleton-key/v2",
           userId,
           updatedAt: new Date().toISOString(),
           languages: {},
@@ -2731,18 +2865,31 @@
         if (sk && typeof sk.ensureLangProfile === "function") {
           try {
             const p = sk.ensureLangProfile(uf, forLang);
-            if (p && typeof p === "object") return p;
+            if (p && typeof p === "object") {
+              if (!p.narrator || typeof p.narrator !== "object") mergeNarratorIntoProfile(p, forLang, null);
+              return p;
+            }
           } catch {}
         }
         const map = getLangBucketMap(uf);
         if (!map[forLang] || typeof map[forLang] !== "object") {
           const lvl = Number(effectiveStartIdx(forLang) || 0);
+          const persona = getNarratorWorldPersona(forLang) || {};
           map[forLang] = {
             level: lvl,
             band: Math.min(3, Math.max(0, Math.floor(lvl))),
             pace: "unhurried",
             minutes: Number(minsByLang[forLang] || 0),
             vocab: {},
+            narrator: {
+              city: String(persona.city || "").trim(),
+              area: String(persona.area || persona.neighborhood || "").trim(),
+              currentScene: "",
+              activity: "",
+              openThread: "",
+              nextSceneId: "",
+              recentScenes: [],
+            },
             stream: {
               sessionSeq: 0,
               activeFocus: [],
@@ -2755,6 +2902,8 @@
               recentOpeners: [],
             },
           };
+        } else if (!map[forLang].narrator || typeof map[forLang].narrator !== "object") {
+          mergeNarratorIntoProfile(map[forLang], forLang, null);
         }
         return map[forLang];
       }
@@ -2807,8 +2956,15 @@
           .map((x) => (typeof x === "string" ? x : String(x?.p || x?.phrase || "")).trim())
           .filter(Boolean)
           .slice(0, 3);
-        const resumePart = focusLabels.length ? `resuming: ${focusLabels.join(", ")}` : "ready";
-        el.textContent = `Level ${lvlStr} · ${knownCount} known · ${resumePart}`;
+        const narr = getNarratorStateFor(lang);
+        const narrLoc = narr.city && narr.currentScene
+          ? `${narr.city}: ${narr.currentScene}`
+          : (narr.city || narr.currentScene || "");
+        const parts = [`Level ${lvlStr}`, `${knownCount} known`];
+        if (narrLoc) parts.push(narrLoc);
+        if (focusLabels.length) parts.push(`resuming: ${focusLabels.join(", ")}`);
+        else if (!narr.currentScene) parts.push("ready");
+        el.textContent = parts.join(" · ");
         const box = $("uf-json-box");
         const ta = $("uf-json-ta");
         if (box && box.classList.contains("open") && ta && document.activeElement !== ta) {
@@ -2901,6 +3057,91 @@
         return String(curCh?.lastThought || "").trim().slice(0, 220);
       }
 
+      async function pushUserFileCheckpointNow(isBg = false) {
+        if (userFileEndpointDisabled || !userFile || typeof userFile !== "object") return;
+        const srv = activeBackendUrl();
+        const tok = activeSessionToken();
+        if (!srv || !tok) return;
+        lastUserFileSyncAt = Date.now();
+        try {
+          const res = await fetch(`${srv}/v1/me/user-file`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${tok}`,
+              "X-User-Id": userId,
+            },
+            body: JSON.stringify({ userFile }),
+            keepalive: Boolean(isBg),
+          });
+          if (res.status === 404 || res.status === 405) {
+            userFileEndpointDisabled = true;
+            return;
+          }
+          if (res.ok && !isBg) {
+            const data = await res.json().catch(() => null);
+            if (data?.userFile && typeof mergeRemoteUserFile === "function") {
+              mergeRemoteUserFile(data.userFile);
+            }
+          }
+        } catch {}
+      }
+
+      function scheduleUserFileCloudSync(reason = "checkpoint") {
+        if (userFileEndpointDisabled || !userFile || typeof userFile !== "object") return;
+        const srv = activeBackendUrl();
+        const tok = activeSessionToken();
+        if (!srv || !tok) return;
+        if (reason === "bg") {
+          if (userFileSyncTimer) { clearTimeout(userFileSyncTimer); userFileSyncTimer = null; }
+          void pushUserFileCheckpointNow(true);
+          return;
+        }
+        if (reason === "tick" && Date.now() - lastUserFileSyncAt < 20000) return;
+        if (userFileSyncTimer) clearTimeout(userFileSyncTimer);
+        userFileSyncTimer = setTimeout(() => {
+          userFileSyncTimer = null;
+          void pushUserFileCheckpointNow(false);
+        }, (reason === "pause" || reason === "ended") ? 800 : 2500);
+      }
+
+      function applyBeatNarratorToUserFile(forLang, beat) {
+        if (!userFile || typeof userFile !== "object" || !forLang || !beat) return;
+        const nu = (beat.narratorUpdate && typeof beat.narratorUpdate === "object") ? beat.narratorUpdate : null;
+        if (!nu) return;
+        const sk = skApi();
+        let handled = false;
+        if (sk && typeof sk.applyTurnResult === "function") {
+          try {
+            const chunks = Array.isArray(beat.chunks)
+              ? beat.chunks
+              : (Array.isArray(beat.tracks?.[0]?.chunks) ? beat.tracks[0].chunks : []);
+            const res = sk.applyTurnResult(userFile, forLang, {
+              narratorUpdate: nu,
+              threadSummary: beat.threadSummary || beat.why || beat.themeWhy || "",
+              stepInArc: beat.stepInArc || "anchor",
+              focus: chunks,
+              themeId: beat.themeId || "",
+              themeLabel: beat.themeLabel || "",
+              lastThought: beat.lastThought || "",
+              openerUsed: beat.openerUsed || beat.openerGreeting || "",
+            });
+            if (isRootUserFile(res)) userFile = res;
+            handled = true;
+          } catch {}
+        }
+        const prof = ensureUserLangProfile(userFile, forLang);
+        if (prof) {
+          mergeNarratorIntoProfile(prof, forLang, nu);
+          if (!handled) {
+            if (!prof.stream || typeof prof.stream !== "object") prof.stream = {};
+            if (beat.threadSummary) prof.stream.threadSummary = beat.threadSummary;
+            if (beat.stepInArc) prof.stream.stepInArc = beat.stepInArc;
+          }
+        }
+        saveUserFile();
+      }
+
       function checkpointActiveStream(reason = "pause") {
         if (!userFile || typeof userFile !== "object") return;
         const list = curChapters();
@@ -2912,6 +3153,7 @@
           .filter((c) => c && c.p && (!c.lang || c.lang === lang))
           .slice(0, 3)
           .map((c) => ({ p: String(c.p).trim(), m: String(c.m || "").trim() }));
+        const nu = (curCh.narratorUpdate && typeof curCh.narratorUpdate === "object") ? curCh.narratorUpdate : null;
         const cp = {
           activeFocus,
           threadSummary: String(curCh.threadSummary || curCh.why || curCh.themeWhy || "").trim(),
@@ -2920,6 +3162,7 @@
           elapsedSec: Math.round(Number(player.currentTime) || 0),
           interruptedAt: reason === "ended" ? null : new Date().toISOString(),
           themeId: curCh.themeId || "",
+          ...(nu ? { narratorUpdate: nu } : {}),
         };
         const sk = skApi();
         let handled = false;
@@ -2930,17 +3173,19 @@
             handled = true;
           } catch {}
         }
-        if (!handled) {
-          const prof = ensureUserLangProfile(userFile, lang);
-          if (prof) {
-            prof.stream = {
-              ...(prof.stream || {}),
-              ...cp,
-              activeFocus: activeFocus.map((x) => x.p),
-            };
-          }
+        const prof = ensureUserLangProfile(userFile, lang);
+        if (prof && nu) {
+          mergeNarratorIntoProfile(prof, lang, nu);
+        }
+        if (!handled && prof) {
+          prof.stream = {
+            ...(prof.stream || {}),
+            ...cp,
+            activeFocus: activeFocus.map((x) => x.p),
+          };
         }
         saveUserFile();
+        scheduleUserFileCloudSync(reason);
       }
 
       function advanceUserFileLevel(forLang, delta) {
@@ -3039,31 +3284,34 @@
             handled = true;
           } catch {}
         }
-        if (!handled) {
-          const prof = ensureUserLangProfile(userFile, forLang);
-          if (prof) {
-            if (!prof.stream || typeof prof.stream !== "object") prof.stream = {};
-            const focusPhrases = (Array.isArray(turnResult.focus) ? turnResult.focus : [])
-              .map((f) => String(f?.p || f || "").trim())
-              .filter(Boolean)
-              .slice(0, 3);
-            if (focusPhrases.length) prof.stream.activeFocus = focusPhrases;
-            if (turnResult.threadSummary) prof.stream.threadSummary = turnResult.threadSummary;
-            if (turnResult.stepInArc) prof.stream.stepInArc = turnResult.stepInArc;
-            if (turnResult.themeId || turnResult.themeLabel) {
-              const tKey = turnResult.themeId || turnResult.themeLabel;
-              const prevTopics = Array.isArray(prof.stream.recentTopics) ? prof.stream.recentTopics : [];
-              prof.stream.recentTopics = [tKey, ...prevTopics.filter((t) => t !== tKey)].slice(0, 8);
-            }
+        const prof = ensureUserLangProfile(userFile, forLang);
+        if (prof && turnResult.narratorUpdate && typeof turnResult.narratorUpdate === "object") {
+          mergeNarratorIntoProfile(prof, forLang, turnResult.narratorUpdate);
+        }
+        if (!handled && prof) {
+          if (!prof.stream || typeof prof.stream !== "object") prof.stream = {};
+          const focusPhrases = (Array.isArray(turnResult.focus) ? turnResult.focus : [])
+            .map((f) => String(f?.p || f || "").trim())
+            .filter(Boolean)
+            .slice(0, 3);
+          if (focusPhrases.length) prof.stream.activeFocus = focusPhrases;
+          if (turnResult.threadSummary) prof.stream.threadSummary = turnResult.threadSummary;
+          if (turnResult.stepInArc) prof.stream.stepInArc = turnResult.stepInArc;
+          if (turnResult.themeId || turnResult.themeLabel) {
+            const tKey = turnResult.themeId || turnResult.themeLabel;
+            const prevTopics = Array.isArray(prof.stream.recentTopics) ? prof.stream.recentTopics : [];
+            prof.stream.recentTopics = [tKey, ...prevTopics.filter((t) => t !== tKey)].slice(0, 8);
           }
         }
         saveUserFile();
+        scheduleUserFileCloudSync("turn");
       }
 
       function buildSkeletonPromptSlice({ forLang, sIdx, gIdx, verifiedChunks, world, recentTopics, momentTopic, beatNum, lastThought }) {
         const sk = skApi();
         const langLabel = VOICE_PAIRS[forLang]?.label || forLang;
         const baseLabel = voiceSpecFor(baseLang)?.label || "English";
+        const narrFallback = getNarratorStateFor(forLang);
         if (sk && typeof sk.buildAiPromptSlice === "function") {
           try {
             const slice = sk.buildAiPromptSlice(userFile, forLang, {
@@ -3071,8 +3319,27 @@
               baseLabel,
               langLabel,
               freshCandidates: verifiedChunks,
+              beatNum,
+              lastThought,
+              momentTopic,
+              recentTopics,
             });
-            if (slice && typeof slice === "object") return slice;
+            if (slice && typeof slice === "object") {
+              if (!slice.narrator || typeof slice.narrator !== "object") {
+                slice.narrator = narrFallback;
+              } else {
+                slice.narrator = {
+                  ...narrFallback,
+                  ...slice.narrator,
+                  city: String(slice.narrator.city || narrFallback.city || "").trim(),
+                  area: String(slice.narrator.area || narrFallback.area || "").trim(),
+                  recentScenes: Array.isArray(slice.narrator.recentScenes) && slice.narrator.recentScenes.length
+                    ? slice.narrator.recentScenes
+                    : narrFallback.recentScenes,
+                };
+              }
+              return slice;
+            }
           } catch {}
         }
         const prof = ensureUserLangProfile(userFile, forLang);
@@ -3091,13 +3358,14 @@
           sessionSeq: Number(st.sessionSeq || 0),
         };
         return {
-          schema: sk?.SCHEMA_VERSION || "skeleton-key/v1",
+          schema: sk?.SCHEMA_VERSION || "skeleton-key/v2",
           lang: forLang,
           langLabel,
           baseLabel,
           level: Number(Number(prof?.level ?? sIdx).toFixed(2)),
           band: Math.min(3, Math.max(0, Math.floor(Number(prof?.level ?? sIdx)))),
           pace: "unhurried-eyes-free",
+          narrator: narrFallback,
           knownSample,
           activeFocus,
           freshTarget: (verifiedChunks || []).map((c) => ({ p: c.p, m: c.m })),
@@ -3171,6 +3439,22 @@
               changed = true;
             }
           }
+          if (rProf.narrator && typeof rProf.narrator === "object") {
+            const lNarr = (lProf.narrator && typeof lProf.narrator === "object") ? lProf.narrator : {};
+            const rNarr = rProf.narrator;
+            const rRecent = Array.isArray(rNarr.recentScenes) ? rNarr.recentScenes : [];
+            const lRecent = Array.isArray(lNarr.recentScenes) ? lNarr.recentScenes : [];
+            const mergedRecent = [...new Set([...rRecent, ...lRecent].filter(Boolean))].slice(0, 10);
+            const rTs = Date.parse(rStream?.interruptedAt || remoteUf.updatedAt || 0) || 0;
+            const lTs = Date.parse(lStream?.interruptedAt || userFile?.updatedAt || 0) || 0;
+            if (rTs > lTs || (!lNarr.currentScene && rNarr.currentScene)) {
+              lProf.narrator = { ...lNarr, ...rNarr, recentScenes: mergedRecent };
+              changed = true;
+            } else if (mergedRecent.length > lRecent.length) {
+              lProf.narrator = { ...lNarr, recentScenes: mergedRecent };
+              changed = true;
+            }
+          }
         }
         if (changed) saveUserFile();
         return changed;
@@ -3186,7 +3470,7 @@
         try {
           const parsed = JSON.parse(String(rawText || "").trim());
           if (!parsed || typeof parsed !== "object" || (!parsed.languages && !parsed.langs && !parsed.schema)) {
-            setMsg("Invalid User File JSON — expected a skeleton-key/v1 object with languages.", true);
+            setMsg("Invalid User File JSON — expected a skeleton-key/v2 object with languages.", true);
             return false;
           }
           userFile = parsed;
@@ -3231,7 +3515,8 @@
           renderFluencyBar();
           if (!playing) invalidateCurrentBeatIfPaused();
           void pushRemoteState("stream: imported skeleton-key user file");
-          setMsg("Imported User File (skeleton-key/v1) — memory & resume context loaded!", false);
+          scheduleUserFileCloudSync("import");
+          setMsg("Imported User File (skeleton-key/v2) — memory & narrator state loaded!", false);
           return true;
         } catch (err) {
           setMsg(`JSON parse error: ${err?.message || "invalid JSON"}`, true);
@@ -3541,7 +3826,7 @@
         const realBeats = (Array.isArray(list) ? list : []).filter((c) => c && !c.isLiveAiGate && !c.isThreeLangGate && !c.isNonEnBaseGate);
         const prevBeat = realBeats[realBeats.length - 1] || null;
         const prevSpans = prevBeat?.tracks?.[0]?.levels?.[0] || null;
-        const lastThought = prevBeat?.lastThought || (Array.isArray(prevSpans) ? prevSpans.slice(-3).map((s) => s[1]).join(" ") : "");
+        const lastThought = prevBeat?.narratorUpdate?.openThread || prevBeat?.lastThought || (Array.isArray(prevSpans) ? prevSpans.slice(-3).map((s) => s[1]).join(" ") : "");
         const excludePhrases = realBeats.slice(-4).flatMap((b) => (b?.tracks?.[0]?.chunks || []).map((c) => c.p)).filter(Boolean);
         const recentTopics = realBeats.slice(-5).map((b) => b.customTopic || b.themeLabel || b.why || b.title).filter(Boolean);
         return { beatNum: realBeats.length, prevBeat, prevSpans, lastThought, excludePhrases, recentTopics };
@@ -3562,7 +3847,7 @@
         const goalTier = profTier(forLang, gIdx);
         const world = getWorldContext();
         const momentTopic = String(topic || world.customNote || "").trim();
-        const activityPhrase = momentTopic || world.activityDesc || "going about your day";
+        const momentDesc = momentTopic || world.activityDesc || "going about your day";
 
         const isThreeLang = Boolean(forBridge && forBridge !== "none" && forBridge !== forLang && VOICE_PAIRS[forBridge]);
         const bLabel = isThreeLang ? VOICE_PAIRS[forBridge].label : "";
@@ -3659,6 +3944,15 @@
           beatNum,
           lastThought,
         });
+
+        const narrator = getNarratorStateFor(forLang, promptSlice);
+        const narratorCity = narrator.city || "the neighborhood";
+        const narratorArea = narrator.area || "";
+        const narratorWhere = narratorArea ? `${narratorCity} (${narratorArea})` : narratorCity;
+        const narratorCurrentScene = narrator.currentScene || "";
+        const narratorActivity = narrator.activity || "";
+        const narratorOpenThread = narrator.openThread || lastThought || "";
+        const narratorRecentScenes = Array.isArray(narrator.recentScenes) ? narrator.recentScenes : [];
 
         async function postAiJson(messages, maxTokens) {
           let endpoint = "";
@@ -3793,41 +4087,41 @@
         const chunkSpecText = verifiedChunks.map((c) => `"${c.p}" (${c.m})`).join(", ");
         const chunk2SpecText = verifiedChunks2.map((c) => `"${c.p}" (${c.m})`).join(", ");
         const densityRule = sIdx <= 1
-          ? `LEVEL (${startTier.label}): Majority ${baseLabel} (~65-75%) with unhurried, crystal-clear ${langLabel} spotlights. STRICT COMPREHENSIBLE INPUT: NEVER drop unexplained foreign words! Introduce each fresh ${langLabel} phrase cleanly in its own "${forLang}" turn (use "slow": true and "pauseAfter": 700 on first spotlight), unpack its sound/cultural feel in ${baseLabel}, and invite 1-2 quick mental-recall checks with "thinkBefore": 1250.`
+          ? `LEVEL (${startTier.label}): Majority ${baseLabel} (~65-75%) with unhurried, crystal-clear ${langLabel} moments. STRICT COMPREHENSIBLE INPUT: NEVER drop unexplained foreign words — let each fresh ${langLabel} phrase land in its own "${forLang}" turn (use "slow": true and "pauseAfter": 750 on first Band-0 introduction), unpack its cultural/sound intuition casually in ${baseLabel}, and include 1-2 casual friend "wait, see if you remember how to put that together..." moments with "thinkBefore": 1250 and "pauseAfter": 650.`
           : sIdx === 2
-          ? `LEVEL (${startTier.label}): Balanced ~50% ${baseLabel} / 50% ${langLabel}, building natural sentences out of the 2-3 focus concepts and using 1-2 casual "thinkBefore": 1250 mental-recall moments.`
-          : `LEVEL (${startTier.label}→${goalTier.label}): Predominantly natural ${langLabel} (~75-90% target language) like a sharp fluent friend walking beside you, dipping into ${baseLabel} briefly for cultural nuance or a quick mental-build check.`;
+          ? `LEVEL (${startTier.label}): Balanced ~50% ${baseLabel} / 50% ${langLabel}, letting the 2-3 connected concepts drift naturally into your story in ${narratorCity} with 1-2 casual friend "thinkBefore": 1250 recall moments.`
+          : `LEVEL (${startTier.label}→${goalTier.label}): Predominantly natural ${langLabel} (~75-90% target language) like a sharp fluent friend living in ${narratorCity}, dipping into ${baseLabel} briefly for wry nuance or a quick mental-build check.`;
 
         const sysPrompt = [
-          `You are a warm, casual, sharp human friend and eyes-free language guide (think Language Transfer meets Coffee Break) talking directly to "you" in real time.`,
-          `EYES-FREE AUDIO DESIGN: The listener is NOT looking at a screen — AirPods in, phone in pocket, walking/commuting/making coffee. Optimize 100% for the ear!`,
-          `DEEP FOCUS ON JUST 2-3 CONNECTED CONCEPTS: Spend ~2.5-3 minutes casually unpacking ONLY ${targetNewCount} connected ${langLabel} concepts${hasResume ? " (carry over 1 from activeFocus when resuming + connect 1-2 freshTarget concepts that genuinely fit together)" : " that genuinely connect in real speech"} — give real cultural or sound/rhythm hooks and include 1-2 casual mental-recall moments where you prompt the listener in ${baseLabel} and then give the native answer with "thinkBefore": 1250 and "pauseAfter": 650 so they have a real breath to try it in their head!`,
-          `STRICT ZERO-SLOP & ANTI-DRILL RULES: ZERO textbook dryness, ZERO "grammar note" or "quick little pattern" lectures, ZERO repetitive "phrase, vocab 1, phrase, vocab 2, vocab 1" chaining, ZERO ping-pong parallel translation (NEVER say a sentence in ${langLabel} and repeat the exact same sentence in ${baseLabel}!), ZERO fictional 3rd-person stories or invented character names, ZERO "Number one / Listen and repeat / Awesome! / Solid work today!". Almost ZERO exclamation marks!`,
-          `BE IN THEIR WORLD RIGHT NOW: Naturally weave in their actual day (${world.dayName}), time of day (${world.timeOfDay}, ${world.clockStr}), and activity (${activityPhrase}).`,
+          `PERSONA: You are NOT a language teacher, tutor, app, or lesson host. You are a real, grounded, slightly wry, warm friend actually living in ${narratorWhere}. When the listener hits Play, they are literally interrupting your real ${world.timeOfDay} (${narratorActivity || "going about your day"}). Turn your attention warmly to them for as long as they are listening while naturally sharing slices of your own real day, neighborhood, food, weather, and half-formed thoughts.`,
+          `EYES-FREE AUDIO: The listener has AirPods in and their phone in their pocket (no screen). Talk strictly for the ear like a real friend hanging out.`,
           beatNum === 0
             ? (hasResume
-                ? `RESUMING AN INTERRUPTED STREAM: Open immediately in ${langLabel} (turns[0].lang === "${forLang}"), then naturally pick up right in the conceptual neighborhood of their last thread ("${String(promptSlice?.resumeContext?.threadSummary || "").slice(0, 160)}") without sounding robotic.`
-                : knownToOpenWith.length
-                  ? `OPEN IMMEDIATELY IN ${langLabel}: Start turns[0] with "lang": "${forLang}" using a warm natural greeting weaving 1-2 words they ALREADY know (${knownToOpenWith.slice(0, 4).join(", ")}), then slide smoothly into their ${world.dayName} ${world.timeOfDay} and today's ${targetNewCount} fresh concepts. NEVER re-teach already-known words.`
-                  : `OPEN IMMEDIATELY IN ${langLabel}: Start turns[0] with a warm natural greeting ("lang": "${forLang}", "slow": true, "pauseAfter": 650), casually note its ${baseLabel} meaning in turns[1], then step into their ${world.dayName} ${world.timeOfDay}.`)
-            : `CONTINUATION BEAT #${beatNum + 1} (MID-CONVERSATION!): DO NOT re-greet or reset. Pick up smoothly mid-hangout from: "${String(lastThought || "").slice(0, 220)}".`,
+                ? `ONE CONTINUOUS STREAM (BEAT 0 — RESUMING): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : ""}), then immediately acknowledge what you were literally just doing when they popped back in ("Oh hey — good timing, I was literally just..." picking up around "${String(narratorOpenThread || promptSlice?.resumeContext?.threadSummary || narratorActivity || "where we left off").slice(0, 170)}") and check in on their real moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).`
+                : `ONE CONTINUOUS STREAM (BEAT 0 — FRESH): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : `, "slow": true, "pauseAfter": 750`}), then immediately acknowledge what you were literally just doing when they popped in ("Oh hey — good timing, I was literally just...") and check in on their real moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).`)
+            : `ONE CONTINUOUS STREAM (BEAT #${beatNum + 1} — ZERO GREETING!): ZERO greeting! ZERO "buenas noches", "hola", or "hey welcome back"! Pick up 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 220)}") right mid-hangout as one uninterrupted friend talking.`,
+          `END OF EVERY BEAT (ZERO FAKE ENDINGS!): NEVER wrap up! NEVER say "I'm right here", "no rush at all", "staying right with you", "easy pace", "goodbye", or "see you next time"! End naturally mid-hangout by opening the next little life moment (narratorUpdate.openThread), so the next beat flows effortlessly 0.1 seconds later.`,
+          `HARD ANTI-LESSON & ANTI-SLOP BANS: NEVER announce a lesson or say "today we're learning", "two relaxed phrases", "keep X close for casual chat", "everyday anchor", "next easy expression", "grammar note", "conjugation", "textbook", "listening groove", "Number one", "Listen and repeat", or "Solid work today!". ZERO "phrase, vocab 1, phrase, vocab 2, vocab 1" word-soup, ZERO ping-pong parallel translation (NEVER say a sentence in ${langLabel} and repeat the exact same sentence in ${baseLabel}), and ZERO 3rd-person stories about Sam/Maya/Leo/Clara! Almost ZERO exclamation marks.`,
+          `NATURAL 2-3 CONCEPT FLOW: Spend ~2.5-3 minutes casually living your moment in ${narratorCity} while letting JUST ${targetNewCount} connected ${langLabel} concepts${hasResume ? " (carrying 1 from activeFocus + 1-2 from freshTarget)" : ""} drift naturally into your story (with authentic cultural/sound intuition, {"slow": true, "pauseAfter": 750} on first Band-0 introduction, and 1-2 casual friend "wait, see if you remember how to put that together..." moments with {"thinkBefore": 1250, "pauseAfter": 650}).`,
+          narratorCurrentScene ? `CURRENT NARRATOR SCENE: ${narratorCurrentScene}${narratorActivity ? ` (${narratorActivity})` : ""}.` : "",
+          narratorRecentScenes.length ? `RECENT SCENES ALREADY LIVED (advance your day naturally, do NOT repeat): ${narratorRecentScenes.slice(0, 6).join(", ")}.` : "",
           recentTopics.length ? `AVOID REPEATING RECENT TOPICS ALREADY COVERED: ${recentTopics.slice(-4).join(" | ")}.` : "",
           densityRule,
           `FRESH ${langLabel} TARGET CONCEPTS (ONLY put fresh or actively reinforced concepts in "focus", NEVER already-mastered words!): ${chunkSpecText}.`,
           isThreeLang
-            ? `TRILINGUAL COMPANION: Use "lang": "${forLang}" for ${langLabel} turns and "lang": "${forBridge}" for ${bLabel} turns (at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) with fresh ${bLabel} concepts (${chunk2SpecText}). NEVER translate the same sentence across languages.`
+            ? `TRILINGUAL HANGOUT: Use "lang": "${forLang}" for ${langLabel} turns and "lang": "${forBridge}" for ${bLabel} turns (at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) with fresh ${bLabel} concepts (${chunk2SpecText}). NEVER translate the same sentence across languages.`
             : "",
-          `STRICT NATIVE-VOICE LANGUAGE SEPARATION: NEVER put ANY ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words inside a "${baseTag}" turn! Every single foreign word or clause MUST sit in its own "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turn so the native voice pronounces it cleanly. Switch languages only at clean clause/sentence boundaries — ZERO choppy 1-word mid-clause cuts, ZERO double hyphens ("--"), ZERO literal "[think]" or "[pause]" text in "say" (use numeric "thinkBefore" and "pauseAfter" fields instead!).`,
-          `Return ONLY valid Skeleton Key JSON matching this exact schema: {"threadSummary":"1-sentence memory of what we explored so next beat or resume picks up right here","stepInArc":"anchor|deepen|combine|advance","focus":[{"p":"target phrase","m":"short ${baseLabel} meaning","role":"new|reinforce"}],"turns":[{"lang":"${forLang}","say":"...","slow":true,"pauseAfter":700},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","thinkBefore":1250,"pauseAfter":650}]} with 12 to 20 flowing conversational turns (~2.5-3 minutes of relaxed eyes-free audio).`,
+          `STRICT ZERO FOREIGN WORDS INSIDE "${baseTag}" TURNS: NEVER put ANY ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words inside a "${baseTag}" turn! Every single target word or phrase MUST be its own "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turn so the native voice pronounces it cleanly. Switch languages only at clean clause/sentence boundaries — ZERO choppy 1-word mid-clause cuts, ZERO double hyphens ("--"), ZERO literal "[think]" or "[pause]" text in "say" (use numeric "thinkBefore" and "pauseAfter" fields instead!).`,
+          `Return ONLY valid JSON matching this exact schema: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what you are doing right now","openThread":"the open conversational thread the next beat picks up 0.1s later"},"threadSummary":"1-sentence memory of what happened","stepInArc":"anchor|deepen|combine|advance","focus":[{"p":"target phrase","m":"short ${baseLabel} meaning","role":"new|reinforce"}],"turns":[{"lang":"${forLang}","say":"...","slow":true,"pauseAfter":750},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","thinkBefore":1250,"pauseAfter":650}]} with 12 to 20 flowing conversational turns (~2.5-3 minutes of relaxed eyes-free audio).`,
         ].filter(Boolean).join(" ");
 
         const userPrompt = [
-          `Skeleton Key Context JSON: ${JSON.stringify(promptSlice)}`,
-          momentTopic ? `Listener note right now: "${momentTopic}". Speak directly into this moment!` : "",
-          `Target: ${langLabel} (${startTier.code}→${goalTier.code})${isThreeLang ? ` + ${bLabel}` : ""}.`,
+          `Skeleton Key v2 Context JSON: ${JSON.stringify(promptSlice)}`,
+          momentTopic ? `Listener note right now: "${momentTopic}". React naturally to what they're up to!` : "",
+          `Target: ${langLabel} (${startTier.code}→${goalTier.code})${isThreeLang ? ` + ${bLabel}` : ""} · Your location: ${narratorWhere}.`,
           beatNum > 0
-            ? `Continue the same eyes-free hangout seamlessly (beat ${beatNum + 1}) without resetting.`
-            : `Open right in ${langLabel}, unpack just ${targetNewCount} connected concepts deeply for eyes-free listening with 1-2 "thinkBefore": 1250 recall pauses, and NEVER translate sentences back and forth.`,
+            ? `Continue 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 180)}") with ZERO greeting and leave the end naturally open mid-hangout.`
+            : `Drop straight into your real ${world.timeOfDay} in ${narratorCity} when they interrupt you, let just ${targetNewCount} connected concepts drift into your story with 1-2 "thinkBefore": 1250 friend checks, NEVER translate sentences back and forth, and leave the end open mid-hangout.`,
         ].filter(Boolean).join(" ");
 
         async function runBeatCall(extraNote = "") {
@@ -3856,6 +4150,15 @@
           const themeWhy = (typeof parsed?.themeWhy === "string" && parsed.themeWhy.trim())
             ? parsed.themeWhy.trim()
             : threadSummary;
+          const rawNarr = (parsed?.narratorUpdate && typeof parsed.narratorUpdate === "object") ? parsed.narratorUpdate : null;
+          const narratorUpdate = rawNarr ? {
+            city: (typeof rawNarr.city === "string" && rawNarr.city.trim()) ? rawNarr.city.trim() : narratorCity,
+            area: (typeof rawNarr.area === "string" && rawNarr.area.trim()) ? rawNarr.area.trim() : narratorArea,
+            currentScene: typeof rawNarr.currentScene === "string" ? rawNarr.currentScene.trim() : "",
+            activity: typeof rawNarr.activity === "string" ? rawNarr.activity.trim() : "",
+            openThread: typeof rawNarr.openThread === "string" ? rawNarr.openThread.trim() : "",
+            nextSceneId: typeof rawNarr.nextSceneId === "string" ? rawNarr.nextSceneId.trim() : "",
+          } : null;
           return {
             spans,
             rawTurns,
@@ -3863,6 +4166,7 @@
             threadSummary,
             stepInArc,
             themeWhy,
+            narratorUpdate,
           };
         }
 
@@ -3873,7 +4177,7 @@
         };
         const comparePrev = Array.isArray(prevSpans) && prevSpans.length ? [prevSpans] : [];
 
-        let result = { spans: [], rawTurns: [], rawChunks: [], threadSummary: "", stepInArc: "anchor", themeWhy: "" };
+        let result = { spans: [], rawTurns: [], rawChunks: [], threadSummary: "", stepInArc: "anchor", themeWhy: "", narratorUpdate: null };
         let lastErrMsg = "";
         try {
           result = await runBeatCall();
@@ -3883,12 +4187,18 @@
         }
 
         let wasPingPong = false;
+        let wasLessonCliche = false;
         if (!isValidAiPartSpans(result.spans, comparePrev, valOpts)) {
           wasPingPong = isPingPongTranslation(result.spans, baseTag);
+          wasLessonCliche = hasLessonCliche(result.spans, baseTag);
           try {
-            result = await runBeatCall(wasPingPong
-              ? `CORRECTION: Your previous draft sounded like ping-pong parallel translation. DO NOT translate sentences back and forth! Return 12-18 flowing Skeleton Key turns[] (strictly pure "${baseTag}" turns and native "${forLang}" turns, with 1-2 "thinkBefore": 1250 mental-recall moments) unpacking just ${targetNewCount} connected concepts forward.`
-              : `CORRECTION: Your previous draft was too short or too similar to what you already said. Return 12-18 rich eyes-free Skeleton Key turns[] unpacking just ${targetNewCount} connected concepts with natural pauses.`);
+            result = await runBeatCall(
+              wasLessonCliche
+                ? `CORRECTION: Your previous draft sounded like a weird teacher/meditation lesson (e.g. 'keep X close for casual chat', 'I'm right here', 'no rush at all'). Drop ALL teacher phrasing and weird sign-offs — just talk like a real friend living your ${world.timeOfDay || "afternoon"} in ${narratorCity} and leave the end naturally open mid-hangout!`
+                : wasPingPong
+                  ? `CORRECTION: Your previous draft sounded like ping-pong parallel translation. DO NOT translate sentences back and forth! Return 12-18 flowing Skeleton Key turns[] (strictly pure "${baseTag}" turns and native "${forLang}" turns, with 1-2 "thinkBefore": 1250 casual friend checks) letting just ${targetNewCount} connected concepts drift naturally into your day in ${narratorCity}.`
+                  : `CORRECTION: Your previous draft was too short or too similar to what you already said. Return 12-18 rich eyes-free turns[] living your moment in ${narratorCity} with natural pauses and an open mid-hangout ending.`
+            );
           } catch (err) {
             lastErrMsg = err?.message || lastErrMsg;
           }
@@ -3905,9 +4215,11 @@
           usedFallback = true;
           fallbackReason = lastErrMsg
             ? `Live AI unavailable (${lastErrMsg})`
-            : wasPingPong
-              ? "AI draft was repetitive — using Standard companion"
-              : "AI draft was incomplete — using Standard companion";
+            : wasLessonCliche
+              ? "AI draft sounded too scripted — using Standard companion"
+              : wasPingPong
+                ? "AI draft was repetitive — using Standard companion"
+                : "AI draft was incomplete — using Standard companion";
           if (!isThreeLang && !isNonEnglishBase(baseLang) && window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.compileCompanionBeat === "function") {
             const fb = window.LS_SCAFFOLD_ENGINE.compileCompanionBeat({
               lang: forLang,
@@ -3925,22 +4237,22 @@
           } else {
             const fbThoughts = [
               beatNum === 0
-                ? `<t>${finalChunks1[0]?.p || "Hola"},</t> happy ${world.dayName} ${world.timeOfDay}. While you're ${activityPhrase}, let's drift casually between ${langLabel}${isThreeLang ? ` and ${bLabel}` : ""} without making it feel like a lesson.`
-                : `Staying right with you this ${world.dayName} ${world.timeOfDay} while you're ${activityPhrase}.`,
+                ? `<t>${finalChunks1[0]?.p || "Hola"}.</t> Oh hey, good timing — I was literally just making a quick pit stop here in ${narratorCity}. How is your ${world.dayName} ${world.timeOfDay} going while you're ${momentDesc}?`
+                : `Anyway, still walking around ${narratorCity} this ${world.dayName} ${world.timeOfDay} — funny what just popped into my head while you're ${momentDesc}.`,
               ...finalChunks1.slice(0, 3).map((c, idx) =>
                 idx === 0
-                  ? `A handy expression for a moment like this is <t>${c.p}.</t> It carries the sense of ${c.m}, and it fits right into an ordinary ${world.dayName} pause.`
-                  : `Right along that same train of thought sits <t>${c.p}.</t> Locals reach for it whenever they mean ${c.m}.`
+                  ? `You hear people around here drop <t>${c.p}.</t> all the time when they mean ${c.m}. It just rolls off the tongue once you catch the rhythm.`
+                  : `And right after that, folks usually toss in <t>${c.p}.</t> whenever they mean ${c.m}.`
               ),
               ...(isThreeLang
                 ? [
-                    `Shifting gears smoothly over to ${bLabel} for the second half of this thought.`,
+                    `Wait, switching over to ${bLabel} for a second because the same vibe comes up there too.`,
                     ...verifiedChunks2.slice(0, 3).map((c) =>
-                      `Over in ${bLabel}, when you want the vibe of ${c.m}, you just use <b2>${c.p}.</b2> That keeps the conversation moving naturally.`
+                      `In ${bLabel}, when you want that feeling of ${c.m}, you just say <b2>${c.p}.</b2>`
                     ),
                   ]
                 : []),
-              `No rush at all while you're ${activityPhrase}, I'll stay right here with you.`,
+              `Hold on, I just passed the corner shop down the block and remembered I forgot to grab something — hang on a second while I duck inside.`,
             ];
             finalSpans = normSpans(parseTaggedThoughtsToSpans(fbThoughts, baseTag, forLang, isThreeLang ? forBridge : ""));
           }
@@ -3948,20 +4260,36 @@
 
         if (pick1.themeId) recordRecentTheme(forLang, pick1.themeId);
         const vocabStr = allChunks.map((c) => c.p).join(" · ");
-        const beatWhy = result.themeWhy || fbMeta?.themeWhy || momentTopic || (pick1.themeLabel ? `${pick1.themeLabel} · ${activityPhrase}` : world.summary);
+        const beatWhy = result.themeWhy || fbMeta?.themeWhy || momentTopic || (pick1.themeLabel ? `${pick1.themeLabel} · ${momentDesc}` : world.summary);
         const beatThreadSummary = result.threadSummary || fbMeta?.threadSummary || beatWhy;
         const beatStepInArc = result.stepInArc || fbMeta?.stepInArc || (beatNum === 0 ? "anchor" : "deepen");
+        const finalNarratorUpdate = (!usedFallback && result.narratorUpdate)
+          ? result.narratorUpdate
+          : (fbMeta?.narratorUpdate && typeof fbMeta.narratorUpdate === "object" ? fbMeta.narratorUpdate : null);
+        const beatLastThought = finalNarratorUpdate?.openThread || finalSpans.slice(-3).map((s) => s[1]).join(" ");
 
         if (!usedFallback) {
           applyAiTurnResultToUserFile(forLang, {
+            narratorUpdate: finalNarratorUpdate,
             threadSummary: beatThreadSummary,
             stepInArc: beatStepInArc,
             focus: finalChunks1,
             turns: result.rawTurns,
             themeId: pick1.themeId || "",
             themeLabel: pick1.themeLabel || "",
-            lastThought: finalSpans.slice(-3).map((s) => s[1]).join(" "),
+            lastThought: beatLastThought,
             openerUsed: finalSpans[0]?.[0] === forLang ? String(finalSpans[0][1] || "").slice(0, 60) : "",
+          });
+        } else if (finalNarratorUpdate) {
+          applyBeatNarratorToUserFile(forLang, {
+            narratorUpdate: finalNarratorUpdate,
+            threadSummary: beatThreadSummary,
+            stepInArc: beatStepInArc,
+            chunks: allChunks,
+            themeId: fbMeta?.themeId || pick1.themeId || "",
+            themeLabel: fbMeta?.themeLabel || pick1.themeLabel || "",
+            lastThought: beatLastThought,
+            openerUsed: fbMeta?.openerUsed || fbMeta?.openerGreeting || "",
           });
         }
 
@@ -3974,6 +4302,8 @@
           themeWhy: beatWhy,
           threadSummary: beatThreadSummary,
           stepInArc: beatStepInArc,
+          narratorUpdate: finalNarratorUpdate,
+          _narratorApplied: Boolean(finalNarratorUpdate),
           bandProf: sIdx,
           goalProf: gIdx,
           isCompanion: true,
@@ -3987,7 +4317,7 @@
             : `✦ Live AI · ${world.dayName} ${world.timeOfDay}`,
           customTopic: topic || null,
           profCode: startTier.code,
-          lastThought: finalSpans.slice(-3).map((s) => s[1]).join(" "),
+          lastThought: beatLastThought,
           tracks: [{
             id: `beat-${(beatNum || 0) + 1}`,
             title: `${world.dayName} · ${world.timeOfDay}`,
@@ -4369,6 +4699,10 @@
         const bKeyLang = hasSecond ? forBridge : "none";
         const list = chaptersForBand(forLang, sIdx, bKeyLang);
         const mem = collectRollingMemory(list);
+        if (mem.prevBeat && mem.prevBeat.narratorUpdate && !mem.prevBeat._narratorApplied && !mem.prevBeat.isSimplerReplay) {
+          applyBeatNarratorToUserFile(forLang, mem.prevBeat);
+          mem.prevBeat._narratorApplied = true;
+        }
 
         const job = (async () => {
           if (hasLiveAiConfigured()) {
@@ -4520,7 +4854,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v33|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v34|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries unless hard cap >= 42 (< Azure's 50-voice limit)
@@ -4545,7 +4879,7 @@
         return batches;
       }
 
-      // Ear-verified v33 Eyes-Free SSML:
+      // Ear-verified v34 Eyes-Free SSML:
       // - Base (en-US) host: en-US-Emma/Brian:DragonHDOmniLatestNeural (temp=0.65, top_p=0.65, cfg=1.3) — ZERO Latino robot!
       // - Target spans: 100% NATIVE nativeVoiceFor(g.loc) with Leading/Tailing-exact eyes-free thinking pauses & gentle slow (-5%)!
       // - ZERO English host on foreign words, ZERO calm express-as wrapper, ZERO pitch DSP, ZERO SSML break tags inside DragonHDOmni!
@@ -4928,6 +5262,7 @@
       }
 
       // Immediately prefetch the next continuous beat + audio so the companion NEVER stops or gaps!
+      let prefetchedMidForKey = "";
       async function prefetchAhead() {
         const myEpoch = genEpoch;
         try {
@@ -4940,6 +5275,8 @@
           }
           if (myEpoch !== genEpoch) return;
           if (s1) {
+            const ck1 = cacheKeyFor(s1.cIdx, 0, 0);
+            if (blobCache.has(ck1) || inflight.has(ck1)) return;
             fetchTrackAudio(s1.cIdx, 0, 0).catch(() => {});
           }
         } catch {}
@@ -4969,7 +5306,7 @@
             ? "Standard (fallback)"
             : (ch?.isAi || (hasLiveAiConfigured() && !ch?.isScaffold))
               ? "✦ AI Companion"
-              : "Companion";
+              : "Live Companion";
           const rightNow = world.customNote ? `Right now: ${world.customNote}` : `${world.clockStr} · ${langName}`;
           subEl.textContent = (ch?.isLiveAiGate || ch?.isThreeLangGate || ch?.isNonEnBaseGate)
             ? (ch.why || "Live AI required")
@@ -4982,7 +5319,7 @@
       }
 
       function scrollDeckTo() {
-        // Single player — no horizontal lesson carousel scrolling!
+        // Single player — no horizontal carousel scrolling!
       }
 
       function renderFocusChipsHtml(tr) {
@@ -5053,7 +5390,7 @@
                   ? (is3 ? `✦ Live companion across ${htmlEsc(l1)} + ${htmlEsc(l2)}` : `✦ Live AI speaking ${htmlEsc(l2)} while building ${htmlEsc(l1)}`)
                   : (is3 ? `✦ 3-language mode needs Live AI (OpenRouter / OpenAI key)` : `✦ Non-English base language needs Live AI (OpenRouter / OpenAI key)`)}</div>
                 <div class="spoken" data-slot="spoken">${liveReady
-                  ? `Tap Play to start your companion right in your ${htmlEsc(world.dayName)} ${htmlEsc(world.timeOfDay)}.`
+                  ? `Just hit Play — drop in on your ${htmlEsc(world.dayName)} ${htmlEsc(world.timeOfDay)} stream.`
                   : is3
                     ? `Connect an OpenRouter or OpenAI key for 3-language mode, or switch to 2-language mode for instant audio.`
                     : `Standard ($0) mode uses English as the base language. Connect an AI key for ${htmlEsc(l2)} base, or switch Base Language back to English.`}</div>
@@ -5098,9 +5435,11 @@
                 ? `<strong>${htmlEsc(themeLbl)}</strong> · ${htmlEsc(whyRaw)}`
                 : htmlEsc(whyRaw))
             : "";
+          const narrIdle = getNarratorStateFor(lang);
+          const idleCity = narrIdle.city ? ` in ${narrIdle.city}` : "";
           const idlePrompt = world.customNote
-            ? `Hit Play — your companion is right here while you're ${world.customNote}.`
-            : `Hit Play — one continuous friend talking you through ${langName} this ${world.dayName} ${world.timeOfDay}.`;
+            ? `Just hit Play — drop in on your friend${idleCity} while you're ${world.customNote}.`
+            : `Just hit Play — drop in on your friend${idleCity} for ${langName} this ${world.dayName} ${world.timeOfDay}.`;
           const isAiStyled = Boolean(ch.isAi || (hasLiveAiConfigured() && !ch.aiFallbackReason && !ch.isSimplerReplay));
           deck.innerHTML = `
             <article class="ch-card active-card ${isAiStyled ? "ai-card" : ""}" data-ch-index="${chIdx}">
@@ -5972,6 +6311,15 @@
               lastCheckpointAt = now;
               checkpointActiveStream("tick");
             }
+            const dur = Number.isFinite(player.duration) && player.duration > 0 ? player.duration : 0;
+            if (dur > 0 && activeEntryKey && prefetchedMidForKey !== activeEntryKey && player.currentTime / dur >= 0.55) {
+              prefetchedMidForKey = activeEntryKey;
+              const nxtStep = nextQueueStep(chIdx, 0, 0);
+              const nxtCk = nxtStep ? cacheKeyFor(nxtStep.cIdx, 0, 0) : "";
+              if (!nxtCk || (!blobCache.has(nxtCk) && !inflight.has(nxtCk))) {
+                void prefetchAhead();
+              }
+            }
           }
         }
       });
@@ -5992,6 +6340,7 @@
 
       function startEntrySync(entry, cIdx, tIdx, lv, entryKey = "") {
         waitingOnSilent = false;
+        prefetchedMidForKey = "";
         countedSpanKeys = new Set();
         liveCountedChunksForTrack = new Set();
         lastHeardScanIdx = -1;
@@ -6019,6 +6368,10 @@
               : (err?.message || "Playback blocked");
             setPlaying(false);
           });
+        }
+        if (ch && ch.narratorUpdate && !ch.isSimplerReplay && !ch._narratorApplied) {
+          applyBeatNarratorToUserFile(lang, ch);
+          ch._narratorApplied = true;
         }
         const card = activeCardEl();
         const st = card && card.querySelector('[data-slot="status"]');
@@ -6089,6 +6442,7 @@
           renderDeck();
           renderCurrentSpan(true);
           tickText();
+          void prefetchAhead();
           return;
         }
 
@@ -7010,7 +7364,7 @@
       });
       window.addEventListener("pagehide", () => checkpointActiveStream("bg"));
 
-      // ── Lightweight User File (skeleton-key/v1) Inspector Controls (Setup) ──
+      // ── Lightweight User File (skeleton-key/v2) Inspector Controls (Setup) ──
       if ($("uf-view-btn")) {
         $("uf-view-btn").addEventListener("click", () => {
           const box = $("uf-json-box");
@@ -7025,7 +7379,7 @@
             if (msg) { msg.classList.remove("err"); msg.textContent = ""; }
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(jsonText).then(() => {
-                if (msg) { msg.classList.remove("err"); msg.textContent = "Copied skeleton-key/v1 JSON to clipboard."; }
+                if (msg) { msg.classList.remove("err"); msg.textContent = "Copied skeleton-key/v2 JSON to clipboard."; }
               }).catch(() => {});
             }
           }

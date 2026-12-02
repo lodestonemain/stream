@@ -1,4 +1,4 @@
-// Language Stream — Live Companion Beat Compiler (v33 — Skeleton Key Integrated)
+// Language Stream — Live Companion Beat Compiler (v34 — Interrupted Narrator Life Stream)
 // Zero-dependency browser/Node module exporting:
 //   window.LS_SCAFFOLD_ENGINE = {
 //     compileCompanionBeat, compileChapter, compileLesson,
@@ -6,11 +6,11 @@
 //     formatMomentPhrase, normPhraseKey, SCENES
 //   }
 //
-// Architecture (v33):
-//   Delegates directly to window.LS_SKELETON_KEY (skeleton-key.js) whenever loaded
-//   so every built-in companion beat uses the unhurried eyes-free Skeleton Key
-//   composer (2-3 connected concepts at Band 0/1, natural breathing pauses,
-//   interruption/resume continuity, and zero word-soup chaining) while preserving
+// Architecture (v34):
+//   Delegates directly to window.LS_SKELETON_KEY (skeleton-key.js, schema skeleton-key/v2)
+//   whenever loaded so every built-in beat runs the Interrupted Narrator Life Stream
+//   (continuous scene chaining, first-person life storytelling, open-ended stream handoffs,
+//   zero re-greetings on Beat 1+, zero teacher/meditation copy) while preserving
 //   100% backwards compatibility for all legacy LS_SCAFFOLD_ENGINE callers.
 
 (function (root) {
@@ -126,14 +126,21 @@
     const { theme, pack } = fallbackPickTheme(lang, seed + beatNum);
     const picked = fallbackPickChunks({ lang, themePack: pack, maxChunks: 2 }).picked;
     const momentClause = fallbackFormatMomentPhrase(world);
-    const turns = [
-      { lang, say: picked[0] ? `${picked[0].p}.` : "Hola.", pauseAfter: 450 },
-      { lang: "en", say: `Easy ${fallbackSanitizeEnglish(world.dayName || "today")} ${fallbackSanitizeEnglish(world.timeOfDay || "morning")} ${momentClause}.` },
-    ];
+    const day = fallbackSanitizeEnglish(world.dayName || "today");
+    const tod = fallbackSanitizeEnglish(world.timeOfDay || "morning");
+    const turns = [];
+    if (beatNum === 0) {
+      turns.push({ lang, say: picked[0] ? `${picked[0].p}.` : "Hola.", pauseAfter: 450 });
+      turns.push({ lang: "en", say: `Oh hey, good timing, I just got the kettle going over here on a ${day} ${tod} ${momentClause}.` });
+    } else {
+      turns.push({ lang: "en", say: "So yeah, I finally grabbed my keys and stepped outside for a minute." });
+    }
     for (const ch of picked) {
-      turns.push({ lang: "en", say: `Listen cleanly for ${ch.m}:` });
+      turns.push({ lang: "en", say: `I was literally just thinking about ${ch.m}, around here people say:` });
       turns.push({ lang, say: `${ch.p}.`, slow: true, pauseAfter: 750 });
     }
+    const openThread = "Actually wait, let me walk down to the corner bakery before the line gets long.";
+    turns.push({ lang: "en", say: openThread });
     const spans = turns.map((t) => {
       const opts = {};
       if (t.slow) opts.slow = true;
@@ -143,11 +150,12 @@
     });
     const chunks = picked.map((ch) => ({ p: ch.p, m: ch.m, lang, kind: "new" }));
     return {
+      schema: "skeleton-key/v2",
       id: `beat-${lang}-b${startIdx}-${beatNum}-${Math.abs(seed) % 10000}`,
       beatNum,
       themeId: theme.id,
       themeLabel: theme.title,
-      themeWhy: `Taking an easy pause with ${theme.title} ${momentClause}.`,
+      themeWhy: `Hanging out around ${theme.title}.`,
       lang,
       bandProf: startIdx,
       goalProf: goalIdx,
@@ -159,7 +167,15 @@
       focus: chunks.map((x) => x.p).join(" · "),
       vocab: chunks.map((x) => x.p).join(" · "),
       chunks,
-      openerGreeting: picked[0] ? `${picked[0].p}.` : "Hola.",
+      narratorUpdate: {
+        city: "town",
+        area: "the neighborhood",
+        currentScene: "kitchen-kettle",
+        activity: "making coffee in the kitchen",
+        openThread,
+        nextSceneId: "bakery-walk",
+      },
+      openerGreeting: beatNum === 0 ? (picked[0] ? `${picked[0].p}.` : "Hola.") : "",
       openerKnown: [],
       turns,
       spans,

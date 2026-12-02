@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Language Stream — Automated Regression Guard & Release Gate (verify.mjs v33)
+ * Language Stream — Automated Regression Guard & Release Gate (verify.mjs v34)
  *
- * Enforces ALL 31 non-negotiable runtime, Skeleton Key User-File, eyes-free pacing,
- * native-host audio, vocab, AI, UX & worker invariants before ANY push to `main`.
+ * Enforces ALL 34 non-negotiable runtime, Interrupted Narrator Life Stream,
+ * Skeleton Key v2 User-File, eyes-free pacing, native-host audio, vocab, AI,
+ * UX & worker invariants before ANY push to `main`.
  * Run: `node verify.mjs` (must exit 0).
  */
 
@@ -37,12 +38,13 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-console.log("\nLanguage Stream — Automated Invariant Verification (v33)\n" + "=".repeat(58));
+console.log("\nLanguage Stream — Automated Invariant Verification (v34)\n" + "=".repeat(58));
 
 const htmlFile = exists("index.html") ? "index.html" : "argentinian-stream.html";
 const html = read(htmlFile);
 const lexiconSrc = read("lexicon-db.js");
 const themesSrc = read("themes-db.js");
+const narratorWorldSrc = read("narrator-world.js");
 const skeletonSrc = read("skeleton-key.js");
 const scaffoldSrc = read("scaffold-engine.js");
 const curriculumSrc = read("curriculum.js");
@@ -68,6 +70,7 @@ sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(lexiconSrc, sandbox, { filename: "lexicon-db.js" });
 vm.runInContext(themesSrc, sandbox, { filename: "themes-db.js" });
+vm.runInContext(narratorWorldSrc, sandbox, { filename: "narrator-world.js" });
 vm.runInContext(skeletonSrc, sandbox, { filename: "skeleton-key.js" });
 vm.runInContext(scaffoldSrc, sandbox, { filename: "scaffold-engine.js" });
 vm.runInContext(curriculumSrc, sandbox, { filename: "curriculum.js" });
@@ -82,19 +85,25 @@ function extractValidatorBox() {
 }
 
 // ── 1. Inline JS Syntax, Cache-Buster & Version Parity ──────────────────────
-check("1. Inline JS syntax valid, 5 versioned scripts (?v=33), cacheKeyFor & version.json consistent", () => {
+check("1. Inline JS syntax valid, 6 versioned scripts (?v=34), cacheKeyFor & version.json consistent", () => {
   const inlineMatch = html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i);
   assert(inlineMatch && inlineMatch[1], "Could not locate main inline <script> block");
   new vm.Script(inlineMatch[1], { filename: `${htmlFile}#inline` });
 
   const tags = [...html.matchAll(/<script\s+src="([^"]+)\?v=(\d+)"><\/script>/g)];
-  assert(tags.length === 5, `Expected 5 versioned script tags (incl. skeleton-key.js), found ${tags.length}`);
+  assert(tags.length === 6, `Expected 6 versioned script tags (incl. narrator-world.js & skeleton-key.js), found ${tags.length}`);
   const files = tags.map((m) => m[1]);
-  assert(files.indexOf("skeleton-key.js") !== -1 && files.indexOf("skeleton-key.js") < files.indexOf("scaffold-engine.js"), "skeleton-key.js must load before scaffold-engine.js");
+  assert(
+    files.indexOf("narrator-world.js") !== -1 &&
+    files.indexOf("skeleton-key.js") !== -1 &&
+    files.indexOf("narrator-world.js") < files.indexOf("skeleton-key.js") &&
+    files.indexOf("skeleton-key.js") < files.indexOf("scaffold-engine.js"),
+    "narrator-world.js must load before skeleton-key.js, and skeleton-key.js before scaffold-engine.js"
+  );
   const versions = new Set(tags.map((m) => m[2]));
   assert(versions.size === 1, `Mismatched cache-buster versions: ${[...versions].join(", ")}`);
   const ver = Number([...versions][0]);
-  assert(ver >= 33, `Expected cache-buster version >= 33, got v=${ver}`);
+  assert(ver >= 34, `Expected cache-buster version >= 34, got v=${ver}`);
 
   const appVerMatch = html.match(/const\s+APP_VERSION\s*=\s*(\d+)\s*;/);
   assert(appVerMatch && Number(appVerMatch[1]) === ver, `APP_VERSION must match script ?v=${ver}`);
@@ -425,8 +434,8 @@ check("15. Client-side Vocab Firewall blocks LLM Pink-Elephant leak of known/3x+
   }
 });
 
-// ── 16. Zero Pimsleur Drills, Zero 3rd-Person Stories, Zero Grammar Lectures ─
-check("16. Zero Pimsleur drills, zero Sam/Maya/Leo/Clara stories, zero grammar notes across all data/engine files", () => {
+// ── 16. Zero Pimsleur Drills, Zero Lesson/Meditation Clichés, Zero Grammar Notes
+check("16. Zero Pimsleur drills, zero Sam/Maya/Leo/Clara stories, zero lesson/weird-ending clichés across all modules", () => {
   const bans = [
     /Number four means/i,
     /Let's do a super relaxed ear check/i,
@@ -436,8 +445,17 @@ check("16. Zero Pimsleur drills, zero Sam/Maya/Leo/Clara stories, zero grammar n
     /Quick little grammar note/i,
     /Quick little pattern/i,
     /Let that meaning sit comfortably/i,
+    /keep\s+.{1,40}\s+close\s+for\s+casual\s+chat/i,
+    /\b(i['’]?m|i\s+am)\s+right\s+here(\s+with\s+you)?\b/i,
+    /\bstaying\s+right\s+(with|beside)\s+you\b/i,
+    /\bjust\s+two\s+relaxed\s+phrases\b/i,
+    /\beasy\s+pace\s+around\b/i,
+    /\bno\s+rush\s+at\s+all\b/i,
+    /\blistening\s+groove\b/i,
+    /\beveryday\s+staple\b/i,
   ];
   for (const [fname, content] of [
+    ["narrator-world.js", narratorWorldSrc],
     ["skeleton-key.js", skeletonSrc],
     ["scaffold-engine.js", scaffoldSrc],
     ["themes-db.js", themesSrc],
@@ -749,18 +767,28 @@ check("28. Cloudflare Worker (worker.js): decoupled cost:${userId} KV, zero Pink
   assert(ttsBlock && !/saveState\s*\(/.test(ttsBlock[0]), "/v1/tts MUST NOT call saveState()");
 });
 
-// ── 29. Skeleton Key User File & Interruption / Resume Continuity ───────────
-check("29. Skeleton Key User File (skeleton-key/v1): checkpointing, adaptive level, AI slice & 2h interruption resume", () => {
+// ── 29. Skeleton Key User File (v2) & Interruption / Resume Continuity ──────
+check("29. Skeleton Key User File (skeleton-key/v2): narrator state, v1 upgrade, adaptive level & 2h resume", () => {
   const sk = sandbox.LS_SKELETON_KEY;
-  assert(sk && sk.SCHEMA_VERSION === "skeleton-key/v1", "LS_SKELETON_KEY.SCHEMA_VERSION must be skeleton-key/v1");
+  assert(sk && sk.SCHEMA_VERSION === "skeleton-key/v2", `LS_SKELETON_KEY.SCHEMA_VERSION must be skeleton-key/v2, got ${sk && sk.SCHEMA_VERSION}`);
   assert(/USER_FILE_KEY\s*=\s*"ls_skeleton_key_v1"/.test(html), "index.html must persist ls_skeleton_key_v1");
   assert(/id="user-file-card"/.test(html), "Setup must include portable User File JSON inspector card");
   assert(/checkpointActiveStream/.test(html), "index.html must checkpoint stream on pause/background/end");
+
+  // Backwards-compatible v1 -> v2 upgrade
+  const legacyV1 = { schema: "skeleton-key/v1", userId: "ryan", languages: { "es-AR": { level: 0.4, vocab: {} } } };
+  const upgraded = sk.ensureLangProfile(legacyV1, "es-AR");
+  assert(legacyV1.schema === "skeleton-key/v2", "ensureLangProfile must seamlessly upgrade v1 -> v2");
+  assert(upgraded.narrator && upgraded.narrator.city === "Buenos Aires", "Upgraded v1 profile must hydrate narrator.city");
 
   const uf = sk.createEmptyUserFile("ryan");
   const world = { dayName: "Tuesday", timeOfDay: "afternoon", clockStr: "5:20 PM", activity: "coffee", customNote: "" };
   const b0 = sk.composeEyesFreeTurn({ lang: "es-AR", startIdx: 0, goalIdx: 3, beatNum: 0, sessionSeed: 101, userFile: uf, worldContext: world });
   sk.applyTurnResult(uf, "es-AR", b0);
+  assert(uf.languages["es-AR"].narrator.currentScene === b0.narratorUpdate.currentScene, "applyTurnResult must persist narrator.currentScene");
+  assert(uf.languages["es-AR"].narrator.nextSceneId === b0.narratorUpdate.nextSceneId, "applyTurnResult must persist narrator.nextSceneId");
+  assert(uf.languages["es-AR"].narrator.openThread === b0.narratorUpdate.openThread, "applyTurnResult must persist narrator.openThread");
+
   sk.advanceLevel(uf, "es-AR", 0.08);
   assert(uf.languages["es-AR"].level > 0, "advanceLevel must nudge continuous level float upward");
   sk.checkpointStream(uf, "es-AR", {
@@ -773,6 +801,7 @@ check("29. Skeleton Key User File (skeleton-key/v1): checkpointing, adaptive lev
   });
   const slice = sk.buildAiPromptSlice(uf, "es-AR", { worldContext: world, baseLabel: "English", langLabel: "Argentinian Spanish", freshCandidates: [{ p: "listo", m: "all set" }], isResuming: true });
   assert(slice.resumeContext && slice.resumeContext.isResuming === true, "buildAiPromptSlice must carry resumeContext when interrupted");
+  assert(slice.narrator && slice.narrator.currentScene, "buildAiPromptSlice must carry narrator world context");
 
   const bRes = sk.composeEyesFreeTurn({ lang: "es-AR", startIdx: 0, goalIdx: 3, beatNum: 0, sessionSeed: 202, userFile: uf, worldContext: { ...world, timeOfDay: "evening" } });
   const carryKey = sk.normKey(b0.chunks[0].p);
@@ -801,7 +830,7 @@ check("30. Eyes-free pacing: strictly 2-3 concepts at Band 0/1, real thinkBefore
 });
 
 // ── 31. Cloudflare Worker User-File Sync Endpoints & Two-Device Merge ───────
-check("31. Cloudflare Worker persists skeleton-key/v1 userFile (GET/PUT /v1/me/user-file + mergeUserFile)", () => {
+check("31. Cloudflare Worker persists skeleton-key userFile (GET/PUT /v1/me/user-file + mergeUserFile)", () => {
   const candidateWorkerPaths = [
     path.resolve(__dirname, "../proxy/worker.js"),
     "/home/antigravity/lodestonemain/lab/language-stream/apps/proxy/worker.js",
@@ -809,9 +838,98 @@ check("31. Cloudflare Worker persists skeleton-key/v1 userFile (GET/PUT /v1/me/u
   const workerPath = candidateWorkerPaths.find((p) => fs.existsSync(p));
   if (!workerPath) return;
   const wSrc = fs.readFileSync(workerPath, "utf8");
-  assert(/skeleton-key\/v1/.test(wSrc), "worker.js must declare skeleton-key/v1 schema");
+  assert(/skeleton-key\/v2/.test(wSrc), "worker.js must declare skeleton-key/v2 schema");
   assert(/function\s+mergeUserFile\s*\(/.test(wSrc), "worker.js must implement mergeUserFile()");
   assert(/\/v1\/me\/user-file/.test(wSrc), "worker.js must expose GET/PUT /v1/me/user-file");
+});
+
+// ── 32. Interrupted Narrator Life Stream & Continuous Beat 0 → Beat 1 → Beat 2
+check("32. Interrupted Narrator Life Stream: 18 cities, valid scene graph, continuous Beat 0→1→2 open handoff & zero re-greeting", () => {
+  const nw = sandbox.LS_NARRATOR_WORLD;
+  const sk = sandbox.LS_SKELETON_KEY;
+  const vBox = extractValidatorBox();
+  assert(nw && nw.CITY_PROFILES && Object.keys(nw.CITY_PROFILES).length >= 18, "LS_NARRATOR_WORLD must define >=18 CITY_PROFILES");
+  assert(Array.isArray(nw.LIFE_SCENES) && nw.LIFE_SCENES.length >= 20, "LS_NARRATOR_WORLD must define >=20 LIFE_SCENES");
+  assert(!/[^\x09\x0A\x0D\x20-\x7E]/.test(narratorWorldSrc), "narrator-world.js must be 100% pure ASCII");
+
+  for (const sc of nw.LIFE_SCENES) {
+    assert(sc.id && Array.isArray(sc.openHandoffs) && sc.openHandoffs.length >= 2, `Scene ${sc.id} must have >=2 openHandoffs`);
+    for (const h of sc.openHandoffs) {
+      assert(h.next && h.next !== sc.id && nw.LIFE_SCENES_BY_ID[h.next], `Scene ${sc.id} handoff points to invalid/self scene "${h.next}"`);
+    }
+  }
+
+  for (const lang of ["es-AR", "sv-SE", "zh-CN"]) {
+    const uf = sk.createEmptyUserFile("stream-chain-test");
+    const world = { dayName: "Tuesday", timeOfDay: "evening", clockStr: "8:15 PM", activity: "winding_down", customNote: "" };
+    const b0 = sk.composeEyesFreeTurn({ userFile: uf, lang, startIdx: 0, beatNum: 0, sessionSeed: 42, worldContext: world });
+    sk.applyTurnResult(uf, lang, b0);
+    const b1 = sk.composeEyesFreeTurn({ userFile: uf, lang, startIdx: 0, beatNum: 1, sessionSeed: 42, worldContext: world });
+    sk.applyTurnResult(uf, lang, b1);
+    const b2 = sk.composeEyesFreeTurn({ userFile: uf, lang, startIdx: 0, beatNum: 2, sessionSeed: 42, worldContext: world });
+    sk.applyTurnResult(uf, lang, b2);
+
+    assert(b0.spans[0][0] === lang, `${lang} Beat 0 must open in target language`);
+    assert(b0.narratorUpdate && b0.narratorUpdate.currentScene && b0.narratorUpdate.nextSceneId && b0.narratorUpdate.openThread, `${lang} Beat 0 missing narratorUpdate fields`);
+    assert(b1.narratorUpdate.currentScene === b0.narratorUpdate.nextSceneId, `${lang} Beat 1 scene (${b1.narratorUpdate.currentScene}) must chain from Beat 0 nextSceneId (${b0.narratorUpdate.nextSceneId})`);
+    assert(b2.narratorUpdate.currentScene === b1.narratorUpdate.nextSceneId, `${lang} Beat 2 scene (${b2.narratorUpdate.currentScene}) must chain from Beat 1 nextSceneId (${b1.narratorUpdate.nextSceneId})`);
+    assert(b1.spans[0][0] === "en" && !b1.openerGreeting, `${lang} Beat 1 must NOT re-greet!`);
+    assert(b2.spans[0][0] === "en" && !b2.openerGreeting, `${lang} Beat 2 must NOT re-greet!`);
+
+    // Beat 1 must NOT repeat any chunk from Beat 0 immediately
+    const b0Keys = new Set(b0.chunks.map((c) => sk.normKey(c.p)));
+    for (const c of b1.chunks) {
+      assert(!b0Keys.has(sk.normKey(c.p)), `${lang} Beat 1 repeated Beat 0 chunk "${c.p}" immediately!`);
+    }
+
+    // Every beat ends with open life handoff & passes hasLessonCliche() === false
+    for (const [idx, beat] of [b0, b1, b2].entries()) {
+      assert(!vBox.hasLessonCliche(beat.spans, "en"), `${lang} Beat ${idx} triggered hasLessonCliche()!`);
+      const lastTxt = beat.spans[beat.spans.length - 1][1];
+      assert(lastTxt === beat.narratorUpdate.openThread, `${lang} Beat ${idx} must end with narratorUpdate.openThread`);
+      assert(!/\b(i['’]?m right here|no rush|goodbye|see you next time)\b/i.test(lastTxt), `${lang} Beat ${idx} ended with fake/weird closing: "${lastTxt}"`);
+    }
+  }
+});
+
+// ── 33. Runtime hasLessonCliche() Guard & Live AI Narrator Prompt ───────────
+check("33. Runtime hasLessonCliche() rejects lesson/weird-ending copy while passing real v34 narrator beats", () => {
+  const vBox = extractValidatorBox();
+  assert(typeof vBox.hasLessonCliche === "function", "hasLessonCliche() must be defined in index.html");
+  const badSamples = [
+    [["en", "Keep all good close for casual chat:"], ["es-AR", "Todo bien."]],
+    [["en", "Nice and steady, I'm right here with you."]],
+    [["en", "I am right here whenever you want to keep going."]],
+    [["en", "Easy pace around daily rhythm, no rush at all."]],
+    [["en", "Just two relaxed phrases for your morning commute."]],
+    [["en", "Staying right with you as we ease in."]],
+  ];
+  for (const spans of badSamples) {
+    assert(vBox.hasLessonCliche(spans, "en") === true, `hasLessonCliche() failed to reject: "${spans[0][1]}"`);
+  }
+
+  const sk = sandbox.LS_SKELETON_KEY;
+  const world = { dayName: "Wednesday", timeOfDay: "morning", clockStr: "9:00 AM", activity: "coffee", customNote: "" };
+  for (const band of [0, 1, 2, 3]) {
+    const beat = sk.composeEyesFreeTurn({ lang: "es-AR", startIdx: band, beatNum: 0, sessionSeed: 55 + band, worldContext: world });
+    assert(vBox.hasLessonCliche(beat.spans, "en") === false, `hasLessonCliche() falsely rejected real Band ${band} beat!`);
+  }
+  assert(/narratorUpdate/.test(html) && /openThread/.test(html), "index.html Live AI prompt & parser must wire narratorUpdate.openThread");
+});
+
+// ── 34. Cloudflare Worker skeleton-key/v2 Narrator Sync & v1 Backwards Compat
+check("34. Cloudflare Worker supports skeleton-key/v2 narrator sync (normalizeNarrator, mergeNarratorState, v1 upgrade)", () => {
+  const candidateWorkerPaths = [
+    path.resolve(__dirname, "../proxy/worker.js"),
+    "/home/antigravity/lodestonemain/lab/language-stream/apps/proxy/worker.js",
+  ];
+  const workerPath = candidateWorkerPaths.find((p) => fs.existsSync(p));
+  if (!workerPath) return;
+  const wSrc = fs.readFileSync(workerPath, "utf8");
+  assert(/USER_FILE_SCHEMA\s*=\s*"skeleton-key\/v2"/.test(wSrc), "worker.js USER_FILE_SCHEMA must be skeleton-key/v2");
+  assert(/function\s+normalizeNarrator\s*\(/.test(wSrc), "worker.js must implement normalizeNarrator()");
+  assert(/function\s+mergeNarratorState\s*\(/.test(wSrc), "worker.js must implement mergeNarratorState()");
+  assert(/skeleton-key\/v1/.test(wSrc), "worker.js must remain backwards-compatible with skeleton-key/v1 clients");
 });
 
 console.log("=".repeat(58));
