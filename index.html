@@ -746,523 +746,168 @@
         font-size: 16px;
       }
     }
-
-    /* ── v39 Audio-Only Companion Layout (PLAYER-SPEC a9bd612 + 007a4a3) ── */
-    .sr-only {
-      position: absolute; width: 1px; height: 1px; margin: -1px;
-      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-    }
-    .main-viewport { gap: 10px; padding-top: 8px; }
-    .top-bar { min-height: 38px; padding: 2px 0; gap: 6px; flex-wrap: nowrap; }
-    .top-bar-right { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
-    .lang-tabs {
-      display: inline-flex; align-items: center; gap: 2px; padding: 3px;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      flex-shrink: 0;
-    }
-    .lang-tabs button {
-      min-height: 28px; padding: 0 7px; border: 0; border-radius: 8px;
-      background: transparent; color: var(--muted); font: inherit;
-      font-family: var(--mono); font-size: 11px; font-weight: 600;
-      cursor: pointer; white-space: nowrap; flex-shrink: 0;
-    }
-    .lang-tabs button[aria-selected="true"] {
-      background: var(--accent); color: #04120c; font-weight: 700;
-    }
-    .signin-pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      min-height: 28px; padding: 0 9px; border: 1px solid var(--border-hi);
-      border-radius: 999px; background: var(--surface); color: var(--text);
-      font: inherit; font-size: 11px; font-weight: 600;
-      cursor: pointer; white-space: nowrap; flex-shrink: 0;
-    }
-    .top-bar .ai-pill, .top-bar .update-pill {
-      white-space: nowrap; flex-shrink: 0; font-size: 10.5px; padding: 3px 7px;
-    }
-    .signin-pill .s-dot {
-      width: 6px; height: 6px; border-radius: 999px; background: var(--muted); flex-shrink: 0;
-    }
-    .signin-pill.signed .s-dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
-    .vocab-primary {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 16px; padding: 11px 12px; display: flex; flex-direction: column; gap: 7px;
-    }
-    .vocab-primary-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap;
-    }
-    .vocab-title-group { display: inline-flex; align-items: baseline; gap: 5px; flex-shrink: 0; }
-    .vocab-title { font-size: 14px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
-    .vocab-lang-tag { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
-    .vocab-primary .feed-tabs { gap: 2px; flex-shrink: 0; }
-    .vocab-primary .feed-tabs button {
-      font-size: 10.5px; padding: 4px 7px; border-radius: 8px; white-space: nowrap;
-    }
-    .vocab-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 7px 10px; border-radius: 11px;
-      background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border);
-    }
-    .vocab-row.live-hit {
-      border-color: rgba(0, 229, 153, 0.35); background: rgba(0, 229, 153, 0.05);
-    }
-    .vocab-phrase-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .vocab-row .vocab-phrase { color: var(--accent); font-weight: 700; font-size: 13.5px; }
-    .just-heard-tag {
-      font-family: var(--mono); font-size: 9.5px; font-weight: 700;
-      padding: 1px 6px; border-radius: 999px;
-      background: rgba(245, 158, 11, 0.16); color: var(--amber);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-    .vocab-sub { font-size: 11px; color: var(--dim); margin-top: 1px; }
-    .vocab-sub .v-ratio { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-left: 4px; }
-    .btn-got-it {
-      min-height: 36px; padding: 0 11px; border-radius: 10px;
-      border: 1px solid rgba(0, 229, 153, 0.42); background: rgba(0, 229, 153, 0.1);
-      color: var(--accent); font: inherit; font-size: 12px; font-weight: 700;
-      cursor: pointer; white-space: nowrap; flex-shrink: 0;
-    }
-    .btn-got-it:active { transform: scale(0.97); }
-    .btn-got-it.mastered {
-      border-color: var(--border-hi); background: transparent; color: var(--dim); font-weight: 600;
-    }
-    .vocab-undo-bar {
-      display: none; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 7px 10px; border-radius: 10px; font-size: 11.5px;
-      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.32);
-      color: var(--text);
-    }
-    .vocab-undo-bar.show { display: flex; }
-    .vocab-footnote {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      font-size: 10.5px; color: var(--muted); padding-top: 2px;
-    }
-    .sp-name {
-      color: inherit; text-decoration: underline dotted rgba(245, 158, 11, 0.65);
-      text-underline-offset: 3px;
-    }
-    .ch-card.quiet-ctx {
-      padding: 10px 12px; gap: 7px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 14px;
-    }
-    .ch-card.quiet-ctx .stage { padding: 0; gap: 6px; background: transparent; border: 0; }
-    .ch-card.quiet-ctx .meta {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      white-space: nowrap; font-size: 11px;
-    }
-    .ch-card.quiet-ctx .meta [data-slot="meta-left"] {
-      overflow: hidden; text-overflow: ellipsis; min-width: 0;
-    }
-    .ch-card.quiet-ctx .meta [data-slot="status"] { flex-shrink: 0; }
-    .ch-card.quiet-ctx .meta .live-dot {
-      display: inline-block; margin-right: 6px; vertical-align: middle;
-    }
-    .ch-card.quiet-ctx .spoken {
-      font-size: 13px; line-height: 1.45; color: var(--dim);
-      min-height: 36px; max-height: 66px; overflow: hidden;
-    }
-    .whats-new {
-      font-family: var(--mono); font-size: 10.5px; color: var(--dim);
-      padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .ch-card.quiet-ctx .controls {
-      display: flex; gap: 8px; margin-top: 2px;
-    }
-    .ch-card.quiet-ctx .controls .btn-play {
-      flex: 1.15; min-height: 48px; height: 48px; font-size: 15px; border-radius: 12px;
-    }
-    .ch-card.quiet-ctx .controls .btn-sec {
-      flex: 1; min-height: 48px; height: 48px; font-size: 13.5px; border-radius: 12px;
-    }
-    .quiet-syllabus-line {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      font-family: var(--mono); font-size: 10.5px; color: var(--muted); padding: 0 2px;
-      white-space: nowrap;
-    }
-    .quiet-syllabus-line span:first-child { overflow: hidden; text-overflow: ellipsis; }
-    .quiet-syllabus-line span:last-child { flex-shrink: 0; }
-    .lock-cue {
-      font-family: var(--mono); font-size: 10px; color: var(--muted); text-align: center; opacity: 0.8;
-    }
-    .quiet-drawers {
-      display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 2px;
-    }
-    .seg-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-    .seg-3 button {
-      min-height: 34px; border-radius: 9px; border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.03); color: var(--dim); font: inherit;
-      font-size: 12px; font-weight: 600; cursor: pointer;
-    }
-    .seg-3 button.active {
-      background: rgba(0, 229, 153, 0.16); border-color: rgba(0, 229, 153, 0.5); color: var(--accent);
-    }
-    .speed-note { font-size: 10.5px; color: var(--muted); margin-top: 3px; display: block; }
-    .speed-note.applied { color: var(--accent); }
-    .dirty-tag { color: var(--amber); font-weight: 700; margin-left: 4px; }
-    #apply-regen-btn {
-      width: 100%; min-height: 42px; border-radius: 11px; font: inherit; font-size: 13px;
-      font-weight: 700; cursor: pointer; display: inline-flex; align-items: center;
-      justify-content: center; gap: 8px; transition: background 0.15s ease, color 0.15s ease;
-    }
-    #apply-regen-btn[data-state="idle"] {
-      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-hi); color: var(--text);
-    }
-    #apply-regen-btn[data-state="dirty"] {
-      background: var(--amber); border: 1px solid transparent; color: #1a1200;
-      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.25);
-    }
-    #apply-regen-btn[data-state="regenerating"] {
-      background: rgba(0, 229, 153, 0.14); border: 1px solid rgba(0, 229, 153, 0.4);
-      color: var(--accent); opacity: 0.85; cursor: progress;
-    }
-    .regen-spin {
-      display: inline-block; width: 13px; height: 13px; border-radius: 999px;
-      border: 2px solid rgba(0, 229, 153, 0.28); border-top-color: var(--accent);
-      animation: regenSpin 0.8s linear infinite;
-    }
-    @keyframes regenSpin { to { transform: rotate(360deg); } }
-    .acct-drawer-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
   <main class="app">
-    <!-- MAIN VIEWPORT: Audio-Only Companion Layout (PLAYER-SPEC a9bd612 + 007a4a3) -->
-    <div id="player-anchor" class="main-viewport">
-      <!-- Zone A: Quiet Top Bar (visible language switcher, top-level Sign In, update pill exception; NO Reload button) -->
-      <div class="top-bar">
-        <div id="lang-switcher" class="lang-tabs" role="tablist" aria-label="Active language"></div>
-        <div class="top-bar-right">
-          <button id="update-pill" class="update-pill" type="button" style="display:none;"></button>
-          <button id="ai-mode-btn" class="ai-pill" type="button" title="Switch between Standard and Live AI companion">Std</button>
-          <span id="clock" class="sr-only">00:00</span>
-          <span id="mix-badge" class="sr-only">es-AR</span>
-          <button id="top-signin-btn" class="signin-pill" type="button"><span class="s-dot" aria-hidden="true"></span><span id="top-signin-label">Sign in</span></button>
+    <!-- TOP SCROLL-UP SETUP STACK (hidden 100% above viewport on load!) -->
+    <div id="setup-top" class="setup-stack" aria-label="Listening setup, languages, queue, and account">
+      <!-- Dedicated Language & Level Setup Box -->
+      <section class="setup-zone" aria-label="Language and level selection">
+        <div class="setup-head">
+          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v38</span></span>
+          <button id="jump-player" class="micro" type="button">Stream ↓</button>
         </div>
-      </div>
 
-      <!-- Zone B: PRIMARY SURFACE — Vocab at TOP, EXPANDED BY DEFAULT -->
-      <section id="vocab-top-card" class="history-card vocab-primary" aria-label="Vocabulary in play, mastered, and history">
-        <div class="vocab-primary-head">
-          <div class="vocab-title-group">
-            <span class="vocab-title">Vocab</span>
-            <span id="vocab-lang-tag" class="vocab-lang-tag">es-AR</span>
+        <!-- 1. Base Language (You speak) + Voice -->
+        <div class="setup-card">
+          <div class="grid-2">
+            <label class="field">
+              <span class="label">Base Language (You speak)</span>
+              <select id="base-lang" class="inp"></select>
+            </label>
+            <div class="field">
+              <span class="label">Voice</span>
+              <div id="voice-seg" class="voice-seg" role="group" aria-label="Voice gender">
+                <button type="button" data-voice="pair-f" class="active">Female</button>
+                <button type="button" data-voice="pair-m">Male</button>
+              </div>
+            </div>
           </div>
-          <div class="feed-tabs" role="tablist">
-            <button id="tab-vocab" type="button" class="active" data-feed-tab="vocab">In play (0)</button>
-            <button id="tab-mastered" type="button" data-feed-tab="mastered">Mastered (0)</button>
-            <button id="tab-history" type="button" data-feed-tab="history">History (0)</button>
+          <div class="field">
+            <span class="label">Companion Mode</span>
+            <div id="ai-mode-seg" class="voice-seg" role="group" aria-label="Companion generation mode">
+              <button type="button" data-aimode="standard" class="active">Standard ($0)</button>
+              <button type="button" data-aimode="ai">✦ Live AI</button>
+            </div>
           </div>
         </div>
-        <div id="vocab-undo-bar" class="vocab-undo-bar" role="status" aria-live="polite">
-          <span id="vocab-undo-text"></span>
-          <button id="vocab-undo-btn" class="micro" type="button">Undo</button>
+
+        <!-- 2. Target Language 1 + Starting Point + Goal -->
+        <div class="setup-card target">
+          <label class="field">
+            <span class="label">Target Language 1</span>
+            <select id="lang-select" class="inp"></select>
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span class="label" id="start-prof-label">Start Audio From</span>
+              <select id="start-prof" class="inp"></select>
+            </label>
+            <label class="field">
+              <span class="label" id="prof-label">Working Toward (CEFR)</span>
+              <select id="prof" class="inp"></select>
+            </label>
+          </div>
+          <div id="start-hint" class="start-hint">Starts from Proven 0 → builds gently toward B1</div>
         </div>
-        <div id="vocab-panel" class="history-list" style="display:flex;"></div>
-        <div id="history-list" class="history-list" style="display:none;">
-          <div class="hist-empty">Your recent companion moments appear here.</div>
+
+        <!-- 3. Second Target Language (Optional) + Start/Goal + Mix -->
+        <div class="setup-card bridge">
+          <label class="field">
+            <span class="label">Second Target Language (Optional)</span>
+            <select id="bridge-select" class="inp"></select>
+          </label>
+          <div id="bridge-controls" style="display:none;flex-direction:column;gap:7px;">
+            <div class="grid-2">
+              <label class="field">
+                <span class="label" id="bridge-start-label">Second Target Start</span>
+                <select id="bridge-start" class="inp"></select>
+              </label>
+              <label class="field">
+                <span class="label" id="bridge-prof-label">Second Target Goal</span>
+                <select id="bridge-prof" class="inp"></select>
+              </label>
+            </div>
+            <div class="field">
+              <span class="label">Second Target Mix</span>
+              <div id="bridge-mix-seg" class="mix-seg" role="group" aria-label="Second target mix share">
+                <button type="button" data-bmix="0">Light</button>
+                <button type="button" data-bmix="1" class="active">3-Way</button>
+                <button type="button" data-bmix="2">Heavy</button>
+              </div>
+            </div>
+            <div id="second-ai-notice" class="second-ai-notice">
+              <span>✦ 3-language companion mode requires Live AI (OpenRouter / OpenAI key in Advanced).</span>
+              <button id="connect-ai-key-btn" type="button">Connect AI Key</button>
+            </div>
+          </div>
         </div>
+
+        <!-- 4. Lightweight User File (skeleton-key/v2) Inspector -->
+        <div class="setup-card" id="user-file-card">
+          <div class="uf-head">
+            <span class="label">User File (skeleton-key/v2)</span>
+            <div class="uf-acts">
+              <button id="uf-view-btn" class="micro" type="button">View / Copy JSON</button>
+              <button id="uf-download-btn" class="micro" type="button">Download .json</button>
+              <button id="uf-import-btn" class="micro" type="button">Import JSON</button>
+              <input id="uf-import-file" type="file" accept=".json,application/json" style="display:none;" />
+            </div>
+          </div>
+          <div id="uf-summary" class="start-hint">Level 0.0 · 0 known · ready</div>
+          <div id="uf-json-box" class="uf-json-box">
+            <textarea id="uf-json-ta" class="vocab-ta" spellcheck="false" style="min-height:110px;" aria-label="User File JSON"></textarea>
+            <div class="uf-acts">
+              <button id="uf-copy-btn" class="micro" type="button">Copy JSON</button>
+              <button id="uf-apply-paste-btn" class="micro" type="button">Apply JSON</button>
+              <button id="uf-close-btn" class="micro" type="button">Close</button>
+            </div>
+            <div id="uf-msg" class="acct-msg"></div>
+          </div>
+        </div>
+
+        <!-- Primary Action: Apply changes & regenerate fresh stream -->
+        <button id="apply-regen-btn" class="btn-regen" type="button">✦ Apply &amp; Regenerate Stream</button>
       </section>
 
-      <!-- Zone C & Zone D: Quiet Passage Context, Visible "What's New" Line & Minimal 48px Play/Simpler -->
-      <div id="deck" class="deck" aria-label="Live language companion"></div>
-
-      <!-- Zone E: Three Quiet Collapsed Drawers (ALL closed by default on load) -->
-      <div id="setup-top" class="quiet-drawers" aria-label="Setup, heatmap, and account drawers">
-        <!-- 1. Setup & Speed -->
-        <details id="setup-drawer" class="setup-drawer">
-          <summary>
-            <span>Setup &amp; Speed</span>
-            <span class="target-tag"><span id="setup-summary">1× · Auto→B1</span><span class="dirty-tag" hidden>· changed</span> ▾</span>
-          </summary>
-          <div class="drawer-body">
-            <!-- Instant Playback Speed (never marks dirty) -->
-            <div class="setup-card">
-              <div class="uf-head">
-                <span class="label">Playback Speed (instant)</span>
-                <span id="rate" class="micro" aria-live="polite">1×</span>
-              </div>
-              <div id="speed-seg" class="seg-3" role="group" aria-label="Playback speed">
-                <button type="button" data-rate-idx="2">0.85×</button>
-                <button type="button" data-rate-idx="0" class="active">1×</button>
-                <button type="button" data-rate-idx="1">1.15×</button>
-              </div>
-              <span id="speed-note" class="speed-note">Applies immediately to playing audio — no regenerate needed</span>
-            </div>
-
-            <!-- Target Level & Target-Language Share (mark dirty) -->
-            <div class="setup-card target">
-              <label class="field">
-                <span class="label">Target Language 1</span>
-                <select id="lang-select" class="inp"></select>
-              </label>
-              <div class="grid-2">
-                <label class="field">
-                  <span class="label" id="start-prof-label">Start Audio From</span>
-                  <select id="start-prof" class="inp"></select>
-                </label>
-                <label class="field">
-                  <span class="label" id="prof-label">Working Toward (CEFR)</span>
-                  <select id="prof" class="inp"></select>
-                </label>
-              </div>
-              <div id="start-hint" class="start-hint">Starts from Proven 0 → builds gently toward B1</div>
-              <div class="field">
-                <span class="label">Target-Language Share</span>
-                <div id="share-nudge" class="seg-3" role="group" aria-label="Target language share">
-                  <button type="button" data-share="-0.1">Lighter</button>
-                  <button type="button" data-share="0" class="active">Auto</button>
-                  <button type="button" data-share="0.1">Heavier</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Base Language, Voice & Companion Mode -->
-            <div class="setup-card">
-              <div class="grid-2">
-                <label class="field">
-                  <span class="label">Base Language (You speak)</span>
-                  <select id="base-lang" class="inp"></select>
-                </label>
-                <div class="field">
-                  <span class="label">Voice</span>
-                  <div id="voice-seg" class="voice-seg" role="group" aria-label="Voice gender">
-                    <button type="button" data-voice="pair-f" class="active">Female</button>
-                    <button type="button" data-voice="pair-m">Male</button>
-                  </div>
-                </div>
-              </div>
-              <div class="field">
-                <span class="label">Companion Mode</span>
-                <div id="ai-mode-seg" class="voice-seg" role="group" aria-label="Companion generation mode">
-                  <button type="button" data-aimode="standard" class="active">Standard ($0)</button>
-                  <button type="button" data-aimode="ai">✦ Live AI</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Your Moment / Activity (marks dirty; no separate Update refresh button) -->
-            <div class="setup-card">
-              <span class="label">Your Moment (optional)</span>
-              <div id="setup-world-chips" class="world-chips"></div>
-              <input id="world-note-input" class="world-input" type="text" value="" placeholder="e.g. Morning walk with AirPods, making coffee…" autocomplete="off" />
-            </div>
-
-            <!-- Sole Refresh Action: Regenerate stream (idle / dirty / regenerating) -->
-            <button id="apply-regen-btn" class="btn-regen" type="button" data-state="idle">Regenerate stream</button>
-
-            <!-- Second Target Language (Optional) -->
-            <div class="setup-card bridge">
-              <label class="field">
-                <span class="label">Second Target Language (Optional)</span>
-                <select id="bridge-select" class="inp"></select>
-              </label>
-              <div id="bridge-controls" style="display:none;flex-direction:column;gap:7px;">
-                <div class="grid-2">
-                  <label class="field">
-                    <span class="label" id="bridge-start-label">Second Target Start</span>
-                    <select id="bridge-start" class="inp"></select>
-                  </label>
-                  <label class="field">
-                    <span class="label" id="bridge-prof-label">Second Target Goal</span>
-                    <select id="bridge-prof" class="inp"></select>
-                  </label>
-                </div>
-                <div class="field">
-                  <span class="label">Second Target Mix</span>
-                  <div id="bridge-mix-seg" class="mix-seg" role="group" aria-label="Second target mix share">
-                    <button type="button" data-bmix="0">Light</button>
-                    <button type="button" data-bmix="1" class="active">3-Way</button>
-                    <button type="button" data-bmix="2">Heavy</button>
-                  </div>
-                </div>
-                <div id="second-ai-notice" class="second-ai-notice">
-                  <span>✦ 3-language companion mode requires Live AI (OpenRouter / OpenAI key in Advanced).</span>
-                  <button id="connect-ai-key-btn" type="button">Connect AI Key</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Queue Custom Topic -->
-            <details id="queue-drawer" class="setup-drawer">
-              <summary>
-                <span>Queue Custom Topic</span>
-                <span id="queue-target-tag" class="target-tag">es-AR · 0→B1 ▾</span>
-              </summary>
-              <div class="drawer-body">
-                <form id="queue-form" class="queue-form">
-                  <input id="custom-topic" class="inp mono" type="text" placeholder="e.g. buying fruit at a corner stall, fixing a kitchen tap…" />
-                  <button id="queue-add" class="btn-queue" type="submit">+ Queue</button>
-                </form>
-              </div>
-            </details>
-
-            <!-- Your Languages -->
-            <details id="langs-drawer" class="setup-drawer">
-              <summary>
-                <span>Your Languages · Proven by System</span>
-                <span id="lang-count-tag" class="target-tag">3 / 6 max ▾</span>
-              </summary>
-              <div class="drawer-body">
-                <div id="lang-matrix" class="lang-matrix"></div>
-                <div class="queue-form" style="margin-top:2px;">
-                  <select id="add-lang-select" class="inp"></select>
-                  <button id="add-lang-btn" class="btn-queue" type="button">+ Add</button>
-                </div>
-                <div id="custom-lang-box" class="grid-2" style="display:none;margin-top:4px;">
-                  <input id="custom-lang-code" class="inp mono" type="text" placeholder="Locale e.g. pl-PL" />
-                  <input id="custom-lang-name" class="inp mono" type="text" placeholder="Name e.g. Polish" />
-                  <select id="custom-lang-scale" class="inp">
-                    <option value="CEFR">Scale: CEFR (A1-C2)</option>
-                    <option value="HSK">Scale: HSK (1-6)</option>
-                    <option value="JLPT">Scale: JLPT (N5-N1)</option>
-                    <option value="TOPIK">Scale: TOPIK (1-6)</option>
-                  </select>
-                  <button id="save-custom-lang" class="btn-auth primary" type="button" style="height:34px;">Save Lang</button>
-                </div>
-              </div>
-            </details>
-
-            <!-- Advanced / Self-Key (BYOK) -->
-            <details id="byok-drawer" class="setup-drawer">
-              <summary>
-                <span>Advanced / Self-Key (BYOK) <span id="app-ver-tag" class="ver-tag">v39</span></span>
-                <span id="byok-state" class="target-tag">Optional ▾</span>
-              </summary>
-              <div class="drawer-body">
-                <div class="grid-2">
-                  <label class="field">
-                    <span class="label">Cloud Backend URL</span>
-                    <input id="srv-url" class="inp mono" type="url" placeholder="https://…workers.dev" />
-                  </label>
-                  <label class="field">
-                    <span class="label">AI Model</span>
-                    <select id="llm-model" class="inp">
-                      <option value="openai/gpt-4o-mini">GPT-4o mini (~$0.002/ch)</option>
-                      <option value="google/gemini-2.5-flash">Gemini 2.5 Flash (~$0.002/ch)</option>
-                      <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku (~$0.008/ch)</option>
-                    </select>
-                  </label>
-                </div>
-                <div class="grid-2">
-                  <label class="field">
-                    <span class="label">Audio Billing / Engine</span>
-                    <select id="tts-mode" class="inp">
-                      <option value="azure-s0">Azure Neural (Default)</option>
-                      <option value="openai-tts">OpenAI Voice (gpt-4o-mini-tts · BYOK)</option>
-                      <option value="azure-f0">Azure Free F0 ($0 · 500k/mo)</option>
-                      <option value="local-kokoro">Local · Kokoro/Piper ($0)</option>
-                    </select>
-                  </label>
-                  <label class="field">
-                    <span class="label">Azure Region</span>
-                    <input id="az-region" class="inp mono" type="text" value="eastus" />
-                  </label>
-                </div>
-                <div class="grid-2">
-                  <label class="field">
-                    <span class="label">Azure Speech Key 1</span>
-                    <input id="az-key" class="inp mono" type="password" placeholder="BYOK Azure key" autocomplete="off" />
-                  </label>
-                  <label class="field">
-                    <span class="label">
-                      <span>OpenRouter / OpenAI Key</span>
-                      <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Keys ↗</a>
-                    </span>
-                    <input id="llm-key" class="inp mono" type="password" placeholder="sk-or-v1-… or sk-… (optional)" autocomplete="off" />
-                  </label>
-                </div>
-                <div class="field">
-                  <span class="label">Legacy GitHub Sync Token (optional fallback)</span>
-                  <input id="gh-token" class="inp mono" type="password" placeholder="Optional fallback token" autocomplete="off" />
-                </div>
-                <div id="llm-status" class="acct-msg"></div>
-                <input id="user-id" type="hidden" value="primary" />
-                <input id="proxy-pin" type="hidden" value="" />
-              </div>
-            </details>
+      <!-- Separate Collapsible Drawer: Your Languages · Proven by System -->
+      <details id="langs-drawer" class="setup-drawer">
+        <summary>
+          <span>Your Languages · Proven by System</span>
+          <span id="lang-count-tag" class="target-tag">3 / 6 max ▾</span>
+        </summary>
+        <div class="drawer-body">
+          <div id="lang-matrix" class="lang-matrix"></div>
+          <div class="queue-form" style="margin-top:2px;">
+            <select id="add-lang-select" class="inp"></select>
+            <button id="add-lang-btn" class="btn-queue" type="button">+ Add</button>
           </div>
-        </details>
-
-        <!-- 2. Heatmap -->
-        <details id="fluency-drawer" class="setup-drawer">
-          <summary>
-            <span>Heatmap</span>
-            <span id="heatmap-summary" class="target-tag">Proven 0 · 0m · Goal B1 ▾</span>
-          </summary>
-          <div class="drawer-body">
-            <div class="fluency" id="fluency-card" aria-label="Proven proficiency heatmap">
-              <div class="fluency-top">
-                <span id="fluency-lvl" class="fluency-lvl">Proven: 0 · 0 known · 0m</span>
-                <span id="fluency-xp" class="fluency-xp">Goal: B1</span>
-              </div>
-              <div id="hm-grid" class="hm-grid"></div>
-            </div>
+          <div id="custom-lang-box" class="grid-2" style="display:none;margin-top:4px;">
+            <input id="custom-lang-code" class="inp mono" type="text" placeholder="Locale e.g. pl-PL" />
+            <input id="custom-lang-name" class="inp mono" type="text" placeholder="Name e.g. Polish" />
+            <select id="custom-lang-scale" class="inp">
+              <option value="CEFR">Scale: CEFR (A1-C2)</option>
+              <option value="HSK">Scale: HSK (1-6)</option>
+              <option value="JLPT">Scale: JLPT (N5-N1)</option>
+              <option value="TOPIK">Scale: TOPIK (1-6)</option>
+            </select>
+            <button id="save-custom-lang" class="btn-auth primary" type="button" style="height:34px;">Save Lang</button>
           </div>
-        </details>
-
-        <!-- 3. Account (mirrors top-level Sign In, Session/Lifetime cost strip, skeleton-key/v2 JSON) -->
-        <details id="account-drawer" class="setup-drawer">
-          <summary>
-            <span>Account</span>
-            <span id="acct-badge" class="target-tag">Sign in ▾</span>
-          </summary>
-          <div class="drawer-body">
-            <div class="acct-drawer-actions">
-              <button id="drawer-signin-btn" class="btn-auth primary" type="button" style="height:32px;padding:0 12px;">Sign in / Account</button>
-              <div style="display:flex;align-items:center;gap:5px;">
-                <button id="open-queue-input" class="micro" type="button">+ Topic</button>
-                <span id="sync-pill" class="sync-pill">Local only</span>
-                <button id="sync-now" class="micro" type="button">Sync</button>
-              </div>
-            </div>
-            <div id="cost-strip" class="cost-strip" role="button" tabindex="0" aria-label="Session and lifetime cost breakdown">
-              <div class="cost-row">
-                <span id="cost-user" class="cost-user">@primary</span>
-                <div class="cost-vals">
-                  <span>Session <strong id="cost-session">$0.0000</strong></span>
-                  <span>Lifetime <strong id="cost-lifetime">$0.0000</strong></span>
-                </div>
-              </div>
-              <div class="cost-detail">
-                <span id="cost-breakdown">AI $0.0000 (0 ch) · TTS est. $0.0000 (0k ch)</span>
-                <button id="reset-session-cost" class="micro" type="button">Reset session</button>
-              </div>
-            </div>
-            <div class="setup-card" id="user-file-card">
-              <div class="uf-head">
-                <span class="label">User File (skeleton-key/v2)</span>
-                <div class="uf-acts">
-                  <button id="uf-view-btn" class="micro" type="button">View / Copy JSON</button>
-                  <button id="uf-download-btn" class="micro" type="button">Download .json</button>
-                  <button id="uf-import-btn" class="micro" type="button">Import JSON</button>
-                  <input id="uf-import-file" type="file" accept=".json,application/json" style="display:none;" />
-                </div>
-              </div>
-              <div id="uf-summary" class="start-hint">Level 0.0 · 0 known · ready</div>
-              <div id="uf-json-box" class="uf-json-box">
-                <textarea id="uf-json-ta" class="vocab-ta" spellcheck="false" style="min-height:110px;" aria-label="User File JSON"></textarea>
-                <div class="uf-acts">
-                  <button id="uf-copy-btn" class="micro" type="button">Copy JSON</button>
-                  <button id="uf-apply-paste-btn" class="micro" type="button">Apply JSON</button>
-                  <button id="uf-close-btn" class="micro" type="button">Close</button>
-                </div>
-                <div id="uf-msg" class="acct-msg"></div>
-              </div>
-            </div>
-          </div>
-        </details>
-      </div>
-
-      <audio id="player" playsinline preload="auto"></audio>
-    </div>
-
-    <!-- Top-Level Cloud Account Sign-In Sheet -->
-    <div id="acct-modal" class="ai-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="acct-modal-title">
-      <div class="ai-modal">
-        <div class="ai-modal-head">
-          <span id="acct-modal-title" class="ai-modal-title">Cloud Account</span>
-          <button id="acct-modal-close" class="micro" type="button" aria-label="Close">✕</button>
         </div>
-        <div id="acct-box" class="drawer-body" style="padding:0;">
+      </details>
+
+      <!-- Separate Collapsible Drawer: Queue Custom Topic -->
+      <details id="queue-drawer" class="setup-drawer">
+        <summary>
+          <span>Queue Custom Topic</span>
+          <span id="queue-target-tag" class="target-tag">es-AR · 0→B1 ▾</span>
+        </summary>
+        <div class="drawer-body">
+          <form id="queue-form" class="queue-form">
+            <input id="custom-topic" class="inp mono" type="text" placeholder="e.g. ordering at a Palermo parrilla, subway small talk…" />
+            <button id="queue-add" class="btn-queue" type="submit">+ Queue</button>
+          </form>
+        </div>
+      </details>
+
+      <!-- Separate Collapsible Drawer: Cloud Account -->
+      <details id="acct-drawer" class="setup-drawer">
+        <summary>
+          <span>Cloud Account (History · Memory · AI)</span>
+          <span id="acct-badge" class="target-tag">Sign in ▾</span>
+        </summary>
+        <div id="acct-box" class="drawer-body">
           <div id="acct-signed-view" class="acct-signed" style="display:none;">
             <span id="acct-signed-label">Signed in as @primary · Cloud synced</span>
             <button id="auth-logout" class="micro" type="button">Sign out</button>
@@ -1272,7 +917,7 @@
               <input id="auth-user" class="inp mono" type="text" placeholder="Username (e.g. nick)" autocomplete="username" />
               <input id="auth-pass" class="inp mono" type="password" placeholder="Passcode (6+ chars)" autocomplete="current-password" />
             </div>
-            <input id="auth-invite" class="inp mono" type="text" placeholder="Join key (required)" autocomplete="off" />
+            <input id="auth-invite" class="inp mono" type="text" placeholder="Join key (for beta only)" autocomplete="off" />
             <div class="acct-btns">
               <button id="auth-login" class="btn-auth primary" type="button">Sign In</button>
               <button id="auth-register" class="btn-auth" type="button">Create Account</button>
@@ -1280,7 +925,137 @@
           </div>
           <div id="acct-msg" class="acct-msg"></div>
         </div>
+      </details>
+
+      <!-- Separate Collapsible Drawer: Advanced / Self-Key (BYOK) -->
+      <details id="byok-drawer" class="setup-drawer">
+        <summary>
+          <span>Advanced / Self-Key (BYOK)</span>
+          <span id="byok-state" class="target-tag">Optional ▾</span>
+        </summary>
+        <div class="drawer-body">
+          <div class="grid-2">
+            <label class="field">
+              <span class="label">Cloud Backend URL</span>
+              <input id="srv-url" class="inp mono" type="url" placeholder="https://…workers.dev" />
+            </label>
+            <label class="field">
+              <span class="label">AI Model</span>
+              <select id="llm-model" class="inp">
+                <option value="openai/gpt-4o-mini">GPT-4o mini (~$0.002/ch)</option>
+                <option value="google/gemini-2.5-flash">Gemini 2.5 Flash (~$0.002/ch)</option>
+                <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku (~$0.008/ch)</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span class="label">Audio Billing / Engine</span>
+              <select id="tts-mode" class="inp">
+                <option value="azure-s0">Azure HD Omni (Default)</option>
+                <option value="openai-tts">OpenAI Voice (gpt-4o-mini-tts · BYOK)</option>
+                <option value="azure-f0">Azure Free F0 ($0 · 500k/mo)</option>
+                <option value="local-kokoro">Local · Kokoro/Piper ($0)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="label">Azure Region</span>
+              <input id="az-region" class="inp mono" type="text" value="eastus" />
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span class="label">Azure Speech Key 1</span>
+              <input id="az-key" class="inp mono" type="password" placeholder="BYOK Azure key" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span class="label">
+                <span>OpenRouter / OpenAI Key</span>
+                <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Keys ↗</a>
+              </span>
+              <input id="llm-key" class="inp mono" type="password" placeholder="sk-or-v1-… or sk-… (optional)" autocomplete="off" />
+            </label>
+          </div>
+          <div class="field">
+            <span class="label">Legacy GitHub Sync Token (optional fallback)</span>
+            <input id="gh-token" class="inp mono" type="password" placeholder="Optional fallback token" autocomplete="off" />
+          </div>
+          <div id="llm-status" class="acct-msg"></div>
+          <input id="user-id" type="hidden" value="primary" />
+          <input id="proxy-pin" type="hidden" value="" />
+        </div>
+      </details>
+    </div>
+
+    <!-- MAIN VIEWPORT: Page loads scrolled cleanly right here -->
+    <div id="player-anchor" class="main-viewport">
+      <div class="top-bar">
+        <span id="scroll-up-cue" class="scroll-cue">↑ Setup</span>
+        <div class="top-bar-right">
+          <button id="update-pill" class="update-pill" type="button" style="display:none;"></button>
+          <button id="ai-mode-btn" class="ai-pill" type="button" title="Switch between Standard and Live AI companion">AI: Off</button>
+          <span id="mix-badge" class="micro" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:104px;">es-AR</span>
+          <button id="rate" class="micro" type="button">1×</button>
+          <span id="clock" class="micro">00:00</span>
+          <button id="reload-app" class="micro" type="button" title="Reload latest">↻</button>
+        </div>
       </div>
+
+      <!-- Companion Header -->
+      <div class="ch-outer">
+        <div class="ch-outer-mid">
+          <div id="ch-title" class="ch-outer-title"><span id="live-dot" class="live-dot"></span><span id="ch-title-text">Live Companion</span></div>
+          <div id="ch-sub" class="ch-outer-sub">Just hit Play</div>
+        </div>
+      </div>
+
+      <!-- Single Continuous Companion Player -->
+      <div id="deck" class="deck" aria-label="Live language companion"></div>
+
+      <!-- Proven Proficiency Heatmap Bar (fills strictly from proven knowledge, NOT selector!) -->
+      <div class="fluency" id="fluency-card" aria-label="Proven proficiency heatmap">
+        <div class="fluency-top">
+          <span id="fluency-lvl" class="fluency-lvl">Proven: 0 · 0 known · 0m</span>
+          <span id="fluency-xp" class="fluency-xp">Goal: B1</span>
+        </div>
+        <div id="hm-grid" class="hm-grid"></div>
+      </div>
+
+      <!-- Per-User Session & Lifetime Cost Counter -->
+      <div id="cost-strip" class="cost-strip" role="button" tabindex="0" aria-label="Session and lifetime cost breakdown">
+        <div class="cost-row">
+          <span id="cost-user" class="cost-user">@primary</span>
+          <div class="cost-vals">
+            <span>Session <strong id="cost-session">$0.0000</strong></span>
+            <span>Lifetime <strong id="cost-lifetime">$0.0000</strong></span>
+          </div>
+        </div>
+        <div class="cost-detail">
+          <span id="cost-breakdown">AI $0.0000 (0 ch) · TTS est. $0.0000 (0k ch)</span>
+          <button id="reset-session-cost" class="micro" type="button">Reset session</button>
+        </div>
+      </div>
+
+      <!-- Unified Queue/History + Vocab Covered / Flashcards Card -->
+      <section class="history-card" aria-label="History, queue, and vocab covered">
+        <div class="history-head">
+          <div class="feed-tabs" role="tablist">
+            <button id="tab-history" type="button" class="active" data-feed-tab="history">History (0)</button>
+            <button id="tab-vocab" type="button" data-feed-tab="vocab">Vocab (0)</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <button id="open-queue-input" class="micro" type="button">+ Topic</button>
+            <span id="sync-pill" class="sync-pill">Local only</span>
+            <button id="sync-now" class="micro" type="button">Sync</button>
+          </div>
+        </div>
+        <div id="history-list" class="history-list">
+          <div class="hist-empty">Your recent companion moments appear here.</div>
+        </div>
+        <div id="vocab-panel" class="history-list" style="display:none;"></div>
+      </section>
+
+      <audio id="player" playsinline preload="auto"></audio>
     </div>
 
     <!-- 1-Tap AI Mode Quick-Connect Sheet -->
@@ -1316,19 +1091,19 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=39"></script>
-  <script src="themes-db.js?v=39"></script>
-  <script src="phrase-moments.js?v=39"></script>
-  <script src="narrator-world.js?v=39"></script>
-  <script src="meander-scenes.js?v=39"></script>
-  <script src="skeleton-key.js?v=39"></script>
-  <script src="scaffold-engine.js?v=39"></script>
-  <script src="curriculum.js?v=39"></script>
+  <script src="lexicon-db.js?v=38"></script>
+  <script src="themes-db.js?v=38"></script>
+  <script src="phrase-moments.js?v=38"></script>
+  <script src="narrator-world.js?v=38"></script>
+  <script src="meander-scenes.js?v=38"></script>
+  <script src="skeleton-key.js?v=38"></script>
+  <script src="scaffold-engine.js?v=38"></script>
+  <script src="curriculum.js?v=38"></script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 39;
+      const APP_VERSION = 38;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -1337,405 +1112,6 @@
         buildStarterChapter,
       } = window.LS_CURRICULUM;
       const VOICE_PAIRS = structuredClone(BASE_VOICE_PAIRS);
-
-      // voice-16 writer prompt (v39): 3-field JSON envelope {passage, focus, narratorUpdate}; ⟦ ⟧ vocab, ⟪ ⟫ local names; fresh-opener rotation.
-
-      const VOICE16_VERSION = "voice-16-v39-fresh";
-
-      const VOICE16_VARIETY_BY_LANG = {
-        "es-AR": "the everyday spoken Spanish of Buenos Aires (Rioplatense)",
-        "es-MX": "the everyday spoken Spanish of Mexico City",
-        "es-ES": "everyday spoken Madrid Spanish",
-        "zh-CN": "everyday spoken Mandarin (Putonghua), written in simplified characters",
-        "sv-SE": "everyday spoken Stockholm Swedish",
-        "en-US": "everyday American English",
-      };
-
-      // Concrete city neighborhoods/settings to rotate session openings (Palermo excluded for es-AR).
-      // Zero scripted sentences: these are bare place/errand anchors only, filtered against usedSettings[] in the user file.
-      const OPENING_SETTINGS_BY_LANG = {
-        "es-AR": [
-          { id: "almagro-bookshop", area: "Almagro", setting: "secondhand bookshops along Avenida Corrientes in Almagro" },
-          { id: "caballito-verduleria", area: "Caballito", setting: "picking fruit at a corner stall near Parque Rivadavia in Caballito" },
-          { id: "villa-crespo-bakery", area: "Villa Crespo", setting: "waiting in line at a neighborhood bakery in Villa Crespo" },
-          { id: "san-telmo-hardware", area: "San Telmo", setting: "searching for a sink washer at a tiny hardware shop in San Telmo" },
-          { id: "colegiales-laundry", area: "Colegiales", setting: "carrying a warm laundry bag back from the laundromat in Colegiales" },
-          { id: "boedo-bus-stop", area: "Boedo", setting: "waiting at a crowded bus stop on Avenida San Juan in Boedo" },
-          { id: "chacarita-train", area: "Chacarita", setting: "walking out of Federico Lacroze station in Chacarita" },
-          { id: "abasto-pharmacy", area: "Abasto", setting: "picking up a prescription at a corner pharmacy in Abasto" },
-          { id: "belgrano-park", area: "Belgrano", setting: "cutting across Barrancas de Belgrano after a light drizzle" },
-          { id: "barracas-kitchen", area: "Barracas", setting: "fixing a dripping tap in your apartment kitchen in Barracas" },
-          { id: "san-nicolas-newsstand", area: "San Nicolás", setting: "buying a transit card top-up at a street kiosk in San Nicolás" },
-        ],
-        "zh-CN": [
-          { id: "chengdu-breakfast-stall", area: "Wuhou", setting: "waiting under an awning at a morning noodle stall in Chengdu" },
-          { id: "chengdu-produce-market", area: "Qingyang", setting: "choosing greens at a neighborhood wet market in Chengdu" },
-          { id: "chengdu-tea-courtyard", area: "Jinjiang", setting: "finding a bamboo chair at a neighborhood teahouse in Chengdu" },
-          { id: "chengdu-subway-exit", area: "Gaoxin", setting: "walking out of the subway exit into light evening drizzle" },
-          { id: "chengdu-bakery", area: "Chenghua", setting: "grabbing warm steamed buns on the way to the bus stop" },
-          { id: "chengdu-scooter-charge", area: "Wuhou", setting: "wheeling a low-battery electric scooter to a charging post" },
-        ],
-        "sv-SE": [
-          { id: "sodermalm-bakery", area: "Södermalm", setting: "buying cardamom buns at a small corner bakery in Södermalm" },
-          { id: "vasastan-grocery", area: "Vasastan", setting: "bagging apples at the neighborhood grocery store in Vasastan" },
-          { id: "kungsholmen-waterfront", area: "Kungsholmen", setting: "walking along the chilly waterfront path on Kungsholmen" },
-          { id: "ostermalm-tram", area: "Östermalm", setting: "waiting for the tram under a grey Stockholm sky" },
-          { id: "gamla-stan-bridge", area: "Gamla Stan", setting: "crossing the windy bridge past cyclists heading home" },
-          { id: "solna-laundry-room", area: "Solna", setting: "checking the shared basement laundry room booking board" },
-        ],
-      };
-
-      /**
-       * Pick a fresh opening setting for a session that is NOT in usedSettings / usedOpeners.
-       * When all settings in the pool have been visited, cycles strictly in least-recently-used order.
-       */
-      function pickFreshOpeningSetting(forLang = "es-AR", narratorState = {}) {
-        const pool = OPENING_SETTINGS_BY_LANG[forLang] || OPENING_SETTINGS_BY_LANG["es-AR"];
-        const used = new Set([
-          ...(Array.isArray(narratorState?.usedSettings) ? narratorState.usedSettings : []),
-          ...(Array.isArray(narratorState?.usedOpeners) ? narratorState.usedOpeners : []),
-        ].map((s) => String(s || "").trim().toLowerCase()).filter(Boolean));
-
-        const fresh = pool.filter((item) => !used.has(item.id.toLowerCase()));
-        if (fresh.length) return fresh[0];
-        const order = (Array.isArray(narratorState?.usedSettings) ? narratorState.usedSettings : [])
-          .map((s) => String(s || "").trim().toLowerCase());
-        return pool.slice().sort((a, b) => order.indexOf(a.id.toLowerCase()) - order.indexOf(b.id.toLowerCase()))[0];
-      }
-
-      /**
-       * Advance narrator/session freshness state strictly FORWARD in the user file.
-       * Persists usedOpeners (cap 24), usedSettings (cap 24, pool settingIds on session starts only),
-       * recentScenes (newest-first cap 10, matching v38's convention), monotonic sceneNumber,
-       * beatCounter, and lastChangedSummary for the UI "What's new" line.
-       */
-      function advanceFreshnessState(prevNarrator = {}, update = {}, nowIso = new Date().toISOString()) {
-        const prev = (prevNarrator && typeof prevNarrator === "object") ? prevNarrator : {};
-        const u = (update && typeof update === "object") ? update : {};
-        const dedupPush = (arr, val, maxLen) => {
-          const clean = String(val || "").trim();
-          const base = Array.isArray(arr) ? arr.map((x) => String(x || "").trim()).filter(Boolean) : [];
-          if (!clean) return base.slice(-maxLen);
-          return [...base.filter((x) => x.toLowerCase() !== clean.toLowerCase()), clean].slice(-maxLen);
-        };
-        const dedupPrepend = (arr, vals, maxLen) => {
-          const out = [];
-          const seen = new Set();
-          for (const raw of [...vals, ...(Array.isArray(arr) ? arr : [])]) {
-            const clean = String(raw || "").trim();
-            const key = clean.toLowerCase();
-            if (!clean || seen.has(key)) continue;
-            seen.add(key);
-            out.push(clean);
-            if (out.length >= maxLen) break;
-          }
-          return out;
-        };
-
-        const prevSceneNum = Math.max(0, Number(prev.sceneNumber || 0));
-        const nextSceneNum = u.isSimpler ? Math.max(1, prevSceneNum) : prevSceneNum + 1;
-        const prevBeat = Math.max(0, Number(prev.beatCounter || 0));
-        const nextBeat = u.isSimpler ? prevBeat : prevBeat + 1;
-
-        const openerId = String(u.openerId || u.settingId || u.currentScene || "").trim();
-        const settingId = String(u.settingId || "").trim();
-        const meanderId = String(u.meanderSceneId || "").trim();
-        const setting = String(u.setting || u.activity || "").trim();
-        const prevSetting = String(prev.currentSetting || prev.activity || "").trim();
-        const nextArea = String(u.area || prev.area || "").trim();
-        const prevArea = String(prev.area || "").trim();
-        const primarySceneId = meanderId || String(u.currentScene || "").trim() || openerId;
-        const recentAdditions = primarySceneId ? [primarySceneId] : [];
-        const clip = (t) => { const s = String(t || "").trim(); if (s.length <= 28) return s; const c = s.slice(0, 28); const sp = c.lastIndexOf(" "); return (sp > 10 ? c.slice(0, sp) : c) + "…"; };
-        const compactDelta =
-          prevArea && nextArea && prevArea.toLowerCase() !== nextArea.toLowerCase()
-            ? `${prevArea} → ${nextArea}`
-            : (prevSetting && setting && prevSetting !== setting
-                ? `${clip(prevSetting)} → ${clip(setting)}`
-                : (nextArea || setting || prev.lastChangedSummary || ""));
-
-        return {
-          ...prev,
-          area: nextArea,
-          currentScene: String(u.currentScene || meanderId || openerId || prev.currentScene || "").trim(),
-          currentSetting: setting || prevSetting,
-          activity: String(u.activity || setting || prev.activity || "").trim(),
-          openThread: String(u.openThread || prev.openThread || "").trim(),
-          nextSceneId: String(u.nextSceneId || u.nextScene || prev.nextSceneId || "").trim(),
-          sceneNumber: nextSceneNum,
-          beatCounter: nextBeat,
-          usedOpeners: u.isSessionStart && openerId
-            ? dedupPush(prev.usedOpeners, openerId, 24)
-            : (Array.isArray(prev.usedOpeners) ? prev.usedOpeners.slice(-24) : []),
-          usedSettings: u.isSessionStart && settingId
-            ? dedupPush(prev.usedSettings, settingId, 24)
-            : (Array.isArray(prev.usedSettings) ? prev.usedSettings.slice(-24) : []),
-          recentScenes: recentAdditions.length
-            ? dedupPrepend(prev.recentScenes, recentAdditions, 10)
-            : (Array.isArray(prev.recentScenes) ? prev.recentScenes.slice(0, 10) : []),
-          openerScenes: u.isSessionStart && meanderId
-            ? dedupPrepend((Array.isArray(prev.openerScenes) ? prev.openerScenes : []), [meanderId.replace(/^[a-z]{2}-[A-Z]{2}:/, "")], 6)
-            : (Array.isArray(prev.openerScenes) ? prev.openerScenes.slice(0, 6) : []),
-          lastChangedSummary: compactDelta,
-          lastUpdatedAt: nowIso,
-        };
-      }
-
-      /**
-       * Compute the compact visible "What's new" proof-of-change line for the player UI:
-       *   "New this week: 7 words · Scene #14 · Almagro bookshop → Caballito stall"
-       * Counts ONLY words with a valid firstHeardAt within the last 7 days (never falls back to lastHeardAt).
-       */
-      function buildWhatsNewSummary({ narratorState = {}, heardConcepts = {}, forLang = "es-AR", nowMs = Date.now() }) {
-        const weekCutoff = nowMs - 7 * 86400 * 1000;
-        let newThisWeek = 0;
-        let masteredCount = 0;
-        for (const c of Object.values(heardConcepts || {})) {
-          if (!c || (c.lang && c.lang !== forLang)) continue;
-          if (c.status === "known") masteredCount++;
-          const ts = Date.parse(c.firstHeardAt || "");
-          if (Number.isFinite(ts) && ts >= weekCutoff) newThisWeek++;
-        }
-        const sceneNum = Math.max(1, Number(narratorState?.sceneNumber || 1));
-        const delta = String(narratorState?.lastChangedSummary || narratorState?.currentSetting || "").trim();
-        const parts = [
-          `New this week: ${newThisWeek} word${newThisWeek === 1 ? "" : "s"}`,
-          `Scene #${sceneNum}`,
-          delta ? delta.slice(0, 64) : `${masteredCount} mastered`,
-        ];
-        return {
-          text: parts.join(" · "),
-          newThisWeek,
-          sceneNumber: sceneNum,
-          masteredCount,
-          delta,
-        };
-      }
-
-      /**
-       * Map v38's 0..6 proficiency band (sIdx) to voice-16's 4 modes (weave | braid | lean | full)
-       * and target share without changing v38's CEFR / HSK tier labels.
-       */
-      function v38BandToVoice16Mode(sIdx) {
-        const idx = Math.max(0, Math.min(6, Number(sIdx) || 0));
-        if (idx <= 1) return { mode: "weave", share: idx === 0 ? 0.08 : 0.22, len: 5, fresh: idx === 0 ? 2 : 3 };
-        if (idx <= 3) return { mode: "braid", share: idx === 2 ? 0.42 : 0.58, len: 9, fresh: 2 };
-        if (idx <= 5) return { mode: "lean", share: idx === 4 ? 0.78 : 0.90, len: 16, fresh: 3 };
-        return { mode: "full", share: 1.0, len: 22, fresh: 3 };
-      }
-
-      function targetIsMarkedMode(mode) {
-        return mode === "weave" || mode === "braid";
-      }
-
-      function voice16MixRule({ mode, share, len, fresh }, L1, L2) {
-        const pc = Math.round(share * 100);
-        if (mode === "weave") {
-          if (share < 0.09) {
-            return `Speak live in ${L1}, bringing in two everyday ${L2} words meaning-first, using each again straight away, and reusing earlier ${L2} words on purpose whenever they come up.`;
-          }
-          return `Speak live in ${L1}, bringing in two or three new everyday ${L2} words or phrases (not four), each introduced meaning-first in a different way and used again straight away. Keep reusing both new and earlier ${L2} words on purpose across your sentences so the ${L2} grows steadily, never falling back to ${L1} for any introduced word and never crowding three unrelated ${L2} items into one sentence. ${L2} lands where you would take a breath anyway; never put a lone ${L2} joining word inside ${L1}, and never write a whole ${L2} sentence full of unfamiliar words.`;
-        }
-        if (mode === "braid") {
-          const n = Math.max(1, Math.min(3, Math.round(share * 4)));
-          return `You go back and forth in the same breath. About ${n} of every 4 sentences are short whole ${L2} sentences (up to ${len} words); the others are ${L1} with ${L2} phrases inside them. Common everyday ${L2} gets no ${L1} beside it at all; only a rarer word gets its ${L1} meaning next to it, once. A ${L2} phrase is never followed by its translation. At most ${fresh} things in this stretch are new to your friend. That comes to roughly ${pc}% ${L2}.`;
-        }
-        if (mode === "lean") {
-          const m = share > 0.9 ? 5 : share > 0.8 ? 4 : 3;
-          return `You speak ${L2}, in short clear sentences of up to ${len} words with everyday vocabulary. About once every ${m} sentences you say a few words in ${L1} that carry the thread forward (never a translation of what you just said), then go straight back to ${L2}. That comes to roughly ${pc}% ${L2}.`;
-        }
-        return `You speak only ${L2}, the way you would to a local friend, unhurried and clear.`;
-      }
-
-      /**
-       * Drop-in replacement builder for sysPrompt + userPrompt inside v38's callLiveChapterLlm().
-       * Consumes usedOpeners[] and usedSettings[] from userFile.languages[lang].narrator so no session
-       * ever repeats a previously used starting scene or opening hook.
-       */
-      function buildV38Voice16Prompts({
-        baseLabel,          // e.g. "English"
-        langLabel,          // e.g. "Spanish"
-        forLang,            // e.g. "es-AR", "zh-CN", "sv-SE"
-        sIdx,               // 0..6 starting tier index
-        startTier,          // { code, label } e.g. { code: "A1", label: "A1 · Foundations" }
-        goalTier,           // { code, label } e.g. { code: "B1", label: "B1 · Conversational" }
-        narratorName,       // never spoken aloud per voice-16
-        narratorPersona = "", // short persona vibe sentence
-        narratorWhere,      // e.g. "Buenos Aires (Almagro)"
-        narratorCity,       // e.g. "Buenos Aires"
-        narratorActivity,   // current forward scene/setting
-        narratorFacts = [], // short life facts from rituals/ongoingArcs (offered 1 at a time)
-        narratorState = {}, // persisted userFile.languages[lang].narrator
-        usedOpeners = [],   // persisted session opener IDs/hooks already used (never repeat!)
-        usedSettings = [],  // persisted settings/venues already used
-        recentScenes = [],  // recent scene IDs to stay strictly forward past
-        knownPhrases = [],  // phrases already heard/in-play (max 12)
-        freshSeeds = [],    // optional scene-aligned seeds [{ p, m }]
-        world,              // { dayName, timeOfDay }
-        momentDesc,         // listener's current moment (offered on start, resume, and occasionally)
-        beatNum = 0,        // monotonic forward beat counter (0 on session start)
-        isSessionStart = false, // true on first passage of a listening session
-        isSimpler = false,
-        hasResume = false,
-        resumeGap = "",     // e.g. "twenty minutes", "a day"
-        lastTail = "",      // trailing ~60 words of previous passage (plain, no brackets)
-        prevScene = "",
-        shareNudge = 0,     // -0.1 (Lighter) | 0 (Auto) | +0.1 (Heavier)
-        lastShare = null,   // measured L2 word share (0..1) of previous passage, if available
-      }) {
-        const L1 = baseLabel || "English";
-        const L2 = langLabel || "Spanish";
-        const variety = VOICE16_VARIETY_BY_LANG[forLang] || `everyday spoken ${L2}`;
-        const baseBand = v38BandToVoice16Mode(sIdx);
-        const nudgedShare = baseBand.mode === "full" && !(Number(shareNudge) < 0)
-          ? 1.0
-          : Math.max(0.05, Math.min(0.95, Number(baseBand.share) + (Number(shareNudge) || 0)));
-        const band = { ...baseBand, share: nudgedShare };
-        const l2Marked = targetIsMarkedMode(band.mode);
-        const MARKED = l2Marked ? L2 : L1;
-        const OTHER = l2Marked ? L1 : L2;
-        const namesRule = l2Marked
-          ? ` Put every local ${L2} name of a place or person between ⟪ and ⟫ (not ⟦ ⟧) so it is spoken in ${L2} without counting as a new word.`
-          : "";
-
-        const mergedUsedOpeners = [...new Set([
-          ...(Array.isArray(usedOpeners) ? usedOpeners : []),
-          ...(Array.isArray(narratorState?.usedOpeners) ? narratorState.usedOpeners : []),
-        ].map((x) => String(x || "").trim()).filter(Boolean))].slice(-16);
-
-        const mergedUsedSettings = [...new Set([
-          ...(Array.isArray(usedSettings) ? usedSettings : []),
-          ...(Array.isArray(narratorState?.usedSettings) ? narratorState.usedSettings : []),
-          ...(Array.isArray(recentScenes) ? recentScenes : []),
-          ...(Array.isArray(narratorState?.recentScenes) ? narratorState.recentScenes : []),
-        ].map((x) => String(x || "").trim()).filter(Boolean))].slice(-16);
-
-        // Pick a guaranteed fresh opening setting directly from unmerged narratorState
-        const pickedFresh = (isSessionStart || beatNum === 0) && !lastTail
-          ? pickFreshOpeningSetting(forLang, narratorState)
-          : null;
-
-        const activeSetting = pickedFresh
-          ? pickedFresh.setting
-          : (narratorActivity || narratorState?.currentSetting || `out in ${narratorCity}`);
-        const activeWhere = pickedFresh
-          ? `${narratorCity || "Buenos Aires"} (${pickedFresh.area})`
-          : narratorWhere;
-
-        const sysPrompt = [
-          `You are talking live into your phone as you go through your day, off the cuff, to a friend listening in. They cannot answer, so guess out loud and move on. Speak in short, plain sentences with casual spoken linkers — never written prose, literary scene-setting, past-tense summaries, or stacked adjectives. Stay in the present moment, noticing what is right in front of you before mentioning or reacting to it. Time moves forward; never repeat an earlier scene, neighborhood opener, or your situation. Rotate fresh everyday settings and opening angles every session — never reuse any listed used opener or setting. Never greet, introduce yourself, quiz, recap, encourage, sign off, or say your name — launch straight in.`,
-
-          `You are bilingual in ${L1} and ${L2} (${variety}) and know how much ${L2} your friend has. Talking live includes saying how you call things in your ${L2}: you may step out for a beat to offer a phrase and dip back in out loud. For every new ${L2} word or phrase, always put the ${L1} meaning first and then the ${L2} word — never say a new ${L2} word before its ${L1} meaning, and never swap one in bare (even a cognate). Right after introducing each new ${L2} word, use that ${L2} word again straight away in the very next clause or sentence. From then on, never go back to the ${L1} word for it: repeat the ${L2} word on purpose whenever that thing comes up in this stretch or later stretches (letting it grow slightly when natural). Mostly give the word plainly and move on — never invent remarks about a word, and do not announce where words are from unless told. Never reuse any device in one stretch: not the same intro pattern, not the same kind of remark, not the same opener. Never translate a whole sentence or use a colon to present a phrase. Keep every ${L2} phrase natural local speech.`,
-
-          `This is spoken aloud by a speech engine, so inside "passage" write only the words to be spoken, as plain running sentences. Put every ${MARKED} word or phrase between ⟦ and ⟧ every single time, even one you used before.${namesRule} Everything outside brackets is ${OTHER}.`,
-
-          `Stay mid-flow: pick up right where "so far" stops, run about 90 words (never over 110), and always finish your last sentence completely with a period (never trail off mid-sentence), leaving the moment moving forward rather than wrapping up.`,
-
-          `Return ONLY valid JSON with this exact minimal shape: {"passage":"<plain running sentences with ⟦...⟧ and ⟪...⟫>","focus":[{"p":"<introduced or reused ${L2} word/phrase, NEVER place/person names>","m":"<short ${L1} meaning>","role":"new|reinforce"}],"narratorUpdate":{"openerId":"<short-unique-scene-slug>","setting":"<neighborhood + concrete place>","currentScene":"<short-scene-id>","activity":"<what you are doing right now>","openThread":"<trailing moment for the next stretch>","nextScene":"<where your day moves next>"}}.`,
-        ].join("\n\n");
-
-        const safeFacts = (Array.isArray(narratorFacts) ? narratorFacts : [])
-          .filter((f) => f && !(forLang === "es-AR" && /Palermo/i.test(String(f))));
-        const fact = safeFacts.length && beatNum > 0 && beatNum % 3 === 1
-          ? safeFacts[Math.floor(beatNum / 3) % safeFacts.length]
-          : "";
-        const includeTheirs = beatNum === 0 || isSessionStart || hasResume || (beatNum % 12 === 6);
-        const inPlay = knownPhrases.filter(Boolean).slice(0, 12);
-        const sceneNum = Math.max(1, Number(narratorState?.sceneNumber || 0) + (isSimpler ? 0 : 1));
-        const wantPct = Math.round(band.share * 100);
-        const gotPct = lastShare != null && Number.isFinite(Number(lastShare)) ? Math.round(Number(lastShare) * 100) : null;
-        const shareFeedback = band.mode !== "weave" && gotPct != null && Math.abs(gotPct - wantPct) > 8 && !isSimpler
-          ? `Your last stretch came out at about ${gotPct}% ${L2}. This one should be about ${wantPct}%.`
-          : "";
-
-        let eventLine = "";
-        if (isSimpler) {
-          eventLine = `Your friend has just lost the thread. Stay with the same thing you were saying and say it an easier way: shorter sentences, more ${L1} than a moment ago, and only ${L2} words they have already heard from you. Do not translate phrase by phrase and do not comment on doing this. Then keep going.`;
-        } else if (hasResume && resumeGap) {
-          eventLine = `Your friend stepped away for ${resumeGap} and is back in your ear. Notice it in a word or two, then carry on FORWARD from where your day is now (do not restart an earlier scene).`;
-        } else if (beatNum === 0 || isSessionStart) {
-          eventLine = `You are going live mid-activity in a fresh setting (Scene #${sceneNum}). No greeting — launch straight into what is right in front of you.`;
-        }
-
-        const personaBit = String(narratorPersona || "").trim();
-        const userLines = [
-          `Who you are: ${personaBit ? `${personaBit}. ` : ""}You live in ${activeWhere} (${world?.dayName || "today"} ${world?.timeOfDay || "afternoon"}).${narratorName ? ` (Never say your own name.)` : ""}`,
-          fact ? `Something from your own life that may come up once in this stretch, if it fits: ${fact}` : "",
-          includeTheirs && momentDesc
-            ? `What your friend is in the middle of, somewhere else, not where you are: ${momentDesc}. You may touch on it once, in passing${beatNum ? ", and not the way you did before" : ""}.`
-            : "",
-          `Where you are now (Scene #${sceneNum}): ${activeSetting}.${prevScene && !isSimpler ? ` You have already moved past: ${prevScene}.` : ""}`,
-          mergedUsedOpeners.length
-            ? `Used session openers — NEVER open on or repeat any of these: ${mergedUsedOpeners.join(", ")}.`
-            : "",
-          mergedUsedSettings.length
-            ? `Previously visited scenes/settings — stay strictly FORWARD in new spots, never loop back to: ${mergedUsedSettings.join(", ")}.`
-            : "",
-          `Syllabus context (for your calibration only — never mention levels, scales, or lessons aloud): listener is at ${startTier?.code || "A1"} heading toward ${goalTier?.code || "B1"} (${band.mode}, ~${wantPct}% ${L2}).`,
-          `How you mix: ${voice16MixRule(band, L1, L2)}`,
-          shareFeedback,
-          band.mode === "weave" && beatNum % 3 === 0 && !isSimpler
-            ? `Once in this stretch you may name your city or country when offering a word (inside ⟪ ⟫).`
-            : "",
-          inPlay.length && l2Marked
-            ? `Your friend already knows: ${inPlay.map((p) => `⟦${p}⟧`).join(", ")}. Keep weaving these back in on their own in brackets throughout this stretch — never explain them again and never fall back to ${L1} for any of them.`
-            : "",
-          freshSeeds.length && !isSimpler
-            ? `Optional everyday objects/words fitting this band (use only if naturally right in front of you; ignore any that do not fit): ${freshSeeds.slice(0, 4).map((c) => `${c.m} → ${c.p}`).join("; ")}.`
-            : "",
-          eventLine,
-          lastTail ? `So far: "…${lastTail}"` : "So far: (nothing yet)",
-        ].filter(Boolean);
-
-        return {
-          sysPrompt,
-          userPrompt: userLines.join("\n"),
-          mode: band.mode,
-          wantShare: band.share,
-          pickedFreshSetting: pickedFresh,
-          sceneNumber: sceneNum,
-        };
-      }
-
-      /**
-       * Drop-in parser for runBeatCall():
-       * Converts a voice-16 passage containing ⟦ ⟧ (vocab) and ⟪ ⟫ (local place/person names)
-       * directly into v38's native span tuples: [loc, text, opts].
-       */
-      function parseBracketedPassageToSpans(passage, baseTag = "en", forLang = "es-AR", mode = "weave") {
-        const raw = String(passage || "").trim();
-        if (!raw) return [];
-        const l2Marked = targetIsMarkedMode(mode);
-        const bTag = baseTag || "en";
-        const out = [];
-
-        for (const tok of raw.split(/(⟦[^⟧]*⟧|⟪[^⟫]*⟫)/)) {
-          if (!tok || !tok.trim()) continue;
-          if ((tok.startsWith("⟦") && tok.endsWith("⟧")) || (tok.startsWith("⟪") && tok.endsWith("⟫"))) {
-            const isName = tok.startsWith("⟪");
-            const inner = tok.slice(1, -1).trim();
-            if (!inner) continue;
-            const loc = isName ? forLang : (l2Marked ? forLang : bTag);
-            out.push([loc, inner, isName ? { inline: true, isName: true } : { inline: true }]);
-          } else {
-            const outerLoc = l2Marked ? bTag : forLang;
-            const clean = tok.replace(/\s+/g, " ").trim();
-            if (!clean) continue;
-            const lead = clean.match(/^([,.;:!?—–)\]]+)\s*(.*)$/);
-            if (lead && out.length) {
-              out[out.length - 1][1] = out[out.length - 1][1] + lead[1];
-              const rest = lead[2].trim();
-              if (rest) out.push([outerLoc, rest, { inline: true }]);
-            } else {
-              out.push([outerLoc, clean, { inline: true }]);
-            }
-          }
-        }
-        return out;
-      }
-
-
-      const activeFreshAreaByLang = {};
       const $ = (id) => document.getElementById(id);
       const player = $("player");
       const deck = $("deck");
@@ -1750,25 +1126,6 @@
       const EXTRA_LANGS_KEY = "ls_v7_extra_langs";
       const USER_FILE_KEY = "ls_skeleton_key_v1";
       const RATES = [1, 1.15, 0.85];
-      let shareNudge = 0; // -0.1 (Lighter) | 0 (Auto) | +0.1 (Heavier)
-      let appliedGenSettings = null;
-      let regenState = "idle";
-      let lastVocabUndo = null;
-      let vocabUndoTimer = null;
-
-      // v39 freshness wrapper: ensure template engine (skeleton-key.js) uses the active fresh neighborhood area instead of hardcoded Palermo
-      if (window.LS_NARRATOR_WORLD && typeof window.LS_NARRATOR_WORLD.getPersona === "function" && !window.LS_NARRATOR_WORLD._v39Wrapped) {
-        const _origGetPersona = window.LS_NARRATOR_WORLD.getPersona.bind(window.LS_NARRATOR_WORLD);
-        window.LS_NARRATOR_WORLD.getPersona = function (forLangCode) {
-          const p = _origGetPersona(forLangCode);
-          if (!p || typeof p !== "object") return p;
-          const code = String(forLangCode || "es-AR").trim() || "es-AR";
-          const freshArea = activeFreshAreaByLang[code] || (code === "es-AR" && p.area === "Palermo" ? pickFreshOpeningSetting(code, {}).area : "");
-          if (freshArea) return { ...p, area: freshArea };
-          return p;
-        };
-        window.LS_NARRATOR_WORLD._v39Wrapped = true;
-      }
 
       // Language-native proficiency scales (7 tiers each, honest listening-hour benchmarks)
       const PROF_SCALES = {
@@ -2074,7 +1431,6 @@
         const out = {};
         if (raw.slow === true) out.slow = true;
         if (raw.inline === true) out.inline = true;
-        if (raw.isName === true) out.isName = true;
         const pa = Number(raw.pauseAfter);
         if (Number.isFinite(pa) && pa > 0) out.pauseAfter = Math.round(pa);
         const tb = Number(raw.thinkBefore);
@@ -2200,7 +1556,7 @@
         }
         return out;
       }
-      function isPingPongTranslation(spans, baseTag = "en", ppOpts = {}) {
+      function isPingPongTranslation(spans, baseTag = "en") {
         if (!Array.isArray(spans) || spans.length < 4) return false;
         const bLow = String(baseTag || "en").toLowerCase();
         const isBaseLoc = (loc) => {
@@ -2236,8 +1592,6 @@
         ];
         let flashcardHits = 0;
         let backToBackTargetEchoes = 0;
-        const echoesByKey = new Map();
-        let maxSameEcho = 0;
         for (let i = 0; i < spans.length; i++) {
           const [loc, txt, spOpts] = spans[i] || [];
           const s = String(txt || "").trim();
@@ -2250,13 +1604,10 @@
             const isMentalRecall = Number(spOpts?.thinkBefore || 0) >= 800;
             if (!isMentalRecall && prevTarget && prevTarget === curTarget && midBaseLen <= 48) {
               backToBackTargetEchoes++;
-              const ec = (echoesByKey.get(curTarget) || 0) + 1;
-              echoesByKey.set(curTarget, ec);
-              if (ec > maxSameEcho) maxSameEcho = ec;
             }
           }
         }
-        if (flashcardHits >= 2 || (!ppOpts.allowImmediateReuse && backToBackTargetEchoes >= 2) || (ppOpts.allowImmediateReuse && maxSameEcho >= 2)) return true;
+        if (flashcardHits >= 2 || backToBackTargetEchoes >= 2) return true;
 
         // 2. Detect alternating 1:1 parallel translation (3+ word sentences OR comma-chained clauses of similar scale)
         //    while accepting genuine forward-moving bilingual companion turns where base spans add commentary/context!
@@ -2321,9 +1672,9 @@
         return false;
       }
       function isValidAiPartSpans(spans, otherParts = [], opts = {}) {
-        if (!Array.isArray(spans) || spans.length < 2) return false;
-        if (totalSpanChars(spans) < 240) return false;
-        if (isPingPongTranslation(spans, opts.baseTag || "en", opts)) return false;
+        if (!Array.isArray(spans) || spans.length < 6) return false;
+        if (totalSpanChars(spans) < 480) return false;
+        if (isPingPongTranslation(spans, opts.baseTag || "en")) return false;
         if (hasLessonCliche(spans, opts.baseTag || "en")) return false;
         for (const other of otherParts) {
           if (partsTooSimilar(spans, other)) return false;
@@ -2352,17 +1703,16 @@
           const kept = arr.filter((ch) => {
             if (!ch || !Array.isArray(ch.tracks) || !ch.tracks.length) return false;
             return ch.tracks.every((t) => {
-              const ppOpt = { allowImmediateReuse: ch.writer === "voice-16" };
               const lv0 = t?.levels?.[0] || t?.levels?.["0"] || [];
-              if (lv0.length < 2 || totalSpanChars(lv0) < 240) return false;
-              if (isPingPongTranslation(lv0, "en", ppOpt) || hasLessonCliche(lv0, "en")) return false;
+              if (lv0.length < 6 || totalSpanChars(lv0) < 480) return false;
+              if (isPingPongTranslation(lv0, "en") || hasLessonCliche(lv0, "en")) return false;
               const lv1 = t?.levels?.[1] || t?.levels?.["1"];
               const lv2 = t?.levels?.[2] || t?.levels?.["2"];
               if (Array.isArray(lv1) && lv1.length) {
-                if (lv1.length < 2 || totalSpanChars(lv1) < 240 || partsTooSimilar(lv0, lv1) || isPingPongTranslation(lv1, "en", ppOpt) || hasLessonCliche(lv1, "en")) return false;
+                if (lv1.length < 6 || totalSpanChars(lv1) < 480 || partsTooSimilar(lv0, lv1) || isPingPongTranslation(lv1, "en") || hasLessonCliche(lv1, "en")) return false;
               }
               if (Array.isArray(lv2) && lv2.length) {
-                if (lv2.length < 2 || totalSpanChars(lv2) < 240 || partsTooSimilar(lv0, lv2) || isPingPongTranslation(lv2, "en", ppOpt) || hasLessonCliche(lv2, "en")) return false;
+                if (lv2.length < 6 || totalSpanChars(lv2) < 480 || partsTooSimilar(lv0, lv2) || isPingPongTranslation(lv2, "en") || hasLessonCliche(lv2, "en")) return false;
               }
               return true;
             });
@@ -2679,30 +2029,8 @@
 
         const deckList = [];
         if (!hasSecond && !nonEnBase) {
-          const pk = pickFreshOpeningSetting(l, getNarratorStateFor(l));
-          if (pk && pk.area) activeFreshAreaByLang[l] = pk.area;
-          const profFresh = userFile ? ensureUserLangProfile(userFile, l) : null;
-          if (profFresh && profFresh.stream && profFresh.stream.interruptedAt) {
-            profFresh.stream.interruptedAt = null;
-          }
-          const narrO = profFresh && profFresh.narrator && typeof profFresh.narrator === "object" ? profFresh.narrator : null;
-          const savedRecentO = narrO ? narrO.recentScenes : null;
-          if (narrO) {
-            const stripO = (x) => String(x || "").trim().replace(/^[a-z]{2}-[A-Z]{2}:/, "");
-            const seenO = new Set();
-            narrO.recentScenes = [...(Array.isArray(narrO.openerScenes) ? narrO.openerScenes : []), ...(Array.isArray(savedRecentO) ? savedRecentO : [])]
-              .map(stripO).filter((x) => x && !seenO.has(x) && seenO.add(x)).slice(0, 8);
-          }
           const beat0 = compileScaffoldForBand(l, pIdx, "none", 0, []);
-          if (narrO) narrO.recentScenes = savedRecentO;
           if (beat0 && beat0.tracks && beat0.tracks.length) {
-            beat0._pickedFreshSetting = pk || null;
-            if (pk && beat0.narratorUpdate) {
-              beat0.narratorUpdate.area = pk.area;
-              beat0.narratorUpdate.setting = pk.setting;
-              beat0.narratorUpdate.openerId = pk.id;
-              beat0.narratorUpdate.settingId = pk.id;
-            }
             deckList.push(beat0);
           }
         }
@@ -2919,18 +2247,6 @@
           : remaining.map(([c, s]) => `<option value="${c}">${htmlEsc(s.label)} (${c} · ${s.scale})</option>`).join("") +
             `<option value="__custom__">Custom locale…</option>`;
         $("custom-lang-box").style.display = !atMax && $("add-lang-select").value === "__custom__" ? "grid" : "none";
-        syncLangSwitcher();
-      }
-
-      function syncLangSwitcher() {
-        const box = $("lang-switcher");
-        const sel = $("lang-select");
-        if (!box || !sel) return;
-        box.innerHTML = [...sel.options].map((o) =>
-          `<button type="button" role="tab" data-switch-lang="${htmlEsc(o.value)}" aria-selected="${o.value === lang}">${htmlEsc(o.value)}</button>`
-        ).join("");
-        const vTag = $("vocab-lang-tag");
-        if (vTag) vTag.textContent = lang;
       }
 
       function renderStartOptions(selectEl, forLang) {
@@ -3125,15 +2441,7 @@
           $("llm-key").value = c.llmKey || old6.llmKey || "";
           $("llm-model").value = c.llmModel || "openai/gpt-4o-mini";
           aiModeEnabled = c.aiModeEnabled !== undefined ? Boolean(c.aiModeEnabled) : true;
-          if ([0, 1, 2].includes(Number(c.rateIdx))) rateIdx = Number(c.rateIdx);
-          if ([-0.1, 0, 0.1].includes(Number(c.shareNudge))) shareNudge = Number(c.shareNudge);
           $("tts-mode").value = ttsMode;
-          if ($("speed-seg")) {
-            $("speed-seg").querySelectorAll("[data-rate-idx]").forEach((x) => x.classList.toggle("active", Number(x.dataset.rateIdx) === rateIdx));
-          }
-          if ($("share-nudge")) {
-            $("share-nudge").querySelectorAll("[data-share]").forEach((x) => x.classList.toggle("active", Number(x.dataset.share) === shareNudge));
-          }
           renderLanguageSelectors();
           renderVoiceToggle();
           renderProfOptions();
@@ -3178,12 +2486,6 @@
           count: Math.max(Number(cur.count || 0), Number(inc.count || 0)),
           maxLevel: Math.max(Number(cur.maxLevel || 0), Number(inc.maxLevel || 0)),
           status,
-          firstHeardAt: (() => {
-            const cF = Date.parse(cur.firstHeardAt || "");
-            const iF = Date.parse(inc.firstHeardAt || "");
-            if (Number.isFinite(cF) && Number.isFinite(iF)) return cF <= iF ? cur.firstHeardAt : inc.firstHeardAt;
-            return cur.firstHeardAt || inc.firstHeardAt || undefined;
-          })(),
           lastHeardAt: incHeard > curHeard ? inc.lastHeardAt : (cur.lastHeardAt || inc.lastHeardAt || ""),
           fromTitle: cur.fromTitle || inc.fromTitle || "",
           needsReview: Boolean(cur.needsReview || inc.needsReview) && status !== "known",
@@ -3268,12 +2570,8 @@
         const signed = isSignedInCloud();
         $("acct-signed-view").style.display = signed ? "flex" : "none";
         $("acct-form-view").style.display = signed ? "none" : "flex";
-        $("acct-badge").textContent = (signed ? `@${userId} · Synced` : activeBackendUrl() ? "Sign in" : "Cloud ready") + " ▾";
+        $("acct-badge").textContent = (signed ? `@${userId}` : activeBackendUrl() ? "Sign in" : "Cloud ready") + " ▾";
         $("acct-signed-label").textContent = `Signed in as @${userId} · Cloud synced`;
-        const topBtn = $("top-signin-btn");
-        const topLbl = $("top-signin-label");
-        if (topBtn) topBtn.classList.toggle("signed", signed);
-        if (topLbl) topLbl.textContent = signed ? `@${userId}` : "Sign in";
         const hasByok = Boolean($("az-key").value.trim() || $("llm-key").value.trim() || $("gh-token").value.trim());
         $("byok-state").textContent = hasByok ? "Keys active ▾" : "Optional ▾";
       }
@@ -3369,7 +2667,6 @@
         const srv = activeBackendUrl();
         if (!srv) {
           setAcctMsg("Cloud backend not linked yet — paste Backend URL in Advanced below, or ask me to deploy the Worker.", true);
-          if ($("setup-drawer")) $("setup-drawer").open = true;
           $("byok-drawer").open = true;
           return;
         }
@@ -3402,7 +2699,6 @@
           void checkCloudHealth();
           setSyncPill(`Cloud (@${userId})`, true);
           setAcctMsg("Signed in — history, memory & audio now sync automatically.", false);
-          if ($("acct-modal")) $("acct-modal").classList.remove("open");
           retryPendingQueue();
         } catch (err) {
           setAcctMsg(`Network error: ${err.message}`, true);
@@ -3415,7 +2711,6 @@
         renderAccountUI();
         setSyncPill("Local only", false);
         setAcctMsg("Signed out.", false);
-        if ($("acct-modal")) $("acct-modal").classList.remove("open");
       }
 
       function saveCfg() {
@@ -3432,8 +2727,6 @@
           llmKey: $("llm-key").value.trim(),
           llmModel: $("llm-model").value,
           aiModeEnabled,
-          rateIdx,
-          shareNudge,
         });
       }
       loadCfg();
@@ -3447,7 +2740,7 @@
       let lastUserFileSyncAt = 0;
 
       const DEFAULT_NARRATOR_CITIES = {
-        "es-AR": { city: "Buenos Aires", area: "Almagro" },
+        "es-AR": { city: "Buenos Aires", area: "Palermo" },
         "es-ES": { city: "Madrid", area: "Malasana" },
         "es-MX": { city: "Mexico City", area: "Roma Norte" },
         "fr-FR": { city: "Lyon", area: "Croix-Rousse" },
@@ -3511,35 +2804,19 @@
         const lifeRaw = Array.isArray(slNarr.lifeLog) && slNarr.lifeLog.length
           ? slNarr.lifeLog
           : (Array.isArray(ufNarr.lifeLog) ? ufNarr.lifeLog : []);
-        const pickRealArea = (...vals) => {
-          for (const v of vals) {
-            const s = String(v || "").trim();
-            if (!s || s === "my neighborhood" || (forLang === "es-AR" && s === "Palermo")) continue;
-            return s;
-          }
-          return activeFreshAreaByLang[forLang] || "";
-        };
         return {
           personaName: String(slNarr.personaName || ufNarr.personaName || fullPersona.name || "").trim(),
           vibe: String(slNarr.vibe || fullPersona.vibe || "").trim(),
           rituals: Array.isArray(slNarr.rituals) && slNarr.rituals.length ? slNarr.rituals : (Array.isArray(fullPersona.rituals) ? fullPersona.rituals : []),
           ongoingArcs: Array.isArray(slNarr.ongoingArcs) && slNarr.ongoingArcs.length ? slNarr.ongoingArcs : (Array.isArray(fullPersona.ongoingArcs) ? fullPersona.ongoingArcs : []),
           city: String(slNarr.city || ufNarr.city || fullPersona.city || persona.city || "the neighborhood").trim(),
-          area: pickRealArea(ufNarr.area, slNarr.area, activeFreshAreaByLang[forLang], fullPersona.area, persona.area, persona.neighborhood),
+          area: String(slNarr.area || ufNarr.area || fullPersona.area || persona.area || persona.neighborhood || "").trim(),
           currentScene: String(slNarr.currentScene || ufNarr.currentScene || "").trim(),
-          currentSetting: String(ufNarr.currentSetting || slNarr.currentSetting || ufNarr.activity || "").trim(),
           activity: String(slNarr.activity || ufNarr.activity || "").trim(),
           openThread: String(slNarr.openThread || ufNarr.openThread || "").trim(),
           nextSceneId: String(slNarr.nextSceneId || ufNarr.nextSceneId || "").trim(),
           recentScenes: recentRaw.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 10),
           lifeLog: lifeRaw.map((x) => String(x || "").trim()).filter(Boolean).slice(-8),
-          sceneNumber: Math.max(0, Number(ufNarr.sceneNumber || slNarr.sceneNumber || 0)),
-          beatCounter: Math.max(0, Number(ufNarr.beatCounter || slNarr.beatCounter || 0)),
-          usedOpeners: Array.isArray(ufNarr.usedOpeners) ? ufNarr.usedOpeners.slice(-24) : [],
-          usedSettings: Array.isArray(ufNarr.usedSettings) ? ufNarr.usedSettings.slice(-24) : [],
-          openerScenes: Array.isArray(ufNarr.openerScenes) ? ufNarr.openerScenes.slice(0, 6) : [],
-          lastChangedSummary: String(ufNarr.lastChangedSummary || "").trim(),
-          lastUpdatedAt: String(ufNarr.lastUpdatedAt || "").trim(),
         };
       }
 
@@ -3552,15 +2829,7 @@
         const nu = (narratorUpdate && typeof narratorUpdate === "object") ? narratorUpdate : null;
         const nextPersonaName = String(nu?.personaName || cur.personaName || fullPersona.name || "").trim().slice(0, 40);
         const nextCity = String(nu?.city || cur.city || fullPersona.city || persona.city || "").trim();
-        const cleanMergeArea = (...vals) => {
-          for (const v of vals) {
-            const s = String(v || "").trim();
-            if (!s || s === "my neighborhood" || (forLang === "es-AR" && s === "Palermo")) continue;
-            return s;
-          }
-          return activeFreshAreaByLang[forLang] || "";
-        };
-        const nextArea = cleanMergeArea(nu?.area, cur.area, activeFreshAreaByLang[forLang], fullPersona.area, persona.area, persona.neighborhood);
+        const nextArea = String(nu?.area || cur.area || fullPersona.area || persona.area || persona.neighborhood || "").trim();
         const nextScene = String(nu?.currentScene || cur.currentScene || "").trim();
         const nextActivity = String(nu?.activity || cur.activity || "").trim();
         const nextOpenThread = String(nu?.openThread || cur.openThread || "").trim();
@@ -3590,7 +2859,6 @@
           nextLog.push(clean);
         }
         prof.narrator = {
-          ...cur, // v39: preserve sceneNumber, beatCounter, usedOpeners, usedSettings, lastChangedSummary, currentSetting, lastUpdatedAt
           personaName: nextPersonaName,
           city: nextCity,
           area: nextArea,
@@ -3653,7 +2921,7 @@
             vocab: {},
             narrator: {
               city: String(persona.city || "").trim(),
-              area: String(pickFreshOpeningSetting(forLang, {}).area || persona.area || persona.neighborhood || "").trim(),
+              area: String(persona.area || persona.neighborhood || "").trim(),
               currentScene: "",
               activity: "",
               openThread: "",
@@ -4217,15 +3485,11 @@
             const mergedRecent = [...new Set([...rRecent, ...lRecent].filter(Boolean))].slice(0, 10);
             const rTs = Date.parse(rStream?.interruptedAt || remoteUf.updatedAt || 0) || 0;
             const lTs = Date.parse(lStream?.interruptedAt || userFile?.updatedAt || 0) || 0;
-            const mergedOpeners = [...new Set([...(Array.isArray(lNarr.usedOpeners) ? lNarr.usedOpeners : []), ...(Array.isArray(rNarr.usedOpeners) ? rNarr.usedOpeners : [])].filter(Boolean))].slice(-24);
-            const mergedSettings = [...new Set([...(Array.isArray(lNarr.usedSettings) ? lNarr.usedSettings : []), ...(Array.isArray(rNarr.usedSettings) ? rNarr.usedSettings : [])].filter(Boolean))].slice(-24);
-            const maxSceneNum = Math.max(Number(lNarr.sceneNumber || 0), Number(rNarr.sceneNumber || 0));
-            const maxBeatCnt = Math.max(Number(lNarr.beatCounter || 0), Number(rNarr.beatCounter || 0));
             if (rTs > lTs || (!lNarr.currentScene && rNarr.currentScene)) {
-              lProf.narrator = { ...lNarr, ...rNarr, recentScenes: mergedRecent, usedOpeners: mergedOpeners, usedSettings: mergedSettings, sceneNumber: maxSceneNum, beatCounter: maxBeatCnt };
+              lProf.narrator = { ...lNarr, ...rNarr, recentScenes: mergedRecent };
               changed = true;
-            } else if (mergedRecent.length > lRecent.length || mergedSettings.length > (lNarr.usedSettings?.length || 0)) {
-              lProf.narrator = { ...lNarr, recentScenes: mergedRecent, usedOpeners: mergedOpeners, usedSettings: mergedSettings, sceneNumber: maxSceneNum, beatCounter: maxBeatCnt };
+            } else if (mergedRecent.length > lRecent.length) {
+              lProf.narrator = { ...lNarr, recentScenes: mergedRecent };
               changed = true;
             }
           }
@@ -4871,52 +4135,39 @@
         const narratorRituals = Array.isArray(narrator.rituals) ? narrator.rituals : [];
         const narratorArcs = Array.isArray(narrator.ongoingArcs) ? narrator.ongoingArcs : [];
         const narratorLifeLog = Array.isArray(narrator.lifeLog) ? narrator.lifeLog : [];
-        // Measure L2 word share of previous beat for non-weave calibration feedback (prompt-json#7)
-        let prevMeasuredShare = null;
-        if (Array.isArray(prevSpans) && prevSpans.length) {
-          let totW = 0, tgtW = 0;
-          for (const sp of prevSpans) {
-            const w = String(sp?.[1] || "").trim().split(/\s+/).filter(Boolean).length;
-            totW += w;
-            if (sp?.[0] && sp[0] !== baseTag && sp[0] !== baseLang) tgtW += w;
-          }
-          if (totW > 0) prevMeasuredShare = tgtW / totW;
-        }
-        const v16 = buildV38Voice16Prompts({
-          baseLabel,
-          langLabel,
-          forLang,
-          sIdx,
-          startTier,
-          goalTier,
-          narratorName,
-          narratorPersona: narratorVibe,
-          narratorWhere,
-          narratorCity,
-          narratorActivity,
-          narratorFacts: [...narratorRituals, ...narratorArcs].filter((f) => !/Palermo/i.test(String(f || ""))),
-          narratorState: narrator,
-          usedOpeners: narrator.usedOpeners || [],
-          usedSettings: narrator.usedSettings || [],
-          recentScenes: narratorRecentScenes,
-          knownPhrases: knownToOpenWith,
-          freshSeeds: verifiedChunks,
-          world,
-          momentDesc,
-          beatNum,
-          isSessionStart: beatNum === 0,
-          hasResume,
-          resumeGap: "",
-          lastTail: beatNum > 0 ? String(lastThought || "").replace(/[⟦⟧⟪⟫]/g, "").split(/\s+/).slice(-60).join(" ") : "",
-          prevScene: narratorCurrentScene,
-          shareNudge,
-          lastShare: prevMeasuredShare,
-        });
-        if (v16.pickedFreshSetting && v16.pickedFreshSetting.area) {
-          activeFreshAreaByLang[forLang] = v16.pickedFreshSetting.area;
-        }
-        const sysPrompt = v16.sysPrompt;
-        const userPrompt = v16.userPrompt;
+        const sysPrompt = [
+          `PERSONA: You are NOT a language teacher, tutor, app, or lesson host. You are ${narratorName ? `${narratorName}, ` : ""}a real, grounded, observant friend actually living in ${narratorWhere}${narratorVibe ? ` (${narratorVibe})` : ""}.${narratorRituals.length ? ` Your real daily rituals include: ${narratorRituals.join("; ")}.` : ""}${narratorArcs.length ? ` Ongoing threads in your life right now: ${narratorArcs.join("; ")}.` : ""} When the listener hits Play, they are literally interrupting your real ${world.timeOfDay} (${narratorActivity || "going about your day"}). Turn your attention warmly to them and just MEANDER through what you are seeing, touching, noticing, and thinking right now in ${narratorCity}.`,
+          `MEANDERING STREAM (ZERO RIGIDITY!): Do NOT follow a fixed lesson structure! Stay inside ONE continuous, unfolding physical moment — noticing tiny sensory details around you (your empty cup, catching the barista's eye, watching her nod and turn back to the espresso machine, setting your cup down on the table, glancing over at someone reading a green-covered book or hunched over a laptop, watching a dog trot past the window). Let 40-50% of your sentences breathe in pure, relaxed sensory ${baseLabel} storytelling with ZERO vocab insertions so it feels like a real friend rambling on a voice note!`,
+          `NATURAL INLINE CODE-SWITCHING (ZERO VOCAB-INSERTION METRONOME!): NEVER translate every single noun in every clause, NEVER write awkward colon flashcards ("...so I smile and say: Otra taza."), and NEVER use robotic teacher comments ("awesome everyday word", "super handy verb", "great sensory word"). Instead, focus on just 5-7 sticky concrete ${langLabel} words/phrases for the whole beat and mix how they enter naturally: target-first with a casual echo ("pushed open the door of [el kiosco], the little corner shop down the block"), pure zero-gloss callbacks once heard ("I lift [mi taza] an inch off the saucer"), quoted thoughts ("in a way that says, [otra taza, por favor]."), and at most ONE spontaneous human aside on a fun slightly more advanced word ("oh, by the way, to nod is [asentir], bit of a fancier word, always liked that one").`,
+          `EYES-FREE AUDIO: The listener has AirPods in and their phone in their pocket (no screen). Talk strictly for the ear like a relaxed friend hanging out.`,
+          beatNum === 0
+            ? (hasResume
+                ? `ONE CONTINUOUS STREAM (BEAT 0 — RESUMING): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : ""}), then pick right back up mid-moment in ${narratorCity} around "${String(narratorOpenThread || promptSlice?.resumeContext?.threadSummary || narratorActivity || "where we left off").slice(0, 170)}" while nodding casually to their ${world.dayName} ${world.timeOfDay} (${momentDesc}). NEVER start with "Oh hey, good timing" — vary every opening naturally!`
+                : `ONE CONTINUOUS STREAM (BEAT 0 — FRESH): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : `, "pauseAfter": 420`}), then drop straight mid-moment into ONE vivid physical scene happening around you in ${narratorCity} right now (never start with "Oh hey, good timing"!) and glance at their moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).`)
+            : `ONE CONTINUOUS STREAM (BEAT #${beatNum + 1} — ZERO GREETING!): ZERO greeting! ZERO "buenas noches", "hola", or "hey welcome back"! Pick up 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 220)}") right mid-meander as one uninterrupted friend talking.`,
+          `END OF EVERY BEAT (ZERO FAKE ENDINGS!): NEVER wrap up! NEVER say "I'm right here", "no rush at all", "staying right with you", "easy pace", "goodbye", or "see you next time"! End naturally mid-moment by noticing what happens next or wandering into the next room/block (narratorUpdate.openThread), so the next beat continues effortlessly 0.1 seconds later.`,
+          `HARD ANTI-LESSON & ANTI-SLOP BANS: ZERO quiz questions ("How would you say...?"), ZERO colon-flashcard setups ("...so I smile and say: X"), ZERO announcements ("today we're learning", "two relaxed phrases", "keep X close for casual chat", "everyday anchor", "everyday staple", "pull back", "grammar note", "conjugation", "textbook", "listening groove", "Number one", "Listen and repeat", "Solid work today!", "awesome everyday word", "super handy verb", "neat little sound word"). ZERO ping-pong parallel translation (NEVER say a full sentence in ${langLabel} and repeat the exact same full sentence in ${baseLabel}), and ZERO 3rd-person stories about Sam/Maya/Leo/Clara! Almost ZERO exclamation marks.`,
+          narratorCurrentScene ? `CURRENT NARRATOR SCENE: ${narratorCurrentScene}${narratorActivity ? ` (${narratorActivity})` : ""}.` : "",
+          narratorRecentScenes.length ? `RECENT SCENES ALREADY LIVED (advance your day naturally, do NOT repeat): ${narratorRecentScenes.slice(0, 6).join(", ")}.` : "",
+          narratorLifeLog.length ? `MULTI-DAY LIFE MEMORY (you remember living these recently — drift naturally without repeating verbatim): ${narratorLifeLog.slice(-5).join(" | ")}.` : "",
+          recentTopics.length ? `AVOID REPEATING RECENT TOPICS ALREADY COVERED: ${recentTopics.slice(-4).join(" | ")}.` : "",
+          densityRule,
+          `FRESH VOCAB SEEDS (use whatever fits your current physical scene naturally OR pick brand-new concrete objects/actions right in front of you in ${narratorCity} — NEVER re-explain already-mastered words, just drop mastered words casually inline!): ${chunkSpecText}.`,
+          isThreeLang
+            ? `TRILINGUAL HANGOUT: Use "lang": "${forLang}" for ${langLabel} turns and "lang": "${forBridge}" for ${bLabel} turns (at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) with fresh ${bLabel} concepts (${chunk2SpecText}). NEVER translate the same sentence across languages.`
+            : "",
+          `STRICT NATIVE PRONUNCIATION SPLIT: NEVER put ANY ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words inside a "${baseTag}" turn! Every single target word or phrase MUST be its own "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turn so the single-voice multilingual engine switches phonetics seamlessly mid-breath. Mark mid-sentence inline weaves with "inline": true (rendered inside ONE unbroken <voice> element!), and keep clean sentence punctuation right on continuation turns. ZERO double hyphens ("--"), ZERO literal "[think]" or "[pause]" text in "say".`,
+          `Return ONLY valid JSON matching this exact schema: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what you are doing right now","openThread":"the open conversational thread the next beat picks up 0.1s later"},"threadSummary":"1-sentence memory of what happened","stepInArc":"anchor|deepen|combine|advance","focus":[{"p":"target phrase","m":"short ${baseLabel} meaning","role":"new|reinforce"}],"turns":[{"lang":"${forLang}","say":"...","pauseAfter":420},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","inline":true},{"lang":"${baseTag}","say":"..."}]} with 16 to 30 flowing meandering turns (~2-3 minutes of relaxed eyes-free audio).`,
+        ].filter(Boolean).join(" ");
+
+        const userPrompt = [
+          `Skeleton Key v2 Context JSON: ${JSON.stringify(promptSlice)}`,
+          momentTopic ? `Listener note right now: "${momentTopic}". React naturally to what they're up to!` : "",
+          `Target: ${langLabel} (${startTier.code}→${goalTier.code})${isThreeLang ? ` + ${bLabel}` : ""} · Your location: ${narratorWhere}.`,
+          beatNum > 0
+            ? `Continue 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 180)}") with ZERO greeting — just keep meandering naturally through what you see and notice, and leave the end open mid-moment.`
+            : `Drop straight into ONE vivid real moment of your ${world.timeOfDay} in ${narratorCity}, let your thoughts meander naturally with inline "inline": true target weaves, organic reuse, and 1 playful bonus-word tangent, NEVER do rigid flashcards or quiz slots, NEVER ping-pong translate full sentences, and leave the end open mid-moment.`,
+        ].filter(Boolean).join(" ");
 
         async function runBeatCall(extraNote = "") {
           const parsed = await postAiJson([
@@ -4925,11 +4176,7 @@
           ], 3000);
           let spans = [];
           const rawTurns = Array.isArray(parsed?.turns) ? parsed.turns : [];
-          if (typeof parsed?.passage === "string" && parsed.passage.trim()) {
-            spans = normSpans(parseBracketedPassageToSpans(parsed.passage, baseTag, forLang, v16.mode));
-          }
-          const fromPassage = spans.length > 0;
-          if (!spans.length && rawTurns.length) {
+          if (rawTurns.length) {
             spans = normSpans(normTurnsToSpans(rawTurns, baseTag, forLang, isThreeLang ? forBridge : ""));
           }
           if (!spans.length && Array.isArray(parsed?.thoughts) && parsed.thoughts.length) {
@@ -4938,17 +4185,9 @@
           if (!spans.length) {
             spans = normSpans(parsed?.spans || parsed?.levels?.["0"] || parsed?.levels?.[0]);
           }
-          const nameKeys = new Set(
-            spans
-              .filter((s) => s[2] && s[2].isName)
-              .map((s) => normVocabKey(String(s[1] || "").replace(/[.,;:!?]+$/, "")))
-              .filter(Boolean)
-          );
-          const rawChunks = (
-            Array.isArray(parsed?.focus) && parsed.focus.length
-              ? parsed.focus
-              : (Array.isArray(parsed?.chunks) ? parsed.chunks : [])
-          ).filter((c) => !nameKeys.has(normVocabKey(String(c?.p || ""))));
+          const rawChunks = Array.isArray(parsed?.focus) && parsed.focus.length
+            ? parsed.focus
+            : (Array.isArray(parsed?.chunks) ? parsed.chunks : []);
           const threadSummary = typeof parsed?.threadSummary === "string" ? parsed.threadSummary.trim() : "";
           const stepInArc = ["anchor", "deepen", "combine", "advance"].includes(parsed?.stepInArc)
             ? parsed.stepInArc
@@ -4959,30 +4198,14 @@
           const rawNarr = (parsed?.narratorUpdate && typeof parsed.narratorUpdate === "object") ? parsed.narratorUpdate : null;
           const narratorUpdate = rawNarr ? {
             city: (typeof rawNarr.city === "string" && rawNarr.city.trim()) ? rawNarr.city.trim() : narratorCity,
-            area: (typeof rawNarr.area === "string" && rawNarr.area.trim()) ? rawNarr.area.trim() : (v16.pickedFreshSetting?.area || narratorArea),
+            area: (typeof rawNarr.area === "string" && rawNarr.area.trim()) ? rawNarr.area.trim() : narratorArea,
             currentScene: typeof rawNarr.currentScene === "string" ? rawNarr.currentScene.trim() : "",
             activity: typeof rawNarr.activity === "string" ? rawNarr.activity.trim() : "",
             openThread: typeof rawNarr.openThread === "string" ? rawNarr.openThread.trim() : "",
-            nextSceneId: (typeof rawNarr.nextSceneId === "string" && rawNarr.nextSceneId.trim())
-              ? rawNarr.nextSceneId.trim()
-              : (typeof rawNarr.nextScene === "string" ? rawNarr.nextScene.trim() : ""),
-            openerId: (v16.pickedFreshSetting?.id) || (typeof rawNarr.openerId === "string" ? rawNarr.openerId.trim() : ""),
-            setting: (typeof rawNarr.setting === "string" && rawNarr.setting.trim()) ? rawNarr.setting.trim() : (v16.pickedFreshSetting?.setting || ""),
-            settingId: v16.pickedFreshSetting?.id || "",
-          } : (v16.pickedFreshSetting ? {
-            city: narratorCity,
-            area: v16.pickedFreshSetting.area,
-            currentScene: v16.pickedFreshSetting.id,
-            activity: v16.pickedFreshSetting.setting,
-            openThread: "",
-            nextSceneId: "",
-            openerId: v16.pickedFreshSetting.id,
-            setting: v16.pickedFreshSetting.setting,
-            settingId: v16.pickedFreshSetting.id,
-          } : null);
+            nextSceneId: typeof rawNarr.nextSceneId === "string" ? rawNarr.nextSceneId.trim() : "",
+          } : null;
           return {
             spans,
-            fromPassage,
             rawTurns,
             rawChunks,
             threadSummary,
@@ -4996,7 +4219,6 @@
           baseTag,
           requireBaseStart: false,
           minBaseRatio: sIdx <= 1 ? 0.25 : 0,
-          get allowImmediateReuse() { return result.fromPassage === true; },
         };
         const comparePrev = Array.isArray(prevSpans) && prevSpans.length ? [prevSpans] : [];
 
@@ -5011,39 +4233,24 @@
 
         let wasPingPong = false;
         let wasLessonCliche = false;
-        const openerViolatesFresh = (spArr) => {
-          if (!v16.pickedFreshSetting || !Array.isArray(spArr) || !spArr.length) return false;
-          const plainText = spArr.map((s) => String(s[1] || "")).join(" ");
-          const firstTwo = plainText.split(/(?<=[.!?])\s+/).slice(0, 2).join(" ");
-          if (/Palermo/i.test(firstTwo) && v16.pickedFreshSetting.area !== "Palermo") return true;
-          const usedAreas = (getNarratorStateFor(forLang).usedSettings || [])
-            .map((id) => (OPENING_SETTINGS_BY_LANG[forLang] || []).find((o) => o.id === id)?.area)
-            .filter((a) => a && a !== v16.pickedFreshSetting.area);
-          return usedAreas.some((a) => firstTwo.includes(a));
-        };
-        if (!isValidAiPartSpans(result.spans, comparePrev, valOpts) || openerViolatesFresh(result.spans)) {
-          wasPingPong = isPingPongTranslation(result.spans, baseTag, valOpts);
+        if (!isValidAiPartSpans(result.spans, comparePrev, valOpts)) {
+          wasPingPong = isPingPongTranslation(result.spans, baseTag);
           wasLessonCliche = hasLessonCliche(result.spans, baseTag);
-          const freshNote = openerViolatesFresh(result.spans) && v16.pickedFreshSetting
-            ? ` Open in ${v16.pickedFreshSetting.setting} and do not mention Palermo or any previously used neighborhood in the first two sentences.`
-            : "";
           try {
             result = await runBeatCall(
-              `CORRECTION: Keep exactly the same JSON shape {"passage","focus","narratorUpdate"}. Your last passage was too short, sounded like a lesson, or repeated an earlier setting. Write about 90 new words that move forward from where you are, following every rule above.${freshNote}`
+              wasLessonCliche
+                ? `CORRECTION: Your previous draft sounded like a weird teacher/meditation lesson (e.g. 'keep X close for casual chat', 'I'm right here', 'no rush at all'). Drop ALL teacher phrasing and weird sign-offs — just talk like a real friend living your ${world.timeOfDay || "afternoon"} in ${narratorCity} and leave the end naturally open mid-hangout!`
+                : wasPingPong
+                  ? `CORRECTION: Your previous draft sounded like ping-pong parallel translation. DO NOT translate sentences back and forth! Return 12-18 flowing Skeleton Key turns[] (strictly pure "${baseTag}" turns and native "${forLang}" turns, with 1-2 "thinkBefore": 1250 casual friend checks) letting just ${targetNewCount} connected concepts drift naturally into your day in ${narratorCity}.`
+                  : `CORRECTION: Your previous draft was too short or too similar to what you already said. Return 12-18 rich eyes-free turns[] living your moment in ${narratorCity} with natural pauses and an open mid-hangout ending.`
             );
           } catch (err) {
             lastErrMsg = err?.message || lastErrMsg;
           }
-          if (openerViolatesFresh(result.spans)) {
-            result = { ...result, spans: [] };
-            lastErrMsg = lastErrMsg || "AI reopened in an old neighborhood";
-          }
         }
 
         let finalSpans = result.spans;
-        const spokenNorm = ` ${normVocabKey(finalSpans.map((s) => s[1]).join(" "))} `;
-        const heardOnly = (arr) => (arr || []).filter((c) => c && c.p && spokenNorm.includes(` ${normVocabKey(c.p)} `));
-        let finalChunks1 = sanitizeChunksWithFirewall(heardOnly(result.rawChunks), forLang, bannedPrimary, heardOnly(verifiedChunks));
+        const finalChunks1 = sanitizeChunksWithFirewall(result.rawChunks, forLang, bannedPrimary, verifiedChunks);
         const allChunks = isThreeLang ? [...finalChunks1, ...verifiedChunks2] : finalChunks1;
         let usedFallback = false;
         let fallbackReason = "";
@@ -5051,7 +4258,6 @@
 
         if (!isValidAiPartSpans(finalSpans, comparePrev, valOpts)) {
           usedFallback = true;
-          if (!finalChunks1.length) finalChunks1 = sanitizeChunksWithFirewall(result.rawChunks, forLang, bannedPrimary, verifiedChunks);
           fallbackReason = lastErrMsg
             ? `Live AI unavailable (${lastErrMsg})`
             : wasLessonCliche
@@ -5068,6 +4274,7 @@
               userFile,
               beatNum,
               sessionSeed: sessionSeed + beatNum + 11,
+              verifiedChunks: finalChunks1,
               worldContext: world,
             });
             finalSpans = fb.spans;
@@ -5147,8 +4354,6 @@
           isCompanion: true,
           isScaffold: usedFallback,
           isAi: !usedFallback,
-          writer: usedFallback ? "scaffold" : (result.fromPassage ? "voice-16" : "legacy"),
-          _pickedFreshSetting: v16.pickedFreshSetting || null,
           aiFallbackReason: usedFallback ? fallbackReason : "",
           title: `${world.dayName} · ${world.timeOfDay}`,
           why: beatWhy,
@@ -5187,7 +4392,7 @@
         renderSecondAiNotice();
         if (modeBtn) {
           modeBtn.classList.toggle("ai-on", live);
-          modeBtn.textContent = aiGeneratingManual ? "✦ …" : (live ? "✦ AI" : (hasLiveAiCredentials() ? "AI: Off" : "Std"));
+          modeBtn.textContent = aiGeneratingManual ? "✦ …" : (live ? "✦ AI On" : "AI: Off");
           modeBtn.title = live
             ? "Live AI mode active — tap to switch back to Standard ($0)"
             : hasLiveAiCredentials()
@@ -5388,90 +4593,30 @@
         }
       }
 
-      function currentGenSettings() {
-        return JSON.stringify({
-          b: baseLang,
-          l: lang,
-          br: bridgeLang,
-          bm: bridgeMix,
-          s: $("start-prof")?.value || "auto",
-          p: $("prof")?.value || "1",
-          v: voicePair,
-          ai: hasLiveAiConfigured(),
-          t: ttsMode,
-          w: worldActivity,
-          n: ($("world-note-input")?.value || "").trim(),
-          sh: typeof shareNudge === "number" ? shareNudge : 0,
-        });
-      }
-
-      function renderSetupSummary() {
-        const el = $("setup-summary");
-        if (!el) return;
-        const sCode = profTier(lang, effectiveStartIdx(lang)).code;
-        const gCode = profTier(lang, profIdx).code;
-        const modeTxt = hasLiveAiConfigured() ? "Live AI" : "Standard";
-        el.textContent = `${RATES[rateIdx]}× · ${sCode}→${gCode} · ${modeTxt}`;
-      }
-
-      function renderRegenBtn() {
-        const b = $("apply-regen-btn");
-        if (!b) return;
-        const dirty = appliedGenSettings !== null && currentGenSettings() !== appliedGenSettings;
-        const st = regenState === "regenerating" ? "regenerating" : dirty ? "dirty" : "idle";
-        b.dataset.state = st;
-        b.disabled = st === "regenerating";
-        b.innerHTML = st === "regenerating"
-          ? '<span class="regen-spin" aria-hidden="true"></span><span>Regenerating stream…</span>'
-          : st === "dirty"
-            ? "<span>Settings changed — regenerate</span>"
-            : "<span>Regenerate stream</span>";
-        const tag = document.querySelector("#setup-drawer > summary .dirty-tag");
-        if (tag) tag.hidden = !dirty;
-        renderSetupSummary();
-      }
-
-      function markGenDirty() {
-        saveCfg();
-        renderRegenBtn();
-      }
-
       async function applyAndRegenerateSetup() {
-        regenState = "regenerating";
-        renderRegenBtn();
-        try {
-          if ($("world-note-input")) {
-            worldNote = String($("world-note-input").value || "").trim();
-            saveWorldState();
-          }
-          const needsGate = requiresLiveAiForCurrentMode() && !hasLiveAiConfigured();
-          if (!needsGate) primeSilentAudio();
-          bumpGenEpoch();
-          saveCfg();
-          renderLanguageSelectors();
-          renderProfOptions();
-          renderAiPill();
-          sessionSeed += 1;
-          const bk = bandKey(lang, effectiveStartIdx(lang), bridgeLang);
-          delete chaptersByBand[bk];
-          blobCache.clear();
-          inflight.clear();
-          applyProficiency(profIdx, true);
-          renderFluencyBar();
-          renderDeck(true, "instant");
-          if (needsGate) {
-            setPlaying(false);
-            return;
-          }
-          if (hasLiveAiConfigured()) {
-            await generateLiveAiChapterNow(true);
-          } else {
-            setPlaying(true);
-          }
-        } finally {
-          appliedGenSettings = currentGenSettings();
-          regenState = "idle";
-          renderRegenBtn();
+        const needsGate = requiresLiveAiForCurrentMode() && !hasLiveAiConfigured();
+        if (!needsGate) primeSilentAudio();
+        bumpGenEpoch();
+        saveCfg();
+        renderLanguageSelectors();
+        renderProfOptions();
+        renderAiPill();
+        sessionSeed += 1;
+        const bk = bandKey(lang, effectiveStartIdx(lang), bridgeLang);
+        delete chaptersByBand[bk];
+        applyProficiency(profIdx, true);
+        renderFluencyBar();
+        renderDeck(true, "instant");
+        if (needsGate) {
+          setPlaying(false);
+          $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+        $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" });
+        if (hasLiveAiConfigured()) {
+          await generateLiveAiChapterNow(true);
+        } else {
+          setPlaying(true);
         }
       }
 
@@ -5774,10 +4919,6 @@
         "ar-SA": { f: "fr-FR-VivienneMultilingualNeural", m: "fr-FR-RemyMultilingualNeural" },
         "hi-IN": { f: "en-IN-AartiIndicNeural", m: "en-IN-ArjunIndicNeural" },
       };
-      const ES_AR_SSML_MODE = "native-es-ar"; // "native-es-ar" | "single-voice-es-mx"
-      const NATIVE_ES_AR_VOICES = { f: "es-AR-ElenaNeural", m: "es-AR-TomasNeural" };
-      const EN_HOST_VOICES = { f: "en-US-AvaMultilingualNeural", m: "en-US-AndrewMultilingualNeural" };
-      const EN_HOST_SAFE_VOICES = { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" };
 
       function baseHostVoice(usePrimary = true, useSafeFallback = false) {
         const isBaseEn = !baseLang || baseLang === "en" || baseLang === "en-US";
@@ -5850,165 +4991,183 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v39|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v38|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
-      // Split spans on sentence boundaries while staying strictly under Azure's 50-voice limit (MAX_VOICES = 40)
+      // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries unless hard cap >= 42 (< Azure's 50-voice limit)
       function splitSpanBatches(spans, maxChars = 2400) {
-        const MAX_VOICES = 40;
-        const isEnd = (t) => /[.?!。？！।؟…]["'”’»)\]]*$/.test(t);
-        const voicesOf = (arr) => {
-          let n = 0, p = null;
-          for (const s of arr) {
-            const t = String(s[1] || "").trim();
-            if (s[0] !== p) n++;
-            n += (t.match(/[.?!。？！]["'”’»)\]]*\s+/g) || []).length;
-            if (isEnd(t)) p = null;
-            else p = s[0];
-          }
-          return n;
-        };
-        const charsOf = (arr) => arr.reduce((a, s) => a + String(s[1] || "").trim().length, 0);
         const batches = [];
-        let cur = [];
-        for (const sp of spans) {
-          const next = cur.concat([sp]);
-          if (cur.length && (voicesOf(next) > MAX_VOICES || charsOf(next) > maxChars)) {
-            let cut = cur.length;
-            for (let j = cur.length - 1; j > 0; j--) {
-              if (isEnd(String(cur[j][1] || "").trim())) { cut = j + 1; break; }
-            }
-            batches.push(cur.slice(0, cut));
-            cur = cur.slice(cut);
+        let cur = [], curChars = 0;
+        for (let i = 0; i < spans.length; i++) {
+          const sp = spans[i];
+          const txt = String(sp[1] || "").trim();
+          const len = txt.length;
+          const prevTxt = cur.length ? String(cur[cur.length - 1][1] || "").trim() : "";
+          const prevEndedSentence = /[.?!。？！।؟…]["'”’»)\]]*$/.test(prevTxt);
+          if (cur.length && (cur.length >= 42 || (cur.length >= 28 && prevEndedSentence) || (curChars + len > maxChars && prevEndedSentence))) {
+            batches.push(cur);
+            cur = [];
+            curChars = 0;
           }
           cur.push(sp);
+          curChars += len;
         }
         if (cur.length) batches.push(cur);
         return batches;
       }
 
-      // v39 ZERO-silence SSML renderer:
-      // - Native es-AR mode: English host (en-US-Ava/AndrewMultilingualNeural) + native es-AR (es-AR-Elena/TomasNeural)
-      //   with consecutive same-voice runs merged across sentence boundaries so voice tags stay compact.
-      // - Single-voice mode (zh-CN, sv-SE, fr-FR, etc., or ES_AR_SSML_MODE = "single-voice-es-mx"):
-      //   strictly ONE <voice> element per sentence with inline <lang xml:lang="..."> switching.
-      // - ZERO added silence, break, or prosody markup anywhere.
+      // Ear-verified v38 True ONE-<voice> Native-Target Multilingual SSML:
+      // - Picks the ear-verified native-target Multilingual/Indic voice for each language (es-MX-Dalia/Jorge, fr-FR-Vivienne/Remy, etc.).
+      // - Keeps entire continuous meandering paragraphs inside ONE SINGLE <voice name="${baseVoice}"> element,
+      //   switching phonetics mid-breath via inline <lang xml:lang="en-US">...</lang> <lang xml:lang="${multiLoc}">...</lang>!
+      // - ZERO cold-start <voice> chops between inline words, ZERO American "unnn ahn-to-ho" accent,
+      //   ZERO voice-switch whiplash, ZERO DragonHDLatest hallucinations, ZERO pitch DSP!
       function buildSingleVoiceSsml(spans, usePrimary = true, useSafeFallback = false) {
         const baseXmlLang = baseLang === "en" ? "en-US" : (baseLang || "en-US");
         const isBaseEn = baseXmlLang.toLowerCase().startsWith("en-");
-        const gender = voicePair === "pair-m" ? "m" : "f";
-        const useNativeEsAr =
-          ES_AR_SSML_MODE === "native-es-ar" &&
-          isBaseEn &&
-          lang === "es-AR" &&
-          (!bridgeLang || bridgeLang === "none");
-
         const baseVoice = samePersonBaseVoice(lang, usePrimary, useSafeFallback);
-        const canSinglePersonMulti = !useNativeEsAr && isBaseEn && /(?:Multilingual|Indic)Neural$/i.test(baseVoice);
-        const SENT_SPLIT_RX = /(?<=[.!?。！？]["”’)\]]*)\s+/;
-
-        const sentences = [];
-        let curSent = [];
-        const flushSent = () => {
-          if (curSent.length) {
-            sentences.push(curSent);
-            curSent = [];
-          }
-        };
-
-        for (let si = 0; si < spans.length; si++) {
-          const sp = spans[si];
+        const canSinglePersonMulti = isBaseEn && /(?:Multilingual|Indic)Neural$/i.test(baseVoice);
+        const groups = [];
+        for (const sp of spans) {
           if (!Array.isArray(sp) || sp.length < 2) continue;
           const loc = sp[0];
-          const txt = String(sp[1] || "")
-            .replace(/[⟦⟧⟪⟫]/g, "")
+          const rawTxt = sp[1];
+          const opts = (sp[2] && typeof sp[2] === "object") ? sp[2] : {};
+          const txt = String(rawTxt || "")
             .replace(/\[(?:think|pause)(?:\s*\d*\s*m?s?)?\]/gi, " ")
             .replace(/\s*--\s*/g, ", ")
             .replace(/\s+/g, " ")
             .trim();
           if (!txt) continue;
-
           const xmlLang = loc === "en" ? "en-US" : loc;
           const isBase = xmlLang === baseXmlLang;
-
-          if (/^[,.;:!?—–]+$/.test(txt) && curSent.length) {
-            curSent[curSent.length - 1].trail += txt;
-            if (/[.!?。！？]/.test(txt)) flushSent();
-            continue;
-          }
-
-          const bits = txt.split(SENT_SPLIT_RX).filter(Boolean);
-          for (let i = 0; i < bits.length; i++) {
-            const bit = bits[i];
-            const prev = curSent.length ? curSent[curSent.length - 1] : null;
-            if (prev && prev.xmlLang === xmlLang) {
-              const joiner = /^(zh|ja)-/i.test(xmlLang) ? "" : " ";
-              prev.text += joiner + bit;
-            } else {
-              curSent.push({ loc, xmlLang, isBase, text: bit, trail: "" });
-            }
-            const nextTxt = String((spans[si + 1] || [])[1] || "").trim();
-            const contMidSentence = i === bits.length - 1 && /^[a-záéíóúñ]/i.test(nextTxt) && /^[a-záéíóúñ]/.test(nextTxt);
-            if (i < bits.length - 1 || (/[.!?。！？]["”’)\]]*$/.test(bit) && !contMidSentence)) {
-              flushSent();
-            }
+          const slow = opts.slow === true;
+          const inline = opts.inline === true;
+          const thinkBefore = Number(opts.thinkBefore) > 0 ? Number(opts.thinkBefore) : 0;
+          const pauseAfter = Number(opts.pauseAfter) > 0 ? Number(opts.pauseAfter) : 0;
+          const prev = groups.length ? groups[groups.length - 1] : null;
+          const canCoalesce = Boolean(
+            prev &&
+            prev.xmlLang === xmlLang &&
+            (isBase || (
+              prev.inline === inline &&
+              thinkBefore === 0 &&
+              !prev.slow &&
+              !slow &&
+              prev.pauseAfter === 0 &&
+              pauseAfter === 0
+            ))
+          );
+          if (canCoalesce) {
+            prev.parts.push(txt);
+          } else {
+            groups.push({ loc, xmlLang, isBase, slow, inline, thinkBefore, pauseAfter, parts: [txt] });
           }
         }
-        flushSent();
 
-        const needsSpace = (prevRun, curRun) => {
-          if (!prevRun) return false;
-          if (/^[,.;:!?—–)\]。？！，、；：]/.test(curRun.text)) return false;
-          if (/[("“‘\[—–]$/.test(prevRun.text + prevRun.trail)) return false;
-          if (/^(zh|ja)-/i.test(curRun.xmlLang) && /^(zh|ja)-/i.test(prevRun.xmlLang)) return false;
-          return true;
+        const joinPieceSep = (prevPiece, curPiece) => {
+          if (!prevPiece) return "";
+          if (/^[,.;:!?—–)\]。？！，、；：]/.test(curPiece.raw)) return "";
+          if (/[("“‘\[—–]$/.test(prevPiece.raw)) return "";
+          if (/^(zh|ja)-/i.test(curPiece.xmlLang) && /^(zh|ja)-/i.test(prevPiece.xmlLang)) return "";
+          return " ";
         };
 
-        // Emit ZERO-silence SSML blocks (never emits silence, break, or prosody markup)
-        const voiceXmlList = [];
+        const blocks = [];
+        let openBlock = null;
+        const closeOpenBlock = () => {
+          if (openBlock) {
+            blocks.push(openBlock);
+            openBlock = null;
+          }
+        };
 
-        if (useNativeEsAr) {
-          const enVoice = useSafeFallback ? EN_HOST_SAFE_VOICES[gender] : EN_HOST_VOICES[gender];
-          const esVoice = NATIVE_ES_AR_VOICES[gender];
-          let curV = null;
-          let buf = "";
-          for (const sent of sentences) {
-            for (const r of sent) {
-              const v = r.xmlLang === "es-AR" ? esVoice : enVoice;
-              const t = r.text + r.trail;
-              if (v === curV) {
-                buf += " " + t;
-              } else {
-                if (curV) voiceXmlList.push(`<voice name="${curV}">${xmlEsc(buf)}</voice>`);
-                curV = v;
-                buf = t;
+        for (const g of groups) {
+          const joiner = /^(zh|ja)-/i.test(g.xmlLang) ? "" : " ";
+          const rawJoined = g.parts.join(joiner);
+          const escaped = xmlEsc(rawJoined);
+
+          if (canSinglePersonMulti) {
+            const multiLoc = g.isBase ? baseXmlLang : multilingualLangFor(g.xmlLang);
+            if (multiLoc) {
+              const needsIsolation = !g.isBase && (
+                g.thinkBefore > 0 ||
+                (g.slow && !g.inline) ||
+                (!g.inline && g.pauseAfter >= 500)
+              );
+              if (needsIsolation) {
+                closeOpenBlock();
+                const leadMs = Math.min(2000, Math.max(0, Number(g.thinkBefore || 180)));
+                const tailMs = Math.min(1400, Math.max(30, Number(g.pauseAfter || 420)));
+                const sil = `<mstts:silence type="Leading-exact" value="${leadMs}ms"/><mstts:silence type="Tailing-exact" value="${tailMs}ms"/>`;
+                const innerText = g.slow ? `<prosody rate="-5%">${escaped}</prosody>` : escaped;
+                blocks.push({
+                  voice: baseVoice,
+                  rawXml: `<voice name="${baseVoice}">${sil}<lang xml:lang="${multiLoc}">${innerText}</lang></voice>`,
+                });
+                continue;
               }
+              if (!openBlock) {
+                openBlock = { voice: baseVoice, pieces: [] };
+              }
+              // Never emit a bare punctuation-only <lang> element — attach pure punctuation directly after the previous </lang>!
+              if (/^[,.;:!?—–]+$/.test(rawJoined) && openBlock.pieces.length) {
+                const prevP = openBlock.pieces[openBlock.pieces.length - 1];
+                prevP.trailPunct = (prevP.trailPunct || "") + escaped;
+                prevP.raw = prevP.raw + rawJoined;
+                continue;
+              }
+              const innerText = g.slow ? `<prosody rate="-5%">${escaped}</prosody>` : escaped;
+              openBlock.pieces.push({
+                xmlLang: multiLoc,
+                raw: rawJoined,
+                xml: `<lang xml:lang="${multiLoc}">${innerText}</lang>`,
+                trailPunct: "",
+              });
+              continue;
             }
           }
-          if (curV) voiceXmlList.push(`<voice name="${curV}">${xmlEsc(buf)}</voice>`);
-        } else if (canSinglePersonMulti) {
-          let inner = "";
-          let prevRun = null;
-          for (const sent of sentences) {
-            for (const r of sent) {
-              const multiLoc = r.isBase ? baseXmlLang : (multilingualLangFor(r.xmlLang) || r.xmlLang);
-              const sep = needsSpace(prevRun, r) ? " " : "";
-              inner += `${sep}<lang xml:lang="${multiLoc}">${xmlEsc(r.text)}</lang>${xmlEsc(r.trail)}`;
-              prevRun = r;
-            }
+
+          closeOpenBlock();
+          if (g.isBase) {
+            const inner = baseVoice.toLowerCase().startsWith(baseXmlLang.toLowerCase() + "-")
+              ? escaped
+              : `<lang xml:lang="${baseXmlLang}">${escaped}</lang>`;
+            blocks.push({ voice: baseVoice, rawXml: `<voice name="${baseVoice}">${inner}</voice>` });
+            continue;
           }
-          if (inner) voiceXmlList.push(`<voice name="${baseVoice}">${inner}</voice>`);
-        } else {
-          for (const sent of sentences) {
-            for (const r of sent) {
-              const v = r.isBase ? baseVoice : nativeVoiceFor(r.loc);
-              const t = xmlEsc(r.text + r.trail);
-              voiceXmlList.push(`<voice name="${v}">${t}</voice>`);
-            }
+          const defaultLead = g.inline ? 20 : 180;
+          const defaultTail = g.inline ? 35 : 420;
+          const leadMs = Math.min(2000, Math.max(0, Number(g.thinkBefore || defaultLead)));
+          const tailMs = Math.min(1400, Math.max(30, Number(g.pauseAfter || defaultTail)));
+          const targetSilence = `<mstts:silence type="Leading-exact" value="${leadMs}ms"/><mstts:silence type="Tailing-exact" value="${tailMs}ms"/>`;
+          const spokenText = g.slow ? `<prosody rate="-5%">${escaped}</prosody>` : escaped;
+          const targetVoice = nativeVoiceFor(g.loc);
+          if (NATIVE_CHAT_VOICES.has(targetVoice)) {
+            blocks.push({
+              voice: targetVoice,
+              rawXml: `<voice name="${targetVoice}">${targetSilence}<mstts:express-as style="chat">${spokenText}</mstts:express-as></voice>`,
+            });
+          } else {
+            blocks.push({
+              voice: targetVoice,
+              rawXml: `<voice name="${targetVoice}">${targetSilence}${spokenText}</voice>`,
+            });
           }
         }
+        closeOpenBlock();
 
-        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${useNativeEsAr || canSinglePersonMulti ? baseXmlLang : lang}">${voiceXmlList.join("")}</speak>`;
+        const body = blocks.map((b) => {
+          if (b.rawXml) return b.rawXml;
+          let inner = "";
+          for (let i = 0; i < b.pieces.length; i++) {
+            const p = b.pieces[i];
+            inner += joinPieceSep(i > 0 ? b.pieces[i - 1] : null, p) + p.xml + (p.trailPunct || "");
+          }
+          return `<voice name="${b.voice}">${inner}</voice>`;
+        }).join("");
+
+        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${canSinglePersonMulti ? baseXmlLang : lang}">${body}</speak>`;
       }
 
       // Strip leading ID3v2 tag (including ID3v2.4 10-byte footer flag!)
@@ -6264,7 +5423,7 @@
             let ssmlUsed = buildSingleVoiceSsml(batchSpans, !useLocalTts, false);
             let res = await postSsml(ssmlUsed);
             // Graceful fallback if a BYOK region/tier doesn't support NovaTurbo/Andrew (400 / 403 / 404 / 500)
-            if (!res.ok && !useLocalTts && !(ES_AR_SSML_MODE === "native-es-ar" && lang === "es-AR") && (res.status === 400 || res.status === 403 || res.status === 404 || res.status === 500)) {
+            if (!res.ok && !useLocalTts && (res.status === 400 || res.status === 403 || res.status === 404 || res.status === 500)) {
               ssmlUsed = buildSingleVoiceSsml(batchSpans, false, false);
               res = await postSsml(ssmlUsed);
             }
@@ -6360,22 +5519,24 @@
         const world = getWorldContext();
         const dot = $("live-dot");
         if (dot) dot.classList.toggle("on", Boolean(playing && !waitingOnSilent));
-        const narrHdr = getNarratorStateFor(lang);
-        const curAreaHdr = ch?._pickedFreshSetting?.area || ch?.narratorUpdate?.area || narrHdr.area || narrHdr.city || (VOICE_PAIRS[lang]?.label || lang);
-        const sceneDispHdr = Math.max(1, Number(narrHdr.sceneNumber || 1));
-        const scHdr = scaleFor(lang);
-        const minsHdr = Math.round(Number(minsByLang[lang] || 0));
         const titleTxt = $("ch-title-text");
         if (titleTxt) {
           titleTxt.textContent = (ch?.isLiveAiGate || ch?.isThreeLangGate || ch?.isNonEnBaseGate)
             ? ch.title
-            : `${curAreaHdr} · #${sceneDispHdr}`;
+            : `${world.dayName} · ${world.timeOfDay.charAt(0).toUpperCase() + world.timeOfDay.slice(1)}`;
         }
         const subEl = $("ch-sub");
         if (subEl) {
+          const langName = VOICE_PAIRS[lang]?.label || lang;
+          const aiTag = ch?.aiFallbackReason
+            ? "Standard (fallback)"
+            : (ch?.isAi || (hasLiveAiConfigured() && !ch?.isScaffold))
+              ? "✦ AI Companion"
+              : "Live Companion";
+          const rightNow = world.customNote ? `Right now: ${world.customNote}` : `${world.clockStr} · ${langName}`;
           subEl.textContent = (ch?.isLiveAiGate || ch?.isThreeLangGate || ch?.isNonEnBaseGate)
             ? (ch.why || "Live AI required")
-            : `${scHdr.name} ${rangeCode} · ${minsHdr}m · ${VOICE_PAIRS[lang]?.tag || lang}`;
+            : `${aiTag} · ${rightNow}`;
         }
         const basePrefix = isNonEnglishBase(baseLang) ? `${baseShortCode()}→` : "";
         $("mix-badge").textContent = bridgeLang !== "none" && bridgeLang !== lang
@@ -6412,27 +5573,6 @@
         }).join("")}</div>`;
       }
 
-      function renderSetupWorldChips() {
-        const box = $("setup-world-chips");
-        if (!box) return;
-        box.innerHTML = WORLD_ACTIVITIES.map((a) =>
-          `<button type="button" class="world-chip ${worldActivity === a.id ? "active" : ""}" data-world-act="${a.id}">${a.label}</button>`
-        ).join("");
-        const inp = $("world-note-input");
-        if (inp && document.activeElement !== inp && inp.value !== worldNote) inp.value = worldNote;
-      }
-
-      function renderWhatsNewLine() {
-        const el = $("whats-new-line");
-        if (!el) return;
-        const summary = buildWhatsNewSummary({
-          narratorState: getNarratorStateFor(lang),
-          heardConcepts,
-          forLang: lang,
-        });
-        el.textContent = summary.text;
-      }
-
       function renderDeck() {
         if (typeof pruneDisconnectedTooltip === "function") pruneDisconnectedTooltip();
         const list = curChapters();
@@ -6441,8 +5581,21 @@
         if (!ch) return;
         const tr = ch.tracks?.[0] || { title: ch.title, focus: "", vocab: "", levels: { 0: [] } };
         const world = getWorldContext();
-        const worldBarHtml = "";
-        renderSetupWorldChips();
+        const prevInput = deck.querySelector("#world-note-input");
+        const hadFocus = Boolean(prevInput && document.activeElement === prevInput);
+        const draftVal = prevInput ? prevInput.value : worldNote;
+
+        const worldBarHtml = `
+          <div class="world-bar" aria-label="What you are up to right now">
+            <div class="world-chips">
+              ${WORLD_ACTIVITIES.map((a) => `<button type="button" class="world-chip ${worldActivity === a.id ? "active" : ""}" data-world-act="${a.id}">${a.label}</button>`).join("")}
+            </div>
+            <form class="world-input-row" data-world-form="1">
+              <input id="world-note-input" class="world-input" type="text" value="${htmlEsc(draftVal)}" placeholder="What are you up to? e.g. walking in the rain, getting coffee…" autocomplete="off" />
+              <button class="world-go" type="submit">Update</button>
+            </form>
+          </div>
+        `;
 
         if (ch.isThreeLangGate || ch.isNonEnBaseGate) {
           const liveReady = hasLiveAiConfigured();
@@ -6509,45 +5662,28 @@
                 : htmlEsc(whyRaw))
             : "";
           const narrIdle = getNarratorStateFor(lang);
-          const curArea = ch._pickedFreshSetting?.area || ch.narratorUpdate?.area || narrIdle.area || narrIdle.city || langName;
-          const sceneDisplay = Math.max(1, Number(narrIdle.sceneNumber || 1));
-          const sIdxCur = effectiveStartIdx(lang);
-          const scCur = scaleFor(lang);
-          const sCodeCur = profTier(lang, sIdxCur).code;
-          const gCodeCur = profTier(lang, profIdx).code;
-          const minsCur = Math.round(Number(minsByLang[lang] || 0));
-          const honestModeBadge = ch.isSimplerReplay
-            ? "Simpler"
-            : ch.aiFallbackReason
-              ? "Standard (fallback)"
-              : (ch.isAi || (hasLiveAiConfigured() && !ch.isScaffold))
-                ? "✦ Live AI"
-                : (hasLiveAiCredentials() ? "Standard" : "Standard (no AI key)");
+          const idleCity = narrIdle.city ? ` in ${narrIdle.city}` : "";
           const idlePrompt = world.customNote
-            ? `Hit Play — live in ${curArea} while you're ${world.customNote}.`
-            : `Hit Play — live in ${curArea} (${world.dayName} ${world.timeOfDay}).`;
+            ? `Just hit Play — drop in on your friend${idleCity} while you're ${world.customNote}.`
+            : `Just hit Play — drop in on your friend${idleCity} for ${langName} this ${world.dayName} ${world.timeOfDay}.`;
           const isAiStyled = Boolean(ch.isAi || (hasLiveAiConfigured() && !ch.aiFallbackReason && !ch.isSimplerReplay));
-          const compactStatus = (!playing && !lastPlayError && !isPausedMidBeat && Date.now() >= statusToastUntil) ? "Paused" : statusLabel;
           deck.innerHTML = `
-            <article class="ch-card active-card quiet-ctx ${isAiStyled ? "ai-card" : ""}" data-ch-index="${chIdx}">
+            <article class="ch-card active-card ${isAiStyled ? "ai-card" : ""}" data-ch-index="${chIdx}">
+              ${worldBarHtml}
               <div class="stage">
                 <div class="meta">
-                  <span data-slot="meta-left"><span id="live-dot" class="live-dot ${playing && !waitingOnSilent ? "on" : ""}"></span><span id="ch-title-text">${htmlEsc(curArea)} · #${sceneDisplay}</span> · ${htmlEsc(honestModeBadge)}</span>
-                  <span data-slot="status" class="${statusCls}">${htmlEsc(compactStatus)}</span>
+                  <span data-slot="meta-left">${htmlEsc(langName)} · ${htmlEsc(metaBadge)}</span>
+                  <span data-slot="status" class="${statusCls}">${htmlEsc(statusLabel)}</span>
                 </div>
+                ${whyHtml ? `<div class="why-line" data-slot="why">${whyHtml}</div>` : ""}
+                ${renderFocusChipsHtml(tr)}
                 <div class="spoken" data-slot="spoken">${htmlEsc(idlePrompt)}</div>
                 <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" data-slot="bar"></div></div></div>
               </div>
-              <div id="whats-new-line" class="whats-new" aria-live="polite"></div>
               <div class="controls">
-                <button class="btn-play ${playing ? "playing" : ""}" type="button" data-action="play">${playing ? "❚❚ Pause" : (isPausedMidBeat ? "▶ Resume" : "▶ Play")}</button>
-                <button class="btn-sec" type="button" data-action="simpler" title="Replay these exact words simpler & clearer">↺ Simpler ⏮</button>
+                <button class="btn-play ${playing ? "playing" : ""}" type="button" data-action="play">${playing ? "Pause" : (isPausedMidBeat ? "Resume" : "Play")}</button>
+                <button class="btn-sec" type="button" data-action="simpler" title="Replay these exact words simpler & clearer">Simpler</button>
               </div>
-              <div class="quiet-syllabus-line">
-                <span id="ch-sub">${htmlEsc(scCur.name)} ${htmlEsc(sCodeCur)}→${htmlEsc(gCodeCur)} · ${minsCur}m</span>
-                <span>Scene #${sceneDisplay}</span>
-              </div>
-              <div class="lock-cue">Audio-only when locked · AirPods ⏮ Previous = Simpler</div>
             </article>
           `;
           if ((playing || isPausedMidBeat) && activeSpans && activeSpans.length && !waitingOnSilent && typeof renderCurrentSpan === "function") {
@@ -6560,7 +5696,10 @@
           }
         }
         renderOuterHeader();
-        renderWhatsNewLine();
+        if (hadFocus) {
+          const nextInp = deck.querySelector("#world-note-input");
+          if (nextInp) { try { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); } catch {} }
+        }
       }
 
       function activeCardEl() { return deck.querySelector(".ch-card"); }
@@ -6670,8 +5809,6 @@
             </div>
           `;
         }).join("");
-        const hmSum = $("heatmap-summary");
-        if (hmSum) hmSum.textContent = `Proven ${p.provenCode} · ${Math.round(p.mins)}m · Goal ${goalCode} ▾`;
         renderStartHint();
         renderLangMatrix();
       }
@@ -6684,7 +5821,7 @@
         return hrs < 24 ? `${hrs}h` : `${Math.floor(hrs / 24)}d`;
       }
 
-      let activeFeedTab = "vocab"; // "vocab" (In play) | "mastered" | "history"
+      let activeFeedTab = "history"; // "history" | "vocab"
       let vocabFlashMode = false;
       let vocabSyncOpen = false;
       let vocabSyncMsg = "";
@@ -6912,34 +6049,23 @@
         }
       }
 
-      function showVocabUndo(key, phrase, prevStatus) {
-        lastVocabUndo = { key, phrase, prevStatus };
-        const bar = $("vocab-undo-bar");
-        const txt = $("vocab-undo-text");
-        if (txt) txt.textContent = `Marked "${phrase}" as got it`;
-        if (bar) bar.classList.add("show");
-        clearTimeout(vocabUndoTimer);
-        vocabUndoTimer = setTimeout(() => {
-          lastVocabUndo = null;
-          if (bar) bar.classList.remove("show");
-        }, 7000);
-      }
-
       function renderVocabPanel() {
         if (typeof pruneDisconnectedTooltip === "function") pruneDisconnectedTooltip();
         const items = vocabItemsForLang();
-        const inPlayItems = items.filter((x) => x.status !== "known");
-        const masteredItems = items.filter((x) => x.status === "known");
+        const knownCount = items.filter((x) => x.status === "known").length;
         const tabV = $("tab-vocab");
-        if (tabV) tabV.textContent = `In play (${inPlayItems.length})`;
-        const tabM = $("tab-mastered");
-        if (tabM) tabM.textContent = `Mastered (${masteredItems.length})`;
-        const vTag = $("vocab-lang-tag");
-        if (vTag) vTag.textContent = lang;
+        if (tabV) tabV.textContent = `Vocab (${items.length})`;
         const panel = $("vocab-panel");
         if (!panel) return;
-        const showingMastered = activeFeedTab === "mastered";
-        const visibleList = showingMastered ? masteredItems : inPlayItems;
+        const toolbar = `
+          <div class="vocab-toolbar">
+            <span data-vocab-summary="1">${items.length} covered · ${knownCount} known<button type="button" class="tip-q" data-tip="Yellow 3×! = heard 3+ times (ready to mark Known ✓; new beats won't re-teach it). Green = just heard live. Tap any badge for details." aria-label="Vocab badge legend">?</button></span>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="micro" data-vocab-sync="toggle">${vocabSyncOpen ? "Close Sync" : "Import / Sync"}</button>
+              ${items.length ? `<button type="button" class="micro" data-vocab-mode="toggle">${vocabFlashMode ? "List" : "Flashcards"}</button>` : ""}
+            </div>
+          </div>
+        `;
         const syncBox = vocabSyncOpen ? `
           <div class="vocab-sync-box">
             <span class="label"><span>Onboard Existing Flashcards (Anki · Quizlet · Pleco · CSV)</span></span>
@@ -6956,32 +6082,21 @@
               <button type="button" class="btn-auth primary" data-vocab-import="known" style="flex:1;height:30px;font-size:11px;">Import as Known</button>
               <button type="button" class="btn-auth" data-vocab-import="learning" style="flex:1;height:30px;font-size:11px;">Import as Learning</button>
             </div>
-            <div class="acct-msg" style="color:${vocabSyncMsg ? "var(--accent)" : "var(--muted)"};">${htmlEsc(vocabSyncMsg || "Imported cards seed AI memory without faking system-proven heat.")}</div>
+            <div class="acct-msg" style="color:${vocabSyncMsg ? "var(--accent)" : "var(--muted)"};">${htmlEsc(vocabSyncMsg || "Imported cards seed AI memory without faking system-proven heat. Live 2-way sync unlocks with Cloud Worker.")}</div>
           </div>
         ` : "";
-        const footer = `
-          <div class="vocab-footnote">
-            <span>Tap "Got it" to graduate · Local names (dotted) aren't tracked</span>
-            <div style="display:flex;gap:4px;">
-              <button type="button" class="micro" data-vocab-sync="toggle">${vocabSyncOpen ? "Close" : "Import"}</button>
-              ${items.length ? `<button type="button" class="micro" data-vocab-mode="toggle">${vocabFlashMode ? "List" : "Cards"}</button>` : ""}
-            </div>
-          </div>
-        `;
 
-        if (!visibleList.length) {
-          const emptyMsg = showingMastered
-            ? `Words you tap "✓ Got it" on appear here.`
-            : `Words you hear in ${htmlEsc(VOICE_PAIRS[lang]?.label || lang)} appear here live — tap Play to start.`;
-          panel.innerHTML = syncBox + `<div class="hist-empty">${emptyMsg}</div>` + footer;
+        if (!items.length) {
+          panel.innerHTML = toolbar + syncBox + `<div class="hist-empty">Words you hear in ${htmlEsc(VOICE_PAIRS[lang]?.label || lang)} show up here live — or tap <strong>Import / Sync</strong> to onboard an Anki / Quizlet / Pleco deck.</div>`;
           return;
         }
-        if (vocabFlashMode && !showingMastered) {
-          const pool = inPlayItems.length ? inPlayItems : items;
+        if (vocabFlashMode) {
+          const deckItems = items.filter((x) => x.status !== "known");
+          const pool = deckItems.length ? deckItems : items;
           const cur = pool[fcIdx % pool.length];
-          const dueText = cur.source === "import" && !(cur.count > 0) ? "Imported card" : `Heard ${cur.count || 0}/8`;
+          const dueText = cur.source === "import" && !(cur.count > 0) ? "Imported card" : cur.count >= 3 ? `Heard ${cur.count}× · Ready to mark Known!` : `Heard ${cur.count}×`;
           const meaning = cur.meaning || lookupChunkMeaning(cur.lang, cur.phrase) || (cur.fromTitle ? `From: ${cur.fromTitle}` : "Tap Play to hear it");
-          panel.innerHTML = syncBox + `
+          panel.innerHTML = toolbar + syncBox + `
             <div class="fc-wrap">
               <div class="fc-card" data-fc-flip="1">
                 <span class="fc-meta">${htmlEsc(VOICE_PAIRS[cur.lang]?.tag || cur.lang)} · ${dueText} · ${(fcIdx % pool.length) + 1}/${pool.length}</span>
@@ -6991,55 +6106,80 @@
               </div>
               <div class="fc-btns">
                 <button type="button" class="fc-btn" data-fc-mark="learning" data-fc-key="${htmlEsc(cur.key)}">Still learning</button>
-                <button type="button" class="fc-btn yes" data-fc-mark="known" data-fc-key="${htmlEsc(cur.key)}">✓ Got it</button>
-              </div>
-            </div>
-          ` + footer;
-          return;
-        }
-        panel.innerHTML = syncBox + visibleList.map((c) => {
-          const isKnown = c.status === "known";
-          const isLiveHit = lastLiveHeardKeys.has(c.key);
-          const cnt = c.count || 0;
-          const isImportedOnly = c.source === "import" && !(cnt > 0);
-          const meaning = c.meaning || lookupChunkMeaning(c.lang, c.phrase) || (c.fromTitle ? `From: ${c.fromTitle}` : "");
-          return `
-            <div class="vocab-row ${isLiveHit ? "live-hit" : ""}" data-vocab-row-key="${htmlEsc(c.key)}">
-              <div class="vocab-main">
-                <div class="vocab-phrase-line">
-                  <span class="vocab-phrase">${htmlEsc(c.phrase)}</span>
-                  ${isLiveHit && !isKnown ? `<span class="just-heard-tag">just heard</span>` : ""}
-                  ${isImportedOnly ? `<button type="button" class="v-src" data-tip="Imported card — not yet verified by in-app listening.">imp</button>` : ""}
-                </div>
-                <div class="vocab-sub">${htmlEsc(meaning || "In play")}<span class="v-ratio">· ${cnt}/8</span></div>
-              </div>
-              <div class="vocab-acts">
-                <button type="button" class="micro" data-vocab-hear="${htmlEsc(c.phrase)}" aria-label="Hear">🔊</button>
-                <button type="button" class="btn-got-it ${isKnown ? "mastered" : ""}" data-vocab-toggle="${htmlEsc(c.key)}">${isKnown ? "Bring back" : "✓ Got it"}</button>
+                <button type="button" class="fc-btn yes" data-fc-mark="known" data-fc-key="${htmlEsc(cur.key)}">I know this ✓</button>
               </div>
             </div>
           `;
-        }).join("") + footer;
+          return;
+        }
+        panel.innerHTML = toolbar + syncBox + items.map((c) => {
+          const isKnown = c.status === "known";
+          const isLiveHit = lastLiveHeardKeys.has(c.key);
+          const cnt = c.count || 0;
+          const isDue = !isKnown && cnt >= 3;
+          const isImportedOnly = c.source === "import" && !(cnt > 0);
+          const meaning = c.meaning || lookupChunkMeaning(c.lang, c.phrase) || (c.fromTitle ? `From: ${c.fromTitle}` : "");
+          const cntTip = isLiveHit
+            ? `Just heard live (${cnt}× total). Count ticks up automatically as you listen.`
+            : isDue
+              ? `Heard ${cnt} times — yellow ! means you've heard this enough to mark Known ✓ (tap Learning to mark it). New beats already skip re-teaching it.`
+              : isKnown
+                ? `Heard ${cnt}× · Marked Known ✓ (skipped in new beats).`
+                : `Heard ${cnt}× — still fresh, so upcoming beats may weave it back in.`;
+          const knowTip = isKnown
+            ? "Marked Known ✓ — new beats skip re-teaching this. Tap to move back to Learning."
+            : "Still Learning — tap once you know this word to mark it Known ✓ and fill your Proven bar.";
+          return `
+            <div class="vocab-row ${isLiveHit ? "live-hit" : ""}" data-vocab-row-key="${htmlEsc(c.key)}">
+              <div class="vocab-main">
+                <div class="vocab-phrase">${htmlEsc(c.phrase)}${isImportedOnly ? `<button type="button" class="v-src" data-tip="Imported card — not yet verified by in-app listening.">imp</button>` : ""}</div>
+                ${meaning ? `<div class="vocab-meaning">${htmlEsc(meaning)}</div>` : ""}
+              </div>
+              <div class="vocab-acts">
+                <button type="button" class="micro" data-vocab-hear="${htmlEsc(c.phrase)}" aria-label="Hear">🔊</button>
+                <button type="button" class="v-cnt ${isLiveHit ? "live-hit" : isDue ? "due" : ""}" data-tip="${htmlEsc(cntTip)}">${cnt}×${isDue ? "!" : ""}</button>
+                <button type="button" class="v-know ${isKnown ? "known" : ""}" data-vocab-toggle="${htmlEsc(c.key)}" data-tip="${htmlEsc(knowTip)}">${isKnown ? "Know ✓" : "Learning"}</button>
+              </div>
+            </div>
+          `;
+        }).join("");
       }
 
+      // Non-destructive live vocab UI refresh: never wipes focused import textarea, flashcards, or open tooltips!
       function refreshVocabUiAfterLiveHit(hitKeys) {
         const items = vocabItemsForLang();
         const tabV = $("tab-vocab");
-        if (tabV) tabV.textContent = `In play (${items.filter((x) => x.status !== "known").length})`;
+        if (tabV) tabV.textContent = `Vocab (${items.length})`;
         const panel = $("vocab-panel");
         if (!panel) return;
         const pasteFocused = document.activeElement && document.activeElement.id === "vocab-paste-in";
         const tipInsideVocab = Boolean(typeof activeTipTarget !== "undefined" && activeTipTarget && panel.contains(activeTipTarget));
-        if (vocabFlashMode || vocabSyncOpen || pasteFocused || tipInsideVocab) return;
+        if (vocabFlashMode || vocabSyncOpen || pasteFocused || tipInsideVocab) {
+          for (const k of hitKeys) {
+            const c = heardConcepts[k];
+            if (!c) continue;
+            const row = panel.querySelector(`[data-vocab-row-key="${CSS.escape ? CSS.escape(k) : k.replace(/"/g, '\\"')}"]`);
+            if (row) {
+              row.classList.add("live-hit");
+              const cntBtn = row.querySelector(".v-cnt");
+              const cnt = c.count || 0;
+              const isDue = c.status !== "known" && cnt >= 3;
+              if (cntBtn) {
+                cntBtn.textContent = `${cnt}×${isDue ? "!" : ""}`;
+                cntBtn.classList.add("live-hit");
+              }
+            }
+          }
+          return;
+        }
         renderVocabPanel();
       }
 
       function renderFeedTabs() {
         $("tab-history").classList.toggle("active", activeFeedTab === "history");
         $("tab-vocab").classList.toggle("active", activeFeedTab === "vocab");
-        if ($("tab-mastered")) $("tab-mastered").classList.toggle("active", activeFeedTab === "mastered");
         $("history-list").style.display = activeFeedTab === "history" ? "flex" : "none";
-        $("vocab-panel").style.display = (activeFeedTab === "vocab" || activeFeedTab === "mastered") ? "flex" : "none";
+        $("vocab-panel").style.display = activeFeedTab === "vocab" ? "flex" : "none";
       }
 
       function renderHistory() {
@@ -7146,8 +6286,7 @@
         return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
       }
 
-      function recordLiveHeardSpan(spanLang, spanText, spanKey, spanOpts = null) {
-        if (spanOpts && spanOpts.isName === true) return;
+      function recordLiveHeardSpan(spanLang, spanText, spanKey) {
         const baseTag = baseLang === "en-US" ? "en" : baseLang;
         if (!spanLang || spanLang === baseTag || spanLang === baseLang) return;
         if (countedSpanKeys.has(spanKey)) return;
@@ -7179,11 +6318,9 @@
               count: 0,
               maxLevel: level,
               status: "learning",
-              firstHeardAt: now,
               lastHeardAt: now,
               fromTitle: tr?.title || ch?.title || "",
             };
-            if (!cur.firstHeardAt) cur.firstHeardAt = now;
             cur.count = Number(cur.count || 0) + 1;
             cur.maxLevel = Math.max(Number(cur.maxLevel || 0), level);
             cur.lastHeardAt = now;
@@ -7201,7 +6338,6 @@
           saveJson(CONCEPTS_KEY, heardConcepts);
           refreshVocabUiAfterLiveHit(hitKeys);
           renderFluencyBar();
-          renderWhatsNewLine();
         }
       }
 
@@ -7218,7 +6354,7 @@
         const spokenUnits = (cjkCount * 3.3 + otherCount * 1.0) * rateMult * slowMult;
         const isInline = opts?.inline === true;
         const pauseUnits = /[.?!。？！।؟…]["'”’»)\]]*$/.test(s) ? (isInline ? 3.2 : 6.5) : (isInline ? 0.9 : 1.8);
-        const silenceUnits = 0; // v39: SSML emits no thinkBefore/pauseAfter silence
+        const silenceUnits = ((Number(opts?.thinkBefore) || 0) + (Number(opts?.pauseAfter) || 0)) / 65;
         return Math.max(isInline ? 4 : 6, spokenUnits) + pauseUnits + silenceUnits;
       }
 
@@ -7337,14 +6473,12 @@
             let html = "";
             let prevLang = "";
             for (const si of thought.spanIndices) {
-              const [sl, rawSt, spOpts] = activeSpans[si];
-              const st = String(rawSt || "").replace(/[⟦⟧⟪⟫]/g, "");
+              const [sl, st] = activeSpans[si];
               const isBase = sl === baseTag || sl === baseLang || (baseTag === "en" && sl === "en");
               const isBridge = !isBase && sl === bridgeLang && bridgeLang !== "none";
-              const isNameSpan = Boolean(spOpts && spOpts.isName === true);
-              const cls = (isNameSpan ? "sp-name" : isBase ? "sp-base" : isBridge ? "sp-bridge" : "sp-target") + (si === curIdx ? " sp-now" : "");
+              const cls = (isBase ? "sp-base" : isBridge ? "sp-bridge" : "sp-target") + (si === curIdx ? " sp-now" : "");
               if (html) {
-                const needSpace = !(hasCJKChars(st) && /^(zh|ja)-/i.test(prevLang)) && !/^[,.;:!?—–)\]]/.test(st.trim());
+                const needSpace = !(hasCJKChars(st) && /^(zh|ja)-/i.test(prevLang)) && !/^[,.;:!?—–)\]]/.test(String(st || "").trim());
                 if (needSpace) html += " ";
               }
               html += `<span class="${cls}">${htmlEsc(st)}</span>`;
@@ -7365,8 +6499,8 @@
           if (curIdx < lastHeardScanIdx) lastHeardScanIdx = curIdx - 1;
           const startScan = Math.max(0, lastHeardScanIdx + 1);
           for (let i = startScan; i <= curIdx; i++) {
-            const [sl, st, spOpts] = activeSpans[i];
-            recordLiveHeardSpan(sl, st, `${chIdx}:${trIdx}:${level}:${i}`, spOpts);
+            const [sl, st] = activeSpans[i];
+            recordLiveHeardSpan(sl, st, `${chIdx}:${trIdx}:${level}:${i}`);
           }
           lastHeardScanIdx = Math.max(lastHeardScanIdx, curIdx);
         }
@@ -7461,26 +6595,6 @@
               : (err?.message || "Playback blocked");
             setPlaying(false);
           });
-        }
-        if (ch && !ch._freshnessApplied) {
-          const prof = ensureUserLangProfile(userFile, lang);
-          const pk = ch._pickedFreshSetting || null;
-          const meanderId = ch.meanderSceneId || ch.narratorUpdate?.currentScene || "";
-          if (prof) {
-            prof.narrator = advanceFreshnessState(getNarratorStateFor(lang), {
-              ...(ch.narratorUpdate || {}),
-              isSessionStart: Boolean(pk),
-              isSimpler: Boolean(ch.isSimplerReplay),
-              openerId: pk ? pk.id : (ch.narratorUpdate?.openerId || meanderId || ""),
-              settingId: pk ? pk.id : "",
-              area: pk ? pk.area : (ch.narratorUpdate?.area || ""),
-              setting: pk ? pk.setting : (ch.narratorUpdate?.setting || ch.narratorUpdate?.activity || ""),
-              meanderSceneId: meanderId,
-            });
-            saveUserFile();
-          }
-          ch._freshnessApplied = true;
-          renderWhatsNewLine();
         }
         if (ch && ch.narratorUpdate && !ch.isSimplerReplay && !ch._narratorApplied) {
           applyBeatNarratorToUserFile(lang, ch);
@@ -7895,7 +7009,13 @@
           seekBarToClientX(barWrap, e.clientX);
           return;
         }
-        // World chips moved into Setup & Speed drawer (mark dirty instead of immediate refresh)
+        const worldBtn = e.target.closest("[data-world-act]");
+        if (worldBtn) {
+          worldActivity = worldBtn.dataset.worldAct || "auto";
+          triggerHaptic();
+          applyWorldContextChange(false);
+          return;
+        }
         const act = e.target.closest("[data-action]");
         if (!act) return;
         const kind = act.dataset.action;
@@ -7962,7 +7082,6 @@
         enqueueCustomTopic($("custom-topic").value);
       });
       $("open-queue-input").addEventListener("click", () => {
-        if ($("setup-drawer")) $("setup-drawer").open = true;
         $("queue-drawer").open = true;
         $("queue-drawer").scrollIntoView({ behavior: "smooth", block: "start" });
         setTimeout(() => $("custom-topic").focus(), 360);
@@ -8082,7 +7201,6 @@
 
       $("tab-history").addEventListener("click", () => { activeFeedTab = "history"; renderFeedTabs(); });
       $("tab-vocab").addEventListener("click", () => { activeFeedTab = "vocab"; renderVocabPanel(); renderFeedTabs(); });
-      if ($("tab-mastered")) $("tab-mastered").addEventListener("click", () => { activeFeedTab = "mastered"; renderVocabPanel(); renderFeedTabs(); });
 
       $("vocab-panel").addEventListener("change", (e) => {
         if (e.target && e.target.id === "vocab-file-in") {
@@ -8136,27 +7254,14 @@
           hideTooltip();
           const k = toggleBtn.dataset.vocabToggle;
           if (heardConcepts[k]) {
-            const prevStatus = heardConcepts[k].status || "learning";
-            heardConcepts[k].status = prevStatus === "known" ? "learning" : "known";
+            heardConcepts[k].status = heardConcepts[k].status === "known" ? "learning" : "known";
             heardConcepts[k].statusUpdatedAt = Date.now();
-            if (heardConcepts[k].status === "known") {
-              heardConcepts[k].needsReview = false;
-              showVocabUndo(k, heardConcepts[k].phrase, prevStatus);
-            } else {
-              const pLang = ensureUserLangProfile(userFile, heardConcepts[k].lang || lang);
-              const vMap = pLang ? getProfVocabMap(pLang) : null;
-              const nk = normVocabKey(heardConcepts[k].phrase);
-              if (vMap && nk && vMap[nk]) {
-                vMap[nk].state = "active";
-                vMap[nk].needsReview = true;
-              }
-            }
+            if (heardConcepts[k].status === "known") heardConcepts[k].needsReview = false;
             if (heardConcepts[k].source === "import") heardConcepts[k].source = "reviewed";
             saveJson(CONCEPTS_KEY, heardConcepts);
             syncUserFileFromHeardConcepts();
             renderVocabPanel();
             renderFluencyBar();
-            renderWhatsNewLine();
             if (!playing) invalidateCurrentBeatIfPaused();
             void pushRemoteState(`stream: mark ${heardConcepts[k].status} "${heardConcepts[k].phrase}"`);
           }
@@ -8235,9 +7340,6 @@
         renderFluencyBar();
         fcIdx = 0; fcRevealed = false;
         renderVocabPanel();
-        renderWhatsNewLine();
-        appliedGenSettings = currentGenSettings();
-        renderRegenBtn();
         if (playing) void playCurrent("instant");
       });
 
@@ -8245,12 +7347,16 @@
         const val = $("start-prof").value;
         // Store "auto" explicitly so Cloud sync persists Auto · Proven!
         startByLang[lang] = val === "auto" ? "auto" : Math.max(0, Math.min(6, Number(val) || 0));
-        // Choosing a starting point NEVER changes proven heatmap — marks stream dirty until Regenerate!
+        invalidateCurrentBandCache();
+        // Choosing a starting point NEVER changes proven heatmap — only moves the audio anchor!
         renderStartHint();
         updateQueueTargetTag();
+        applyProficiency(profIdx, true);
+        saveCfg();
+        renderDeck(true, "smooth");
         renderFluencyBar();
-        markGenDirty();
         void pushRemoteState(`stream: start point ${lang}=${startByLang[lang]}`);
+        if (playing) void playCurrent("smooth");
       });
 
       $("bridge-select").addEventListener("change", () => {
@@ -8347,8 +7453,9 @@
 
       $("tts-mode").addEventListener("change", () => {
         ttsMode = $("tts-mode").value;
+        saveCfg();
         renderCostStrip();
-        markGenDirty();
+        if (playing) void playCurrent("instant");
       });
 
       $("prof").addEventListener("change", () => {
@@ -8356,8 +7463,10 @@
         profByLang[lang] = profIdx;
         renderStartHint();
         updateQueueTargetTag();
+        applyProficiency(profIdx, false);
+        saveCfg();
+        renderDeck(false);
         renderFluencyBar();
-        markGenDirty();
         void pushRemoteState(`stream: goal ${lang}=${profIdx}`);
       });
 
@@ -8366,88 +7475,16 @@
         if (!b || b.dataset.voice === voicePair) return;
         voicePair = b.dataset.voice;
         renderVoiceToggle();
-        markGenDirty();
-      });
-
-      $("speed-seg").addEventListener("click", (e) => {
-        const b = e.target.closest("[data-rate-idx]");
-        if (!b) return;
-        simplerRateOverride = null;
-        rateIdx = Number(b.dataset.rateIdx);
-        $("rate").textContent = `${RATES[rateIdx]}×`;
-        $("speed-seg").querySelectorAll("[data-rate-idx]").forEach((x) => x.classList.toggle("active", x === b));
-        applyPlaybackRate(RATES[rateIdx]);
         saveCfg();
-        renderSetupSummary();
-        const note = $("speed-note");
-        if (note) {
-          note.textContent = `Playing at ${RATES[rateIdx]}× immediately — no regenerate needed`;
-          note.classList.add("applied");
-        }
+        if (playing) void playCurrent("instant");
       });
 
-      $("share-nudge").addEventListener("click", (e) => {
-        const b = e.target.closest("[data-share]");
-        if (!b) return;
-        shareNudge = Number(b.dataset.share) || 0;
-        $("share-nudge").querySelectorAll("[data-share]").forEach((x) => x.classList.toggle("active", x === b));
-        markGenDirty();
+      $("rate").addEventListener("click", () => {
+        simplerRateOverride = null;
+        rateIdx = (rateIdx + 1) % RATES.length;
+        $("rate").textContent = `${RATES[rateIdx]}×`;
+        applyPlaybackRate(RATES[rateIdx]);
       });
-
-      $("setup-world-chips").addEventListener("click", (e) => {
-        const b = e.target.closest("[data-world-act]");
-        if (!b) return;
-        worldActivity = b.dataset.worldAct || "auto";
-        saveWorldState();
-        renderSetupWorldChips();
-        markGenDirty();
-      });
-
-      $("world-note-input").addEventListener("input", () => {
-        worldNote = String($("world-note-input").value || "").trim();
-        saveWorldState();
-        markGenDirty();
-      });
-
-      $("lang-switcher").addEventListener("click", (e) => {
-        const b = e.target.closest("[data-switch-lang]");
-        if (!b || b.dataset.switchLang === lang) return;
-        $("lang-select").value = b.dataset.switchLang;
-        $("lang-select").dispatchEvent(new Event("change"));
-      });
-
-      const openAcctModal = () => { if ($("acct-modal")) $("acct-modal").classList.add("open"); };
-      if ($("top-signin-btn")) $("top-signin-btn").addEventListener("click", openAcctModal);
-      if ($("drawer-signin-btn")) $("drawer-signin-btn").addEventListener("click", openAcctModal);
-      if ($("acct-modal-close")) $("acct-modal-close").addEventListener("click", () => $("acct-modal").classList.remove("open"));
-      if ($("acct-modal")) $("acct-modal").addEventListener("click", (e) => { if (e.target === $("acct-modal")) $("acct-modal").classList.remove("open"); });
-
-      if ($("vocab-undo-btn")) {
-        $("vocab-undo-btn").addEventListener("click", () => {
-          if (!lastVocabUndo) return;
-          const { key, prevStatus } = lastVocabUndo;
-          if (heardConcepts[key]) {
-            heardConcepts[key].status = prevStatus || "learning";
-            heardConcepts[key].statusUpdatedAt = Date.now();
-            if (heardConcepts[key].status !== "known") {
-              const pLang = ensureUserLangProfile(userFile, heardConcepts[key].lang || lang);
-              const vMap = pLang ? getProfVocabMap(pLang) : null;
-              const nk = normVocabKey(heardConcepts[key].phrase);
-              if (vMap && nk && vMap[nk]) {
-                vMap[nk].state = "active";
-                vMap[nk].needsReview = true;
-              }
-            }
-            saveJson(CONCEPTS_KEY, heardConcepts);
-            syncUserFileFromHeardConcepts();
-            renderVocabPanel();
-            renderFluencyBar();
-            renderWhatsNewLine();
-          }
-          lastVocabUndo = null;
-          if ($("vocab-undo-bar")) $("vocab-undo-bar").classList.remove("show");
-        });
-      }
 
       $("ai-mode-btn").addEventListener("click", () => void toggleAiMode(!hasLiveAiConfigured()));
       $("ai-mode-seg").addEventListener("click", (e) => {
@@ -8517,7 +7554,9 @@
         });
       });
 
-      // v39: #reload-app, #scroll-up-cue, and #jump-player removed (no plain Reload button; #update-pill kept as approved exception)
+      $("reload-app").addEventListener("click", () => window.location.replace(`${window.location.pathname}?v=${Date.now()}`));
+      $("scroll-up-cue").addEventListener("click", () => $("setup-top").scrollIntoView({ behavior: "smooth", block: "start" }));
+      $("jump-player").addEventListener("click", () => $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" }));
 
       // ── iPhone PWA Auto-Update Detection (version.json beats GitHub Pages 10-min cache) ──
       let lastVersionCheckAt = 0;
@@ -8634,17 +7673,11 @@
         });
       }
 
-      function bindMediaSessionHandlers() {
-        if (!("mediaSession" in navigator)) return;
+      if ("mediaSession" in navigator) {
         navigator.mediaSession.setActionHandler("play", () => setPlaying(true));
         navigator.mediaSession.setActionHandler("pause", () => setPlaying(false));
-        navigator.mediaSession.setActionHandler("previoustrack", () => { triggerHaptic(); runSimplerForCurrentBeat(); });
-        navigator.mediaSession.setActionHandler("nexttrack", null);
-        navigator.mediaSession.setActionHandler("seekbackward", null);
-        navigator.mediaSession.setActionHandler("seekforward", null);
+        navigator.mediaSession.setActionHandler("nexttrack", () => void advanceNextTrackStep());
       }
-      bindMediaSessionHandlers();
-      player.addEventListener("playing", bindMediaSessionHandlers);
 
       // ── Hover + Mobile Tap Tooltip Controller ([data-tip]) ───────────────
       const tipEl = $("ls-tooltip");
@@ -8714,17 +7747,32 @@
       renderFluencyBar();
       renderCostStrip();
       renderHistory();
-      renderVocabPanel();
-      renderFeedTabs();
       renderAiPill();
       renderUserFileSummary();
-      renderWhatsNewLine();
-      appliedGenSettings = currentGenSettings();
-      renderRegenBtn();
       if ($("llm-key").value.trim()) void verifyOpenRouterKey();
       void checkCloudHealth();
       void pullRemoteHistory();
       void checkAppVersion(true);
+
+      // Guarantee #setup-top is 100% scrolled OFF-SCREEN above the viewport on initial load (guarded so pageshow never hijacks scroll!)
+      let didInitialScroll = false;
+      function hideSetupAboveFold() {
+        if (didInitialScroll) return;
+        const anchor = $("player-anchor");
+        if (!anchor) return;
+        const y = anchor.offsetTop;
+        if (y > 0) {
+          window.scrollTo(0, y);
+          didInitialScroll = true;
+        }
+      }
+      window.addEventListener("touchstart", () => { didInitialScroll = true; }, { passive: true, once: true });
+      window.addEventListener("wheel", () => { didInitialScroll = true; }, { passive: true, once: true });
+      hideSetupAboveFold();
+      requestAnimationFrame(hideSetupAboveFold);
+      setTimeout(hideSetupAboveFold, 60);
+      window.addEventListener("load", () => { hideSetupAboveFold(); setTimeout(hideSetupAboveFold, 80); });
+      window.addEventListener("pageshow", () => { hideSetupAboveFold(); });
     })();
   </script>
 </body>

@@ -39,7 +39,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-console.log("\nLanguage Stream — Automated Invariant Verification (v39)\n" + "=".repeat(58));
+console.log("\nLanguage Stream — Automated Invariant Verification (v38)\n" + "=".repeat(58));
 
 const htmlFile = exists("index.html") ? "index.html" : "argentinian-stream.html";
 const html = read(htmlFile);
@@ -90,7 +90,7 @@ function extractValidatorBox() {
 }
 
 // ── 1. Inline JS Syntax, Cache-Buster & Version Parity ──────────────────────
-check("1. Inline JS syntax valid, 8 versioned scripts (?v=39), cacheKeyFor & version.json consistent", () => {
+check("1. Inline JS syntax valid, 8 versioned scripts (?v=38), cacheKeyFor & version.json consistent", () => {
   const inlineMatch = html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i);
   assert(inlineMatch && inlineMatch[1], "Could not locate main inline <script> block");
   new vm.Script(inlineMatch[1], { filename: `${htmlFile}#inline` });
@@ -112,7 +112,7 @@ check("1. Inline JS syntax valid, 8 versioned scripts (?v=39), cacheKeyFor & ver
   const versions = new Set(tags.map((m) => m[2]));
   assert(versions.size === 1, `Mismatched cache-buster versions: ${[...versions].join(", ")}`);
   const ver = Number([...versions][0]);
-  assert(ver >= 39, `Expected cache-buster version >= 39, got v=${ver}`);
+  assert(ver >= 38, `Expected cache-buster version >= 38, got v=${ver}`);
 
   const appVerMatch = html.match(/const\s+APP_VERSION\s*=\s*(\d+)\s*;/);
   assert(appVerMatch && Number(appVerMatch[1]) === ver, `APP_VERSION must match script ?v=${ver}`);
@@ -160,7 +160,6 @@ check("3. Native-target multilingual voices (Dalia/Jorge, Vivienne/Remy, Xiaoxia
       lang: targetLang,
       baseLang,
       voicePair,
-      bridgeLang: "none",
       voiceSpecFor: (loc) => {
         const map = {
           "es-AR": { f: "es-AR-ElenaNeural", m: "es-AR-TomasNeural" },
@@ -178,32 +177,40 @@ check("3. Native-target multilingual voices (Dalia/Jorge, Vivienne/Remy, Xiaoxia
     return sBox.buildSingleVoiceSsml(spans, usePrimary);
   };
 
-  // v39 native es-AR (Elena/Tomas + Ava/Andrew) with ZERO forced silence, break, or prosody
-  const esNatF = runSsml("es-AR", "en-US", "pair-f", [
-    ["en", "I walk down", { inline: true }],
-    ["es-AR", "Avenida Corrientes", { inline: true, isName: true }],
-    ["en", "and buy", { inline: true }],
-    ["es-AR", "medialunas.", { inline: true }],
+  // Continuous meandering paragraph MUST compile into strictly ONE <voice> tag with native-target multilingual voice!
+  const esMeanderF = runSsml("es-AR", "en-US", "pair-f", [
+    ["es-AR", "¡Buenas!", { pauseAfter: 420 }],
+    ["en", "I pushed open the door of"],
+    ["es-AR", "el kiosco", { inline: true }],
+    ["en", ", the little corner shop down the block, because of"],
+    ["es-AR", "un antojo", { inline: true }],
+    ["en", "."],
   ]);
-  assert(/<voice name="es-AR-ElenaNeural">Avenida Corrientes<\/voice>/.test(esNatF) && /<voice name="en-US-AvaMultilingualNeural">I walk down<\/voice>/.test(esNatF), `es-AR Female native mode mismatch: ${esNatF}`);
-  assert(!/<mstts:silence|<break|<prosody/.test(esNatF), `v39 SSML MUST emit zero silence, break, or prosody: ${esNatF}`);
+  const voiceTagMatches = [...esMeanderF.matchAll(/<voice\s+name="([^"]+)"/g)];
+  assert(voiceTagMatches.length === 1, `Continuous meandering beat MUST emit strictly 1 unbroken <voice> element (NOT chopped per word!), got ${voiceTagMatches.length}: ${esMeanderF}`);
+  assert(voiceTagMatches[0][1] === "es-MX-DaliaMultilingualNeural", `es-AR Female MUST use native es-MX-DaliaMultilingualNeural, got: ${voiceTagMatches[0][1]}`);
+  assert(esMeanderF.includes('<lang xml:lang="en-US">I pushed open the door of</lang> <lang xml:lang="es-MX">el kiosco</lang><lang xml:lang="en-US">, the little corner shop down the block, because of</lang> <lang xml:lang="es-MX">un antojo</lang>.'), `Inline <lang> spacing & trailing period must join cleanly with zero bare punctuation <lang> tags, got: ${esMeanderF}`);
+  assert(!esMeanderF.includes('xml:lang="es-AR"'), `Must NOT emit raw xml:lang="es-AR" into MultilingualNeural, got: ${esMeanderF}`);
+  assert(!/<lang[^>]*>\s*[.,!?]+\s*<\/lang>/.test(esMeanderF), `Must NEVER emit bare punctuation-only <lang> tag: ${esMeanderF}`);
 
-  // Legacy slow/thinkBefore options must NOT inject silence or prosody in v39
-  const esNoSil = runSsml("es-AR", "en-US", "pair-f", [
+  // Explicit slow solo focus & thinkBefore pauses still isolate cleanly with <mstts:silence>
+  const esIsolated = runSsml("es-AR", "en-US", "pair-f", [
     ["en", "I lift"],
     ["es-AR", "mi taza", { inline: true }],
+    ["en", "and say,"],
     ["es-AR", "Descansar.", { slow: true, pauseAfter: 750 }],
     ["es-AR", "Descansar un poco.", { thinkBefore: 1350, pauseAfter: 700 }],
   ]);
-  assert(!/<mstts:silence|<break|<prosody/.test(esNoSil), `v39 SSML must ignore thinkBefore/pauseAfter/slow silences: ${esNoSil}`);
+  assert(esIsolated.includes('<mstts:silence type="Leading-exact" value="180ms"/><mstts:silence type="Tailing-exact" value="750ms"/><lang xml:lang="es-MX"><prosody rate="-5%">Descansar.</prosody></lang>'), `Slow solo span must emit -5% clarity + 750ms tail, got: ${esIsolated}`);
+  assert(esIsolated.includes('<mstts:silence type="Leading-exact" value="1350ms"/><mstts:silence type="Tailing-exact" value="700ms"/><lang xml:lang="es-MX">Descansar un poco.</lang>'), `thinkBefore span must emit 1350ms Leading-exact silence, got: ${esIsolated}`);
 
-  // Spot-checks across male native es-AR and single-voice multilingual languages
+  // Ear-verified native-target multilingual roster spot-checks across language families
   const esMale = runSsml("es-AR", "en-US", "pair-m", [["en", "Nice and easy."], ["es-AR", "Listo.", { inline: true }]]);
-  assert(esMale.includes('name="es-AR-TomasNeural"') && esMale.includes('name="en-US-AndrewMultilingualNeural"'), `es-AR Male must use Tomas + Andrew, got: ${esMale}`);
+  assert(esMale.includes('name="es-MX-JorgeMultilingualNeural"'), `es-AR Male MUST use es-MX-JorgeMultilingualNeural, got: ${esMale}`);
   const frF = runSsml("fr-FR", "en-US", "pair-f", [["en", "By the cafe,"], ["fr-FR", "un café", { inline: true }]]);
-  assert(frF.includes('name="fr-FR-VivienneMultilingualNeural"') && (frF.match(/<voice\b/g) || []).length === 1, `fr-FR Female must use 1-voice VivienneMultilingualNeural, got: ${frF}`);
+  assert(frF.includes('name="fr-FR-VivienneMultilingualNeural"'), `fr-FR Female MUST use fr-FR-VivienneMultilingualNeural, got: ${frF}`);
   const hiF = runSsml("hi-IN", "en-US", "pair-f", [["en", "Craving,"], ["hi-IN", "चाय", { inline: true }]]);
-  assert(hiF.includes('name="en-IN-AartiIndicNeural"') && (hiF.match(/<voice\b/g) || []).length === 1, `hi-IN Female must use 1-voice en-IN-AartiIndicNeural, got: ${hiF}`);
+  assert(hiF.includes('name="en-IN-AartiIndicNeural"') && (hiF.match(/<voice\b/g) || []).length === 1, `hi-IN Female MUST use 1-voice en-IN-AartiIndicNeural, got: ${hiF}`);
 
   const fallbackF = runSsml("es-AR", "en-US", "pair-f", [["en", "Easy pace."]], false);
   assert(fallbackF.includes('name="en-US-AvaMultilingualNeural"'), `Tier-2 female fallback must use AvaMultilingual, got: ${fallbackF}`);
@@ -211,18 +218,14 @@ check("3. Native-target multilingual voices (Dalia/Jorge, Vivienne/Remy, Xiaoxia
   assert(nonEnBase.includes('name="es-AR-ElenaNeural"'), `Non-English baseLang must use native voice, got: ${nonEnBase}`);
 
   const zhSsml = runSsml("zh-CN", "en-US", "pair-f", [["zh-CN", "你好。"], ["zh-CN", "有点累。"], ["en", "A bit tired."]]);
-  assert(zhSsml.includes('name="zh-CN-XiaoxiaoMultilingualNeural"') && (zhSsml.match(/<voice\b/g) || []).length === 1 && /你好。(<\/lang><lang xml:lang="zh-CN">)?有点累。/.test(zhSsml) && !/<mstts:silence|<break|<prosody/.test(zhSsml), `zh-CN must use XiaoxiaoMultilingual with zero silence, got: ${zhSsml}`);
-  const frMulti = runSsml("fr-FR", "en-US", "pair-f", [["en", "I walk into the bakery this morning."], ["fr-FR", "Bonjour."], ["en", "She smiles and hands me"], ["fr-FR", "une baguette", { inline: true }], ["en", "still warm."]]);
-  assert((frMulti.match(/<voice\b/g) || []).length === 1, `multi-sentence single-voice passage must stay ONE <voice>: ${frMulti}`);
-  const svSsml = runSsml("sv-SE", "en-US", "pair-f", [["en", "A warm coffee break,"], ["sv-SE", "en fika", { inline: true }], ["en", "in"], ["sv-SE", "Stockholm.", { inline: true, isName: true }]]);
-  assert(svSsml.includes('name="de-DE-SeraphinaMultilingualNeural"') && (svSsml.match(/<voice\b/g) || []).length === 1 && !/<mstts:silence/.test(svSsml), `sv-SE must use 1-voice Seraphina with zero silence, got: ${svSsml}`);
+  assert(zhSsml.includes('name="zh-CN-XiaoxiaoMultilingualNeural"') && zhSsml.includes('<lang xml:lang="zh-CN">你好。有点累。</lang>'), `zh-CN must use XiaoxiaoMultilingual & join without ASCII space, got: ${zhSsml}`);
 });
 
 // ── 4. Live Script Thought-Grouped, Anchored & Diffed ───────────────────────
 check("4. Live script uses cached thought-grouped layout anchored to batchTimings & pause-weighted sync", () => {
   assert(/function\s+renderCurrentSpan\s*\(/.test(html), "renderCurrentSpan() must exist");
   assert(/function\s+getEntryLayout\s*\(/.test(html), "getEntryLayout() cached layout builder must exist");
-  assert(/const\s+silenceUnits\s*=\s*0/.test(html), "caption weights must not assume removed silences (v39)");
+  assert(/opts\.thinkBefore/.test(html) && /opts\.pauseAfter/.test(html), "estimateSpanWeight must account for thinkBefore & pauseAfter silences");
   assert(/loadedmetadata/.test(html) && /timeupdate/.test(html) && /durationchange/.test(html), "player must hook loadedmetadata, timeupdate & durationchange");
   assert(/statusToastUntil/.test(html), "statusToastUntil must guard transient status messages");
 });
@@ -266,8 +269,8 @@ check("7. 1-tap AI mode toggle, doAuth pill refresh & honest fallback (never sta
 });
 
 // ── 8. Beta Join Key Label ──────────────────────────────────────────────────
-check("8. Join key label says 'Join key (required)' (no 'invite code')", () => {
-  assert(/Join key \(required\)/i.test(html), "Missing 'Join key (required)' label");
+check("8. Join key label says 'Join key (for beta only)' (no 'invite code')", () => {
+  assert(/Join key \(for beta only\)/i.test(html), "Missing 'Join key (for beta only)' label");
   assert(!/invite code/i.test(html), "Legacy 'invite code' wording must not appear");
 });
 
@@ -334,24 +337,6 @@ check("12. Validator rejects 10-sec stubs & duplicates while accepting flowing m
   ];
   assert(vBox.isValidAiPartSpans(flowingB1, [], { baseTag: "en", minBaseRatio: 0.30 }), "Validator MUST accept flowing Candidate D beat!");
   assert(!vBox.isValidAiPartSpans(flowingB1, [flowingB1]), "Validator MUST reject duplicate beats");
-
-  // v39 voice-16 E1 check: meaning-first + immediate reuse must pass when allowImmediateReuse: true
-  const voice16E1 = [
-    ["en", "Okay so I am standing inside a tiny corner bakery in", { inline: true }],
-    ["es-AR", "Villa Crespo", { inline: true, isName: true }],
-    ["en", "watching the baker slide a tray of little curved croissants,", { inline: true }],
-    ["es-AR", "medialunas,", { inline: true }],
-    ["en", "behind the glass, and those warm", { inline: true }],
-    ["es-AR", "medialunas", { inline: true }],
-    ["en", "smell unreal right now. I am grabbing a dozen,", { inline: true }],
-    ["es-AR", "una docena,", { inline: true }],
-    ["en", "because", { inline: true }],
-    ["es-AR", "una docena", { inline: true }],
-    ["en", "disappears fast once everyone gets home. The line moves quick when the rain starts outside on the street.", { inline: true }],
-  ];
-  const parrot = [["en", "Okay so I am walking down the street this morning and the bakery smells great, and I keep thinking about the word for it,", { inline: true }], ["es-AR", "la panadería", { inline: true }], ["en", "yeah,", { inline: true }], ["es-AR", "la panadería", { inline: true }], ["en", "again,", { inline: true }], ["es-AR", "la panadería", { inline: true }], ["en", "then I keep walking slowly toward the corner where the bus stops every ten minutes or so.", { inline: true }]];
-  assert(!vBox.isValidAiPartSpans(parrot, [], { baseTag: "en", minBaseRatio: 0.25, allowImmediateReuse: true }), "Production valOpts must still reject a same-word parrot loop");
-  assert(vBox.isValidAiPartSpans(voice16E1, [], { baseTag: "en", minBaseRatio: 0.25, allowImmediateReuse: true }), "Validator MUST accept voice-16 meaning-first + immediate reuse passage!");
 
   // Verify [think] stripping & attachment in parseTaggedThoughtsToSpans
   const parsedThink = vBox.parseTaggedThoughtsToSpans(
@@ -820,7 +805,7 @@ check("26. Cost counter enforces Lifetime >= Session (never erases local BYOK) &
 check("27. iOS autoplay primeSilentAudio, mobile 16px inputs, pageshow guard & version.json auto-update", () => {
   assert(/function\s+primeSilentAudio\s*\(/.test(html), "primeSilentAudio() must exist for iOS Safari gesture activation");
   assert(/function\s+checkAppVersion\s*\(/.test(html) && /version\.json/.test(html), "checkAppVersion() fetching version.json must exist");
-  assert(!/function\s+hideSetupAboveFold/.test(html), "v39: hideSetupAboveFold scroll hack must be gone");
+  assert(/didInitialScroll/.test(html), "pageshow hideSetupAboveFold must be guarded with didInitialScroll");
   assert(/font-size:\s*16px/.test(html), "Mobile inputs must use font-size: 16px to prevent Safari auto-zoom");
   if (exists("manifest.webmanifest")) {
     const mf = JSON.parse(read("manifest.webmanifest"));
@@ -832,6 +817,7 @@ check("27. iOS autoplay primeSilentAudio, mobile 16px inputs, pageshow guard & v
 check("28. Cloudflare Worker (worker.js): decoupled cost:${userId} KV, zero Pink-Elephant injection, clean vocab merge & local-kokoro guard", () => {
   const candidateWorkerPaths = [
     path.resolve(__dirname, "../proxy/worker.js"),
+    "/home/antigravity/lodestonemain/lab/language-stream/apps/proxy/worker.js",
   ];
   const workerPath = candidateWorkerPaths.find((p) => fs.existsSync(p));
   if (!workerPath) return;
@@ -914,6 +900,7 @@ check("30. Eyes-free meandering pacing: silky inline weaves, zero colon-flashcar
 check("31. Cloudflare Worker persists skeleton-key userFile (GET/PUT /v1/me/user-file + mergeUserFile)", () => {
   const candidateWorkerPaths = [
     path.resolve(__dirname, "../proxy/worker.js"),
+    "/home/antigravity/lodestonemain/lab/language-stream/apps/proxy/worker.js",
   ];
   const workerPath = candidateWorkerPaths.find((p) => fs.existsSync(p));
   if (!workerPath) return;
@@ -1001,6 +988,7 @@ check("33. Runtime hasLessonCliche() rejects lesson/weird-ending copy while pass
 check("34. Cloudflare Worker supports skeleton-key/v2 narrator+lifeLog sync & dual-LLM (OpenRouter OR OpenAI)", () => {
   const candidateWorkerPaths = [
     path.resolve(__dirname, "../proxy/worker.js"),
+    "/home/antigravity/lodestonemain/lab/language-stream/apps/proxy/worker.js",
   ];
   const workerPath = candidateWorkerPaths.find((p) => fs.existsSync(p));
   if (!workerPath) return;
@@ -1084,7 +1072,7 @@ check("36. 18 Per-Language Cultural Worlds: distinct personas, 54 local scenes, 
 });
 
 // ── 37. Meandering Code-Switched Stream (17 Scenes × 18 Langs, Zero Rigid Slots)
-check("37. Meandering Stream (v39): 17 scenes × 18 langs, relaxed organic drop-ins, ZERO textbook bonus clichés & ONE-<voice> SSML", () => {
+check("37. Meandering Stream (v38): 17 scenes × 18 langs, relaxed organic drop-ins, ZERO textbook bonus clichés & ONE-<voice> SSML", () => {
   const ms = sandbox.LS_MEANDER_SCENES;
   const sk = sandbox.LS_SKELETON_KEY;
   const lex = sandbox.LS_LEXICON_DB;
@@ -1121,69 +1109,7 @@ check("37. Meandering Stream (v39): 17 scenes × 18 langs, relaxed organic drop-
       }
     }
   }
-  assert(/const\s+ES_AR_SSML_MODE\s*=/.test(html) && /TARGET_MULTILINGUAL_VOICES/.test(html) && /needsSpace/.test(html), "buildSingleVoiceSsml must use ES_AR_SSML_MODE + TARGET_MULTILINGUAL_VOICES + needsSpace");
-});
-
-// ── 38. v39 blocker guards (each assertion pins one AUDIT-c0f6e37 blocker) ──
-check("38. v39 guards: no export, #rate, narrator merge keeps state, settingId LRU rotation, voice-16 wiring, dirty/instant settings, zero silence", () => {
-  const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
-  // apply-safety#0
-  assert(!/^\s*export\s/m.test(inline) && !/type="module"/.test(html), "inline script must stay a classic script (no export / type=module)");
-  // ui-spec#0 + any listener on a removed element
-  assert(/id="rate"/.test(html), '#rate element must exist ($("rate").textContent is set at boot)');
-  const missing = [...new Set([...inline.matchAll(/\$\("([\w-]+)"\)\.addEventListener/g)].map((m) => m[1]))].filter((id) => !new RegExp(`id="${id}"`).test(html));
-  assert(missing.length === 0, `unguarded listeners on missing elements: ${missing.join(", ")}`);
-  // freshness#0: mergeNarratorIntoProfile must keep fields it does not own
-  const mBlock = inline.match(/function mergeNarratorIntoProfile[\s\S]*?\n      \}/);
-  assert(mBlock, "mergeNarratorIntoProfile not found");
-  const nBox = { window: {}, activeFreshAreaByLang: {}, getNarratorWorldPersona: () => ({ city: "Buenos Aires" }), Set, Array, Object, String, Number, Boolean, Math };
-  vm.createContext(nBox);
-  vm.runInContext(mBlock[0], nBox);
-  const prof = { narrator: { sceneNumber: 7, beatCounter: 3, usedOpeners: ["op-a"], usedSettings: ["set-a"], lastChangedSummary: "x → y", currentSetting: "bakery", someFutureField: 1, recentScenes: ["old-1"] } };
-  nBox.mergeNarratorIntoProfile(prof, "es-AR", { area: "Villa Crespo", currentScene: "new-scene" });
-  const n = prof.narrator;
-  assert(n.sceneNumber === 7 && n.beatCounter === 3 && n.usedOpeners[0] === "op-a" && n.usedSettings[0] === "set-a" && n.lastChangedSummary === "x → y" && n.currentSetting === "bakery" && n.someFutureField === 1, `mergeNarratorIntoProfile wiped freshness state: ${JSON.stringify(n)}`);
-  assert(n.recentScenes[0] === "new-scene" && n.recentScenes[1] === "old-1", `recentScenes must stay newest-first: ${JSON.stringify(n.recentScenes)}`);
-  // freshness#1: rotation keyed on pool settingId even when the writer's openerId is a free-form slug
-  const fBlock = inline.match(/const OPENING_SETTINGS_BY_LANG = \{[\s\S]*?function advanceFreshnessState[\s\S]*?\n      \}/);
-  assert(fBlock, "OPENING_SETTINGS_BY_LANG..advanceFreshnessState block not found");
-  const fBox = { Set, Map, Array, Object, String, Number, Boolean, Math, Date, JSON };
-  vm.createContext(fBox);
-  vm.runInContext(fBlock[0] + "\nthis.__pick = pickFreshOpeningSetting; this.__adv = advanceFreshnessState; this.__pool = OPENING_SETTINGS_BY_LANG;", fBox);
-  const pool = fBox.__pool["es-AR"];
-  let st = {};
-  const picks = [];
-  for (let s = 0; s < pool.length + 1; s++) {
-    const pk = fBox.__pick("es-AR", st);
-    picks.push(pk.id);
-    st = fBox.__adv(st, { isSessionStart: true, settingId: pk.id, openerId: `writer-slug-${s}`, area: pk.area, setting: pk.setting });
-    for (let b = 0; b < 3; b++) st = fBox.__adv(st, { currentScene: `beat-${s}-${b}` });
-  }
-  assert(new Set(picks.slice(0, pool.length)).size === pool.length, `first ${pool.length} session openers must all differ: ${picks.join(",")}`);
-  assert(picks[pool.length] === picks[0], `after a full cycle the least-recently-used opener must come back first: ${picks.join(",")}`);
-  assert(picks.every((id) => !/palermo/i.test((pool.find((p) => p.id === id) || {}).area || "")), "es-AR fresh pool must not open in Palermo");
-  assert(/settingId:\s*v16\.pickedFreshSetting\?\.id/.test(inline) && /settingId:\s*pk \? pk\.id : ""/.test(inline), "Live AI and play-start paths must record settingId from the picked pool setting");
-  // freshness#3: template beat 0 takes the fresh pick
-  assert(/const pk = pickFreshOpeningSetting\(l, getNarratorStateFor\(l\)\)/.test(inline) && /beat0\._pickedFreshSetting = pk/.test(inline), "template beat 0 must use pickFreshOpeningSetting");
-  assert(/openerScenes: Array\.isArray\(ufNarr\.openerScenes\)/.test(inline)
-    && /openerScenes: u\.isSessionStart && meanderId/.test(inline)
-    && /narrO\.recentScenes = \[\.\.\.\(Array\.isArray\(narrO\.openerScenes\)/.test(inline),
-    "beat-0 opener scenes must be kept apart from recentScenes (freshness#3)");
-  // prompt-json#1 + #2: envelope parsed, voice-16 reuse allowed on the real call path
-  assert(/async function runBeatCall[\s\S]{0,1200}parseBracketedPassageToSpans\(parsed\.passage/.test(inline), "runBeatCall must parse the {passage} envelope");
-  assert(/const valOpts = \{[\s\S]{0,400}?get allowImmediateReuse\(\)\s*\{\s*return result\.fromPassage === true;/.test(inline) && /isValidAiPartSpans\(result\.spans, comparePrev, valOpts\)/.test(inline) && /isValidAiPartSpans\(finalSpans, comparePrev, valOpts\)/.test(inline), "Live AI validation must pass valOpts with allowImmediateReuse");
-  // ui-spec#1: speed instant + never dirty; level/share/voice/topic mark dirty, never regenerate on change
-  const lis = (id, ev) => { const m = inline.match(new RegExp(`\\$\\("${id}"\\)\\.addEventListener\\("${ev}",[\\s\\S]*?\\n      \\}\\);`)); assert(m, `listener ${id}/${ev} not found`); return m[0]; };
-  const sp = lis("speed-seg", "click");
-  assert(/applyPlaybackRate/.test(sp) && !/markGenDirty|applyAndRegenerateSetup|renderDeck|bumpGenEpoch/.test(sp), "speed must apply instantly and never mark dirty");
-  for (const [id, ev] of [["prof", "change"], ["share-nudge", "click"], ["voice-seg", "click"], ["setup-world-chips", "click"], ["world-note-input", "input"], ["tts-mode", "change"]]) {
-    const body = lis(id, ev);
-    assert(/markGenDirty\(\)/.test(body) && !/applyAndRegenerateSetup|renderDeck\(|bumpGenEpoch|chaptersByBand/.test(body), `${id} must only mark dirty`);
-  }
-  assert(/\$\("apply-regen-btn"\)\.addEventListener\("click", \(\) => void applyAndRegenerateSetup\(\)\)/.test(inline), "Regenerate button must drive applyAndRegenerateSetup");
-  assert(!/id="reload-app"/.test(html), "no Reload button (update pill is the approved exception)");
-  // ssml-voices#0 / locked decision: no added silence anywhere in shipped markup
-  assert(!/mstts:silence|Leading-exact|Tailing-exact|<prosody\b|<break\b/.test(html), "index.html must contain no silence/prosody/break SSML");
+  assert(/joinPieceSep/.test(html) && /TARGET_MULTILINGUAL_VOICES/.test(html), "buildSingleVoiceSsml must implement ONE-<voice> joinPieceSep + TARGET_MULTILINGUAL_VOICES");
 });
 
 console.log("=".repeat(58));
