@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | (1) | Fix broken `main` gate after v40 revert (`version.json` 40 vs `APP_VERSION` 38) | **DONE** | `c164f67` | 37/37 PASS (CI green: run `47606164273`) |
 | (2) | Diagnose v39 "crazy pause" / voice-seam regression + lock down continuous ONE-voice playback + add listening checks | **DONE** | `110cbf0` | 38/38 PASS (`v41`) |
-| (3) | Re-land only the v39 parts that matter (no repeated openers, forward-only progression, Live AI + Vocab Firewall) on top of locked ONE-voice audio path | **IN FLIGHT (Next)** | — | Ready to start on `110cbf0` |
+| (3) | Re-land only the v39 parts that matter (no repeated openers, forward-only progression, Live AI + Vocab Firewall) on top of locked ONE-voice audio path | **DONE** | `4996c86` | 39/39 PASS (`v42`, zero audio/SSML diff) |
 
 ---
 
@@ -49,11 +49,15 @@ Auditing `git diff ec0f7b2..3a8eecd` and replaying v39's SSML renderer on real `
 
 ---
 
-### Item (3) — Selective Re-Land of v39 Freshness & Live AI (In Flight / Next)
-- **Scope (strictly on top of locked v41 ONE-`<voice>` audio path; zero audio/SSML regression):**
-  - No repeated openers (`OPENING_SETTINGS_BY_LANG` + LRU `pickFreshOpeningSetting` keyed on `settingId`, Palermo excluded for `es-AR`, separate `openerScenes` tracking).
-  - Forward-only narrator progression (`advanceFreshnessState` monotonic `sceneNumber`/`beatCounter`, non-destructive `mergeNarratorIntoProfile`, remote narrator merge preserving freshness fields, `"What's new"` summary line).
-  - Live AI + Vocab Firewall improvements aligned with the **Post CANARY-9 CTO/COO Ruling** below (thin prompt assembler + engine-anchored scene stems; keeping anti-chop beat length & Check #38 100% green; zero vocab list edits).
+### Item (3) — Freshness & Forward-Only Progression Re-Land (`4996c86`, `v42`)
+- **Commit:** `4996c86` (`v42: re-land freshness & forward-only narrator progression on locked v41 ONE-voice audio path + Check #39 guard`).
+- **Audio/SSML audit:** **ZERO audio/SSML lines touched** (`buildSingleVoiceSsml`, `splitSpanBatches`, `TARGET_MULTILINGUAL_VOICES`, `COMPANION_OMNI_VOICES`, and Check #38 completely untouched).
+- **What landed on top of `v41`:**
+  - **No repeated openers & zero Palermo (`es-AR`):** Added `OPENING_SETTINGS_BY_LANG` (`es-AR` 11 barrios excluding Palermo, `zh-CN` 6 Chengdu anchors, `sv-SE` 6 Stockholm anchors), LRU `pickFreshOpeningSetting()` keyed on `settingId`, `LS_NARRATOR_WORLD.getPersona` non-Palermo wrapper, Beat 0 fresh-setting selection with separate `openerScenes` tracking in `chaptersForBand()`, and Live AI Beat 0 setting anchor + Palermo ritual/arc filtering.
+  - **Forward-only narrator progression:** Added `advanceFreshnessState()` (monotonic `sceneNumber` & `beatCounter`, `isSimpler` non-increment, `usedOpeners`/`usedSettings` cap 24, `recentScenes` newest-first cap 10, separate `openerScenes` cap 6, compact `lastChangedSummary`), non-destructive `mergeNarratorIntoProfile()` (`...cur` preservation), monotonic `mergeRemoteUserFile()` freshness merge, and playback-start commit (`ch._freshnessApplied`).
+  - **Visible `"What's new"` proof-of-change UI line:** Added `buildWhatsNewSummary()` (strictly counting valid 7-day `firstHeardAt`, never falling back to `lastHeardAt`) + `renderWhatsNewLine()` + `#whats-new-line` inside the active player card, synced on render, play-start, and `saveUserFile()`.
+  - **New `verify.mjs` Check #39 + PWA v42 sync:** Added Check #39 testing LRU rotation, zero Palermo, monotonic counters, `isSimpler` non-increment, non-destructive merges, strict 7-day `firstHeardAt`, and UI/Live-AI/Beat-0 wiring; synced `version.json` (`42`), `APP_VERSION`, `?v=42`, `v42|` cache key, and `.github/workflows/verify.yml`.
+- **Gate status:** `node verify.mjs` → **ALL 39/39 INVARIANTS PASSED ✓** (including Check #38 listening seam/pause guard and new Check #39 freshness guard).
 
 ---
 
@@ -83,4 +87,61 @@ Auditing `git diff ec0f7b2..3a8eecd` and replaying v39's SSML renderer on real `
        - **Schema lock first:** Do not freeze or bulk-generate `DATA v0.2.0` until `anchor-v1` / `CANARY-10` locks the exact thin-header + `continueFrom` anchor schema — runtime and training formats must match 1:1.
        - **Continuation pairs, not rule-essays:** Every example is `[thin state header + engine anchor stem] -> [seamless continuation prose]`, covering all three transitions: **(i)** fresh-open anchored, **(ii)** same-holder `lastTail` continuation, and **(iii)** pivot-anchored holder handoff.
        - **Data IS the rulebook:** Gate every candidate training pair through the exact `holderDiscipline`, coherence, voseo, reuse-ceiling, bracket-syntax, and zero-slop validators *before* admitting it to `DATA v0.2.0`.
+
+---
+
+## Cross-Family Blind Grading Reports
+
+### CANARY-11 — Gemini Blind Cross-Family Leg (`lodestonemain/lab` branch `anchor-v2` @ `f998e6f`)
+- **Date:** `2026-12-06` (fulfills owed cross-family leg from CANARY-9/10/11).
+- **Blind Protocol Verified:**
+  - Source: `origin/anchor-v2:language-stream/datagen/canary/outputs-canary11.json` (same 18 chains, 76 beats = 18 fresh opens + 49 continuations + 9 mid-story pivots).
+  - Prompt & rubric: exact `GRADER_SYS` verbatim from `canary9_score.py` and `grader_prompt()` over bracket-stripped `spoken` beats from `canary11_score.py`, shuffled with `random.Random("canary11:blind")` and opaque `chain-xxxxxx` IDs.
+  - Strict isolation: 18 completely independent Gemini grader subagents (1 call per chain, zero file/tool access, zero metadata). Neither the grader subagents nor the coordinator viewed `CANARY-11-SCORECARD.md`, `grades-canary11.json`, or `canary11-summary.json` until after all 18 Gemini grades were scored and locked.
+- **Verdict:** **CONFIRMED FAIL (Unanimous Cross-Family)** — Gemini independently **FAILS all three rubric legs** (`within`, `across`, and `zero scores <= 2`), confirming Claude Opus's FAIL verdict with **zero cross-family leniency rescue** (Gemini is stricter than Claude on continuation `across` by `-0.387` and flags `42` low scores vs Claude's `27`).
+
+#### Headline Rubric Comparison (Gemini Blind vs Claude Opus Self-Family)
+
+| Rubric Leg | Bar | Gemini (Blind Cross-Family) | Claude Opus (Self-Family) | Delta (Gem − Cla) | Cross-Family Agreement |
+|---|---|---|---|---|---|
+| `within` (n=76) | `>= 4.0` | **3.158** — **FAIL** | 3.171 — FAIL | `-0.013` | `r = 0.594` · exact `38/76` · within ±1 `71/76` (93.4%) |
+| `across` all (n=58) | `>= 4.2` | **2.914** — **FAIL** | 3.224 — FAIL | `-0.310` | `r = 0.788` · exact `40/58` · within ±1 `54/58` (93.1%) |
+| `across` continuation-only (n=49) | report | **2.633** | 3.020 | `-0.387` | Both confirm continuations are the core failure |
+| `across` pivot-only (n=9) | report | **4.444** | 4.333 | `+0.111` | Both confirm pivots clear the bar cleanly |
+| `scores <= 2` (within + across) | `0` | **42** (`17 within` [7 ones, 10 twos] + `25 across` [1 one, 24 twos]) — **FAIL** | 27 — FAIL | `+15` | Both fail hard |
+
+#### Breakdown by Language (Gemini Blind)
+| Language | Within Mean | Across Mean | Scores `<= 2` |
+|---|---:|---:|---:|
+| `es-AR` | 3.440 | 3.105 | 9 |
+| `sv-SE` | 3.320 | 3.053 | 12 |
+| `zh-CN` | 2.731 | 2.600 | 21 |
+
+#### Per-Chain Gemini Blind Grades (18 Chains, 76 Beats)
+
+| Chain ID | Lang | sIdx | Kind | Within (per beat) | Within Mean | Across (b2..bk) | Across Mean | Min |
+|---|---|---:|---|---|---:|---|---:|---:|
+| `c11-esAR-s0-arc` | `es-AR` | 0 | cont | `[4, 4, 4, 4]` | 4.000 | `[3, 2, 3]` | 2.667 | 2 |
+| `c11-esAR-s1-pivot` | `es-AR` | 1 | pivot | `[3, 3, 3, 3]` | 3.000 | `[4, 5, 2]` | 3.667 | 2 |
+| `c11-esAR-s3-arc` | `es-AR` | 3 | cont | `[3, 2, 2, 3]` | 2.500 | `[3, 3, 3]` | 3.000 | 2 |
+| `c11-esAR-s4-pivot` | `es-AR` | 4 | pivot | `[2, 3, 4, 4, 4]` | 3.400 | `[3, 3, 5, 2]` | 3.250 | 2 |
+| `c11-esAR-s5-arc` | `es-AR` | 5 | cont | `[4, 4, 3, 5]` | 4.000 | `[2, 2, 2]` | 2.000 | 2 |
+| `c11-esAR-s6-pivot` | `es-AR` | 6 | pivot | `[3, 4, 4, 4]` | 3.750 | `[3, 5, 4]` | 4.000 | 3 |
+| `c11-svSE-s0-arc` | `sv-SE` | 0 | cont | `[4, 4, 3, 4]` | 3.750 | `[3, 3, 3]` | 3.000 | 3 |
+| `c11-svSE-s1-pivot` | `sv-SE` | 1 | pivot | `[3, 4, 4, 3]` | 3.500 | `[4, 5, 4]` | 4.333 | 3 |
+| `c11-svSE-s3-arc` | `sv-SE` | 3 | cont | `[3, 1, 1, 1]` | 1.500 | `[2, 2, 2]` | 2.000 | 1 |
+| `c11-svSE-s4-pivot` | `sv-SE` | 4 | pivot | `[4, 5, 3, 4, 2]` | 3.600 | `[4, 2, 5, 3]` | 3.500 | 2 |
+| `c11-svSE-s5-arc` | `sv-SE` | 5 | cont | `[4, 3, 3, 5]` | 3.750 | `[3, 2, 2]` | 2.333 | 2 |
+| `c11-svSE-s6-pivot` | `sv-SE` | 6 | pivot | `[4, 4, 4, 3]` | 3.750 | `[2, 5, 2]` | 3.000 | 2 |
+| `c11-zhCN-s0-pivot` | `zh-CN` | 0 | pivot | `[4, 3, 4, 2, 5]` | 3.600 | `[2, 3, 5, 3]` | 3.250 | 2 |
+| `c11-zhCN-s1-arc` | `zh-CN` | 1 | cont | `[3, 3, 4, 2]` | 3.000 | `[2, 2, 1]` | 1.667 | 1 |
+| `c11-zhCN-s3-pivot` | `zh-CN` | 3 | pivot | `[1, 2, 1, 3]` | 1.750 | `[4, 3, 3]` | 3.333 | 1 |
+| `c11-zhCN-s4-arc` | `zh-CN` | 4 | cont | `[3, 2, 1, 4]` | 2.500 | `[3, 2, 2]` | 2.333 | 1 |
+| `c11-zhCN-s5-pivot` | `zh-CN` | 5 | pivot | `[3, 1, 3, 3, 2]` | 2.400 | `[2, 2, 2, 2]` | 2.000 | 1 |
+| `c11-zhCN-s6-arc` | `zh-CN` | 6 | cont | `[4, 3, 3, 2]` | 3.000 | `[4, 3, 2]` | 3.000 | 2 |
+
+#### Cross-Family Root-Cause Diagnosis (Why CANARY-11 Failed Both Graders)
+1. **`contStem` without `lastTail` causes systematic timeline rewinds (`across_cont = 2.633` vs `across_pivot = 4.444`):** Dropping `lastTail` and injecting generic `"Still at <place>..."` / `"At <place>..."` stems keeps the location locked (`holderDiscipline 73/76`) but erases completed actions from the prior beat — causing repeated resets (re-waiting for a tram already boarded in `c11-svSE-s6-pivot`, teleporting back inside the pharmacy after walking out into the cold in `c11-zhCN-s1-arc`, re-tying a barber cape after the haircut finished in `c11-esAR-s0-arc`, re-entering dentist intake after the door opened in `c11-esAR-s4-pivot`, turning a bike into a car in `c11-svSE-s6-pivot`).
+2. **Forced-vocab prop carousels crush `within` coherence (`3.158`, worst in `zh-CN` at `2.731` and `s3` bands):** Packing 4–5 unrelated target words into ~95 words without semantic filtering produces surreal jumps (e.g., `c11-svSE-s3-arc` jumping from baking to Pentecost/Muslim friend/Christmas-in-October/cat; `c11-zhCN-s3-pivot` night-bus garden/milk/paragraph/eating-pig; `c11-zhCN-s5-pivot` garden trowel + retired judge hospital + vomit-prank birthday cake).
+3. **Implication for next build:** Restoring prior-beat continuity state (literal `lastTail` or compact completed-action carry) on `continue_thread` AND tightening target-word topical coherence / count per 95-word beat are required before any CANARY-12 or `DATA v0.2.0` freeze.
 
