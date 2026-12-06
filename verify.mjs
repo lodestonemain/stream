@@ -39,7 +39,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-console.log("\nLanguage Stream — Automated Invariant Verification (v41)\n" + "=".repeat(58));
+console.log("\nLanguage Stream — Automated Invariant Verification (v42)\n" + "=".repeat(58));
 
 const htmlFile = exists("index.html") ? "index.html" : "argentinian-stream.html";
 const html = read(htmlFile);
@@ -90,7 +90,7 @@ function extractValidatorBox() {
 }
 
 // ── 1. Inline JS Syntax, Cache-Buster & Version Parity ──────────────────────
-check("1. Inline JS syntax valid, 8 versioned scripts (?v=41), cacheKeyFor & version.json consistent", () => {
+check("1. Inline JS syntax valid, 8 versioned scripts (?v=42), cacheKeyFor & version.json consistent", () => {
   const inlineMatch = html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i);
   assert(inlineMatch && inlineMatch[1], "Could not locate main inline <script> block");
   new vm.Script(inlineMatch[1], { filename: `${htmlFile}#inline` });
@@ -1306,6 +1306,117 @@ check("38. Listening seam & pause guard (v41): 18 langs × 4 bands + high-freq w
     const vCount = (ssml.match(/<voice\b/g) || []).length;
     assert(vCount <= 42, `Multi-voice fallback batch ${i} exceeded safe <voice> cap: ${vCount}`);
   }
+});
+
+// ── 39. Freshness & Forward-Only Progression Guard (v42) ────────────────────
+check("39. Freshness & forward-only progression (v42): LRU openers, zero Palermo, monotonic counters, non-destructive merges & What's New line", () => {
+  const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
+  assert(inline.length > 0, "Could not extract inline script");
+
+  // 1. Non-destructive mergeNarratorIntoProfile keeps freshness & future fields and keeps recentScenes newest-first
+  const mBlock = inline.match(/function mergeNarratorIntoProfile[\s\S]*?\n      \}/);
+  assert(mBlock, "mergeNarratorIntoProfile not found");
+  const nBox = {
+    window: {},
+    activeFreshAreaByLang: { "es-AR": "Almagro" },
+    getNarratorWorldPersona: () => ({ city: "Buenos Aires", area: "Palermo" }),
+    Set, Array, Object, String, Number, Boolean, Math,
+  };
+  vm.createContext(nBox);
+  vm.runInContext(mBlock[0], nBox);
+  const prof = {
+    narrator: {
+      sceneNumber: 7,
+      beatCounter: 12,
+      usedOpeners: ["almagro-bookshop"],
+      usedSettings: ["almagro-bookshop"],
+      openerScenes: ["cafe-window"],
+      lastChangedSummary: "Almagro → Caballito",
+      currentSetting: "picking fruit at a corner stall",
+      someFutureField: 42,
+      recentScenes: ["old-1"],
+    },
+  };
+  nBox.mergeNarratorIntoProfile(prof, "es-AR", { area: "Palermo", currentScene: "new-scene" });
+  const n = prof.narrator;
+  assert(
+    n.sceneNumber === 7 &&
+    n.beatCounter === 12 &&
+    n.usedOpeners[0] === "almagro-bookshop" &&
+    n.usedSettings[0] === "almagro-bookshop" &&
+    n.openerScenes[0] === "cafe-window" &&
+    n.lastChangedSummary === "Almagro → Caballito" &&
+    n.currentSetting === "picking fruit at a corner stall" &&
+    n.someFutureField === 42,
+    `mergeNarratorIntoProfile wiped freshness state: ${JSON.stringify(n)}`
+  );
+  assert(n.area !== "Palermo", `mergeNarratorIntoProfile must filter Palermo for es-AR, got ${n.area}`);
+  assert(n.recentScenes[0] === "new-scene" && n.recentScenes[1] === "old-1", `recentScenes must stay newest-first: ${JSON.stringify(n.recentScenes)}`);
+
+  // 2. LRU opening setting rotation, zero Palermo for es-AR, monotonic counters, isSimpler non-increment, separate openerScenes
+  const fBlock = inline.match(/const OPENING_SETTINGS_BY_LANG = \{[\s\S]*?function buildWhatsNewSummary[\s\S]*?\n      \}/);
+  assert(fBlock, "OPENING_SETTINGS_BY_LANG..buildWhatsNewSummary block not found");
+  const fBox = { Set, Map, Array, Object, String, Number, Boolean, Math, Date, JSON };
+  vm.createContext(fBox);
+  vm.runInContext(
+    fBlock[0] + "\nthis.__pick = pickFreshOpeningSetting; this.__adv = advanceFreshnessState; this.__whatsNew = buildWhatsNewSummary; this.__pool = OPENING_SETTINGS_BY_LANG;",
+    fBox
+  );
+  const pool = fBox.__pool["es-AR"];
+  assert(Array.isArray(pool) && pool.length >= 10, `es-AR opening pool must have >=10 settings, got ${pool?.length}`);
+  assert(pool.every((p) => !/palermo/i.test(`${p.id} ${p.area} ${p.setting}`)), "es-AR opening pool must never include Palermo");
+
+  let st = {};
+  const picks = [];
+  for (let s = 0; s < pool.length + 1; s++) {
+    const pk = fBox.__pick("es-AR", st);
+    picks.push(pk.id);
+    const prevScene = Number(st.sceneNumber || 0);
+    const prevBeat = Number(st.beatCounter || 0);
+    st = fBox.__adv(st, {
+      isSessionStart: true,
+      settingId: pk.id,
+      openerId: `custom-slug-${s}`,
+      area: pk.area,
+      setting: pk.setting,
+      meanderSceneId: `es-AR:scene-${s}`,
+    });
+    assert(st.sceneNumber === prevScene + 1 && st.beatCounter === prevBeat + 1, "advanceFreshnessState must increment sceneNumber & beatCounter monotonically");
+    assert(st.openerScenes[0] === `scene-${s}`, "openerScenes must track stripped session-start meanderSceneId");
+    // Simpler replay must NOT advance monotonic counters
+    const simplerSt = fBox.__adv(st, { isSimpler: true, currentScene: `simpler-${s}` });
+    assert(simplerSt.sceneNumber === st.sceneNumber && simplerSt.beatCounter === st.beatCounter, "isSimpler replay must not advance sceneNumber or beatCounter");
+    // Mid-session beats must NOT pollute usedSettings or openerScenes
+    for (let b = 0; b < 2; b++) {
+      st = fBox.__adv(st, { currentScene: `beat-${s}-${b}`, meanderSceneId: `es-AR:mid-${s}-${b}` });
+    }
+    assert(!st.openerScenes.includes(`mid-${s}-0`), "mid-session beats must not overwrite openerScenes");
+  }
+  assert(new Set(picks.slice(0, pool.length)).size === pool.length, `First ${pool.length} openers must all be distinct: ${picks.join(",")}`);
+  assert(picks[pool.length] === picks[0], `After full cycle, LRU opener must return first: ${picks.join(",")}`);
+
+  // 3. What's New summary strictly counts valid firstHeardAt within 7 days (never falls back to lastHeardAt)
+  const nowMs = Date.parse("2026-12-06T12:00:00Z");
+  const wn = fBox.__whatsNew({
+    narratorState: { sceneNumber: 9, lastChangedSummary: "Almagro → Caballito" },
+    forLang: "es-AR",
+    nowMs,
+    heardConcepts: {
+      a: { lang: "es-AR", status: "learning", firstHeardAt: "2026-12-05T10:00:00Z", lastHeardAt: "2026-12-05T10:00:00Z" },
+      b: { lang: "es-AR", status: "known", firstHeardAt: "2026-11-01T10:00:00Z", lastHeardAt: "2026-12-06T10:00:00Z" },
+      c: { lang: "es-AR", status: "learning", lastHeardAt: "2026-12-06T10:00:00Z" }, // missing firstHeardAt must NOT count
+      d: { lang: "zh-CN", status: "learning", firstHeardAt: "2026-12-06T10:00:00Z" }, // other lang must NOT count
+    },
+  });
+  assert(wn.newThisWeek === 1, `buildWhatsNewSummary must count only valid 7-day firstHeardAt for active lang, got ${wn.newThisWeek}`);
+  assert(wn.text === "New this week: 1 word · Scene #9 · Almagro → Caballito", `Unexpected What's New text: ${wn.text}`);
+
+  // 4. Wiring checks across Beat 0 template, Live AI, play-start, remote merge & UI
+  assert(/const pk = pickFreshOpeningSetting\(l, getNarratorStateFor\(l\)\)/.test(inline) && /beat0\._pickedFreshSetting = pk/.test(inline), "Beat 0 template must use pickFreshOpeningSetting");
+  assert(/const pickedFreshSetting = beatNum === 0 \? pickFreshOpeningSetting\(forLang, narrator\) : null/.test(inline) && /settingId: pickedFreshSetting\.id/.test(inline), "Live AI Beat 0 must anchor on pickedFreshSetting and record settingId");
+  assert(/if \(ch && !ch\._freshnessApplied\)/.test(inline) && /prof\.narrator = advanceFreshnessState\(/.test(inline), "Playback start must advance freshness state once per beat");
+  assert(/mergedOpeners/.test(inline) && /mergedSettings/.test(inline) && /mergedOpenerScenes/.test(inline) && /maxSceneNum/.test(inline) && /maxBeatCnt/.test(inline), "mergeRemoteUserFile must merge freshness fields monotonically");
+  assert(/id="whats-new-line"/.test(html) && /function renderWhatsNewLine\(\)/.test(inline), "Player card must render #whats-new-line via renderWhatsNewLine()");
 });
 
 console.log("=".repeat(58));

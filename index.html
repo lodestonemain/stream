@@ -308,6 +308,10 @@
       background: var(--accent-dim); border-color: rgba(0, 229, 153, 0.5); color: var(--accent);
     }
     .spoken { font-size: 15.5px; line-height: 1.45; font-weight: 500; color: var(--text); min-height: 52px; overflow-wrap: anywhere; }
+    .whats-new {
+      font-family: var(--mono); font-size: 10.5px; color: var(--dim);
+      padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
     .sp-base { color: var(--text); }
     .sp-target {
       color: var(--accent); background: rgba(0, 229, 153, 0.11);
@@ -1091,19 +1095,19 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=41"></script>
-  <script src="themes-db.js?v=41"></script>
-  <script src="phrase-moments.js?v=41"></script>
-  <script src="narrator-world.js?v=41"></script>
-  <script src="meander-scenes.js?v=41"></script>
-  <script src="skeleton-key.js?v=41"></script>
-  <script src="scaffold-engine.js?v=41"></script>
-  <script src="curriculum.js?v=41"></script>
+  <script src="lexicon-db.js?v=42"></script>
+  <script src="themes-db.js?v=42"></script>
+  <script src="phrase-moments.js?v=42"></script>
+  <script src="narrator-world.js?v=42"></script>
+  <script src="meander-scenes.js?v=42"></script>
+  <script src="skeleton-key.js?v=42"></script>
+  <script src="scaffold-engine.js?v=42"></script>
+  <script src="curriculum.js?v=42"></script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 41;
+      const APP_VERSION = 42;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -1126,6 +1130,183 @@
       const EXTRA_LANGS_KEY = "ls_v7_extra_langs";
       const USER_FILE_KEY = "ls_skeleton_key_v1";
       const RATES = [1, 1.15, 0.85];
+
+      // Concrete city neighborhoods/settings to rotate session openings (Palermo excluded for es-AR).
+      // Zero scripted sentences: these are bare place/errand anchors only, filtered against usedSettings[] in the user file.
+      const OPENING_SETTINGS_BY_LANG = {
+        "es-AR": [
+          { id: "almagro-bookshop", area: "Almagro", setting: "secondhand bookshops along Avenida Corrientes in Almagro" },
+          { id: "caballito-verduleria", area: "Caballito", setting: "picking fruit at a corner stall near Parque Rivadavia in Caballito" },
+          { id: "villa-crespo-bakery", area: "Villa Crespo", setting: "waiting in line at a neighborhood bakery in Villa Crespo" },
+          { id: "san-telmo-hardware", area: "San Telmo", setting: "searching for a sink washer at a tiny hardware shop in San Telmo" },
+          { id: "colegiales-laundry", area: "Colegiales", setting: "carrying a warm laundry bag back from the laundromat in Colegiales" },
+          { id: "boedo-bus-stop", area: "Boedo", setting: "waiting at a crowded bus stop on Avenida San Juan in Boedo" },
+          { id: "chacarita-train", area: "Chacarita", setting: "walking out of Federico Lacroze station in Chacarita" },
+          { id: "abasto-pharmacy", area: "Abasto", setting: "picking up a prescription at a corner pharmacy in Abasto" },
+          { id: "belgrano-park", area: "Belgrano", setting: "cutting across Barrancas de Belgrano after a light drizzle" },
+          { id: "barracas-kitchen", area: "Barracas", setting: "fixing a dripping tap in your apartment kitchen in Barracas" },
+          { id: "san-nicolas-newsstand", area: "San Nicolás", setting: "buying a transit card top-up at a street kiosk in San Nicolás" },
+        ],
+        "zh-CN": [
+          { id: "chengdu-breakfast-stall", area: "Wuhou", setting: "waiting under an awning at a morning noodle stall in Chengdu" },
+          { id: "chengdu-produce-market", area: "Qingyang", setting: "choosing greens at a neighborhood wet market in Chengdu" },
+          { id: "chengdu-tea-courtyard", area: "Jinjiang", setting: "finding a bamboo chair at a neighborhood teahouse in Chengdu" },
+          { id: "chengdu-subway-exit", area: "Gaoxin", setting: "walking out of the subway exit into light evening drizzle" },
+          { id: "chengdu-bakery", area: "Chenghua", setting: "grabbing warm steamed buns on the way to the bus stop" },
+          { id: "chengdu-scooter-charge", area: "Wuhou", setting: "wheeling a low-battery electric scooter to a charging post" },
+        ],
+        "sv-SE": [
+          { id: "sodermalm-bakery", area: "Södermalm", setting: "buying cardamom buns at a small corner bakery in Södermalm" },
+          { id: "vasastan-grocery", area: "Vasastan", setting: "bagging apples at the neighborhood grocery store in Vasastan" },
+          { id: "kungsholmen-waterfront", area: "Kungsholmen", setting: "walking along the chilly waterfront path on Kungsholmen" },
+          { id: "ostermalm-tram", area: "Östermalm", setting: "waiting for the tram under a grey Stockholm sky" },
+          { id: "gamla-stan-bridge", area: "Gamla Stan", setting: "crossing the windy bridge past cyclists heading home" },
+          { id: "solna-laundry-room", area: "Solna", setting: "checking the shared basement laundry room booking board" },
+        ],
+      };
+
+      const activeFreshAreaByLang = {};
+
+      /**
+       * Pick a fresh opening setting for a session that is NOT in usedSettings / usedOpeners.
+       * When all settings in the pool have been visited, cycles strictly in least-recently-used order.
+       */
+      function pickFreshOpeningSetting(forLang = "es-AR", narratorState = {}) {
+        const pool = OPENING_SETTINGS_BY_LANG[forLang] || OPENING_SETTINGS_BY_LANG["es-AR"];
+        const used = new Set([
+          ...(Array.isArray(narratorState?.usedSettings) ? narratorState.usedSettings : []),
+          ...(Array.isArray(narratorState?.usedOpeners) ? narratorState.usedOpeners : []),
+        ].map((s) => String(s || "").trim().toLowerCase()).filter(Boolean));
+
+        const fresh = pool.filter((item) => !used.has(item.id.toLowerCase()));
+        if (fresh.length) return fresh[0];
+        const order = (Array.isArray(narratorState?.usedSettings) ? narratorState.usedSettings : [])
+          .map((s) => String(s || "").trim().toLowerCase());
+        return pool.slice().sort((a, b) => order.indexOf(a.id.toLowerCase()) - order.indexOf(b.id.toLowerCase()))[0];
+      }
+
+      /**
+       * Advance narrator/session freshness state strictly FORWARD in the user file.
+       * Persists usedOpeners (cap 24), usedSettings (cap 24, pool settingIds on session starts only),
+       * recentScenes (newest-first cap 10), separate openerScenes (cap 6), monotonic sceneNumber,
+       * beatCounter, and lastChangedSummary for the UI "What's new" line.
+       */
+      function advanceFreshnessState(prevNarrator = {}, update = {}, nowIso = new Date().toISOString()) {
+        const prev = (prevNarrator && typeof prevNarrator === "object") ? prevNarrator : {};
+        const u = (update && typeof update === "object") ? update : {};
+        const dedupPush = (arr, val, maxLen) => {
+          const clean = String(val || "").trim();
+          const base = Array.isArray(arr) ? arr.map((x) => String(x || "").trim()).filter(Boolean) : [];
+          if (!clean) return base.slice(-maxLen);
+          return [...base.filter((x) => x.toLowerCase() !== clean.toLowerCase()), clean].slice(-maxLen);
+        };
+        const dedupPrepend = (arr, vals, maxLen) => {
+          const out = [];
+          const seen = new Set();
+          for (const raw of [...vals, ...(Array.isArray(arr) ? arr : [])]) {
+            const clean = String(raw || "").trim();
+            const key = clean.toLowerCase();
+            if (!clean || seen.has(key)) continue;
+            seen.add(key);
+            out.push(clean);
+            if (out.length >= maxLen) break;
+          }
+          return out;
+        };
+
+        const prevSceneNum = Math.max(0, Number(prev.sceneNumber || 0));
+        const nextSceneNum = u.isSimpler ? Math.max(1, prevSceneNum) : prevSceneNum + 1;
+        const prevBeat = Math.max(0, Number(prev.beatCounter || 0));
+        const nextBeat = u.isSimpler ? prevBeat : prevBeat + 1;
+
+        const openerId = String(u.openerId || u.settingId || u.currentScene || "").trim();
+        const settingId = String(u.settingId || "").trim();
+        const meanderId = String(u.meanderSceneId || "").trim();
+        const setting = String(u.setting || u.activity || "").trim();
+        const prevSetting = String(prev.currentSetting || prev.activity || "").trim();
+        const nextArea = String(u.area || prev.area || "").trim();
+        const prevArea = String(prev.area || "").trim();
+        const primarySceneId = meanderId || String(u.currentScene || "").trim() || openerId;
+        const recentAdditions = primarySceneId ? [primarySceneId] : [];
+        const clip = (t) => { const s = String(t || "").trim(); if (s.length <= 28) return s; const c = s.slice(0, 28); const sp = c.lastIndexOf(" "); return (sp > 10 ? c.slice(0, sp) : c) + "…"; };
+        const compactDelta =
+          prevArea && nextArea && prevArea.toLowerCase() !== nextArea.toLowerCase()
+            ? `${prevArea} → ${nextArea}`
+            : (prevSetting && setting && prevSetting !== setting
+                ? `${clip(prevSetting)} → ${clip(setting)}`
+                : (nextArea || setting || prev.lastChangedSummary || ""));
+
+        return {
+          ...prev,
+          area: nextArea,
+          currentScene: String(u.currentScene || meanderId || openerId || prev.currentScene || "").trim(),
+          currentSetting: setting || prevSetting,
+          activity: String(u.activity || setting || prev.activity || "").trim(),
+          openThread: String(u.openThread || prev.openThread || "").trim(),
+          nextSceneId: String(u.nextSceneId || u.nextScene || prev.nextSceneId || "").trim(),
+          sceneNumber: nextSceneNum,
+          beatCounter: nextBeat,
+          usedOpeners: u.isSessionStart && openerId
+            ? dedupPush(prev.usedOpeners, openerId, 24)
+            : (Array.isArray(prev.usedOpeners) ? prev.usedOpeners.slice(-24) : []),
+          usedSettings: u.isSessionStart && settingId
+            ? dedupPush(prev.usedSettings, settingId, 24)
+            : (Array.isArray(prev.usedSettings) ? prev.usedSettings.slice(-24) : []),
+          recentScenes: recentAdditions.length
+            ? dedupPrepend(prev.recentScenes, recentAdditions, 10)
+            : (Array.isArray(prev.recentScenes) ? prev.recentScenes.slice(0, 10) : []),
+          openerScenes: u.isSessionStart && meanderId
+            ? dedupPrepend((Array.isArray(prev.openerScenes) ? prev.openerScenes : []), [meanderId.replace(/^[a-z]{2}-[A-Z]{2}:/, "")], 6)
+            : (Array.isArray(prev.openerScenes) ? prev.openerScenes.slice(0, 6) : []),
+          lastChangedSummary: compactDelta,
+          lastUpdatedAt: nowIso,
+        };
+      }
+
+      /**
+       * Compute the compact visible "What's new" proof-of-change line for the player UI:
+       *   "New this week: 7 words · Scene #14 · Almagro → Caballito"
+       * Counts ONLY words with a valid firstHeardAt within the last 7 days (never falls back to lastHeardAt).
+       */
+      function buildWhatsNewSummary({ narratorState = {}, heardConcepts = {}, forLang = "es-AR", nowMs = Date.now() }) {
+        const weekCutoff = nowMs - 7 * 86400 * 1000;
+        let newThisWeek = 0;
+        let masteredCount = 0;
+        for (const c of Object.values(heardConcepts || {})) {
+          if (!c || (c.lang && c.lang !== forLang)) continue;
+          if (c.status === "known") masteredCount++;
+          const ts = Date.parse(c.firstHeardAt || "");
+          if (Number.isFinite(ts) && ts >= weekCutoff) newThisWeek++;
+        }
+        const sceneNum = Math.max(1, Number(narratorState?.sceneNumber || 1));
+        const delta = String(narratorState?.lastChangedSummary || narratorState?.currentSetting || "").trim();
+        const parts = [
+          `New this week: ${newThisWeek} word${newThisWeek === 1 ? "" : "s"}`,
+          `Scene #${sceneNum}`,
+          delta ? delta.slice(0, 64) : `${masteredCount} mastered`,
+        ];
+        return {
+          text: parts.join(" · "),
+          newThisWeek,
+          sceneNumber: sceneNum,
+          masteredCount,
+          delta,
+        };
+      }
+
+      // Freshness wrapper: ensure template engine (skeleton-key.js) uses the active fresh neighborhood area instead of hardcoded Palermo
+      if (window.LS_NARRATOR_WORLD && typeof window.LS_NARRATOR_WORLD.getPersona === "function" && !window.LS_NARRATOR_WORLD._v42FreshWrapped) {
+        const _origGetPersona = window.LS_NARRATOR_WORLD.getPersona.bind(window.LS_NARRATOR_WORLD);
+        window.LS_NARRATOR_WORLD.getPersona = function (forLangCode) {
+          const p = _origGetPersona(forLangCode);
+          if (!p || typeof p !== "object") return p;
+          const code = String(forLangCode || "es-AR").trim() || "es-AR";
+          const freshArea = activeFreshAreaByLang[code] || (code === "es-AR" && p.area === "Palermo" ? pickFreshOpeningSetting(code, {}).area : "");
+          if (freshArea) return { ...p, area: freshArea };
+          return p;
+        };
+        window.LS_NARRATOR_WORLD._v42FreshWrapped = true;
+      }
 
       // Language-native proficiency scales (7 tiers each, honest listening-hour benchmarks)
       const PROF_SCALES = {
@@ -2029,8 +2210,30 @@
 
         const deckList = [];
         if (!hasSecond && !nonEnBase) {
+          const pk = pickFreshOpeningSetting(l, getNarratorStateFor(l));
+          if (pk && pk.area) activeFreshAreaByLang[l] = pk.area;
+          const profFresh = userFile ? ensureUserLangProfile(userFile, l) : null;
+          if (profFresh && profFresh.stream && profFresh.stream.interruptedAt) {
+            profFresh.stream.interruptedAt = null;
+          }
+          const narrO = profFresh && profFresh.narrator && typeof profFresh.narrator === "object" ? profFresh.narrator : null;
+          const savedRecentO = narrO ? narrO.recentScenes : null;
+          if (narrO) {
+            const stripO = (x) => String(x || "").trim().replace(/^[a-z]{2}-[A-Z]{2}:/, "");
+            const seenO = new Set();
+            narrO.recentScenes = [...(Array.isArray(narrO.openerScenes) ? narrO.openerScenes : []), ...(Array.isArray(savedRecentO) ? savedRecentO : [])]
+              .map(stripO).filter((x) => x && !seenO.has(x) && seenO.add(x)).slice(0, 8);
+          }
           const beat0 = compileScaffoldForBand(l, pIdx, "none", 0, []);
+          if (narrO) narrO.recentScenes = savedRecentO;
           if (beat0 && beat0.tracks && beat0.tracks.length) {
+            beat0._pickedFreshSetting = pk || null;
+            if (pk && beat0.narratorUpdate) {
+              beat0.narratorUpdate.area = pk.area;
+              beat0.narratorUpdate.setting = pk.setting;
+              beat0.narratorUpdate.openerId = pk.id;
+              beat0.narratorUpdate.settingId = pk.id;
+            }
             deckList.push(beat0);
           }
         }
@@ -2804,19 +3007,35 @@
         const lifeRaw = Array.isArray(slNarr.lifeLog) && slNarr.lifeLog.length
           ? slNarr.lifeLog
           : (Array.isArray(ufNarr.lifeLog) ? ufNarr.lifeLog : []);
+        const pickRealArea = (...vals) => {
+          for (const v of vals) {
+            const s = String(v || "").trim();
+            if (!s || s === "my neighborhood" || (forLang === "es-AR" && s === "Palermo")) continue;
+            return s;
+          }
+          return activeFreshAreaByLang[forLang] || "";
+        };
         return {
           personaName: String(slNarr.personaName || ufNarr.personaName || fullPersona.name || "").trim(),
           vibe: String(slNarr.vibe || fullPersona.vibe || "").trim(),
           rituals: Array.isArray(slNarr.rituals) && slNarr.rituals.length ? slNarr.rituals : (Array.isArray(fullPersona.rituals) ? fullPersona.rituals : []),
           ongoingArcs: Array.isArray(slNarr.ongoingArcs) && slNarr.ongoingArcs.length ? slNarr.ongoingArcs : (Array.isArray(fullPersona.ongoingArcs) ? fullPersona.ongoingArcs : []),
           city: String(slNarr.city || ufNarr.city || fullPersona.city || persona.city || "the neighborhood").trim(),
-          area: String(slNarr.area || ufNarr.area || fullPersona.area || persona.area || persona.neighborhood || "").trim(),
+          area: pickRealArea(ufNarr.area, slNarr.area, activeFreshAreaByLang[forLang], fullPersona.area, persona.area, persona.neighborhood),
           currentScene: String(slNarr.currentScene || ufNarr.currentScene || "").trim(),
+          currentSetting: String(ufNarr.currentSetting || slNarr.currentSetting || ufNarr.activity || "").trim(),
           activity: String(slNarr.activity || ufNarr.activity || "").trim(),
           openThread: String(slNarr.openThread || ufNarr.openThread || "").trim(),
           nextSceneId: String(slNarr.nextSceneId || ufNarr.nextSceneId || "").trim(),
           recentScenes: recentRaw.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 10),
           lifeLog: lifeRaw.map((x) => String(x || "").trim()).filter(Boolean).slice(-8),
+          sceneNumber: Math.max(0, Number(ufNarr.sceneNumber || slNarr.sceneNumber || 0)),
+          beatCounter: Math.max(0, Number(ufNarr.beatCounter || slNarr.beatCounter || 0)),
+          usedOpeners: Array.isArray(ufNarr.usedOpeners) ? ufNarr.usedOpeners.slice(-24) : [],
+          usedSettings: Array.isArray(ufNarr.usedSettings) ? ufNarr.usedSettings.slice(-24) : [],
+          openerScenes: Array.isArray(ufNarr.openerScenes) ? ufNarr.openerScenes.slice(0, 6) : [],
+          lastChangedSummary: String(ufNarr.lastChangedSummary || "").trim(),
+          lastUpdatedAt: String(ufNarr.lastUpdatedAt || "").trim(),
         };
       }
 
@@ -2829,7 +3048,15 @@
         const nu = (narratorUpdate && typeof narratorUpdate === "object") ? narratorUpdate : null;
         const nextPersonaName = String(nu?.personaName || cur.personaName || fullPersona.name || "").trim().slice(0, 40);
         const nextCity = String(nu?.city || cur.city || fullPersona.city || persona.city || "").trim();
-        const nextArea = String(nu?.area || cur.area || fullPersona.area || persona.area || persona.neighborhood || "").trim();
+        const cleanMergeArea = (...vals) => {
+          for (const v of vals) {
+            const s = String(v || "").trim();
+            if (!s || s === "my neighborhood" || (forLang === "es-AR" && s === "Palermo")) continue;
+            return s;
+          }
+          return activeFreshAreaByLang[forLang] || "";
+        };
+        const nextArea = cleanMergeArea(nu?.area, cur.area, activeFreshAreaByLang[forLang], fullPersona.area, persona.area, persona.neighborhood);
         const nextScene = String(nu?.currentScene || cur.currentScene || "").trim();
         const nextActivity = String(nu?.activity || cur.activity || "").trim();
         const nextOpenThread = String(nu?.openThread || cur.openThread || "").trim();
@@ -2859,6 +3086,7 @@
           nextLog.push(clean);
         }
         prof.narrator = {
+          ...cur, // preserve sceneNumber, beatCounter, usedOpeners, usedSettings, openerScenes, lastChangedSummary, currentSetting, lastUpdatedAt
           personaName: nextPersonaName,
           city: nextCity,
           area: nextArea,
@@ -2921,7 +3149,7 @@
             vocab: {},
             narrator: {
               city: String(persona.city || "").trim(),
-              area: String(persona.area || persona.neighborhood || "").trim(),
+              area: String(pickFreshOpeningSetting(forLang, {}).area || persona.area || persona.neighborhood || "").trim(),
               currentScene: "",
               activity: "",
               openThread: "",
@@ -3020,6 +3248,7 @@
         userFile.updatedAt = new Date().toISOString();
         saveJson(USER_FILE_KEY, userFile);
         renderUserFileSummary();
+        if (typeof renderWhatsNewLine === "function") renderWhatsNewLine();
       }
 
       function syncUserFileFromHeardConcepts() {
@@ -3483,13 +3712,42 @@
             const rRecent = Array.isArray(rNarr.recentScenes) ? rNarr.recentScenes : [];
             const lRecent = Array.isArray(lNarr.recentScenes) ? lNarr.recentScenes : [];
             const mergedRecent = [...new Set([...rRecent, ...lRecent].filter(Boolean))].slice(0, 10);
+            const mergedOpeners = [...new Set([...(Array.isArray(lNarr.usedOpeners) ? lNarr.usedOpeners : []), ...(Array.isArray(rNarr.usedOpeners) ? rNarr.usedOpeners : [])].filter(Boolean))].slice(-24);
+            const mergedSettings = [...new Set([...(Array.isArray(lNarr.usedSettings) ? lNarr.usedSettings : []), ...(Array.isArray(rNarr.usedSettings) ? rNarr.usedSettings : [])].filter(Boolean))].slice(-24);
+            const mergedOpenerScenes = [...new Set([...(Array.isArray(rNarr.openerScenes) ? rNarr.openerScenes : []), ...(Array.isArray(lNarr.openerScenes) ? lNarr.openerScenes : [])].filter(Boolean))].slice(0, 6);
+            const maxSceneNum = Math.max(Number(lNarr.sceneNumber || 0), Number(rNarr.sceneNumber || 0));
+            const maxBeatCnt = Math.max(Number(lNarr.beatCounter || 0), Number(rNarr.beatCounter || 0));
             const rTs = Date.parse(rStream?.interruptedAt || remoteUf.updatedAt || 0) || 0;
             const lTs = Date.parse(lStream?.interruptedAt || userFile?.updatedAt || 0) || 0;
             if (rTs > lTs || (!lNarr.currentScene && rNarr.currentScene)) {
-              lProf.narrator = { ...lNarr, ...rNarr, recentScenes: mergedRecent };
+              lProf.narrator = {
+                ...lNarr,
+                ...rNarr,
+                recentScenes: mergedRecent,
+                usedOpeners: mergedOpeners,
+                usedSettings: mergedSettings,
+                openerScenes: mergedOpenerScenes,
+                sceneNumber: maxSceneNum,
+                beatCounter: maxBeatCnt,
+              };
               changed = true;
-            } else if (mergedRecent.length > lRecent.length) {
-              lProf.narrator = { ...lNarr, recentScenes: mergedRecent };
+            } else if (
+              mergedRecent.length > lRecent.length ||
+              mergedSettings.length > (lNarr.usedSettings?.length || 0) ||
+              mergedOpeners.length > (lNarr.usedOpeners?.length || 0) ||
+              mergedOpenerScenes.length > (lNarr.openerScenes?.length || 0) ||
+              maxSceneNum > Number(lNarr.sceneNumber || 0) ||
+              maxBeatCnt > Number(lNarr.beatCounter || 0)
+            ) {
+              lProf.narrator = {
+                ...lNarr,
+                recentScenes: mergedRecent,
+                usedOpeners: mergedOpeners,
+                usedSettings: mergedSettings,
+                openerScenes: mergedOpenerScenes,
+                sceneNumber: maxSceneNum,
+                beatCounter: maxBeatCnt,
+              };
               changed = true;
             }
           }
@@ -3984,8 +4242,12 @@
         });
 
         const narrator = getNarratorStateFor(forLang, promptSlice);
+        const pickedFreshSetting = beatNum === 0 ? pickFreshOpeningSetting(forLang, narrator) : null;
+        if (pickedFreshSetting && pickedFreshSetting.area) {
+          activeFreshAreaByLang[forLang] = pickedFreshSetting.area;
+        }
         const narratorCity = narrator.city || "the neighborhood";
-        const narratorArea = narrator.area || "";
+        const narratorArea = (pickedFreshSetting && pickedFreshSetting.area) || narrator.area || "";
         const narratorWhere = narratorArea ? `${narratorCity} (${narratorArea})` : narratorCity;
         const narratorCurrentScene = narrator.currentScene || "";
         const narratorActivity = narrator.activity || "";
@@ -4132,9 +4394,17 @@
 
         const narratorName = narrator.personaName || "";
         const narratorVibe = narrator.vibe || "";
-        const narratorRituals = Array.isArray(narrator.rituals) ? narrator.rituals : [];
-        const narratorArcs = Array.isArray(narrator.ongoingArcs) ? narrator.ongoingArcs : [];
+        const stripPalermo = (list) => (Array.isArray(list) ? list : []).filter((f) => f && !(forLang === "es-AR" && /Palermo/i.test(String(f))));
+        const narratorRituals = stripPalermo(narrator.rituals);
+        const narratorArcs = stripPalermo(narrator.ongoingArcs);
         const narratorLifeLog = Array.isArray(narrator.lifeLog) ? narrator.lifeLog : [];
+        const usedSettingAreas = (Array.isArray(narrator.usedSettings) ? narrator.usedSettings : [])
+          .slice(-6)
+          .map((id) => (OPENING_SETTINGS_BY_LANG[forLang] || []).find((o) => o.id === id)?.area)
+          .filter((a) => a && a !== pickedFreshSetting?.area);
+        const freshAnchorLine = (beatNum === 0 && !hasResume && pickedFreshSetting)
+          ? ` FRESH SESSION SETTING ANCHOR: Open directly in ${pickedFreshSetting.setting} (${pickedFreshSetting.area})${forLang === "es-AR" ? " — NEVER open in Palermo" : ""}${usedSettingAreas.length ? ` and do NOT repeat recent opening areas [${[...new Set(usedSettingAreas)].join(", ")}]` : ""}.`
+          : "";
         const sysPrompt = [
           `PERSONA: You are NOT a language teacher, tutor, app, or lesson host. You are ${narratorName ? `${narratorName}, ` : ""}a real, grounded, observant friend actually living in ${narratorWhere}${narratorVibe ? ` (${narratorVibe})` : ""}.${narratorRituals.length ? ` Your real daily rituals include: ${narratorRituals.join("; ")}.` : ""}${narratorArcs.length ? ` Ongoing threads in your life right now: ${narratorArcs.join("; ")}.` : ""} When the listener hits Play, they are literally interrupting your real ${world.timeOfDay} (${narratorActivity || "going about your day"}). Turn your attention warmly to them and just MEANDER through what you are seeing, touching, noticing, and thinking right now in ${narratorCity}.`,
           `MEANDERING STREAM (ZERO RIGIDITY!): Do NOT follow a fixed lesson structure! Stay inside ONE continuous, unfolding physical moment — noticing tiny sensory details around you (your empty cup, catching the barista's eye, watching her nod and turn back to the espresso machine, setting your cup down on the table, glancing over at someone reading a green-covered book or hunched over a laptop, watching a dog trot past the window). Let 40-50% of your sentences breathe in pure, relaxed sensory ${baseLabel} storytelling with ZERO vocab insertions so it feels like a real friend rambling on a voice note!`,
@@ -4143,7 +4413,7 @@
           beatNum === 0
             ? (hasResume
                 ? `ONE CONTINUOUS STREAM (BEAT 0 — RESUMING): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : ""}), then pick right back up mid-moment in ${narratorCity} around "${String(narratorOpenThread || promptSlice?.resumeContext?.threadSummary || narratorActivity || "where we left off").slice(0, 170)}" while nodding casually to their ${world.dayName} ${world.timeOfDay} (${momentDesc}). NEVER start with "Oh hey, good timing" — vary every opening naturally!`
-                : `ONE CONTINUOUS STREAM (BEAT 0 — FRESH): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : `, "pauseAfter": 420`}), then drop straight mid-moment into ONE vivid physical scene happening around you in ${narratorCity} right now (never start with "Oh hey, good timing"!) and glance at their moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).`)
+                : `ONE CONTINUOUS STREAM (BEAT 0 — FRESH): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : `, "pauseAfter": 420`}), then drop straight mid-moment into ONE vivid physical scene happening around you in ${narratorCity} right now (never start with "Oh hey, good timing"!) and glance at their moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).${freshAnchorLine}`)
             : `ONE CONTINUOUS STREAM (BEAT #${beatNum + 1} — ZERO GREETING!): ZERO greeting! ZERO "buenas noches", "hola", or "hey welcome back"! Pick up 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 220)}") right mid-meander as one uninterrupted friend talking.`,
           `END OF EVERY BEAT (ZERO FAKE ENDINGS!): NEVER wrap up! NEVER say "I'm right here", "no rush at all", "staying right with you", "easy pace", "goodbye", or "see you next time"! End naturally mid-moment by noticing what happens next or wandering into the next room/block (narratorUpdate.openThread), so the next beat continues effortlessly 0.1 seconds later.`,
           `HARD ANTI-LESSON & ANTI-SLOP BANS: ZERO quiz questions ("How would you say...?"), ZERO colon-flashcard setups ("...so I smile and say: X"), ZERO announcements ("today we're learning", "two relaxed phrases", "keep X close for casual chat", "everyday anchor", "everyday staple", "pull back", "grammar note", "conjugation", "textbook", "listening groove", "Number one", "Listen and repeat", "Solid work today!", "awesome everyday word", "super handy verb", "neat little sound word"). ZERO ping-pong parallel translation (NEVER say a full sentence in ${langLabel} and repeat the exact same full sentence in ${baseLabel}), and ZERO 3rd-person stories about Sam/Maya/Leo/Clara! Almost ZERO exclamation marks.`,
@@ -4308,9 +4578,22 @@
         const beatWhy = result.themeWhy || fbMeta?.themeWhy || momentTopic || (pick1.themeLabel ? `${pick1.themeLabel} · ${momentDesc}` : world.summary);
         const beatThreadSummary = result.threadSummary || fbMeta?.threadSummary || beatWhy;
         const beatStepInArc = result.stepInArc || fbMeta?.stepInArc || (beatNum === 0 ? "anchor" : "deepen");
-        const finalNarratorUpdate = (!usedFallback && result.narratorUpdate)
+        const rawFinalNarratorUpdate = (!usedFallback && result.narratorUpdate)
           ? result.narratorUpdate
           : (fbMeta?.narratorUpdate && typeof fbMeta.narratorUpdate === "object" ? fbMeta.narratorUpdate : null);
+        const finalNarratorUpdate = rawFinalNarratorUpdate || pickedFreshSetting
+          ? {
+              ...(rawFinalNarratorUpdate || {}),
+              ...(pickedFreshSetting ? {
+                area: rawFinalNarratorUpdate?.area && !(forLang === "es-AR" && /Palermo/i.test(rawFinalNarratorUpdate.area))
+                  ? rawFinalNarratorUpdate.area
+                  : pickedFreshSetting.area,
+                setting: rawFinalNarratorUpdate?.setting || pickedFreshSetting.setting,
+                openerId: rawFinalNarratorUpdate?.openerId || pickedFreshSetting.id,
+                settingId: pickedFreshSetting.id,
+              } : {}),
+            }
+          : null;
         const beatLastThought = finalNarratorUpdate?.openThread || finalSpans.slice(-3).map((s) => s[1]).join(" ");
 
         if (!usedFallback) {
@@ -4343,11 +4626,13 @@
           num: (beatNum || 0) + 1,
           beatNum,
           themeId: fbMeta?.themeId || pick1.themeId || "",
+          meanderSceneId: fbMeta?.meanderSceneId || "",
           themeLabel: fbMeta?.themeLabel || pick1.themeLabel || "",
           themeWhy: beatWhy,
           threadSummary: beatThreadSummary,
           stepInArc: beatStepInArc,
           narratorUpdate: finalNarratorUpdate,
+          _pickedFreshSetting: pickedFreshSetting || null,
           _narratorApplied: Boolean(finalNarratorUpdate),
           bandProf: sIdx,
           goalProf: gIdx,
@@ -4991,7 +5276,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v41|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v42|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.
@@ -5618,6 +5903,17 @@
         }).join("")}</div>`;
       }
 
+      function renderWhatsNewLine() {
+        const el = $("whats-new-line");
+        if (!el) return;
+        const summary = buildWhatsNewSummary({
+          narratorState: getNarratorStateFor(lang),
+          heardConcepts,
+          forLang: lang,
+        });
+        el.textContent = summary.text;
+      }
+
       function renderDeck() {
         if (typeof pruneDisconnectedTooltip === "function") pruneDisconnectedTooltip();
         const list = curChapters();
@@ -5725,6 +6021,7 @@
                 <div class="spoken" data-slot="spoken">${htmlEsc(idlePrompt)}</div>
                 <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" data-slot="bar"></div></div></div>
               </div>
+              <div id="whats-new-line" class="whats-new" aria-live="polite"></div>
               <div class="controls">
                 <button class="btn-play ${playing ? "playing" : ""}" type="button" data-action="play">${playing ? "Pause" : (isPausedMidBeat ? "Resume" : "Play")}</button>
                 <button class="btn-sec" type="button" data-action="simpler" title="Replay these exact words simpler & clearer">Simpler</button>
@@ -5741,6 +6038,7 @@
           }
         }
         renderOuterHeader();
+        renderWhatsNewLine();
         if (hadFocus) {
           const nextInp = deck.querySelector("#world-note-input");
           if (nextInp) { try { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); } catch {} }
@@ -6640,6 +6938,26 @@
               : (err?.message || "Playback blocked");
             setPlaying(false);
           });
+        }
+        if (ch && !ch._freshnessApplied) {
+          const prof = ensureUserLangProfile(userFile, lang);
+          const pk = ch._pickedFreshSetting || null;
+          const meanderId = ch.meanderSceneId || ch.narratorUpdate?.currentScene || "";
+          if (prof) {
+            prof.narrator = advanceFreshnessState(getNarratorStateFor(lang), {
+              ...(ch.narratorUpdate || {}),
+              isSessionStart: Boolean(pk),
+              isSimpler: Boolean(ch.isSimplerReplay),
+              openerId: pk ? pk.id : (ch.narratorUpdate?.openerId || meanderId || ""),
+              settingId: pk ? pk.id : "",
+              area: pk ? pk.area : (ch.narratorUpdate?.area || ""),
+              setting: pk ? pk.setting : (ch.narratorUpdate?.setting || ch.narratorUpdate?.activity || ""),
+              meanderSceneId: meanderId,
+            });
+            saveUserFile();
+          }
+          ch._freshnessApplied = true;
+          renderWhatsNewLine();
         }
         if (ch && ch.narratorUpdate && !ch.isSimplerReplay && !ch._narratorApplied) {
           applyBeatNarratorToUserFile(lang, ch);
