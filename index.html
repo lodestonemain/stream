@@ -755,7 +755,7 @@
       <!-- Dedicated Language & Level Setup Box -->
       <section class="setup-zone" aria-label="Language and level selection">
         <div class="setup-head">
-          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v38</span></span>
+          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v40</span></span>
           <button id="jump-player" class="micro" type="button">Stream ↓</button>
         </div>
 
@@ -1091,19 +1091,19 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=38"></script>
-  <script src="themes-db.js?v=38"></script>
-  <script src="phrase-moments.js?v=38"></script>
-  <script src="narrator-world.js?v=38"></script>
-  <script src="meander-scenes.js?v=38"></script>
-  <script src="skeleton-key.js?v=38"></script>
-  <script src="scaffold-engine.js?v=38"></script>
-  <script src="curriculum.js?v=38"></script>
+  <script src="lexicon-db.js?v=40"></script>
+  <script src="themes-db.js?v=40"></script>
+  <script src="phrase-moments.js?v=40"></script>
+  <script src="narrator-world.js?v=40"></script>
+  <script src="meander-scenes.js?v=40"></script>
+  <script src="skeleton-key.js?v=40"></script>
+  <script src="scaffold-engine.js?v=40"></script>
+  <script src="curriculum.js?v=40"></script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 38;
+      const APP_VERSION = 40;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -4991,7 +4991,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v38|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v40|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries unless hard cap >= 42 (< Azure's 50-voice limit)
