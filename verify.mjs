@@ -39,7 +39,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-console.log("\nLanguage Stream — Automated Invariant Verification (v40)\n" + "=".repeat(58));
+console.log("\nLanguage Stream — Automated Invariant Verification (v41)\n" + "=".repeat(58));
 
 const htmlFile = exists("index.html") ? "index.html" : "argentinian-stream.html";
 const html = read(htmlFile);
@@ -90,7 +90,7 @@ function extractValidatorBox() {
 }
 
 // ── 1. Inline JS Syntax, Cache-Buster & Version Parity ──────────────────────
-check("1. Inline JS syntax valid, 8 versioned scripts (?v=40), cacheKeyFor & version.json consistent", () => {
+check("1. Inline JS syntax valid, 8 versioned scripts (?v=41), cacheKeyFor & version.json consistent", () => {
   const inlineMatch = html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i);
   assert(inlineMatch && inlineMatch[1], "Could not locate main inline <script> block");
   new vm.Script(inlineMatch[1], { filename: `${htmlFile}#inline` });
@@ -1110,6 +1110,202 @@ check("37. Meandering Stream (v38): 17 scenes × 18 langs, relaxed organic drop-
     }
   }
   assert(/joinPieceSep/.test(html) && /TARGET_MULTILINGUAL_VOICES/.test(html), "buildSingleVoiceSsml must implement ONE-<voice> joinPieceSep + TARGET_MULTILINGUAL_VOICES");
+});
+
+// ── 38. Continuous ONE-Voice Listening Audit (v39 Seam & "Crazy Pause" Anti-Regression Lock)
+check("38. Listening seam & pause guard (v41): 18 langs × 4 bands + high-freq writer stress test stay 1-<voice>, 1-speaker, 1-batch, zero seam chop", () => {
+  // 1. Hard static ban on v39's two-speaker es-AR split mode (root cause of v39 voice-seam + untrimmed Azure inter-<voice> pauses)
+  assert(!/ES_AR_SSML_MODE/.test(html), "Forbidden v39 ES_AR_SSML_MODE two-voice switch must NOT return");
+  assert(!/NATIVE_ES_AR_VOICES/.test(html), "Forbidden v39 NATIVE_ES_AR_VOICES dual-speaker bypass must NOT return");
+
+  const voiceConsts = html.match(/(const COMPANION_OMNI_VOICES[\s\S]*?const COMPANION_SAFE_FALLBACK_VOICES[\s\S]*?;)/);
+  const ssmlBlock = html.match(/(const NATIVE_CHAT_VOICES[\s\S]*?function samePersonBaseVoice[\s\S]*?\n      \})/);
+  const splitBlock = html.match(/(function splitSpanBatches[\s\S]*?\n      \})/);
+  const buildBlock = html.match(/(function buildSingleVoiceSsml[\s\S]*?\n      \})/);
+  assert(voiceConsts && ssmlBlock && splitBlock && buildBlock, "Could not extract SSML + batching pipeline from HTML");
+
+  const makeAudioBox = (targetLang, baseLang = "en-US", voicePair = "pair-f") => {
+    const aBox = {
+      lang: targetLang,
+      baseLang,
+      voicePair,
+      bridgeLang: "none",
+      voiceSpecFor: (loc) => {
+        const map = {
+          "es-AR": { f: "es-AR-ElenaNeural", m: "es-AR-TomasNeural" },
+          "zh-CN": { f: "zh-CN-XiaoxiaoNeural", m: "zh-CN-YunxiNeural" },
+          "sv-SE": { f: "sv-SE-SofieNeural", m: "sv-SE-MattiasNeural" },
+          "en-US": { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" },
+        };
+        return map[loc] || { f: `${loc}-FallbackF`, m: `${loc}-FallbackM` };
+      },
+      xmlEsc: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+      Set, Map, Array, Object, String, Number, Boolean, Math, RegExp,
+    };
+    vm.createContext(aBox);
+    vm.runInContext(voiceConsts[1] + "\n" + ssmlBlock[1] + "\n" + splitBlock[1] + "\n" + buildBlock[1], aBox);
+    return aBox;
+  };
+
+  // Shared listening-quality validator for any compiled SSML document
+  const auditSsmlForListening = (ssml, ctx, { allowIsolatedSameVoice = false } = {}) => {
+    const voiceTags = [...ssml.matchAll(/<voice\s+name="([^"]+)"[^>]*>([\s\S]*?)<\/voice>/g)];
+    assert(voiceTags.length >= 1, `${ctx}: emitted 0 <voice> elements`);
+    const speakerNames = new Set(voiceTags.map((m) => m[1]));
+    assert(
+      speakerNames.size === 1,
+      `${ctx}: VOICE-SEAM REGRESSION — multiple speakers in one batch [${[...speakerNames].join(" <-> ")}] (${voiceTags.length} <voice> tags)`
+    );
+    const speaker = voiceTags[0][1];
+    assert(
+      /(?:Multilingual|Indic)Neural$/i.test(speaker),
+      `${ctx}: English-base stream must use a Multilingual/Indic voice for seamless mid-breath <lang> switching, got ${speaker}`
+    );
+    if (!allowIsolatedSameVoice) {
+      assert(
+        voiceTags.length === 1,
+        `${ctx}: CRAZY-PAUSE REGRESSION — continuous meandering passage split into ${voiceTags.length} <voice> elements (each boundary injects ~350-750ms Azure utterance pause!): ${ssml.slice(0, 320)}`
+      );
+    } else {
+      assert(voiceTags.length <= 40, `${ctx}: exceeded safe <voice> limit (${voiceTags.length} > 40)`);
+      // If multiple <voice> tags exist for explicit slow/think isolation, ensure isolated blocks explicitly bound silence
+      if (voiceTags.length > 1) {
+        for (const [, , body] of voiceTags) {
+          const leadM = body.match(/type="Leading-exact"\s+value="(\d+)ms"/);
+          const tailM = body.match(/type="Tailing-exact"\s+value="(\d+)ms"/);
+          if (leadM) assert(Number(leadM[1]) <= 2000, `${ctx}: Leading-exact silence ${leadM[1]}ms > 2000ms cap`);
+          if (tailM) assert(Number(tailM[1]) <= 1400, `${ctx}: Tailing-exact silence ${tailM[1]}ms > 1400ms cap`);
+        }
+      }
+    }
+    assert(Buffer.byteLength(ssml, "utf8") < 60000, `${ctx}: SSML exceeds safe 60KB payload cap`);
+    assert(!/<break\b/i.test(ssml), `${ctx}: forbidden <break> tag emitted`);
+    assert(!/style="calm"|pitch="|DragonHDLatestNeural/i.test(ssml), `${ctx}: forbidden SSML voice/style/pitch DSP emitted`);
+    assert(!/[⟦⟧⟪⟫]|\[(?:think|pause)\b|--/.test(ssml), `${ctx}: raw writer marker leaked into spoken SSML`);
+    assert(!/<lang[^>]*>\s*[,.;:!?—–)\]。？！，、；："'”’]+\s*<\/lang>/.test(ssml), `${ctx}: bare punctuation-only <lang> tag creates audible hiccup`);
+    assert(!/<lang\s+xml:lang="es-AR">/i.test(ssml), `${ctx}: raw xml:lang="es-AR" breaks MultilingualNeural (must map to es-MX)`);
+    assert(!/[A-Za-zÀ-ÿ0-9]<\/lang><lang[^>]*>[A-Za-zÀ-ÿ0-9]/.test(ssml), `${ctx}: missing space across adjacent Latin </lang><lang> seam`);
+    assert(!/  /.test(ssml), `${ctx}: double space in SSML`);
+  };
+
+  // 2. Full 18-language × 4-band real compiled beat audit (72 real beats, primary + both genders)
+  const sk = sandbox.LS_SKELETON_KEY;
+  const allLangs = Object.keys(sandbox.LS_LEXICON_DB);
+  assert(allLangs.length >= 18, `Expected >=18 languages in lexicon-db, got ${allLangs.length}`);
+  const world = { dayName: "Thursday", timeOfDay: "morning", clockStr: "9:30 AM", activity: "coffee", customNote: "" };
+
+  for (const code of allLangs) {
+    // Verify BOTH female & male resolve to Multilingual/Indic voices across primary + fallback tiers
+    for (const pair of ["pair-f", "pair-m"]) {
+      const aBox = makeAudioBox(code, "en-US", pair);
+      for (const [usePrimary, useSafe, tierName] of [[true, false, "primary"], [false, false, "tier2"], [false, true, "safe"]]) {
+        const probeSsml = aBox.buildSingleVoiceSsml([
+          ["en", "Walking down the street for"],
+          [code, code === "zh-CN" ? "一杯咖啡" : "café", { inline: true }],
+          ["en", "before work."],
+        ], usePrimary, useSafe);
+        auditSsmlForListening(probeSsml, `${code}/${pair}/${tierName}`);
+      }
+    }
+
+    // Audit all 4 bands of real compiled beats from LS_SKELETON_KEY.composeEyesFreeTurn
+    const aBoxF = makeAudioBox(code, "en-US", "pair-f");
+    for (const band of [0, 1, 2, 3]) {
+      const beat = sk.composeEyesFreeTurn({ lang: code, startIdx: band, beatNum: 0, sessionSeed: 41, worldContext: world });
+      const totalChars = beat.spans.reduce((acc, s) => acc + String(s?.[1] || "").trim().length, 0);
+      const batches = aBoxF.splitSpanBatches(beat.spans, 2400);
+      if (totalChars <= 2400) {
+        assert(
+          batches.length === 1,
+          `${code} Band ${band} (${totalChars} chars, ${beat.spans.length} spans) MUST stay 1 single HTTP TTS batch (0 mid-beat MP3 stitch seams!), got ${batches.length} batches`
+        );
+      }
+      for (let bi = 0; bi < batches.length; bi++) {
+        const ssml = aBoxF.buildSingleVoiceSsml(batches[bi], true, false);
+        auditSsmlForListening(ssml, `${code} Band ${band} batch ${bi}`, { allowIsolatedSameVoice: !beat.isMeandering });
+      }
+    }
+  }
+
+  // 3. Adversarial high-frequency inline writer stress test (exact v39 voice-16 failure fixture!)
+  // v39 emitted 12 separate <voice> tags & 11 speaker switches (Ava <-> Elena) on this exact passage!
+  const v16StressFixtures = [
+    {
+      code: "es-AR",
+      spans: [
+        ["en", "Okay so I am standing inside a tiny corner bakery in", { inline: true }],
+        ["es-AR", "⟪Villa Crespo⟫", { inline: true, isName: true }],
+        ["en", "watching the baker slide a tray of little curved croissants,", { inline: true }],
+        ["es-AR", "⟦medialunas,⟧", { inline: true }],
+        ["en", "behind the glass, and those warm", { inline: true }],
+        ["es-AR", "medialunas", { inline: true }],
+        ["en", "smell unreal right now. I am grabbing a dozen,", { inline: true }],
+        ["es-AR", "una docena,", { inline: true }],
+        ["en", "because", { inline: true }],
+        ["es-AR", "una docena", { inline: true }],
+        ["en", "disappears fast once everyone gets home. The line moves quick on", { inline: true }],
+        ["es-AR", "Avenida Corrientes", { inline: true, isName: true }],
+        ["en", "."],
+      ],
+    },
+    {
+      code: "zh-CN",
+      spans: [
+        ["en", "Standing under the awning near", { inline: true }],
+        ["zh-CN", "武侯祠", { inline: true, isName: true }],
+        ["en", "waiting for a bowl of spicy noodles,", { inline: true }],
+        ["zh-CN", "一碗面", { inline: true }],
+        ["en", ", because", { inline: true }],
+        ["zh-CN", "一碗面", { inline: true }],
+        ["en", "hits the spot on a rainy morning."],
+      ],
+    },
+    {
+      code: "sv-SE",
+      spans: [
+        ["en", "Ducking into a tiny bakery on", { inline: true }],
+        ["sv-SE", "Södermalm", { inline: true, isName: true }],
+        ["en", "for a warm coffee break,", { inline: true }],
+        ["sv-SE", "en fika", { inline: true }],
+        ["en", ", since", { inline: true }],
+        ["sv-SE", "en fika", { inline: true }],
+        ["en", "makes the grey afternoon feel much lighter."],
+      ],
+    },
+    {
+      code: "hi-IN",
+      spans: [
+        ["en", "Stopping at the corner stall for hot tea,", { inline: true }],
+        ["hi-IN", "गरम चाय", { inline: true }],
+        ["en", ", because", { inline: true }],
+        ["hi-IN", "चाय", { inline: true }],
+        ["en", "always wakes the street up."],
+      ],
+    },
+  ];
+  for (const fx of v16StressFixtures) {
+    for (const pair of ["pair-f", "pair-m"]) {
+      const aBox = makeAudioBox(fx.code, "en-US", pair);
+      const batches = aBox.splitSpanBatches(fx.spans, 2400);
+      assert(batches.length === 1, `Stress fixture ${fx.code}/${pair} must stay 1 batch, got ${batches.length}`);
+      const ssml = aBox.buildSingleVoiceSsml(batches[0], true, false);
+      auditSsmlForListening(ssml, `stress/${fx.code}/${pair}`);
+    }
+  }
+
+  // 4. Multi-voice fallback batch safety (non-English baseLang must still stay <= 40 <voice> tags per batch)
+  const nonEnBox = makeAudioBox("en-US", "es-AR", "pair-f");
+  const manyAlternating = [];
+  for (let i = 0; i < 60; i++) {
+    manyAlternating.push([i % 2 === 0 ? "es-AR" : "en-US", `Frase ${i}.`]);
+  }
+  const nonEnBatches = nonEnBox.splitSpanBatches(manyAlternating, 2400);
+  assert(nonEnBatches.length >= 2, "Multi-voice fallback with 60 alternating spans must split to stay under Azure 50-<voice> limit");
+  for (let i = 0; i < nonEnBatches.length; i++) {
+    const ssml = nonEnBox.buildSingleVoiceSsml(nonEnBatches[i], true, false);
+    const vCount = (ssml.match(/<voice\b/g) || []).length;
+    assert(vCount <= 42, `Multi-voice fallback batch ${i} exceeded safe <voice> cap: ${vCount}`);
+  }
 });
 
 console.log("=".repeat(58));

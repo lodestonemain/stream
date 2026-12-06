@@ -755,7 +755,7 @@
       <!-- Dedicated Language & Level Setup Box -->
       <section class="setup-zone" aria-label="Language and level selection">
         <div class="setup-head">
-          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v40</span></span>
+          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v41</span></span>
           <button id="jump-player" class="micro" type="button">Stream ↓</button>
         </div>
 
@@ -1091,19 +1091,19 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=40"></script>
-  <script src="themes-db.js?v=40"></script>
-  <script src="phrase-moments.js?v=40"></script>
-  <script src="narrator-world.js?v=40"></script>
-  <script src="meander-scenes.js?v=40"></script>
-  <script src="skeleton-key.js?v=40"></script>
-  <script src="scaffold-engine.js?v=40"></script>
-  <script src="curriculum.js?v=40"></script>
+  <script src="lexicon-db.js?v=41"></script>
+  <script src="themes-db.js?v=41"></script>
+  <script src="phrase-moments.js?v=41"></script>
+  <script src="narrator-world.js?v=41"></script>
+  <script src="meander-scenes.js?v=41"></script>
+  <script src="skeleton-key.js?v=41"></script>
+  <script src="scaffold-engine.js?v=41"></script>
+  <script src="curriculum.js?v=41"></script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 40;
+      const APP_VERSION = 41;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -4991,24 +4991,68 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v40|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v41|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
-      // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries unless hard cap >= 42 (< Azure's 50-voice limit)
+      // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.
+      // In ONE-<voice> multilingual mode, inline spans share ONE <voice> tag, so we count actual
+      // estimated <voice> blocks (< Azure's 50-voice limit) rather than splitting 30-50 inline spans
+      // into unnecessary mid-beat MP3-stitched HTTP batches!
       function splitSpanBatches(spans, maxChars = 2400) {
+        const baseXmlLang = typeof baseLang === "string"
+          ? (baseLang === "en" ? "en-US" : (baseLang || "en-US"))
+          : "en-US";
+        const isBaseEn = baseXmlLang.toLowerCase().startsWith("en-");
+        const primaryVoice = (typeof samePersonBaseVoice === "function" && typeof lang === "string")
+          ? samePersonBaseVoice(lang, true, false)
+          : "";
+        const singleVoiceMode = Boolean(isBaseEn && /(?:Multilingual|Indic)Neural$/i.test(primaryVoice));
+        const MAX_VOICE_BLOCKS = 40;
+        const isSentenceEnd = (t) => /[.?!。？！।؟…]["'”’»)\]]*$/.test(t);
+        const spanOpensNewVoiceBlock = (sp, prevSp) => {
+          const loc = sp?.[0] || "";
+          const opts = (sp?.[2] && typeof sp[2] === "object") ? sp[2] : {};
+          const xmlLang = loc === "en" ? "en-US" : loc;
+          const isBase = xmlLang === baseXmlLang;
+          if (singleVoiceMode) {
+            const multiLoc = isBase ? baseXmlLang : (typeof multilingualLangFor === "function" ? multilingualLangFor(xmlLang) : xmlLang);
+            if (!multiLoc) return true;
+            const thinkBefore = Number(opts.thinkBefore) > 0 ? Number(opts.thinkBefore) : 0;
+            const pauseAfter = Number(opts.pauseAfter) > 0 ? Number(opts.pauseAfter) : 0;
+            const slow = opts.slow === true;
+            const inline = opts.inline === true;
+            return !isBase && (thinkBefore > 0 || (slow && !inline) || (!inline && pauseAfter >= 500));
+          }
+          if (!prevSp) return true;
+          const prevLoc = prevSp?.[0] || "";
+          return (prevLoc === "en" ? "en-US" : prevLoc) !== xmlLang;
+        };
+
         const batches = [];
-        let cur = [], curChars = 0;
+        let cur = [];
+        let curChars = 0;
+        let curVoiceBlocks = 0;
+        const voiceInc = singleVoiceMode ? 2 : 1;
         for (let i = 0; i < spans.length; i++) {
           const sp = spans[i];
-          const txt = String(sp[1] || "").trim();
+          const txt = String(sp?.[1] || "").trim();
           const len = txt.length;
-          const prevTxt = cur.length ? String(cur[cur.length - 1][1] || "").trim() : "";
-          const prevEndedSentence = /[.?!。？！।؟…]["'”’»)\]]*$/.test(prevTxt);
-          if (cur.length && (cur.length >= 42 || (cur.length >= 28 && prevEndedSentence) || (curChars + len > maxChars && prevEndedSentence))) {
+          const prevSp = cur.length ? cur[cur.length - 1] : null;
+          const prevTxt = prevSp ? String(prevSp[1] || "").trim() : "";
+          const prevEndedSentence = isSentenceEnd(prevTxt);
+          const addsVoice = cur.length === 0 ? 1 : (spanOpensNewVoiceBlock(sp, prevSp) ? voiceInc : 0);
+          const overVoiceSoft = curVoiceBlocks + addsVoice >= 28 && prevEndedSentence;
+          const overVoiceHard = curVoiceBlocks + addsVoice >= MAX_VOICE_BLOCKS;
+          const overCharSoft = curChars + len > maxChars && prevEndedSentence;
+          const overCharHard = curChars + len > Math.round(maxChars * 1.35);
+          if (cur.length && (overVoiceHard || overVoiceSoft || overCharSoft || overCharHard)) {
             batches.push(cur);
             cur = [];
             curChars = 0;
+            curVoiceBlocks = 0;
           }
+          if (cur.length === 0) curVoiceBlocks = 1;
+          else if (spanOpensNewVoiceBlock(sp, cur[cur.length - 1])) curVoiceBlocks += voiceInc;
           cur.push(sp);
           curChars += len;
         }
@@ -5016,12 +5060,12 @@
         return batches;
       }
 
-      // Ear-verified v38 True ONE-<voice> Native-Target Multilingual SSML:
+      // Ear-verified v38 True ONE-<voice> Native-Target Multilingual SSML (LOCKED DOWN in v41):
       // - Picks the ear-verified native-target Multilingual/Indic voice for each language (es-MX-Dalia/Jorge, fr-FR-Vivienne/Remy, etc.).
       // - Keeps entire continuous meandering paragraphs inside ONE SINGLE <voice name="${baseVoice}"> element,
       //   switching phonetics mid-breath via inline <lang xml:lang="en-US">...</lang> <lang xml:lang="${multiLoc}">...</lang>!
-      // - ZERO cold-start <voice> chops between inline words, ZERO American "unnn ahn-to-ho" accent,
-      //   ZERO voice-switch whiplash, ZERO DragonHDLatest hallucinations, ZERO pitch DSP!
+      // - ZERO cold-start <voice> chops between inline words, ZERO two-speaker switching (never en-US-Ava <-> es-AR-Elena!),
+      //   ZERO American "unnn ahn-to-ho" accent, ZERO voice-switch whiplash, ZERO DragonHDLatest hallucinations, ZERO pitch DSP!
       function buildSingleVoiceSsml(spans, usePrimary = true, useSafeFallback = false) {
         const baseXmlLang = baseLang === "en" ? "en-US" : (baseLang || "en-US");
         const isBaseEn = baseXmlLang.toLowerCase().startsWith("en-");
@@ -5034,6 +5078,7 @@
           const rawTxt = sp[1];
           const opts = (sp[2] && typeof sp[2] === "object") ? sp[2] : {};
           const txt = String(rawTxt || "")
+            .replace(/[⟦⟧⟪⟫]/g, "")
             .replace(/\[(?:think|pause)(?:\s*\d*\s*m?s?)?\]/gi, " ")
             .replace(/\s*--\s*/g, ", ")
             .replace(/\s+/g, " ")
@@ -5111,7 +5156,7 @@
                 openBlock = { voice: baseVoice, pieces: [] };
               }
               // Never emit a bare punctuation-only <lang> element — attach pure punctuation directly after the previous </lang>!
-              if (/^[,.;:!?—–]+$/.test(rawJoined) && openBlock.pieces.length) {
+              if (/^[,.;:!?—–)\]。？！，、；："'”’]+$/.test(rawJoined) && openBlock.pieces.length) {
                 const prevP = openBlock.pieces[openBlock.pieces.length - 1];
                 prevP.trailPunct = (prevP.trailPunct || "") + escaped;
                 prevP.raw = prevP.raw + rawJoined;

@@ -47,6 +47,12 @@
 14. **iPhone PWA Polish:** `primeSilentAudio()`, `hashSpans()`, `version.json` auto-update check, `36px+` scrub bar, `16px` mobile inputs, `didInitialScroll`, tappable `<button>` tooltips with detached-node pruning, and zero committed secrets.
 15. **Relaxed Meandering Stream & Native-Target ONE-`<voice>` Multilingual Prosody (`meander-scenes.js` + `skeleton-key.js` + `index.html` v38):** 17 continuous sensory meandering scenes × 18 native language packs (4,320 inline phrases, 918 quotes, 1,836 native flow lines) rewritten with 40–50% pure sensory breathing room, 6–8 sticky hero words reused organically without re-translation, varied code-switch entries (target-first + echo, mid-clause drop-in, spoken quotes, 1 spontaneous human aside with zero textbook clichés). Rendered through an ear-verified **Native-Target Multilingual/Indic Voice Roster** (`TARGET_MULTILINGUAL_VOICES`: `es-MX-Dalia/Jorge`, `es-ES-Ximena/Tristan`, `fr-FR-Vivienne/Remy`, `de-DE-Seraphina/Florian`, `it-IT-Isabella/Giuseppe`, `pt-BR-Thalita/Macerio`, `zh-CN-Xiaoxiao/Yunyi`, `ja-JP-Masaru`, `ko-KR-Hyunsu`, `en-IN-AartiIndic/ArjunIndic`) inside **ONE single unbroken `<voice>` element** per continuous meandering paragraph with inline `<lang xml:lang="en-US">` + `<lang xml:lang="${multiLoc}">` — ZERO American accent on foreign words, ZERO voice-switch whiplash, and ZERO cold-start `<voice>` splice chops!
 
+16. **Continuous ONE-`<voice>` Listening Lockdown (`v41`, Check #38 — Anti-v39 Regression Gate):**
+    - **HARD BAN** on two-speaker splitting (`ES_AR_SSML_MODE`, `NATIVE_ES_AR_VOICES`, or alternating English host + non-multilingual target `<voice>` tags like `en-US-AvaMultilingualNeural` ↔ `es-AR-ElenaNeural`), which caused v39's "crazy pause" + voice-seam regression (Azure injects ~350–750ms default utterance boundary silence at every untrimmed `<voice>` transition).
+    - **Single-batch continuity:** `splitSpanBatches()` counts actual `<voice>` blocks (not raw inline span count), keeping every beat `<= 2400` chars in **1 single HTTP TTS batch** (0 mid-beat MP3 stitch seams; eliminated 48/72 needless 2-batch splits across 18 langs × 4 bands).
+    - **Defense-in-depth:** `buildSingleVoiceSsml()` strips leaked writer markers (`⟦⟧⟪⟫`, `[think]`, `[pause]`, `--`) and attaches all bare Latin/CJK/quote punctuation spans onto the preceding `</lang>` so future writer/freshness changes cannot re-introduce chop or seams.
+    - Enforced across **all 18 languages × 4 bands (72 real beats)**, both genders, all 3 fallback tiers, and adversarial high-frequency inline writer stress fixtures in `verify.mjs` Check #38.
+
 ---
 
 ## Mandatory Pre-Push Release Gate (Every Commit to `main`)
@@ -54,4 +60,4 @@
 ```bash
 node verify.mjs
 ```
-All **37 invariants** must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.
+All **38 invariants** must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.
