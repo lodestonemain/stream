@@ -53,4 +53,34 @@ Auditing `git diff ec0f7b2..3a8eecd` and replaying v39's SSML renderer on real `
 - **Scope (strictly on top of locked v41 ONE-`<voice>` audio path; zero audio/SSML regression):**
   - No repeated openers (`OPENING_SETTINGS_BY_LANG` + LRU `pickFreshOpeningSetting` keyed on `settingId`, Palermo excluded for `es-AR`, separate `openerScenes` tracking).
   - Forward-only narrator progression (`advanceFreshnessState` monotonic `sceneNumber`/`beatCounter`, non-destructive `mergeNarratorIntoProfile`, remote narrator merge preserving freshness fields, `"What's new"` summary line).
-  - Live AI + Vocab Firewall improvements (keeping anti-chop beat length & Check #38 100% green; zero vocab list edits).
+  - Live AI + Vocab Firewall improvements aligned with the **Post CANARY-9 CTO/COO Ruling** below (thin prompt assembler + engine-anchored scene stems; keeping anti-chop beat length & Check #38 100% green; zero vocab list edits).
+
+---
+
+## Executive Rulings (CTO/COO)
+
+### Ruling #1 — Post CANARY-9: Kill the Rulebook Writer, Anchor Scenes in the Engine, Train Continuation Pairs (`2026-12-05` — **CEO APPROVED**)
+- **Approval & Retirement:** Ryan approved the full package: thin serializer, engine Continuation Anchor, **`v16.9` story prompt retired**, and **arc-planning rows dropped**.
+- **Trigger:** CANARY-9 FAILED — coherence **46%** vs **90%** bar. Arc planning, consumption, and pivots all worked, but prose ignored `currentHolder`'s planned scene/place in ~half of beats (`holderDiscipline 38/76`), and adding the story prompt slice regressed fresh-open first-pass quality vs `v16.8.3`.
+- **Diagnosis confirmed (Muse's read, CEO-approved):** The `v16.x` prompt is overloaded. Every stacked prose rule (story scene, asides, reuse ceilings, voseo) taxes the others. Discipline must leave the prompt and move into **engine construction** and **training data**.
+- **Ruling:**
+  1. **(a) Keep a prompt-builder "writer"? YES — as a thin state serializer only; kill the rulebook writer.**
+     - Strip the prompt down to 4 items max (~250 system tokens): **(1)** output contract (`⟦L2⟧` / `⟪name⟫` markup, minimal JSON envelope, length target), **(2)** dialect + level/L2 share, **(3)** active state (short in-play vocab list + engine's `continueFrom` anchor), and **(4)** a 2–3 sentence voice baseline.
+     - **Evict from the prompt:** all stacked negative rule lists, micro-policing (aside caps, reuse ceilings, device bans), and multi-line story-arc essays (`v16.9` story prompt retired). Anything enforceable by construction lives in the engine; everything stylistic (voseo, aside cadence, reuse rhythm, scene-following) moves into training data.
+     - Pre-fine-tune (current API models), rely on the thin serializer + deterministic engine checks/retries for hard invariants — never re-stack prompt rules. Post-fine-tune (`DATA v0.2.0+`), the writer reduces to a pure structured header + continuation stem.
+  2. **(b) Engine-anchored scenes? YES — lock scene/place by construction.**
+     - **Engine fixes (deterministic):**
+       - `currentHolder` lifecycle (scene/place selection, forward progression, pivots, no repeated openers/settings).
+       - **Literal Continuation Anchor (`continueFrom`):** on fresh open or arc pivot, the engine emits a short, grounded **1–2 clause situational stem** (~8–18 words, zero greeting, zero Mad-Lib vocab slots) locking place + immediate physical action; on same-holder continuation, the verbatim `lastTail` of the prior beat *is* the anchor. The model continues directly from that stem (prefill or strict verbatim continuation) instead of obeying a prose instruction about where to be.
+       - Vocab eligibility/firewall (vocab frozen at `v0.4.1`) and hard runtime/audio invariants (ONE-`<voice>` SSML, single-batch, length, bracket hygiene).
+     - **Model owns (generative):** immediate sensory noticing, micro-action inside the anchored moment, natural spoken L1/L2 weave and voice (voseo, cadence, organic asides), choosing which concrete objects/words fit naturally, and leaving an open forward trail for the next beat's tail.
+  3. **(c) Impact on Next Builder Round (`CANARY-10`) & `DATA v0.2.0`:**
+     - **Next Builder Round (`CANARY-10` on `anchor-v1`):**
+       - **STOP** prompt-tuning `v16.x` (`v16.8.3` is the ceiling for prose-rule prompting; `v16.9` retired).
+       - Claude builds the anchored stack (thin serializer + engine Continuation Anchor stems; arc-planning rows dropped) and generates the same **18 chains** on `anchor-v1`.
+       - **Cross-family blind gate:** Gemini grades the 18 `anchor-v1` chains blind on the within/across coherence rubric (preventing single-vendor self-grading). Gate bar: **`holderDiscipline >= 90%`**, **coherence `>= 90%`**, **zero fresh-open regression vs `v16.8.3`**.
+     - **`DATA v0.2.0`:**
+       - **Schema lock first:** Do not freeze or bulk-generate `DATA v0.2.0` until `anchor-v1` / `CANARY-10` locks the exact thin-header + `continueFrom` anchor schema — runtime and training formats must match 1:1.
+       - **Continuation pairs, not rule-essays:** Every example is `[thin state header + engine anchor stem] -> [seamless continuation prose]`, covering all three transitions: **(i)** fresh-open anchored, **(ii)** same-holder `lastTail` continuation, and **(iii)** pivot-anchored holder handoff.
+       - **Data IS the rulebook:** Gate every candidate training pair through the exact `holderDiscipline`, coherence, voseo, reuse-ceiling, bracket-syntax, and zero-slop validators *before* admitting it to `DATA v0.2.0`.
+
