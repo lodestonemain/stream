@@ -1095,19 +1095,29 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=42"></script>
-  <script src="themes-db.js?v=42"></script>
-  <script src="phrase-moments.js?v=42"></script>
-  <script src="narrator-world.js?v=42"></script>
-  <script src="meander-scenes.js?v=42"></script>
-  <script src="skeleton-key.js?v=42"></script>
-  <script src="scaffold-engine.js?v=42"></script>
-  <script src="curriculum.js?v=42"></script>
+  <script src="lexicon-db.js?v=43"></script>
+  <script src="themes-db.js?v=43"></script>
+  <script src="phrase-moments.js?v=43"></script>
+  <script src="narrator-world.js?v=43"></script>
+  <script src="meander-scenes.js?v=43"></script>
+  <script src="skeleton-key.js?v=43"></script>
+  <script src="scaffold-engine.js?v=43"></script>
+  <script src="curriculum.js?v=43"></script>
+  <script type="module">
+    // app-anchor-port: story-anchor-a1.2 engine (ES module) for the Live AI
+    // beat path. Exposed as window.LS_STORY_ANCHOR_APP; `ready` resolves once
+    // the ground-term table is loaded (or failed: the engine then uses its
+    // built-in SCENE_FRAMES actions).
+    import * as anchorApp from "./story-anchor-app.js";
+    window.LS_STORY_ANCHOR_APP = Object.assign({}, anchorApp, {
+      ready: anchorApp.loadGroundTable((u) => fetch(u)).catch(() => null),
+    });
+  </script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 42;
+      const APP_VERSION = 43;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -2008,6 +2018,63 @@
         recentThemesByLang[forLang] = next;
         saveJson(RECENT_THEMES_KEY, recentThemesByLang);
       }
+
+      // ── APP ANCHOR PORT (story-anchor-a1.2) — begin ─────────────────────────
+      // Every generated beat OPENS with an engine-composed line built from the
+      // stored scene state (place + cast + next action). The record per
+      // language is session state on this device only (localStorage, like
+      // recentThemesByLang) — never in userFile, so never in cloud sync.
+      // sceneState.completedActions carries every action already spoken; the
+      // engine never re-issues one, so beat N+1 advances instead of rewinding.
+      const ANCHOR_SCENE_KEY = "ls_v38_anchor_scene";
+      let anchorSceneByLang = loadJson(ANCHOR_SCENE_KEY, {});
+      if (!anchorSceneByLang || typeof anchorSceneByLang !== "object") anchorSceneByLang = {};
+
+      function anchorApi() {
+        const api = window.LS_STORY_ANCHOR_APP;
+        return api && typeof api.composeBeatOpening === "function" ? api : null;
+      }
+
+      // Compose + commit in one synchronous step (no await in between), so two
+      // beats generated concurrently can never be handed the same action.
+      function composeAnchorOpening({ forLang, baseTag, directive, beatNum, world, targetWords }) {
+        const api = anchorApi();
+        if (!api) return null;
+        try {
+          const r = api.composeBeatOpening({
+            prev: anchorSceneByLang[forLang] || null,
+            forLang,
+            baseTag,
+            directive: String(directive || "").trim(),
+            openingSeed: Math.abs((sessionSeed || 0) + (beatNum || 0) * 31),
+            world,
+            targetWords,
+            nowMs: Date.now(),
+          });
+          if (!r || !r.line) return null;
+          anchorSceneByLang[forLang] = r.state;
+          saveJson(ANCHOR_SCENE_KEY, anchorSceneByLang);
+          return r;
+        } catch {
+          return null;
+        }
+      }
+
+      // A beat that is never produced (beat-0 hard failure) was never heard:
+      // undo its commit, unless a later beat has committed meanwhile.
+      function rollbackAnchorOpening(forLang, r) {
+        if (!r || anchorSceneByLang[forLang] !== r.state) return;
+        if (r.prev) anchorSceneByLang[forLang] = r.prev;
+        else delete anchorSceneByLang[forLang];
+        saveJson(ANCHOR_SCENE_KEY, anchorSceneByLang);
+      }
+
+      function withAnchorLine(spans, r, baseTag) {
+        const api = anchorApi();
+        if (!r || !api) return spans;
+        return api.prependAnchorLine(spans, r.line, baseTag);
+      }
+      // ── APP ANCHOR PORT — end ───────────────────────────────────────────────
 
       let usersCost = loadJson(COST_KEY, {});
       if (!usersCost || typeof usersCost !== "object") usersCost = {};
@@ -4229,6 +4296,19 @@
         const pick2 = isThreeLang ? pickFreshForCompanion(forBridge, bannedSecondary, bSIdx, Math.min(3, targetNewCount)) : { chunks: [] };
         const verifiedChunks2 = pick2.chunks;
 
+        // app-anchor-port: compose (and commit) the engine line this beat opens
+        // with, from the stored scene state. null = anchor not applicable.
+        if (anchorApi() && window.LS_STORY_ANCHOR_APP.ready) await window.LS_STORY_ANCHOR_APP.ready;
+        const anchorOpen = composeAnchorOpening({
+          forLang,
+          baseTag,
+          directive: topic,
+          beatNum,
+          world,
+          targetWords: [...verifiedChunks, ...verifiedChunks2].map((c) => c.p),
+        });
+        const anchorNote = anchorOpen && anchorApi() ? anchorApi().anchorPromptNote(anchorOpen) : "";
+
         const promptSlice = buildSkeletonPromptSlice({
           forLang,
           sIdx,
@@ -4415,6 +4495,7 @@
                 ? `ONE CONTINUOUS STREAM (BEAT 0 — RESUMING): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : ""}), then pick right back up mid-moment in ${narratorCity} around "${String(narratorOpenThread || promptSlice?.resumeContext?.threadSummary || narratorActivity || "where we left off").slice(0, 170)}" while nodding casually to their ${world.dayName} ${world.timeOfDay} (${momentDesc}). NEVER start with "Oh hey, good timing" — vary every opening naturally!`
                 : `ONE CONTINUOUS STREAM (BEAT 0 — FRESH): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : `, "pauseAfter": 420`}), then drop straight mid-moment into ONE vivid physical scene happening around you in ${narratorCity} right now (never start with "Oh hey, good timing"!) and glance at their moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).${freshAnchorLine}`)
             : `ONE CONTINUOUS STREAM (BEAT #${beatNum + 1} — ZERO GREETING!): ZERO greeting! ZERO "buenas noches", "hola", or "hey welcome back"! Pick up 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 220)}") right mid-meander as one uninterrupted friend talking.`,
+          anchorNote,
           `END OF EVERY BEAT (ZERO FAKE ENDINGS!): NEVER wrap up! NEVER say "I'm right here", "no rush at all", "staying right with you", "easy pace", "goodbye", or "see you next time"! End naturally mid-moment by noticing what happens next or wandering into the next room/block (narratorUpdate.openThread), so the next beat continues effortlessly 0.1 seconds later.`,
           `HARD ANTI-LESSON & ANTI-SLOP BANS: ZERO quiz questions ("How would you say...?"), ZERO colon-flashcard setups ("...so I smile and say: X"), ZERO announcements ("today we're learning", "two relaxed phrases", "keep X close for casual chat", "everyday anchor", "everyday staple", "pull back", "grammar note", "conjugation", "textbook", "listening groove", "Number one", "Listen and repeat", "Solid work today!", "awesome everyday word", "super handy verb", "neat little sound word"). ZERO ping-pong parallel translation (NEVER say a full sentence in ${langLabel} and repeat the exact same full sentence in ${baseLabel}), and ZERO 3rd-person stories about Sam/Maya/Leo/Clara! Almost ZERO exclamation marks.`,
           narratorCurrentScene ? `CURRENT NARRATOR SCENE: ${narratorCurrentScene}${narratorActivity ? ` (${narratorActivity})` : ""}.` : "",
@@ -4498,7 +4579,10 @@
           result = await runBeatCall();
         } catch (err) {
           lastErrMsg = err?.message || "Live AI request failed";
-          if (beatNum === 0) throw err;
+          if (beatNum === 0) {
+            rollbackAnchorOpening(forLang, anchorOpen);
+            throw err;
+          }
         }
 
         let wasPingPong = false;
@@ -4648,13 +4732,15 @@
           customTopic: topic || null,
           profCode: startTier.code,
           lastThought: beatLastThought,
+          anchorLine: anchorOpen ? anchorOpen.line : "",
+          anchorMode: anchorOpen ? anchorOpen.mode : "",
           tracks: [{
             id: `beat-${(beatNum || 0) + 1}`,
             title: `${world.dayName} · ${world.timeOfDay}`,
             focus: vocabStr,
             vocab: vocabStr,
             chunks: allChunks,
-            levels: { 0: finalSpans },
+            levels: { 0: withAnchorLine(finalSpans, anchorOpen, baseTag) },
           }],
         };
       }
@@ -5276,7 +5362,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v42|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v43|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.
