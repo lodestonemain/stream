@@ -1419,6 +1419,68 @@ check("39. Freshness & forward-only progression (v42): LRU openers, zero Palermo
   assert(/id="whats-new-line"/.test(html) && /function renderWhatsNewLine\(\)/.test(inline), "Player card must render #whats-new-line via renderWhatsNewLine()");
 });
 
+// ── 40. Canned opening pools (v44) — ported from the lab opener check per G17 P1-1
+// (lab numbered it #38 on a v38 base; stream #38/#39 are the v41/v42 guards, kept
+// verbatim above, so the opener-pool guard lands here as #40). Ryan ear verdict on
+// v43, Dec 7 2026: "it's saying like you're walking down the street but it shouldn't
+// be doing that." A setting whose words are street/transit words is counted as
+// street-transit whatever its tag says, so a mis-tag cannot hide one. The second
+// half is the G17 P1-2 unification guard: the inline narrator pool in index.html
+// must mirror this module pool exactly (single source of truth, no drift).
+const openerMod = await import("./voice16-prompt-v169.js");
+const groundTerms = JSON.parse(read("scene-ground-terms-a1.json"));
+check("40. Opening pools (v44): no setting category > 1/3 of a language pool, street/transit <= 1/6, every setting has a purpose + ground frame, inline pool mirrors module pool", () => {
+  const { OPENING_SETTINGS_BY_LANG: pools, OPENING_CATEGORIES: cats, STREET_TRANSIT_RE: streetRe } = openerMod;
+  assert(Array.isArray(cats) && cats.includes("street-transit"), "OPENING_CATEGORIES missing street-transit");
+  for (const lang of ["es-AR", "zh-CN", "sv-SE"]) {
+    const pool = pools[lang];
+    assert(Array.isArray(pool) && pool.length >= 12, `${lang} opening pool has ${pool && pool.length} settings (need >= 12)`);
+    const ids = new Set();
+    const counts = {};
+    for (const e of pool) {
+      assert(e && typeof e.id === "string" && !ids.has(e.id), `${lang} duplicate or missing id ${e && e.id}`);
+      ids.add(e.id);
+      assert(cats.includes(e.category), `${lang}/${e.id} category "${e.category}" not in OPENING_CATEGORIES`);
+      assert(String(e.purpose || "").trim().split(/\s+/).length >= 2, `${lang}/${e.id} has no concrete purpose`);
+      assert(!/^(walking|strolling|wandering|dodging|cutting across|crossing|standing)\b/i.test(e.setting), `${lang}/${e.id} opens on an aimless action: "${e.setting}"`);
+      const cat = streetRe.test(e.setting) ? "street-transit" : e.category;
+      assert(cat === e.category, `${lang}/${e.id} reads as street-transit but is tagged ${e.category}: "${e.setting}"`);
+      counts[cat] = (counts[cat] || 0) + 1;
+      const g = groundTerms.frames[e.id];
+      assert(g && g.kind === "canned" && g.lang === lang && !g.retired && g.placeShort && Array.isArray(g.contActions) && g.contActions.length >= 4, `${lang}/${e.id} has no live canned ground frame`);
+    }
+    for (const [cat, n] of Object.entries(counts)) {
+      assert(n * 3 <= pool.length, `${lang}: category ${cat} has ${n} of ${pool.length} settings (> one third)`);
+    }
+    const st = counts["street-transit"] || 0;
+    assert(st * 6 <= pool.length, `${lang}: street-transit has ${st} of ${pool.length} settings (> one sixth)`);
+  }
+  // G17 P1-2 unification: inline narrator pool (index.html) === module pool.
+  const inlineScript = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
+  const litMatch = inlineScript.match(/const OPENING_SETTINGS_BY_LANG = (\{[\s\S]*?\n      \});/);
+  assert(litMatch, "inline OPENING_SETTINGS_BY_LANG literal not found in index.html");
+  const poolBox = {};
+  vm.createContext(poolBox);
+  vm.runInContext(`this.__pool = ${litMatch[1]};`, poolBox);
+  const inlinePools = poolBox.__pool;
+  for (const lang of ["es-AR", "zh-CN", "sv-SE"]) {
+    const a = pools[lang] || [];
+    const b = inlinePools[lang] || [];
+    assert(b.length === a.length, `${lang}: inline pool has ${b.length} settings, module pool has ${a.length} (pool drift)`);
+    for (let i = 0; i < a.length; i++) {
+      assert(
+        b[i].id === a[i].id && b[i].area === a[i].area && b[i].setting === a[i].setting && b[i].category === a[i].category && b[i].purpose === a[i].purpose,
+        `${lang}: inline pool entry #${i} (${b[i] && b[i].id}) differs from module pool (${a[i].id})`
+      );
+    }
+  }
+  // G17 P1-2: Regenerate resets the active anchor scene but preserves openingHistory.
+  const regenBlock = inlineScript.match(/async function applyAndRegenerateSetup\(\) \{[\s\S]*?\n      \}/);
+  assert(regenBlock, "applyAndRegenerateSetup not found");
+  assert(/anchorSceneByLang\[lang\] = \{/.test(regenBlock[0]) && /openingHistory:/.test(regenBlock[0]), "applyAndRegenerateSetup must reset anchorSceneByLang[lang] while preserving openingHistory (G17 P1-2)");
+  assert(!/delete anchorSceneByLang/.test(regenBlock[0]), "applyAndRegenerateSetup must NOT delete anchorSceneByLang wholesale (would erase openingHistory)");
+});
+
 console.log("=".repeat(58));
 if (failed === 0) {
   console.log(`ALL ${passed} INVARIANTS PASSED ✓  Safe to mirror & push to main!\n`);

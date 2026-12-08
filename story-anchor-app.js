@@ -29,7 +29,7 @@
 // updates and the S4 "The <carried object> is still there" shape is
 // therefore never used in the app. Everything else is the a1.2 engine.
 import * as A from "./story-anchor-a1.js";
-import { OPENING_CITY_BY_LANG } from "./voice16-prompt-v169.js";
+import { OPENING_CITY_BY_LANG, OPENING_SETTINGS_BY_LANG, pickFreshOpeningSetting } from "./voice16-prompt-v169.js";
 
 export const APP_ANCHOR_VERSION = "app-anchor-port-1";
 export const ENGINE_VERSION = A.ANCHOR_VERSION;
@@ -83,12 +83,43 @@ export function resolveMode({ prev, forLang, directive = "", nowMs = Date.now() 
   return "continue_thread";
 }
 
+// Opener rebalance (Ryan ear verdict on v43, Dec 7 2026): cross-session
+// repeat suppression for canned (no-directive) openings. The stored record
+// carries openingHistory: the canned pool ids this language has opened with,
+// oldest first, at most pool.length - 1 long, carried from record to record
+// (any engine version, same language). A canned fresh_open picks only among
+// pool entries NOT in the history, so every entry is used once before any
+// entry repeats, whatever the session seed. The engine (story-anchor-a1.js,
+// unchanged) still resolves the frame from openingSeed alone: sceneFrame()
+// takes pool[seed % pool.length] when handed no used list, so the glue hands
+// it a seed congruent to the chosen entry's index (same seed -> same frame on
+// every later continue_thread beat).
+export function openingHistoryOf(prev, forLang) {
+  const pool = OPENING_SETTINGS_BY_LANG[forLang];
+  if (!pool || !prev || prev.lang !== forLang || !Array.isArray(prev.openingHistory)) return [];
+  const ids = new Set(pool.map((p) => p.id));
+  return prev.openingHistory.filter((id) => ids.has(id)).slice(-(pool.length - 1));
+}
+export function cannedSeedFor(forLang, seed, history = []) {
+  const pool = OPENING_SETTINGS_BY_LANG[forLang];
+  if (!pool) return seed;
+  const picked = pickFreshOpeningSetting(forLang, { openingSeed: seed, usedSettings: history });
+  const idx = pool.findIndex((p) => p.id === picked.id);
+  return seed - (seed % pool.length) + Math.max(0, idx);
+}
+function pushHistory(history, id, forLang) {
+  const pool = OPENING_SETTINGS_BY_LANG[forLang];
+  if (!pool || !id) return history;
+  return [...history.filter((x) => x !== id), id].slice(-(pool.length - 1));
+}
+
 export function composeBeatOpening({
   prev = null, forLang = "es-AR", baseTag = "en", directive = "", openingSeed = 0,
   world = null, targetWords = [], groundTable = groundTableCache, nowMs = Date.now(),
 } = {}) {
   if (!anchorApplies({ forLang, baseTag, directive })) return null;
   let mode = resolveMode({ prev, forLang, directive, nowMs });
+  const history = openingHistoryOf(prev, forLang);
   let rec;
   let frame = null;
   if (mode === "continue_thread") {
@@ -98,14 +129,16 @@ export function composeBeatOpening({
   }
   if (mode !== "continue_thread") {
     const d = directiveKey(directive);
-    const seed = Math.abs(Math.floor(Number(openingSeed) || 0)) % 1000003;
+    const raw = Math.abs(Math.floor(Number(openingSeed) || 0)) % 1000003;
+    const seed = d ? raw : cannedSeedFor(forLang, raw, history);
     rec = {
       v: RECORD_V, engine: ENGINE_VERSION, lang: forLang, directive: d,
       openingSeed: seed, salt: "app", frameId: null, beatCount: 0,
-      updatedAt: null, sceneState: null, lastLine: "",
+      updatedAt: null, sceneState: null, lastLine: "", openingHistory: history,
     };
     frame = frameFor(rec, forLang, groundTable);
     rec.frameId = frame.id;
+    if (frame.canned) rec.openingHistory = pushHistory(history, frame.id, forLang);
     rec.sceneState = A.initSceneState({ frame, groundTable });
   }
   const holder = { place: frame.place, cast: frame.cast || [] };

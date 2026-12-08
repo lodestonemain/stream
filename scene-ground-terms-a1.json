@@ -10002,7 +10002,8 @@
     "you hug the warm bag against your chest",
     "the attendant checks your ticket against the bag tag",
     "the dryers hum behind the counter"
-   ]
+   ],
+   "retired": "opener rebalance 2026-12-07 (Ryan ear verdict on v43): aimless street/transit/walking setting, removed from OPENING_SETTINGS_BY_LANG; frame kept for lab history"
   },
   "boedo-bus-stop": {
    "kind": "canned",
@@ -10279,7 +10280,8 @@
     "a train sighs out behind you",
     "you push through the exit turnstile",
     "the guard waves the crowd toward the exit"
-   ]
+   ],
+   "retired": "opener rebalance 2026-12-07 (Ryan ear verdict on v43): aimless street/transit/walking setting, removed from OPENING_SETTINGS_BY_LANG; frame kept for lab history"
   },
   "abasto-pharmacy": {
    "kind": "canned",
@@ -10529,7 +10531,8 @@
     "a dog walker cuts across the wet grass",
     "the gazebo roof drips up the slope",
     "you step around a puddle on the path"
-   ]
+   ],
+   "retired": "opener rebalance 2026-12-07 (Ryan ear verdict on v43): aimless street/transit/walking setting, removed from OPENING_SETTINGS_BY_LANG; frame kept for lab history"
   },
   "barracas-kitchen": {
    "kind": "canned",
@@ -11008,7 +11011,8 @@
     "water drips from a balcony above you",
     "a bike splashes past along the curb",
     "wet leaves stick to the cobblestones"
-   ]
+   ],
+   "retired": "opener rebalance 2026-12-07 (Ryan ear verdict on v43): aimless street/transit/walking setting, removed from OPENING_SETTINGS_BY_LANG; frame kept for lab history"
   },
   "chengdu-breakfast-stall": {
    "kind": "canned",
@@ -11648,7 +11652,8 @@
     "commuters open their umbrellas at the subway exit",
     "the neon signs blur in the wet air",
     "you tap your card at the gate again"
-   ]
+   ],
+   "retired": "opener rebalance 2026-12-07 (Ryan ear verdict on v43): aimless street/transit/walking setting, removed from OPENING_SETTINGS_BY_LANG; frame kept for lab history"
   },
   "chengdu-bakery": {
    "kind": "canned",
@@ -11809,7 +11814,8 @@
     "the vendor bags two buns",
     "a bus rumbles into the stop",
     "steam curls up from the stacked baskets"
-   ]
+   ],
+   "retired": "opener rebalance 2026-12-07 (Ryan ear verdict on v43): aimless street/transit/walking setting, removed from OPENING_SETTINGS_BY_LANG; frame kept for lab history"
   },
   "chengdu-scooter-charge": {
    "kind": "canned",
@@ -12408,7 +12414,8 @@
     "a swan glides past below the railing",
     "a ferry chugs out from under the bridge",
     "you push your cold hands into your pockets"
-   ]
+   ],
+   "retired": "opener rebalance 2026-12-07 (Ryan ear verdict on v43): aimless street/transit/walking setting, removed from OPENING_SETTINGS_BY_LANG; frame kept for lab history"
   },
   "ostermalm-tram": {
    "kind": "canned",
@@ -12710,7 +12717,8 @@
     "cyclists ring their bells as they pass you",
     "the water churns dark under the bridge",
     "you grip the cold railing for a moment"
-   ]
+   ],
+   "retired": "opener rebalance 2026-12-07 (Ryan ear verdict on v43): aimless street/transit/walking setting, removed from OPENING_SETTINGS_BY_LANG; frame kept for lab history"
   },
   "solna-laundry-room": {
    "kind": "canned",
@@ -12883,6 +12891,474 @@
     "the corner dryer hums to a stop",
     "you fold a warm towel"
    ]
+  },
+  "flores-fabric-shop": {
+   "kind": "canned",
+   "lang": "es-AR",
+   "placeShort": "a fabric shop in ⟪Flores⟫",
+   "cast": [
+    "the shop owner"
+   ],
+   "contActions": [
+    "the shop owner pulls out a tray of buttons",
+    "you hold a button against your coat",
+    "the shop owner counts out five buttons",
+    "the shop owner drops them into a small bag"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "monserrat-pizzeria": {
+   "kind": "canned",
+   "lang": "es-AR",
+   "placeShort": "a pizzeria in ⟪Monserrat⟫",
+   "cast": [
+    "the cook"
+   ],
+   "contActions": [
+    "the cook slides a pizza out of the oven",
+    "the cook folds two boxes shut",
+    "you pay at the counter",
+    "the cook stacks the boxes for you"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "colegiales-move-in": {
+   "kind": "canned",
+   "lang": "es-AR",
+   "placeShort": "your new apartment in ⟪Colegiales⟫",
+   "cast": [],
+   "contActions": [
+    "you cut the tape on a box",
+    "you unwrap a plate from newspaper",
+    "you stack the plates in a cupboard",
+    "you flatten the empty box"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "parque-patricios-balcony": {
+   "kind": "canned",
+   "lang": "es-AR",
+   "placeShort": "the plant pots on your balcony",
+   "cast": [],
+   "contActions": [
+    "you tip the basil out of its old pot",
+    "you press fresh soil around the roots",
+    "you water the plant slowly",
+    "you set the pot in the sun"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "recoleta-barbershop": {
+   "kind": "canned",
+   "lang": "es-AR",
+   "placeShort": "a barbershop in ⟪Recoleta⟫",
+   "cast": [
+    "the barber"
+   ],
+   "contActions": [
+    "the barber shakes out a cape",
+    "the barber trims the back of your neck",
+    "the barber holds up a mirror",
+    "the barber brushes hair off your collar"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "balvanera-post-office": {
+   "kind": "canned",
+   "lang": "es-AR",
+   "placeShort": "the post office in ⟪Balvanera⟫",
+   "cast": [
+    "the clerk"
+   ],
+   "contActions": [
+    "the clerk weighs your parcel",
+    "you write your sister's address on the form",
+    "the clerk sticks a label on the box",
+    "the clerk hands you a receipt"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "belgrano-bank": {
+   "kind": "canned",
+   "lang": "es-AR",
+   "placeShort": "a bank branch on ⟪Avenida Cabildo⟫",
+   "cast": [
+    "the clerk"
+   ],
+   "contActions": [
+    "the clerk asks for your passport",
+    "you sign the first page of the form",
+    "the clerk types in your details",
+    "the clerk slides a new card across the desk"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "san-cristobal-cafe": {
+   "kind": "canned",
+   "lang": "es-AR",
+   "placeShort": "a café in ⟪San Cristóbal⟫",
+   "cast": [
+    "your friend"
+   ],
+   "contActions": [
+    "your friend waves you over to a table",
+    "the waiter brings two coffees",
+    "your friend tells you about a new job",
+    "you split a pastry with your friend"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "villa-pueyrredon-neighbor": {
+   "kind": "canned",
+   "lang": "es-AR",
+   "placeShort": "your neighbor's living room",
+   "cast": [
+    "your neighbor"
+   ],
+   "contActions": [
+    "your neighbor holds the mirror against the wall",
+    "you mark the spot with a pencil",
+    "you drill a small hole",
+    "your neighbor steps back to look"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "villa-ortuzar-grill": {
+   "kind": "canned",
+   "lang": "es-AR",
+   "placeShort": "a patio grill in ⟪Villa Ortúzar⟫",
+   "cast": [
+    "your friends"
+   ],
+   "contActions": [
+    "you stack charcoal in the grill",
+    "the first flames catch the paper",
+    "your friends carry out plates and glasses",
+    "you lay sausages on the grill"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "la-boca-tango": {
+   "kind": "canned",
+   "lang": "es-AR",
+   "placeShort": "a dance hall in ⟪La Boca⟫",
+   "cast": [
+    "the teacher"
+   ],
+   "contActions": [
+    "the teacher writes your name on a list",
+    "the teacher shows you the basic step",
+    "you try the step with a partner",
+    "the music starts again from the top"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "chacarita-copy-shop": {
+   "kind": "canned",
+   "lang": "es-AR",
+   "placeShort": "a copy shop in ⟪Chacarita⟫",
+   "cast": [
+    "the clerk"
+   ],
+   "contActions": [
+    "the clerk opens your file on the screen",
+    "the printer warms up with a hum",
+    "you check the first page for typos",
+    "the clerk slides the pages into a folder"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "chengdu-hotpot": {
+   "kind": "canned",
+   "lang": "zh-CN",
+   "placeShort": "a hotpot restaurant in ⟪Chengdu⟫",
+   "cast": [
+    "the host"
+   ],
+   "contActions": [
+    "the host checks the booking book",
+    "you spell your name for the host",
+    "the host writes six on a slip",
+    "the host points to a round table by the window"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "chengdu-pharmacy": {
+   "kind": "canned",
+   "lang": "zh-CN",
+   "placeShort": "a pharmacy in ⟪Chengdu⟫",
+   "cast": [
+    "the pharmacist"
+   ],
+   "contActions": [
+    "the pharmacist asks about the cough",
+    "the pharmacist takes a box from the shelf",
+    "the pharmacist explains the dose",
+    "you pay at the counter"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "chengdu-stationery": {
+   "kind": "canned",
+   "lang": "zh-CN",
+   "placeShort": "a stationery shop in ⟪Chengdu⟫",
+   "cast": [
+    "the shop owner"
+   ],
+   "contActions": [
+    "you pick two notebooks off the shelf",
+    "you test a pen on scrap paper",
+    "the shop owner rings up your things",
+    "the shop owner drops them into a bag"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "chengdu-phone-repair": {
+   "kind": "canned",
+   "lang": "zh-CN",
+   "placeShort": "a repair stall in ⟪Chengdu⟫",
+   "cast": [
+    "the repairman"
+   ],
+   "contActions": [
+    "the repairman turns your phone over",
+    "the repairman pries off the cracked glass",
+    "the repairman presses a new screen into place",
+    "the repairman hands your phone back"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "chengdu-clinic": {
+   "kind": "canned",
+   "lang": "zh-CN",
+   "placeShort": "a neighborhood clinic in ⟪Chengdu⟫",
+   "cast": [
+    "the nurse"
+   ],
+   "contActions": [
+    "the nurse takes your name at the desk",
+    "you sit down on a plastic chair",
+    "the nurse wraps a cuff around your arm",
+    "the nurse calls you to the next room"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "chengdu-apartment-kitchen": {
+   "kind": "canned",
+   "lang": "zh-CN",
+   "placeShort": "your apartment kitchen in ⟪Chengdu⟫",
+   "cast": [],
+   "contActions": [
+    "you rinse the rice in a bowl",
+    "the rice cooker clicks on",
+    "you chop garlic for the greens",
+    "the greens hiss in the hot wok"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "chengdu-balcony-laundry": {
+   "kind": "canned",
+   "lang": "zh-CN",
+   "placeShort": "the clothesline on your balcony",
+   "cast": [],
+   "contActions": [
+    "you shake out a wet shirt",
+    "you clip the shirt to the line",
+    "the sky turns darker over the buildings",
+    "you pull the rack under the roof"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "chengdu-mahjong": {
+   "kind": "canned",
+   "lang": "zh-CN",
+   "placeShort": "a courtyard in ⟪Chengdu⟫",
+   "cast": [
+    "your neighbors"
+   ],
+   "contActions": [
+    "your neighbors pull a chair out for you",
+    "the tiles clatter as everyone mixes them",
+    "you build your row of tiles",
+    "a neighbor laughs and takes your tile"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "hammarby-florist": {
+   "kind": "canned",
+   "lang": "sv-SE",
+   "placeShort": "a florist in ⟪Hammarby Sjöstad⟫",
+   "cast": [
+    "the florist"
+   ],
+   "contActions": [
+    "the florist shows you a bucket of tulips",
+    "you point at the yellow ones",
+    "the florist wraps the flowers in paper",
+    "the florist ties a ribbon around the stems"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "kungsholmen-pharmacy": {
+   "kind": "canned",
+   "lang": "sv-SE",
+   "placeShort": "the pharmacy on ⟪Kungsholmen⟫",
+   "cast": [
+    "the pharmacist"
+   ],
+   "contActions": [
+    "you take a number from the machine",
+    "the pharmacist calls your number",
+    "the pharmacist checks your name on the screen",
+    "the pharmacist hands you a small box"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "hornstull-bike-shop": {
+   "kind": "canned",
+   "lang": "sv-SE",
+   "placeShort": "a bike repair shop in ⟪Hornstull⟫",
+   "cast": [
+    "the mechanic"
+   ],
+   "contActions": [
+    "the mechanic lifts your bike onto a stand",
+    "the mechanic pulls out the flat tube",
+    "the mechanic pumps up a new tube",
+    "the mechanic spins the wheel to check it"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "norrmalm-post-office": {
+   "kind": "canned",
+   "lang": "sv-SE",
+   "placeShort": "the post office in ⟪Norrmalm⟫",
+   "cast": [
+    "the clerk"
+   ],
+   "contActions": [
+    "the clerk weighs your package",
+    "you write your parents' address on the label",
+    "the clerk prints a stamp",
+    "the clerk puts the package in a bin"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "aspudden-bookshelf": {
+   "kind": "canned",
+   "lang": "sv-SE",
+   "placeShort": "your apartment in ⟪Aspudden⟫",
+   "cast": [],
+   "contActions": [
+    "you lay the boards out on the floor",
+    "you screw the first side panel on",
+    "you slide the back panel into place",
+    "you stand the bookshelf up against the wall"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "midsommarkransen-kitchen": {
+   "kind": "canned",
+   "lang": "sv-SE",
+   "placeShort": "your kitchen in ⟪Midsommarkransen⟫",
+   "cast": [],
+   "contActions": [
+    "you pour dried peas into a pot",
+    "you chop an onion on the board",
+    "the soup starts to bubble",
+    "you stir in a spoon of mustard"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "birkastan-cafe": {
+   "kind": "canned",
+   "lang": "sv-SE",
+   "placeShort": "a small café in ⟪Birkastan⟫",
+   "cast": [
+    "your friend"
+   ],
+   "contActions": [
+    "your friend waves from a corner table",
+    "you order two coffees at the counter",
+    "your friend tells you about a trip",
+    "you share a cinnamon bun with your friend"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "gamla-stan-move": {
+   "kind": "canned",
+   "lang": "sv-SE",
+   "placeShort": "your friend's new flat in ⟪Gamla Stan⟫",
+   "cast": [
+    "your friend"
+   ],
+   "contActions": [
+    "you lift a box of books together",
+    "your friend unlocks the front door",
+    "you carry the box up the narrow stairs",
+    "your friend sets down the last box"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "tensta-language-school": {
+   "kind": "canned",
+   "lang": "sv-SE",
+   "placeShort": "the adult school in ⟪Tensta⟫",
+   "cast": [
+    "the teacher"
+   ],
+   "contActions": [
+    "the teacher hands you a sign-up form",
+    "you write your name and phone number",
+    "the teacher checks your level on a list",
+    "the teacher gives you a schedule"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+  },
+  "liljeholmen-climbing": {
+   "kind": "canned",
+   "lang": "sv-SE",
+   "placeShort": "a climbing gym in ⟪Liljeholmen⟫",
+   "cast": [
+    "the instructor"
+   ],
+   "contActions": [
+    "the instructor asks your shoe size",
+    "you lace up the tight shoes",
+    "the instructor shows you how to tie in",
+    "you put your hand on the first hold"
+   ],
+   "terms": [],
+   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
   }
  }
 }

@@ -273,38 +273,79 @@ export const VOICE16_VARIETY_BY_LANG = {
   "en-US": "everyday American English",
 };
 
-// Concrete city neighborhoods/settings to rotate session openings past any repeated default (e.g. Palermo).
-// Zero scripted sentences: these are bare place/errand anchors only, filtered against usedSettings[] in the user file.
+// Concrete city settings to rotate session openings (no-directive canned frames).
+// Zero scripted sentences: each entry is a bare place + errand anchor. The
+// engine speaks `setting` as "You're <setting>." (story-anchor-a1 CANNED_SHAPES).
+// Opener rebalance (Ryan ear verdict on v43, Dec 7 2026: "it's saying like
+// you're walking down the street but it shouldn't be doing that"):
+//   - every entry carries a concrete `purpose` (an errand or reason to be
+//     there) and a `category` from OPENING_CATEGORIES;
+//   - street/transit/walking settings ("street-transit") are a small minority
+//     and no category exceeds one third of a pool (verify.mjs check 38);
+//   - aimless walking settings (palermo-side-street, chacarita-train,
+//     belgrano-park, colegiales-laundry, chengdu-subway-exit, chengdu-bakery,
+//     kungsholmen-waterfront, gamla-stan-bridge) are retired from the pools.
+// Cross-session repeat suppression: story-anchor-app.js keeps a per-language
+// openingHistory and passes it as usedSettings, so every entry is used once
+// before any repeats; pickFreshOpeningSetting's all-used fallback is LRU.
+export const OPENING_CATEGORIES = Object.freeze([
+  "shop-errand", "food-drink", "home-task", "service-appointment",
+  "social-visit", "leisure-activity", "work-study", "street-transit",
+]);
+// Words that make a setting a street/transit one, whatever its tag says.
+export const STREET_TRANSIT_RE = /\b(walk\w*|stroll\w*|wander\w*|dodg\w*|street|sidewalks?|cross(es|ing)?|bridges?|stations?|subway|metro|bus|buses|tram|trains?|platforms?|kiosk|path|puddles?|waterfront|on the way|transit|commut\w*|avenues?|roads?|lanes?|plazas?|squares?|parks?|along|outside|block)\b/i;
 export const OPENING_SETTINGS_BY_LANG = {
   "es-AR": [
-    { id: "almagro-bookshop", area: "Almagro", setting: "secondhand bookshops along Avenida Corrientes in Almagro" },
-    { id: "caballito-verduleria", area: "Caballito", setting: "picking fruit at a corner stall near Parque Rivadavia in Caballito" },
-    { id: "villa-crespo-bakery", area: "Villa Crespo", setting: "waiting in line at a neighborhood bakery in Villa Crespo" },
-    { id: "san-telmo-hardware", area: "San Telmo", setting: "searching for a sink washer at a tiny hardware shop in San Telmo" },
-    { id: "colegiales-laundry", area: "Colegiales", setting: "carrying a warm laundry bag back from the laundromat in Colegiales" },
-    { id: "boedo-bus-stop", area: "Boedo", setting: "waiting at a crowded bus stop on Avenida San Juan in Boedo" },
-    { id: "chacarita-train", area: "Chacarita", setting: "walking out of Federico Lacroze station in Chacarita" },
-    { id: "abasto-pharmacy", area: "Abasto", setting: "picking up a prescription at a corner pharmacy in Abasto" },
-    { id: "belgrano-park", area: "Belgrano", setting: "cutting across Barrancas de Belgrano after a light drizzle" },
-    { id: "barracas-kitchen", area: "Barracas", setting: "fixing a dripping tap in your apartment kitchen in Barracas" },
-    { id: "san-nicolas-newsstand", area: "San Nicolás", setting: "buying a transit card top-up at a street kiosk in San Nicolás" },
-    { id: "palermo-side-street", area: "Palermo", setting: "dodging puddles on a quiet side street in Palermo" },
+    { id: "almagro-bookshop", area: "Almagro", category: "shop-errand", purpose: "a cheap dictionary for your Spanish", setting: "hunting for a cheap secondhand dictionary at a bookshop on Avenida Corrientes" },
+    { id: "caballito-verduleria", area: "Caballito", category: "shop-errand", purpose: "fruit for a fruit salad", setting: "buying peaches for a fruit salad at a stall near Parque Rivadavia" },
+    { id: "san-telmo-hardware", area: "San Telmo", category: "shop-errand", purpose: "a washer to fix the leaking sink", setting: "searching for a sink washer at a tiny hardware shop in San Telmo" },
+    { id: "abasto-pharmacy", area: "Abasto", category: "shop-errand", purpose: "collect your prescription", setting: "picking up your prescription at a corner pharmacy in Abasto" },
+    { id: "flores-fabric-shop", area: "Flores", category: "shop-errand", purpose: "buttons to mend your coat", setting: "choosing buttons to fix your coat at a fabric shop in Flores" },
+    { id: "villa-crespo-bakery", area: "Villa Crespo", category: "food-drink", purpose: "croissants for your coworkers", setting: "ordering a dozen croissants for your coworkers at a bakery in Villa Crespo" },
+    { id: "monserrat-pizzeria", area: "Monserrat", category: "food-drink", purpose: "dinner for your friends", setting: "picking up two pizzas for your friends at a pizzeria in Monserrat" },
+    { id: "barracas-kitchen", area: "Barracas", category: "home-task", purpose: "stop the kitchen tap dripping", setting: "fixing a dripping tap in your apartment kitchen in Barracas" },
+    { id: "colegiales-move-in", area: "Colegiales", category: "home-task", purpose: "settle into the new apartment", setting: "unpacking boxes of dishes in your new apartment in Colegiales" },
+    { id: "parque-patricios-balcony", area: "Parque Patricios", category: "home-task", purpose: "save a dying basil plant", setting: "repotting a wilting basil plant on your balcony in Parque Patricios" },
+    { id: "recoleta-barbershop", area: "Recoleta", category: "service-appointment", purpose: "a haircut before a wedding", setting: "getting a haircut before a wedding at a barbershop in Recoleta" },
+    { id: "balvanera-post-office", area: "Balvanera", category: "service-appointment", purpose: "your sister's birthday parcel", setting: "sending a birthday parcel to your sister from the post office in Balvanera" },
+    { id: "belgrano-bank", area: "Belgrano", category: "service-appointment", purpose: "open a bank account", setting: "opening a bank account at a branch on Avenida Cabildo in Belgrano" },
+    { id: "san-cristobal-cafe", area: "San Cristóbal", category: "social-visit", purpose: "catch up with a friend", setting: "meeting a friend for coffee at a café in San Cristóbal" },
+    { id: "villa-pueyrredon-neighbor", area: "Villa Pueyrredón", category: "social-visit", purpose: "help a neighbor with a heavy mirror", setting: "helping your neighbor hang a heavy mirror in her living room" },
+    { id: "villa-ortuzar-grill", area: "Villa Ortúzar", category: "social-visit", purpose: "cook for your friends", setting: "lighting the grill for your friends on a back patio in Villa Ortúzar" },
+    { id: "la-boca-tango", area: "La Boca", category: "leisure-activity", purpose: "join a tango class", setting: "signing up for a tango class at a dance hall in La Boca" },
+    { id: "chacarita-copy-shop", area: "Chacarita", category: "work-study", purpose: "print your résumé for an interview", setting: "printing your résumé for an interview at a copy shop in Chacarita" },
+    { id: "boedo-bus-stop", area: "Boedo", category: "street-transit", purpose: "get to the dentist", setting: "waiting for the bus to the dentist on Avenida San Juan in Boedo" },
+    { id: "san-nicolas-newsstand", area: "San Nicolás", category: "street-transit", purpose: "top up your transit card", setting: "topping up your transit card at a street kiosk in San Nicolás" },
   ],
   "zh-CN": [
-    { id: "chengdu-breakfast-stall", area: "Wuhou", setting: "waiting under an awning at a morning noodle stall in Chengdu" },
-    { id: "chengdu-produce-market", area: "Qingyang", setting: "choosing greens at a neighborhood wet market in Chengdu" },
-    { id: "chengdu-tea-courtyard", area: "Jinjiang", setting: "finding a bamboo chair at a neighborhood teahouse in Chengdu" },
-    { id: "chengdu-subway-exit", area: "Gaoxin", setting: "walking out of the subway exit into light evening drizzle" },
-    { id: "chengdu-bakery", area: "Chenghua", setting: "grabbing warm steamed buns on the way to the bus stop" },
-    { id: "chengdu-scooter-charge", area: "Wuhou", setting: "wheeling a low-battery electric scooter to a charging post" },
+    { id: "chengdu-breakfast-stall", area: "Wuhou", category: "food-drink", purpose: "breakfast before work", setting: "ordering spicy noodles before work at a breakfast stall in Chengdu" },
+    { id: "chengdu-hotpot", area: "Qingyang", category: "food-drink", purpose: "a table for a group dinner", setting: "booking a table for six at a hotpot restaurant in Chengdu" },
+    { id: "chengdu-produce-market", area: "Qingyang", category: "shop-errand", purpose: "groceries for dinner", setting: "buying greens and tofu for dinner at a wet market in Chengdu" },
+    { id: "chengdu-pharmacy", area: "Jinniu", category: "shop-errand", purpose: "medicine for your roommate", setting: "buying cough medicine for your roommate at a pharmacy in Chengdu" },
+    { id: "chengdu-stationery", area: "Chenghua", category: "shop-errand", purpose: "supplies for class", setting: "buying notebooks and pens for class at a stationery shop in Chengdu" },
+    { id: "chengdu-phone-repair", area: "Gaoxin", category: "service-appointment", purpose: "fix a cracked phone screen", setting: "getting your cracked phone screen fixed at a repair stall in Chengdu" },
+    { id: "chengdu-clinic", area: "Wuhou", category: "service-appointment", purpose: "a checkup", setting: "checking in for a checkup at a neighborhood clinic in Chengdu" },
+    { id: "chengdu-apartment-kitchen", area: "Chenghua", category: "home-task", purpose: "dinner for guests", setting: "cooking rice and greens for guests in your apartment kitchen in Chengdu" },
+    { id: "chengdu-balcony-laundry", area: "Jinniu", category: "home-task", purpose: "get the laundry up before the rain", setting: "hanging laundry on your apartment balcony before the rain comes" },
+    { id: "chengdu-tea-courtyard", area: "Jinjiang", category: "social-visit", purpose: "catch up with an old classmate", setting: "meeting an old classmate for tea at a teahouse in Chengdu" },
+    { id: "chengdu-mahjong", area: "Jinjiang", category: "leisure-activity", purpose: "a game with the neighbors", setting: "joining your neighbors for a game of mahjong in a courtyard in Chengdu" },
+    { id: "chengdu-scooter-charge", area: "Wuhou", category: "street-transit", purpose: "charge the scooter for the ride home", setting: "wheeling your low-battery scooter to a charging post near your office" },
   ],
   "sv-SE": [
-    { id: "sodermalm-bakery", area: "Södermalm", setting: "buying cardamom buns at a small corner bakery in Södermalm" },
-    { id: "vasastan-grocery", area: "Vasastan", setting: "bagging apples at the neighborhood grocery store in Vasastan" },
-    { id: "kungsholmen-waterfront", area: "Kungsholmen", setting: "walking along the chilly waterfront path on Kungsholmen" },
-    { id: "ostermalm-tram", area: "Östermalm", setting: "waiting for the tram under a grey Stockholm sky" },
-    { id: "gamla-stan-bridge", area: "Gamla Stan", setting: "crossing the windy bridge past cyclists heading home" },
-    { id: "solna-laundry-room", area: "Solna", setting: "checking the shared basement laundry room booking board" },
+    { id: "sodermalm-bakery", area: "Södermalm", category: "food-drink", purpose: "buns for your coworkers", setting: "buying cardamom buns for your coworkers at a corner bakery in Södermalm" },
+    { id: "vasastan-grocery", area: "Vasastan", category: "shop-errand", purpose: "breakfast groceries", setting: "buying apples and milk for breakfast at the grocery store in Vasastan" },
+    { id: "hammarby-florist", area: "Hammarby Sjöstad", category: "shop-errand", purpose: "flowers for a birthday", setting: "choosing flowers for a friend's birthday at a florist in Hammarby Sjöstad" },
+    { id: "kungsholmen-pharmacy", area: "Kungsholmen", category: "shop-errand", purpose: "allergy medicine", setting: "picking up allergy medicine at the pharmacy on Kungsholmen" },
+    { id: "hornstull-bike-shop", area: "Hornstull", category: "service-appointment", purpose: "fix a flat bike tire", setting: "getting a flat bike tire fixed at a repair shop in Hornstull" },
+    { id: "norrmalm-post-office", area: "Norrmalm", category: "service-appointment", purpose: "a package for your parents", setting: "sending a package to your parents from the post office in Norrmalm" },
+    { id: "solna-laundry-room", area: "Solna", category: "home-task", purpose: "book a laundry time", setting: "booking a laundry time on the board in your basement in Solna" },
+    { id: "aspudden-bookshelf", area: "Aspudden", category: "home-task", purpose: "put the new bookshelf together", setting: "assembling a new bookshelf in your apartment in Aspudden" },
+    { id: "midsommarkransen-kitchen", area: "Midsommarkransen", category: "home-task", purpose: "dinner for friends", setting: "cooking pea soup for friends in your kitchen in Midsommarkransen" },
+    { id: "birkastan-cafe", area: "Birkastan", category: "social-visit", purpose: "catch up with an old friend", setting: "meeting an old friend for coffee at a small café in Birkastan" },
+    { id: "gamla-stan-move", area: "Gamla Stan", category: "social-visit", purpose: "help a friend move in", setting: "helping a friend carry boxes up to her new flat in Gamla Stan" },
+    { id: "tensta-language-school", area: "Tensta", category: "work-study", purpose: "enroll in a language class", setting: "signing up for a language class at the adult school in Tensta" },
+    { id: "liljeholmen-climbing", area: "Liljeholmen", category: "leisure-activity", purpose: "your first climbing lesson", setting: "renting climbing shoes for your first lesson at a gym in Liljeholmen" },
+    { id: "ostermalm-tram", area: "Östermalm", category: "street-transit", purpose: "get to a job interview", setting: "waiting for the tram to a job interview in Östermalm" },
   ],
 };
 
@@ -323,7 +364,7 @@ export const TIME_CUE_RE = /\b(morning|mornings|dawn|sunrise|breakfast|noon|midd
 
 /**
  * Pick a fresh opening setting for a session that is NOT in usedSettings / usedOpeners / recentScenes.
- * When all settings in the pool have been visited, cycles strictly from the least-recently-used end.
+ * When all settings in the pool have been visited, returns the least-recently-used one (usedSettings order).
  * v16.8.1: an optional numeric openingSeed (narratorState.openingSeed) selects
  * among the fresh entries instead of sceneNumber, so stateless callers rotate
  * across the WHOLE pool rather than always landing on index 0.
@@ -345,14 +386,17 @@ export function pickFreshOpeningSetting(forLang = "es-AR", narratorState = {}) {
     const idx = pickIdx % fresh.length;
     return fresh[idx];
   }
-  // All visited: pick the one farthest back in usedSettings (never repeating the last 3)
-  const lastThree = new Set(
-    (Array.isArray(narratorState?.usedSettings) ? narratorState.usedSettings.slice(-3) : [])
-      .map((s) => String(s || "").trim().toLowerCase())
-  );
-  const rotated = pool.filter((item) => !lastThree.has(item.id.toLowerCase()));
-  const list = rotated.length ? rotated : pool;
-  return list[pickIdx % list.length];
+  // All visited: least-recently-used first. An entry's recency is its LAST
+  // position in usedSettings (oldest = smallest); entries excluded only via
+  // usedOpeners/recentScenes count as oldest. The old rule (any entry but the
+  // last 3, picked by seed) could hand back the 4th-most-recent setting; LRU
+  // rotates the whole pool before anything repeats. Ties keep pool order.
+  const usedSettingsList = (Array.isArray(narratorState?.usedSettings) ? narratorState.usedSettings : [])
+    .map((s) => String(s || "").trim().toLowerCase());
+  const lastUse = (item) => Math.max(usedSettingsList.lastIndexOf(item.id.toLowerCase()), usedSettingsList.lastIndexOf(item.area.toLowerCase()));
+  let best = pool[0];
+  for (const item of pool) if (lastUse(item) < lastUse(best)) best = item;
+  return best;
 }
 
 /**
