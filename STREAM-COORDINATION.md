@@ -145,3 +145,8 @@ Auditing `git diff ec0f7b2..3a8eecd` and replaying v39's SSML renderer on real `
 2. **Forced-vocab prop carousels crush `within` coherence (`3.158`, worst in `zh-CN` at `2.731` and `s3` bands):** Packing 4–5 unrelated target words into ~95 words without semantic filtering produces surreal jumps (e.g., `c11-svSE-s3-arc` jumping from baking to Pentecost/Muslim friend/Christmas-in-October/cat; `c11-zhCN-s3-pivot` night-bus garden/milk/paragraph/eating-pig; `c11-zhCN-s5-pivot` garden trowel + retired judge hospital + vomit-prank birthday cake).
 3. **Implication for next build:** Restoring prior-beat continuity state (literal `lastTail` or compact completed-action carry) on `continue_thread` AND tightening target-word topical coherence / count per 95-word beat are required before any CANARY-12 or `DATA v0.2.0` freeze.
 
+
+## v47 SHIP — Dec 9, 2026, 4:22 PM ET (Ryan direct CEO order)
+- Ryan ordered v47 live in production, waiving the panel ship gate ("just put it live in production im the only one using the app", Dec 9, 4:18 PM ET). Ryan is the final judge; the order is recorded here as the ship approval.
+- Deployed: staged patch fleet/staged/v47-3d6bda22/deploy.patch (SHA-256 7700ba0c, verified) onto b6d6616; commit a283320; live version.json verified {"v":47} by coordinator curl at 4:23 PM ET.
+- Contents: rubric items 26 + 13/14 + Band-1 frames + remediation-3 (all four Session 29 J1 defect classes at 0/7,560 beats, verify 51/51). Session 29 graded this line 82/100 vs v46 live control 44/100. Known open: two rem3 template defects from the widened ear check — remediation-4 in flight, ships as the next wave.
