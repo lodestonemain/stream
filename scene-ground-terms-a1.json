@@ -1,11 +1,24 @@
 {
- "version": "ground-terms-2",
- "spec": "SCRUTINY15 §1.2 (CANARY-11); ground-terms-2 = the 16 fixes of stream-loop/CANARY11-L2-SURFACE-CHECK.md §3.1-3.3 as corrected by SCRUTINY19 §3 F3-1..F3-6 (CANARY-12, pre-pin)",
+ "version": "ground-terms-2.1-v45",
+ "spec": "SCRUTINY15 §1.2 (CANARY-11); ground-terms-2 = the 16 fixes of stream-loop/CANARY11-L2-SURFACE-CHECK.md §3.1-3.3 as corrected by SCRUTINY19 §3 F3-1..F3-6 (CANARY-12, pre-pin); ground-terms-2.1-v45 = ground-terms-2 + c14 lint fix (grandparent.action.stir es-AR fold-dup amasá* removed, midsommarkransen-kitchen.prop.board sv-SE skärbrädan trimmed; 5da2906e) + top-level matchGuards.enNotIn (4e2a8685). Sweep credit-identical to the pre-fix v45-candidate table (cc941b7c) except the 12 pass-A en CLASH rows blocked by enNotIn.",
  "note": "L2 surfaces are for MATCHING only; never prompt or mandatory-word text. src per surface: frozen ladder v0.4.1 / CC-CEDICT hit, else author-supplied with native check OWED.",
  "sourcesReadOnly": {
   "ladder-es-AR.json": "b2a92aebcc88198b8751a1b81946d04636bf4f41419d422a131d597c6ccb3ef5",
   "ladder-zh-CN.json": "e1230dad32c2cb334209ac7e5d5f3ead7435ad169ce39701232afa28d46367bd",
   "ladder-sv-SE.json": "0bdde034b4d2aa339afedf564ae3e4683abafe6f5027eb900abf8f1000977819"
+ },
+ "matchGuards": {
+  "enNotIn": {
+   "es-AR": [
+    "resume"
+   ],
+   "sv-SE": [
+    "bin",
+    "book",
+    "list",
+    "table"
+   ]
+  }
  },
  "frames": {
   "barber": {
@@ -5465,7 +5478,6 @@
       "revolvía*",
       "revuelv*",
       "amasa*",
-      "amasá*",
       "mezcl*",
       "batí*",
       "batir"
@@ -5483,7 +5495,6 @@
      ],
      "src": {
       "es-AR": [
-       "author (Claude, CANARY-11 build); native check OWED",
        "author (Claude, CANARY-11 build); native check OWED",
        "author (Claude, CANARY-11 build); native check OWED",
        "author (Claude, CANARY-11 build); native check OWED",
@@ -12905,8 +12916,145 @@
     "the shop owner counts out five buttons",
     "the shop owner drops them into a small bag"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "flores-fabric-shop.place.shop",
+     "kind": "place",
+     "en": [
+      "fabric shop*",
+      "fabric store*"
+     ],
+     "es-AR": [
+      "mercería*",
+      "tienda de telas"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "flores-fabric-shop.cast.owner",
+     "kind": "cast",
+     "en": [
+      "shop owner*",
+      "shopkeeper*"
+     ],
+     "es-AR": [
+      "dueño*",
+      "dueña*",
+      "vendedor*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:dueño [apertium/freedict/kaikki/omw/unimorph] (prefix of 'dueño')",
+       "ladder-es-AR v0.4.1 es-AR:dueño [apertium/freedict/kaikki/omw/unimorph] (prefix of 'dueña')",
+       "ladder-es-AR v0.4.1 es-AR:vendedor [apertium/freedict/kaikki/omw/unimorph] (prefix of 'vendedor')"
+      ]
+     }
+    },
+    {
+     "id": "flores-fabric-shop.prop.buttons",
+     "kind": "prop",
+     "en": [
+      "button*"
+     ],
+     "es-AR": [
+      "botón",
+      "botones"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:botón [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:botón [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "flores-fabric-shop.prop.coat",
+     "kind": "prop",
+     "en": [
+      "coat",
+      "coats"
+     ],
+     "es-AR": [
+      "abrigo*",
+      "tapado*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:abrigo [apertium/freedict/omw/unimorph] (prefix of 'abrigo')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "flores-fabric-shop.prop.tray",
+     "kind": "prop",
+     "en": [
+      "tray",
+      "trays",
+      "drawer*"
+     ],
+     "es-AR": [
+      "bandeja*",
+      "cajón",
+      "cajones"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-es-AR v0.4.1 es-AR:cajón [apertium/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:cajón [apertium/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "flores-fabric-shop.prop.fabric",
+     "kind": "prop",
+     "en": [
+      "fabric",
+      "fabrics",
+      "cloth*",
+      "thread*"
+     ],
+     "es-AR": [
+      "tela",
+      "telas",
+      "hilo",
+      "hilos"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:telar [apertium/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:telar [apertium/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:hilo [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:hilo [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "flores-fabric-shop.prop.bag",
+     "kind": "prop",
+     "en": [
+      "bag",
+      "bags"
+     ],
+     "es-AR": [
+      "bolsa*",
+      "bolsita*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:bolso [apertium/kaikki/omw/unimorph] (prefix of 'bolsa')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "monserrat-pizzeria": {
    "kind": "canned",
@@ -12921,8 +13069,139 @@
     "you pay at the counter",
     "the cook stacks the boxes for you"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "monserrat-pizzeria.place.pizzeria",
+     "kind": "place",
+     "en": [
+      "pizzeria*",
+      "pizza place*"
+     ],
+     "es-AR": [
+      "pizzería*"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "monserrat-pizzeria.cast.cook",
+     "kind": "cast",
+     "en": [
+      "cook",
+      "cooks",
+      "pizza maker*"
+     ],
+     "es-AR": [
+      "cocinero*",
+      "cocinera*",
+      "pizzero*"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "monserrat-pizzeria.prop.pizza",
+     "kind": "prop",
+     "en": [
+      "pizza",
+      "pizzas"
+     ],
+     "es-AR": [
+      "pizza",
+      "pizzas",
+      "muzzarella*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:pizza [apertium/kaikki/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:pizza [apertium/kaikki/unimorph]",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "monserrat-pizzeria.prop.oven",
+     "kind": "prop",
+     "en": [
+      "oven*"
+     ],
+     "es-AR": [
+      "horno*"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "monserrat-pizzeria.prop.boxes",
+     "kind": "prop",
+     "en": [
+      "box",
+      "boxes"
+     ],
+     "es-AR": [
+      "caja",
+      "cajas"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:caja [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:caja [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "monserrat-pizzeria.prop.counter",
+     "kind": "prop",
+     "en": [
+      "counter*"
+     ],
+     "es-AR": [
+      "mostrador*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:mostrador [apertium/freedict/kaikki/omw/unimorph] (prefix of 'mostrador')"
+      ]
+     }
+    },
+    {
+     "id": "monserrat-pizzeria.action.pay",
+     "kind": "action",
+     "en": [
+      "pay",
+      "pays",
+      "paid"
+     ],
+     "es-AR": [
+      "pagar",
+      "pagás",
+      "pagaste",
+      "pagó",
+      "pagué"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:pagar [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:pagar [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:pagar [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:pagar [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:pagar [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "colegiales-move-in": {
    "kind": "canned",
@@ -12935,8 +13214,122 @@
     "you stack the plates in a cupboard",
     "you flatten the empty box"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "colegiales-move-in.place.apartment",
+     "kind": "place",
+     "en": [
+      "apartment*",
+      "flat"
+     ],
+     "es-AR": [
+      "departamento*",
+      "depto*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:departamento [apertium/freedict/kaikki/omw/unimorph] (prefix of 'departamento')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "colegiales-move-in.prop.box",
+     "kind": "prop",
+     "en": [
+      "box",
+      "boxes",
+      "cardboard*"
+     ],
+     "es-AR": [
+      "caja",
+      "cajas",
+      "cartón",
+      "cartones"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:caja [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:caja [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:cartón [apertium/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:cartón [apertium/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "colegiales-move-in.prop.tape",
+     "kind": "prop",
+     "en": [
+      "tape"
+     ],
+     "es-AR": [
+      "cinta*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:cinta [apertium/freedict/kaikki/omw/unimorph] (prefix of 'cinta')"
+      ]
+     }
+    },
+    {
+     "id": "colegiales-move-in.prop.plate",
+     "kind": "prop",
+     "en": [
+      "plate",
+      "plates",
+      "dish",
+      "dishes"
+     ],
+     "es-AR": [
+      "plato",
+      "platos"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:plato [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:plato [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "colegiales-move-in.prop.newspaper",
+     "kind": "prop",
+     "en": [
+      "newspaper*"
+     ],
+     "es-AR": [
+      "papel de diario",
+      "periódico*"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-es-AR v0.4.1 es-AR:periódico [apertium/freedict/kaikki/omw/unimorph] (prefix of 'periódico')"
+      ]
+     }
+    },
+    {
+     "id": "colegiales-move-in.prop.cupboard",
+     "kind": "prop",
+     "en": [
+      "cupboard*",
+      "cabinet*"
+     ],
+     "es-AR": [
+      "alacena*",
+      "armario*",
+      "mueble de cocina"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-es-AR v0.4.1 es-AR:armario [apertium/freedict/kaikki/omw/unimorph] (prefix of 'armario')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "parque-patricios-balcony": {
    "kind": "canned",
@@ -12949,8 +13342,130 @@
     "you water the plant slowly",
     "you set the pot in the sun"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "parque-patricios-balcony.place.balcony",
+     "kind": "place",
+     "en": [
+      "balcon*"
+     ],
+     "es-AR": [
+      "balcón",
+      "balcones"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:balcón [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:balcón [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "parque-patricios-balcony.prop.basil",
+     "kind": "prop",
+     "en": [
+      "basil"
+     ],
+     "es-AR": [
+      "albahaca*"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "parque-patricios-balcony.prop.pot",
+     "kind": "prop",
+     "en": [
+      "pot",
+      "pots",
+      "flowerpot*"
+     ],
+     "es-AR": [
+      "maceta*",
+      "macetero*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:maceta [apertium/kaikki/omw/unimorph] (prefix of 'maceta')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "parque-patricios-balcony.prop.soil",
+     "kind": "prop",
+     "en": [
+      "soil",
+      "dirt"
+     ],
+     "es-AR": [
+      "tierra"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:tierra [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "parque-patricios-balcony.prop.roots",
+     "kind": "prop",
+     "en": [
+      "root",
+      "roots"
+     ],
+     "es-AR": [
+      "raíz",
+      "raíces"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:raíz [apertium/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:raíz [apertium/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "parque-patricios-balcony.prop.water",
+     "kind": "prop",
+     "en": [
+      "water",
+      "waters",
+      "watering*"
+     ],
+     "es-AR": [
+      "agua",
+      "regadera*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:agua [apertium/freedict/kaikki/omw/unimorph]",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "parque-patricios-balcony.prop.sun",
+     "kind": "prop",
+     "en": [
+      "sun",
+      "sunlight*",
+      "sunny"
+     ],
+     "es-AR": [
+      "sol"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:sol [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "recoleta-barbershop": {
    "kind": "canned",
@@ -12965,8 +13480,136 @@
     "the barber holds up a mirror",
     "the barber brushes hair off your collar"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "recoleta-barbershop.place.shop",
+     "kind": "place",
+     "en": [
+      "barbershop*",
+      "barber shop*"
+     ],
+     "es-AR": [
+      "barbería*",
+      "peluquería*"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "recoleta-barbershop.cast.barber",
+     "kind": "cast",
+     "en": [
+      "barber",
+      "barbers"
+     ],
+     "es-AR": [
+      "barbero*",
+      "peluquero*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:barbero [apertium/freedict/kaikki/unimorph] (prefix of 'barbero')",
+       "ladder-es-AR v0.4.1 es-AR:peluquero [apertium/freedict/kaikki/unimorph] (prefix of 'peluquero')"
+      ]
+     }
+    },
+    {
+     "id": "recoleta-barbershop.prop.cape",
+     "kind": "prop",
+     "en": [
+      "cape",
+      "capes"
+     ],
+     "es-AR": [
+      "capa",
+      "capas"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:capa [apertium/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:capa [apertium/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "recoleta-barbershop.prop.neck",
+     "kind": "prop",
+     "en": [
+      "neck",
+      "necks"
+     ],
+     "es-AR": [
+      "nuca*",
+      "cuello*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:nuca [apertium/kaikki/omw/unimorph] (prefix of 'nuca')",
+       "ladder-es-AR v0.4.1 es-AR:cuello [apertium/freedict/kaikki/omw/unimorph] (prefix of 'cuello')"
+      ]
+     }
+    },
+    {
+     "id": "recoleta-barbershop.prop.mirror",
+     "kind": "prop",
+     "en": [
+      "mirror*"
+     ],
+     "es-AR": [
+      "espejo*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:espejo [apertium/freedict/kaikki/omw/unimorph] (prefix of 'espejo')"
+      ]
+     }
+    },
+    {
+     "id": "recoleta-barbershop.prop.hair",
+     "kind": "prop",
+     "en": [
+      "hair",
+      "haircut*"
+     ],
+     "es-AR": [
+      "pelo",
+      "corte de pelo",
+      "cabello*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:pelo [kaikki/omw/unimorph]",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-es-AR v0.4.1 es-AR:cabello [apertium/kaikki/omw/unimorph] (prefix of 'cabello')"
+      ]
+     }
+    },
+    {
+     "id": "recoleta-barbershop.prop.scissors",
+     "kind": "prop",
+     "en": [
+      "scissor*",
+      "clipper*"
+     ],
+     "es-AR": [
+      "tijera*",
+      "máquina de cortar",
+      "maquinita*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:tijera [apertium/kaikki/unimorph] (prefix of 'tijera')",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "balvanera-post-office": {
    "kind": "canned",
@@ -12981,8 +13624,148 @@
     "the clerk sticks a label on the box",
     "the clerk hands you a receipt"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "balvanera-post-office.place.office",
+     "kind": "place",
+     "en": [
+      "post office*"
+     ],
+     "es-AR": [
+      "correo*",
+      "oficina de correo*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:correo [apertium/freedict/kaikki/omw/unimorph] (prefix of 'correo')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "balvanera-post-office.cast.clerk",
+     "kind": "cast",
+     "en": [
+      "clerk*",
+      "postal worker*"
+     ],
+     "es-AR": [
+      "empleado*",
+      "empleada*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:empleado [apertium/freedict/kaikki/omw/unimorph] (prefix of 'empleado')",
+       "ladder-es-AR v0.4.1 es-AR:empleado [apertium/freedict/kaikki/omw/unimorph] (prefix of 'empleada')"
+      ]
+     }
+    },
+    {
+     "id": "balvanera-post-office.prop.parcel",
+     "kind": "prop",
+     "en": [
+      "parcel*",
+      "package*"
+     ],
+     "es-AR": [
+      "paquete*",
+      "encomienda*",
+      "caja"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-es-AR v0.4.1 es-AR:caja [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "balvanera-post-office.prop.scale",
+     "kind": "prop",
+     "en": [
+      "scale",
+      "scales"
+     ],
+     "es-AR": [
+      "balanza*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:balanza [apertium/freedict/kaikki/omw/unimorph] (prefix of 'balanza')"
+      ]
+     }
+    },
+    {
+     "id": "balvanera-post-office.prop.form",
+     "kind": "prop",
+     "en": [
+      "form",
+      "forms"
+     ],
+     "es-AR": [
+      "formulario*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:formulario [apertium/freedict/kaikki/omw/unimorph] (prefix of 'formulario')"
+      ]
+     }
+    },
+    {
+     "id": "balvanera-post-office.prop.address",
+     "kind": "prop",
+     "en": [
+      "address*"
+     ],
+     "es-AR": [
+      "dirección",
+      "direcciones"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:dirección [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:dirección [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "balvanera-post-office.prop.label",
+     "kind": "prop",
+     "en": [
+      "label*",
+      "sticker*"
+     ],
+     "es-AR": [
+      "etiqueta*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:etiquetar [apertium/kaikki/omw/unimorph] (prefix of 'etiqueta')"
+      ]
+     }
+    },
+    {
+     "id": "balvanera-post-office.prop.receipt",
+     "kind": "prop",
+     "en": [
+      "receipt*"
+     ],
+     "es-AR": [
+      "el recibo",
+      "un recibo",
+      "comprobante*"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "belgrano-bank": {
    "kind": "canned",
@@ -12997,8 +13780,157 @@
     "the clerk types in your details",
     "the clerk slides a new card across the desk"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "belgrano-bank.place.bank",
+     "kind": "place",
+     "en": [
+      "bank",
+      "banks",
+      "branch*"
+     ],
+     "es-AR": [
+      "banco",
+      "bancos",
+      "sucursal*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:banco [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:banco [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:sucursal [apertium/kaikki/omw/unimorph] (prefix of 'sucursal')"
+      ]
+     }
+    },
+    {
+     "id": "belgrano-bank.place.avenue",
+     "kind": "place",
+     "en": [
+      "avenida cabildo",
+      "cabildo"
+     ],
+     "es-AR": [
+      "avenida cabildo",
+      "cabildo"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "belgrano-bank.cast.clerk",
+     "kind": "cast",
+     "en": [
+      "clerk*",
+      "teller*",
+      "bank employee*"
+     ],
+     "es-AR": [
+      "empleado*",
+      "empleada*",
+      "cajero*",
+      "cajera*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:empleado [apertium/freedict/kaikki/omw/unimorph] (prefix of 'empleado')",
+       "ladder-es-AR v0.4.1 es-AR:empleado [apertium/freedict/kaikki/omw/unimorph] (prefix of 'empleada')",
+       "ladder-es-AR v0.4.1 es-AR:cajero [apertium/kaikki/unimorph] (prefix of 'cajero')",
+       "ladder-es-AR v0.4.1 es-AR:cajero [apertium/kaikki/unimorph] (prefix of 'cajera')"
+      ]
+     }
+    },
+    {
+     "id": "belgrano-bank.prop.passport",
+     "kind": "prop",
+     "en": [
+      "passport*"
+     ],
+     "es-AR": [
+      "pasaporte*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:pasaporte [apertium/freedict/kaikki/omw/unimorph] (prefix of 'pasaporte')"
+      ]
+     }
+    },
+    {
+     "id": "belgrano-bank.prop.form",
+     "kind": "prop",
+     "en": [
+      "form",
+      "forms",
+      "page*"
+     ],
+     "es-AR": [
+      "formulario*",
+      "planilla*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:formulario [apertium/freedict/kaikki/omw/unimorph] (prefix of 'formulario')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "belgrano-bank.prop.card",
+     "kind": "prop",
+     "en": [
+      "card",
+      "cards",
+      "debit card*"
+     ],
+     "es-AR": [
+      "tarjeta*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:tarjeta [apertium/freedict/kaikki/omw/unimorph] (prefix of 'tarjeta')"
+      ]
+     }
+    },
+    {
+     "id": "belgrano-bank.prop.desk",
+     "kind": "prop",
+     "en": [
+      "desk*",
+      "counter*"
+     ],
+     "es-AR": [
+      "escritorio*",
+      "mostrador*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:escritorio [apertium/kaikki/omw/unimorph] (prefix of 'escritorio')",
+       "ladder-es-AR v0.4.1 es-AR:mostrador [apertium/freedict/kaikki/omw/unimorph] (prefix of 'mostrador')"
+      ]
+     }
+    },
+    {
+     "id": "belgrano-bank.action.sign",
+     "kind": "action",
+     "en": [
+      "sign",
+      "signs",
+      "signature*"
+     ],
+     "es-AR": [
+      "firma*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:firma [apertium/freedict/kaikki/omw/unimorph] (prefix of 'firma')"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "san-cristobal-cafe": {
    "kind": "canned",
@@ -13013,8 +13945,148 @@
     "your friend tells you about a new job",
     "you split a pastry with your friend"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "san-cristobal-cafe.place.cafe",
+     "kind": "place",
+     "en": [
+      "cafe",
+      "cafes",
+      "coffee shop*"
+     ],
+     "es-AR": [
+      "confitería*",
+      "cafetería*",
+      "bar"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-es-AR v0.4.1 es-AR:bar [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "san-cristobal-cafe.cast.friend",
+     "kind": "cast",
+     "en": [
+      "friend",
+      "friends"
+     ],
+     "es-AR": [
+      "amigo",
+      "amigos",
+      "amiga",
+      "amigas"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:amigo [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:amigo [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:amigo [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:amigo [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "san-cristobal-cafe.cast.waiter",
+     "kind": "cast",
+     "en": [
+      "waiter*",
+      "server*"
+     ],
+     "es-AR": [
+      "mozo*",
+      "moza*"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "san-cristobal-cafe.prop.table",
+     "kind": "prop",
+     "en": [
+      "table",
+      "tables"
+     ],
+     "es-AR": [
+      "mesa",
+      "mesas",
+      "mesita*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:mesa [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:mesa [apertium/freedict/kaikki/omw/unimorph]",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "san-cristobal-cafe.prop.coffee",
+     "kind": "prop",
+     "en": [
+      "coffee*"
+     ],
+     "es-AR": [
+      "café",
+      "cafés",
+      "cafecito*",
+      "un cortado"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:café [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:café [apertium/freedict/kaikki/omw/unimorph]",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "san-cristobal-cafe.prop.pastry",
+     "kind": "prop",
+     "en": [
+      "pastr*",
+      "croissant*",
+      "medialuna*"
+     ],
+     "es-AR": [
+      "medialuna*",
+      "factura*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:medialuna [kaikki/unimorph] (prefix of 'medialuna')",
+       "ladder-es-AR v0.4.1 es-AR:factura [apertium/kaikki/omw/unimorph] (prefix of 'factura')"
+      ]
+     }
+    },
+    {
+     "id": "san-cristobal-cafe.action.job",
+     "kind": "action",
+     "en": [
+      "job",
+      "jobs"
+     ],
+     "es-AR": [
+      "trabajo*",
+      "laburo*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:trabajo [apertium/freedict/kaikki/omw/unimorph] (prefix of 'trabajo')",
+       "ladder-es-AR v0.4.1 es-AR:laburo [kaikki/unimorph] (prefix of 'laburo')"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "villa-pueyrredon-neighbor": {
    "kind": "canned",
@@ -13029,8 +14101,123 @@
     "you drill a small hole",
     "your neighbor steps back to look"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "villa-pueyrredon-neighbor.place.livingroom",
+     "kind": "place",
+     "en": [
+      "living room*"
+     ],
+     "es-AR": [
+      "living",
+      "sala de estar"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:living [kaikki/unimorph]",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "villa-pueyrredon-neighbor.cast.neighbor",
+     "kind": "cast",
+     "en": [
+      "neighbor*",
+      "neighbour*"
+     ],
+     "es-AR": [
+      "vecina*",
+      "vecino*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:vecino [apertium/freedict/kaikki/omw/unimorph] (prefix of 'vecina')",
+       "ladder-es-AR v0.4.1 es-AR:vecino [apertium/freedict/kaikki/omw/unimorph] (prefix of 'vecino')"
+      ]
+     }
+    },
+    {
+     "id": "villa-pueyrredon-neighbor.prop.mirror",
+     "kind": "prop",
+     "en": [
+      "mirror*"
+     ],
+     "es-AR": [
+      "espejo*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:espejo [apertium/freedict/kaikki/omw/unimorph] (prefix of 'espejo')"
+      ]
+     }
+    },
+    {
+     "id": "villa-pueyrredon-neighbor.prop.wall",
+     "kind": "prop",
+     "en": [
+      "wall",
+      "walls"
+     ],
+     "es-AR": [
+      "pared*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:pared [apertium/freedict/kaikki/omw/unimorph] (prefix of 'pared')"
+      ]
+     }
+    },
+    {
+     "id": "villa-pueyrredon-neighbor.prop.pencil",
+     "kind": "prop",
+     "en": [
+      "pencil*"
+     ],
+     "es-AR": [
+      "lápiz",
+      "lápices"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "villa-pueyrredon-neighbor.prop.drill",
+     "kind": "prop",
+     "en": [
+      "drill*"
+     ],
+     "es-AR": [
+      "taladr*"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "villa-pueyrredon-neighbor.prop.hole",
+     "kind": "prop",
+     "en": [
+      "hole",
+      "holes"
+     ],
+     "es-AR": [
+      "agujero*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:agujero [apertium/freedict/kaikki/omw/unimorph] (prefix of 'agujero')"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "villa-ortuzar-grill": {
    "kind": "canned",
@@ -13045,8 +14232,160 @@
     "your friends carry out plates and glasses",
     "you lay sausages on the grill"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "villa-ortuzar-grill.place.patio",
+     "kind": "place",
+     "en": [
+      "patio*",
+      "yard"
+     ],
+     "es-AR": [
+      "patio*",
+      "terraza*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:patio [apertium/freedict/kaikki/omw/unimorph] (prefix of 'patio')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "villa-ortuzar-grill.cast.friends",
+     "kind": "cast",
+     "en": [
+      "friend",
+      "friends"
+     ],
+     "es-AR": [
+      "amigo",
+      "amigos",
+      "amiga",
+      "amigas"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:amigo [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:amigo [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:amigo [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:amigo [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "villa-ortuzar-grill.prop.grill",
+     "kind": "prop",
+     "en": [
+      "grill",
+      "grills",
+      "barbecue*"
+     ],
+     "es-AR": [
+      "parrilla*",
+      "asado*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:parrilla [apertium/kaikki/unimorph] (prefix of 'parrilla')",
+       "ladder-es-AR v0.4.1 es-AR:asador [kaikki/unimorph] (prefix of 'asador')"
+      ]
+     }
+    },
+    {
+     "id": "villa-ortuzar-grill.prop.charcoal",
+     "kind": "prop",
+     "en": [
+      "charcoal*"
+     ],
+     "es-AR": [
+      "carbón",
+      "carbones"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:carbón [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:carbón [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "villa-ortuzar-grill.prop.fire",
+     "kind": "prop",
+     "en": [
+      "flame",
+      "flames",
+      "fire",
+      "fires"
+     ],
+     "es-AR": [
+      "fuego*",
+      "brasa*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:fuego [apertium/freedict/kaikki/omw/unimorph] (prefix of 'fuego')",
+       "ladder-es-AR v0.4.1 es-AR:brasa [kaikki/unimorph] (prefix of 'brasa')"
+      ]
+     }
+    },
+    {
+     "id": "villa-ortuzar-grill.prop.paper",
+     "kind": "prop",
+     "en": [
+      "paper",
+      "newspaper*"
+     ],
+     "es-AR": [
+      "papel",
+      "papeles"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:papel [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:papel [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "villa-ortuzar-grill.prop.plates",
+     "kind": "prop",
+     "en": [
+      "plate",
+      "plates",
+      "glass",
+      "glasses"
+     ],
+     "es-AR": [
+      "plato*",
+      "vaso*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:plato [apertium/freedict/kaikki/omw/unimorph] (prefix of 'plato')",
+       "ladder-es-AR v0.4.1 es-AR:vaso [apertium/freedict/kaikki/omw/unimorph] (prefix of 'vaso')"
+      ]
+     }
+    },
+    {
+     "id": "villa-ortuzar-grill.prop.sausages",
+     "kind": "prop",
+     "en": [
+      "sausage*"
+     ],
+     "es-AR": [
+      "chorizo*",
+      "salchicha*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:chorizo [apertium/kaikki/omw/unimorph] (prefix of 'chorizo')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "la-boca-tango": {
    "kind": "canned",
@@ -13061,8 +14400,125 @@
     "you try the step with a partner",
     "the music starts again from the top"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "la-boca-tango.place.hall",
+     "kind": "place",
+     "en": [
+      "dance hall*",
+      "dance floor*"
+     ],
+     "es-AR": [
+      "milonga*",
+      "salón de baile",
+      "pista de baile"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "la-boca-tango.cast.teacher",
+     "kind": "cast",
+     "en": [
+      "teacher*",
+      "instructor*"
+     ],
+     "es-AR": [
+      "profesor*",
+      "profe"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:profesor [apertium/kaikki/omw/unimorph] (prefix of 'profesor')",
+       "ladder-es-AR v0.4.1 es-AR:profe [kaikki/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "la-boca-tango.cast.partner",
+     "kind": "cast",
+     "en": [
+      "partner*"
+     ],
+     "es-AR": [
+      "pareja*",
+      "compañero*",
+      "compañera*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:pareja [apertium/kaikki/omw/unimorph] (prefix of 'pareja')",
+       "ladder-es-AR v0.4.1 es-AR:compañero [apertium/freedict/kaikki/omw/unimorph] (prefix of 'compañero')",
+       "ladder-es-AR v0.4.1 es-AR:compañero [apertium/freedict/kaikki/omw/unimorph] (prefix of 'compañera')"
+      ]
+     }
+    },
+    {
+     "id": "la-boca-tango.prop.list",
+     "kind": "prop",
+     "en": [
+      "list"
+     ],
+     "es-AR": [
+      "la lista",
+      "una lista"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "la-boca-tango.prop.music",
+     "kind": "prop",
+     "en": [
+      "music",
+      "song*",
+      "tango*"
+     ],
+     "es-AR": [
+      "música*",
+      "tango*",
+      "canción",
+      "canciones"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:música [apertium/freedict/kaikki/omw/unimorph] (prefix of 'música')",
+       "ladder-es-AR v0.4.1 es-AR:tango [kaikki/unimorph] (prefix of 'tango')",
+       "ladder-es-AR v0.4.1 es-AR:canción [apertium/freedict/kaikki/omw/unimorph]",
+       "ladder-es-AR v0.4.1 es-AR:canción [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    },
+    {
+     "id": "la-boca-tango.prop.step",
+     "kind": "prop",
+     "en": [
+      "step",
+      "steps",
+      "basic step*"
+     ],
+     "es-AR": [
+      "paso básico",
+      "pasos"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-es-AR v0.4.1 es-AR:paso [apertium/freedict/kaikki/omw/unimorph]"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "chacarita-copy-shop": {
    "kind": "canned",
@@ -13077,8 +14533,152 @@
     "you check the first page for typos",
     "the clerk slides the pages into a folder"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "chacarita-copy-shop.place.shop",
+     "kind": "place",
+     "en": [
+      "copy shop*",
+      "print shop*"
+     ],
+     "es-AR": [
+      "fotocopiadora*",
+      "copistería*",
+      "imprenta*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:fotocopiadora [apertium/kaikki/unimorph] (prefix of 'fotocopiadora')",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chacarita-copy-shop.cast.clerk",
+     "kind": "cast",
+     "en": [
+      "clerk*",
+      "shop assistant*"
+     ],
+     "es-AR": [
+      "empleado*",
+      "empleada*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:empleado [apertium/freedict/kaikki/omw/unimorph] (prefix of 'empleado')",
+       "ladder-es-AR v0.4.1 es-AR:empleado [apertium/freedict/kaikki/omw/unimorph] (prefix of 'empleada')"
+      ]
+     }
+    },
+    {
+     "id": "chacarita-copy-shop.prop.file",
+     "kind": "prop",
+     "en": [
+      "file",
+      "files"
+     ],
+     "es-AR": [
+      "archivo*",
+      "pendrive*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:archivo [apertium/freedict/kaikki/omw/unimorph] (prefix of 'archivo')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chacarita-copy-shop.prop.screen",
+     "kind": "prop",
+     "en": [
+      "screen*"
+     ],
+     "es-AR": [
+      "pantalla*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:pantalla [apertium/kaikki/omw/unimorph] (prefix of 'pantalla')"
+      ]
+     }
+    },
+    {
+     "id": "chacarita-copy-shop.prop.printer",
+     "kind": "prop",
+     "en": [
+      "printer*"
+     ],
+     "es-AR": [
+      "impresora*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:impresora [apertium/kaikki/omw/unimorph] (prefix of 'impresora')"
+      ]
+     }
+    },
+    {
+     "id": "chacarita-copy-shop.prop.page",
+     "kind": "prop",
+     "en": [
+      "page*",
+      "sheet*",
+      "typo*"
+     ],
+     "es-AR": [
+      "página*",
+      "hoja*"
+     ],
+     "src": {
+      "es-AR": [
+       "ladder-es-AR v0.4.1 es-AR:página [apertium/kaikki/omw/unimorph] (prefix of 'página')",
+       "ladder-es-AR v0.4.1 es-AR:hoja [apertium/freedict/kaikki/omw/unimorph] (prefix of 'hoja')"
+      ]
+     }
+    },
+    {
+     "id": "chacarita-copy-shop.prop.resume",
+     "kind": "prop",
+     "en": [
+      "résumé",
+      "cv"
+     ],
+     "es-AR": [
+      "currículum*",
+      "currículo*",
+      "cv"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-es-AR v0.4.1 es-AR:currículo [apertium/kaikki/omw/unimorph] (prefix of 'currículo')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chacarita-copy-shop.prop.folder",
+     "kind": "prop",
+     "en": [
+      "folder*",
+      "binder*"
+     ],
+     "es-AR": [
+      "carpeta*",
+      "folio*"
+     ],
+     "src": {
+      "es-AR": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "chengdu-hotpot": {
    "kind": "canned",
@@ -13093,8 +14693,146 @@
     "the host writes six on a slip",
     "the host points to a round table by the window"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "chengdu-hotpot.place.restaurant",
+     "kind": "place",
+     "en": [
+      "hotpot*",
+      "hot pot*",
+      "restaurant*"
+     ],
+     "zh-CN": [
+      "火锅店",
+      "火锅"
+     ],
+     "src": {
+      "zh-CN": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-hotpot.cast.host",
+     "kind": "cast",
+     "en": [
+      "host",
+      "hosts",
+      "hostess*",
+      "server*"
+     ],
+     "zh-CN": [
+      "服务员",
+      "迎宾"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-hotpot.prop.booking",
+     "kind": "prop",
+     "en": [
+      "booking*",
+      "reservation*"
+     ],
+     "zh-CN": [
+      "预订",
+      "订位",
+      "预约"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-hotpot.prop.table",
+     "kind": "prop",
+     "en": [
+      "table",
+      "tables",
+      "round table*"
+     ],
+     "zh-CN": [
+      "桌子",
+      "圆桌",
+      "座位"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-hotpot.prop.window",
+     "kind": "prop",
+     "en": [
+      "window*"
+     ],
+     "zh-CN": [
+      "窗边",
+      "窗户",
+      "靠窗"
+     ],
+     "src": {
+      "zh-CN": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-hotpot.prop.slip",
+     "kind": "prop",
+     "en": [
+      "slip*",
+      "ticket*"
+     ],
+     "zh-CN": [
+      "小票",
+      "排号",
+      "号码"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-hotpot.prop.name",
+     "kind": "prop",
+     "en": [
+      "name",
+      "names"
+     ],
+     "zh-CN": [
+      "名字",
+      "姓名"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "chengdu-pharmacy": {
    "kind": "canned",
@@ -13109,8 +14847,178 @@
     "the pharmacist explains the dose",
     "you pay at the counter"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "chengdu-pharmacy.place.pharmacy",
+     "kind": "place",
+     "en": [
+      "pharmacy",
+      "pharmacies",
+      "drugstore*"
+     ],
+     "zh-CN": [
+      "药店",
+      "药房"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-pharmacy.cast.pharmacist",
+     "kind": "cast",
+     "en": [
+      "pharmacist*"
+     ],
+     "zh-CN": [
+      "药剂师",
+      "店员"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-pharmacy.cast.roommate",
+     "kind": "cast",
+     "en": [
+      "roommate*"
+     ],
+     "zh-CN": [
+      "室友"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-pharmacy.prop.medicine",
+     "kind": "prop",
+     "en": [
+      "medicine*",
+      "cough syrup*",
+      "syrup*"
+     ],
+     "zh-CN": [
+      "药品",
+      "咳嗽药",
+      "止咳药",
+      "糖浆"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-pharmacy.prop.cough",
+     "kind": "prop",
+     "en": [
+      "cough",
+      "coughs",
+      "coughing"
+     ],
+     "zh-CN": [
+      "咳嗽"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-pharmacy.prop.box",
+     "kind": "prop",
+     "en": [
+      "box",
+      "boxes"
+     ],
+     "zh-CN": [
+      "盒子",
+      "一盒"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-pharmacy.prop.shelf",
+     "kind": "prop",
+     "en": [
+      "shelf",
+      "shelves"
+     ],
+     "zh-CN": [
+      "货架",
+      "架子"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-pharmacy.prop.dose",
+     "kind": "prop",
+     "en": [
+      "dose*",
+      "tablet*",
+      "pill*"
+     ],
+     "zh-CN": [
+      "剂量",
+      "用量",
+      "药片"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-pharmacy.action.pay",
+     "kind": "action",
+     "en": [
+      "pay",
+      "pays",
+      "paid"
+     ],
+     "zh-CN": [
+      "付钱",
+      "付款",
+      "扫码"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "chengdu-stationery": {
    "kind": "canned",
@@ -13125,8 +15033,161 @@
     "the shop owner rings up your things",
     "the shop owner drops them into a bag"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "chengdu-stationery.place.shop",
+     "kind": "place",
+     "en": [
+      "stationery shop*",
+      "stationery store*",
+      "stationer*"
+     ],
+     "zh-CN": [
+      "文具店"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-stationery.cast.owner",
+     "kind": "cast",
+     "en": [
+      "shop owner*",
+      "shopkeeper*",
+      "owner"
+     ],
+     "zh-CN": [
+      "老板",
+      "店主"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-stationery.prop.notebook",
+     "kind": "prop",
+     "en": [
+      "notebook*"
+     ],
+     "zh-CN": [
+      "笔记本",
+      "本子"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-stationery.prop.pen",
+     "kind": "prop",
+     "en": [
+      "pen",
+      "pens"
+     ],
+     "zh-CN": [
+      "钢笔",
+      "圆珠笔",
+      "中性笔",
+      "签字笔"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-stationery.prop.paper",
+     "kind": "prop",
+     "en": [
+      "scrap paper*",
+      "paper"
+     ],
+     "zh-CN": [
+      "草稿纸",
+      "纸张",
+      "白纸"
+     ],
+     "src": {
+      "zh-CN": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-stationery.prop.shelf",
+     "kind": "prop",
+     "en": [
+      "shelf",
+      "shelves"
+     ],
+     "zh-CN": [
+      "货架",
+      "架子"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-stationery.prop.bag",
+     "kind": "prop",
+     "en": [
+      "bag",
+      "bags"
+     ],
+     "zh-CN": [
+      "袋子",
+      "塑料袋"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-stationery.action.pay",
+     "kind": "action",
+     "en": [
+      "pay",
+      "pays",
+      "paid"
+     ],
+     "zh-CN": [
+      "结账",
+      "付钱",
+      "扫码"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "chengdu-phone-repair": {
    "kind": "canned",
@@ -13141,8 +15202,145 @@
     "the repairman presses a new screen into place",
     "the repairman hands your phone back"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "chengdu-phone-repair.place.stall",
+     "kind": "place",
+     "en": [
+      "repair stall*",
+      "stall*"
+     ],
+     "zh-CN": [
+      "维修摊",
+      "摊位",
+      "维修店",
+      "修理铺"
+     ],
+     "src": {
+      "zh-CN": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-phone-repair.cast.repairman",
+     "kind": "cast",
+     "en": [
+      "repairman",
+      "repairmen"
+     ],
+     "zh-CN": [
+      "师傅",
+      "维修师傅"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-phone-repair.prop.phone",
+     "kind": "prop",
+     "en": [
+      "phone",
+      "phones"
+     ],
+     "zh-CN": [
+      "手机"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-phone-repair.prop.screen",
+     "kind": "prop",
+     "en": [
+      "screen*"
+     ],
+     "zh-CN": [
+      "屏幕",
+      "新屏",
+      "换屏"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-phone-repair.prop.glass",
+     "kind": "prop",
+     "en": [
+      "glass"
+     ],
+     "zh-CN": [
+      "玻璃",
+      "裂缝",
+      "碎屏"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-phone-repair.prop.tools",
+     "kind": "prop",
+     "en": [
+      "tool*",
+      "screwdriver*"
+     ],
+     "zh-CN": [
+      "工具",
+      "螺丝刀",
+      "吸盘"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-phone-repair.action.fix",
+     "kind": "action",
+     "en": [
+      "fix",
+      "fixes",
+      "fixed",
+      "repair*"
+     ],
+     "zh-CN": [
+      "修好",
+      "修理",
+      "维修"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "chengdu-clinic": {
    "kind": "canned",
@@ -13157,8 +15355,154 @@
     "the nurse wraps a cuff around your arm",
     "the nurse calls you to the next room"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "chengdu-clinic.place.clinic",
+     "kind": "place",
+     "en": [
+      "clinic*"
+     ],
+     "zh-CN": [
+      "诊所",
+      "社区医院",
+      "卫生服务中心"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-clinic.cast.nurse",
+     "kind": "cast",
+     "en": [
+      "nurse",
+      "nurses"
+     ],
+     "zh-CN": [
+      "护士"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-clinic.prop.desk",
+     "kind": "prop",
+     "en": [
+      "desk*",
+      "front desk*"
+     ],
+     "zh-CN": [
+      "前台",
+      "挂号"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-clinic.prop.chair",
+     "kind": "prop",
+     "en": [
+      "chair*",
+      "plastic chair*"
+     ],
+     "zh-CN": [
+      "椅子",
+      "塑料椅"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-clinic.prop.cuff",
+     "kind": "prop",
+     "en": [
+      "cuff*",
+      "blood pressure*"
+     ],
+     "zh-CN": [
+      "血压",
+      "袖带",
+      "量血压"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-clinic.prop.exam",
+     "kind": "prop",
+     "en": [
+      "exam room*",
+      "next room*"
+     ],
+     "zh-CN": [
+      "诊室",
+      "检查室"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-clinic.prop.name",
+     "kind": "prop",
+     "en": [
+      "name",
+      "names"
+     ],
+     "zh-CN": [
+      "名字",
+      "姓名"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-clinic.action.checkup",
+     "kind": "action",
+     "en": [
+      "checkup*",
+      "physical*"
+     ],
+     "zh-CN": [
+      "体检",
+      "检查"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "chengdu-apartment-kitchen": {
    "kind": "canned",
@@ -13171,8 +15515,135 @@
     "you chop garlic for the greens",
     "the greens hiss in the hot wok"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "chengdu-apartment-kitchen.place.kitchen",
+     "kind": "place",
+     "en": [
+      "kitchen*"
+     ],
+     "zh-CN": [
+      "厨房"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-apartment-kitchen.cast.guests",
+     "kind": "cast",
+     "en": [
+      "guest*"
+     ],
+     "zh-CN": [
+      "客人"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-apartment-kitchen.prop.rice",
+     "kind": "prop",
+     "en": [
+      "rice"
+     ],
+     "zh-CN": [
+      "米饭",
+      "大米",
+      "淘米"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-apartment-kitchen.prop.cooker",
+     "kind": "prop",
+     "en": [
+      "rice cooker*",
+      "cooker*"
+     ],
+     "zh-CN": [
+      "电饭锅",
+      "电饭煲"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-apartment-kitchen.prop.garlic",
+     "kind": "prop",
+     "en": [
+      "garlic"
+     ],
+     "zh-CN": [
+      "大蒜",
+      "蒜头",
+      "蒜末",
+      "蒜蓉"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-apartment-kitchen.prop.greens",
+     "kind": "prop",
+     "en": [
+      "greens",
+      "vegetable*"
+     ],
+     "zh-CN": [
+      "青菜",
+      "蔬菜",
+      "菜叶"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-apartment-kitchen.prop.wok",
+     "kind": "prop",
+     "en": [
+      "wok",
+      "woks"
+     ],
+     "zh-CN": [
+      "炒锅",
+      "铁锅"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "chengdu-balcony-laundry": {
    "kind": "canned",
@@ -13185,8 +15656,159 @@
     "the sky turns darker over the buildings",
     "you pull the rack under the roof"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "chengdu-balcony-laundry.place.balcony",
+     "kind": "place",
+     "en": [
+      "balcon*"
+     ],
+     "zh-CN": [
+      "阳台"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-balcony-laundry.prop.shirt",
+     "kind": "prop",
+     "en": [
+      "shirt*"
+     ],
+     "zh-CN": [
+      "衬衫",
+      "衬衣",
+      "上衣"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-balcony-laundry.prop.line",
+     "kind": "prop",
+     "en": [
+      "clothesline*",
+      "line"
+     ],
+     "zh-CN": [
+      "晾衣绳",
+      "绳子"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-balcony-laundry.prop.clip",
+     "kind": "prop",
+     "en": [
+      "clip",
+      "clips",
+      "clothespin*",
+      "peg*"
+     ],
+     "zh-CN": [
+      "夹子",
+      "衣夹"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-balcony-laundry.prop.sky",
+     "kind": "prop",
+     "en": [
+      "sky",
+      "skies",
+      "cloud*"
+     ],
+     "zh-CN": [
+      "天空",
+      "乌云",
+      "天色"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-balcony-laundry.prop.rack",
+     "kind": "prop",
+     "en": [
+      "rack",
+      "racks",
+      "drying rack*"
+     ],
+     "zh-CN": [
+      "晾衣架",
+      "衣架"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-balcony-laundry.prop.rain",
+     "kind": "prop",
+     "en": [
+      "rain*",
+      "drizzle*"
+     ],
+     "zh-CN": [
+      "下雨",
+      "雨水",
+      "阵雨"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-balcony-laundry.prop.laundry",
+     "kind": "prop",
+     "en": [
+      "laundry",
+      "clothes"
+     ],
+     "zh-CN": [
+      "衣服",
+      "洗好的衣服"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "chengdu-mahjong": {
    "kind": "canned",
@@ -13201,8 +15823,138 @@
     "you build your row of tiles",
     "a neighbor laughs and takes your tile"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "chengdu-mahjong.place.courtyard",
+     "kind": "place",
+     "en": [
+      "courtyard*"
+     ],
+     "zh-CN": [
+      "院子",
+      "院坝",
+      "小区"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-mahjong.cast.neighbors",
+     "kind": "cast",
+     "en": [
+      "neighbor*",
+      "neighbour*"
+     ],
+     "zh-CN": [
+      "邻居",
+      "街坊"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-mahjong.prop.mahjong",
+     "kind": "prop",
+     "en": [
+      "mahjong*"
+     ],
+     "zh-CN": [
+      "麻将"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-mahjong.prop.tiles",
+     "kind": "prop",
+     "en": [
+      "tile",
+      "tiles"
+     ],
+     "zh-CN": [
+      "麻将牌",
+      "一张牌",
+      "牌墙"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-mahjong.prop.chair",
+     "kind": "prop",
+     "en": [
+      "chair*",
+      "stool*"
+     ],
+     "zh-CN": [
+      "椅子",
+      "凳子"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-mahjong.prop.table",
+     "kind": "prop",
+     "en": [
+      "table",
+      "tables"
+     ],
+     "zh-CN": [
+      "桌子",
+      "牌桌",
+      "麻将桌"
+     ],
+     "src": {
+      "zh-CN": [
+       "cc-cedict headword",
+       "cc-cedict headword",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "chengdu-mahjong.action.laugh",
+     "kind": "action",
+     "en": [
+      "laugh*"
+     ],
+     "zh-CN": [
+      "笑着",
+      "哈哈",
+      "大笑"
+     ],
+     "src": {
+      "zh-CN": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "cc-cedict headword",
+       "cc-cedict headword"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "hammarby-florist": {
    "kind": "canned",
@@ -13217,8 +15969,159 @@
     "the florist wraps the flowers in paper",
     "the florist ties a ribbon around the stems"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "hammarby-florist.place.shop",
+     "kind": "place",
+     "en": [
+      "flower shop*",
+      "flower stall*"
+     ],
+     "sv-SE": [
+      "blomsteraffär*",
+      "blomsterbutik*"
+     ],
+     "src": {
+      "sv-SE": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "hammarby-florist.cast.florist",
+     "kind": "cast",
+     "en": [
+      "florist*"
+     ],
+     "sv-SE": [
+      "florist*",
+      "blomsterhandlare*"
+     ],
+     "src": {
+      "sv-SE": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "hammarby-florist.prop.tulips",
+     "kind": "prop",
+     "en": [
+      "tulip*"
+     ],
+     "sv-SE": [
+      "tulpan*"
+     ],
+     "src": {
+      "sv-SE": [
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "hammarby-florist.prop.yellow",
+     "kind": "prop",
+     "en": [
+      "yellow"
+     ],
+     "sv-SE": [
+      "gul",
+      "gula",
+      "gult"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:gul [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:gul [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:gul [folkets/kaikki/omw/saldo/saldom]"
+      ]
+     }
+    },
+    {
+     "id": "hammarby-florist.prop.bucket",
+     "kind": "prop",
+     "en": [
+      "bucket*"
+     ],
+     "sv-SE": [
+      "hink",
+      "hinken",
+      "hinkar*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:hink [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:hink [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:hink [folkets/kaikki/omw/saldo/saldom] (prefix of 'hinkar')"
+      ]
+     }
+    },
+    {
+     "id": "hammarby-florist.prop.paper",
+     "kind": "prop",
+     "en": [
+      "paper",
+      "wrapping paper*"
+     ],
+     "sv-SE": [
+      "papper*",
+      "omslagspapper*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:papper [folkets/kaikki/omw/saldo/saldom] (prefix of 'papper')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "hammarby-florist.prop.ribbon",
+     "kind": "prop",
+     "en": [
+      "ribbon*"
+     ],
+     "sv-SE": [
+      "snöre*",
+      "rosett*",
+      "sidenband*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:snöre [folkets/kaikki/omw/saldo/saldom] (prefix of 'snöre')",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "hammarby-florist.prop.flowers",
+     "kind": "prop",
+     "en": [
+      "flower",
+      "flowers",
+      "bouquet*",
+      "stem",
+      "stems"
+     ],
+     "sv-SE": [
+      "blomma*",
+      "blommor*",
+      "bukett*",
+      "stjälk*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:blomma [folkets/kaikki/omw/saldo/saldom] (prefix of 'blomma')",
+       "ladder-sv-SE v0.4.1 sv-SE:blomma [folkets/kaikki/omw/saldo/saldom] (prefix of 'blommor')",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-sv-SE v0.4.1 sv-SE:stjälk [folkets/kaikki/omw/saldo/saldom] (prefix of 'stjälk')"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "kungsholmen-pharmacy": {
    "kind": "canned",
@@ -13233,8 +16136,141 @@
     "the pharmacist checks your name on the screen",
     "the pharmacist hands you a small box"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "kungsholmen-pharmacy.place.pharmacy",
+     "kind": "place",
+     "en": [
+      "pharmacy",
+      "pharmacies"
+     ],
+     "sv-SE": [
+      "apotek*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:apotek [folkets/kaikki/saldo/saldom] (prefix of 'apotek')"
+      ]
+     }
+    },
+    {
+     "id": "kungsholmen-pharmacy.cast.pharmacist",
+     "kind": "cast",
+     "en": [
+      "pharmacist*"
+     ],
+     "sv-SE": [
+      "farmaceut*",
+      "apotekare*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:farmaceutisk [saldo/saldom] (prefix of 'farmaceutisk')",
+       "ladder-sv-SE v0.4.1 sv-SE:apotekare [folkets/kaikki/saldo/saldom] (prefix of 'apotekare')"
+      ]
+     }
+    },
+    {
+     "id": "kungsholmen-pharmacy.prop.ticket",
+     "kind": "prop",
+     "en": [
+      "queue ticket*",
+      "ticket*"
+     ],
+     "sv-SE": [
+      "kölapp*",
+      "nummerlapp*"
+     ],
+     "src": {
+      "sv-SE": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "kungsholmen-pharmacy.prop.machine",
+     "kind": "prop",
+     "en": [
+      "machine*"
+     ],
+     "sv-SE": [
+      "maskin",
+      "maskinen",
+      "nummerautomat*",
+      "biljettautomat*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:maskin [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:maskin [folkets/kaikki/omw/saldo/saldom]",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "kungsholmen-pharmacy.prop.screen",
+     "kind": "prop",
+     "en": [
+      "screen*"
+     ],
+     "sv-SE": [
+      "skärm*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:skärm [folkets/kaikki/omw/saldo/saldom] (prefix of 'skärm')"
+      ]
+     }
+    },
+    {
+     "id": "kungsholmen-pharmacy.prop.box",
+     "kind": "prop",
+     "en": [
+      "box",
+      "boxes",
+      "small box*"
+     ],
+     "sv-SE": [
+      "asken",
+      "askar",
+      "förpackning*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:ask [folkets/kaikki/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:ask [folkets/kaikki/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:förpackning [folkets/kaikki/saldo/saldom] (prefix of 'förpackning')"
+      ]
+     }
+    },
+    {
+     "id": "kungsholmen-pharmacy.prop.medicine",
+     "kind": "prop",
+     "en": [
+      "medicine*",
+      "allergy pill*",
+      "pill*",
+      "tablet*"
+     ],
+     "sv-SE": [
+      "medicin*",
+      "allergimedicin*",
+      "tablett*",
+      "piller"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:medicin [folkets/kaikki/omw/saldo/saldom] (prefix of 'medicin')",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-sv-SE v0.4.1 sv-SE:tablett [folkets/kaikki/omw/saldo/saldom] (prefix of 'tablett')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "hornstull-bike-shop": {
    "kind": "canned",
@@ -13249,8 +16285,170 @@
     "the mechanic pumps up a new tube",
     "the mechanic spins the wheel to check it"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "hornstull-bike-shop.place.shop",
+     "kind": "place",
+     "en": [
+      "bike shop*",
+      "repair shop*",
+      "bike repair shop*"
+     ],
+     "sv-SE": [
+      "cykelverkstad*",
+      "cykelaffär*",
+      "cykelbutik*"
+     ],
+     "src": {
+      "sv-SE": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "hornstull-bike-shop.cast.mechanic",
+     "kind": "cast",
+     "en": [
+      "mechanic*"
+     ],
+     "sv-SE": [
+      "mekaniker*",
+      "cykelmekaniker*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:mekaniker [folkets/kaikki/saldo/saldom] (prefix of 'mekaniker')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "hornstull-bike-shop.prop.bike",
+     "kind": "prop",
+     "en": [
+      "bike",
+      "bikes",
+      "bicycle*"
+     ],
+     "sv-SE": [
+      "cykel",
+      "cykeln",
+      "cyklar",
+      "cyklarna"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:cykel [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:cykel [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:cykel [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:cykel [folkets/kaikki/omw/saldo/saldom]"
+      ]
+     }
+    },
+    {
+     "id": "hornstull-bike-shop.prop.stand",
+     "kind": "prop",
+     "en": [
+      "repair stand*",
+      "bike stand*"
+     ],
+     "sv-SE": [
+      "reparationsställ*",
+      "cykelställ*"
+     ],
+     "src": {
+      "sv-SE": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "hornstull-bike-shop.prop.tube",
+     "kind": "prop",
+     "en": [
+      "tube",
+      "tubes",
+      "inner tube*"
+     ],
+     "sv-SE": [
+      "slang",
+      "slangen",
+      "innerslang*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:slang [folkets/kaikki/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:slang [folkets/kaikki/saldo/saldom]",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "hornstull-bike-shop.prop.tire",
+     "kind": "prop",
+     "en": [
+      "tire",
+      "tires",
+      "tyre",
+      "tyres",
+      "flat tire*"
+     ],
+     "sv-SE": [
+      "däck",
+      "däcket",
+      "punktering*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:däck [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:däck [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:punktering [folkets/kaikki/omw/saldo/saldom] (prefix of 'punktering')"
+      ]
+     }
+    },
+    {
+     "id": "hornstull-bike-shop.prop.pump",
+     "kind": "prop",
+     "en": [
+      "pump*"
+     ],
+     "sv-SE": [
+      "pump",
+      "pumpen",
+      "pumpar"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:pumpa [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:pump [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:pumpa [folkets/kaikki/omw/saldo/saldom]"
+      ]
+     }
+    },
+    {
+     "id": "hornstull-bike-shop.prop.wheel",
+     "kind": "prop",
+     "en": [
+      "wheel*"
+     ],
+     "sv-SE": [
+      "hjul",
+      "hjulet",
+      "hjulen"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:hjul [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:hjul [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:hjul [folkets/kaikki/omw/saldo/saldom]"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "norrmalm-post-office": {
    "kind": "canned",
@@ -13265,8 +16463,153 @@
     "the clerk prints a stamp",
     "the clerk puts the package in a bin"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "norrmalm-post-office.place.office",
+     "kind": "place",
+     "en": [
+      "post office*"
+     ],
+     "sv-SE": [
+      "postkontor*",
+      "postombud*",
+      "posten"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:postkontor [kaikki/saldo/saldom] (prefix of 'postkontor')",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-sv-SE v0.4.1 sv-SE:post [folkets/kaikki/omw/saldo/saldom]"
+      ]
+     }
+    },
+    {
+     "id": "norrmalm-post-office.cast.clerk",
+     "kind": "cast",
+     "en": [
+      "clerk*",
+      "postal worker*"
+     ],
+     "sv-SE": [
+      "expedit*",
+      "kassör*",
+      "postanställd*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:expedition [folkets/kaikki/omw/saldo/saldom] (prefix of 'expedition')",
+       "ladder-sv-SE v0.4.1 sv-SE:kassör [folkets/kaikki/omw/saldo/saldom] (prefix of 'kassör')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "norrmalm-post-office.prop.package",
+     "kind": "prop",
+     "en": [
+      "package*",
+      "parcel*"
+     ],
+     "sv-SE": [
+      "paket*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:paket [folkets/kaikki/omw/saldo/saldom] (prefix of 'paket')"
+      ]
+     }
+    },
+    {
+     "id": "norrmalm-post-office.prop.label",
+     "kind": "prop",
+     "en": [
+      "label*"
+     ],
+     "sv-SE": [
+      "etikett*",
+      "adresslapp*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:etikett [folkets/kaikki/omw/saldo/saldom] (prefix of 'etikett')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "norrmalm-post-office.prop.address",
+     "kind": "prop",
+     "en": [
+      "address*"
+     ],
+     "sv-SE": [
+      "adress*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:adress [folkets/kaikki/omw/saldo/saldom] (prefix of 'adress')"
+      ]
+     }
+    },
+    {
+     "id": "norrmalm-post-office.prop.stamp",
+     "kind": "prop",
+     "en": [
+      "stamp*",
+      "postage*"
+     ],
+     "sv-SE": [
+      "frimärke*",
+      "porto*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:frimärke [folkets/kaikki/omw/saldo/saldom] (prefix of 'frimärke')",
+       "ladder-sv-SE v0.4.1 sv-SE:porto [folkets/kaikki/saldo/saldom] (prefix of 'porto')"
+      ]
+     }
+    },
+    {
+     "id": "norrmalm-post-office.prop.bin",
+     "kind": "prop",
+     "en": [
+      "bin"
+     ],
+     "sv-SE": [
+      "låda",
+      "lådan",
+      "lådor*",
+      "korg*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:låda [folkets/kaikki/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:låda [folkets/kaikki/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:låda [folkets/kaikki/saldo/saldom] (prefix of 'lådor')",
+       "ladder-sv-SE v0.4.1 sv-SE:korg [folkets/kaikki/omw/saldo/saldom] (prefix of 'korg')"
+      ]
+     }
+    },
+    {
+     "id": "norrmalm-post-office.prop.scale",
+     "kind": "prop",
+     "en": [
+      "scale",
+      "scales"
+     ],
+     "sv-SE": [
+      "våg",
+      "vågen"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:våga [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:våg [folkets/kaikki/omw/saldo/saldom]"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "aspudden-bookshelf": {
    "kind": "canned",
@@ -13279,8 +16622,167 @@
     "you slide the back panel into place",
     "you stand the bookshelf up against the wall"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "aspudden-bookshelf.place.apartment",
+     "kind": "place",
+     "en": [
+      "apartment*",
+      "flat"
+     ],
+     "sv-SE": [
+      "lägenhet*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:lägenhet [folkets/kaikki/omw/saldo/saldom] (prefix of 'lägenhet')"
+      ]
+     }
+    },
+    {
+     "id": "aspudden-bookshelf.prop.bookshelf",
+     "kind": "prop",
+     "en": [
+      "bookshelf*",
+      "bookcase*",
+      "shelf",
+      "shelves"
+     ],
+     "sv-SE": [
+      "bokhylla*",
+      "bokhyllor*",
+      "hyllan",
+      "hyllor",
+      "hyllorna"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:bokhylla [kaikki/omw/saldo/saldom] (prefix of 'bokhylla')",
+       "ladder-sv-SE v0.4.1 sv-SE:bokhylla [kaikki/omw/saldo/saldom] (prefix of 'bokhyllor')",
+       "ladder-sv-SE v0.4.1 sv-SE:hylla [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:hylla [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:hylla [folkets/kaikki/omw/saldo/saldom]"
+      ]
+     }
+    },
+    {
+     "id": "aspudden-bookshelf.prop.boards",
+     "kind": "prop",
+     "en": [
+      "board*",
+      "plank*"
+     ],
+     "sv-SE": [
+      "bräda*",
+      "brädor*",
+      "skiva*",
+      "skivor*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:bräda [folkets/kaikki/omw/saldo/saldom] (prefix of 'bräda')",
+       "ladder-sv-SE v0.4.1 sv-SE:bräda [folkets/kaikki/omw/saldo/saldom] (prefix of 'brädor')",
+       "ladder-sv-SE v0.4.1 sv-SE:skiva [folkets/kaikki/omw/saldo/saldom] (prefix of 'skiva')",
+       "ladder-sv-SE v0.4.1 sv-SE:skiva [folkets/kaikki/omw/saldo/saldom] (prefix of 'skivor')"
+      ]
+     }
+    },
+    {
+     "id": "aspudden-bookshelf.prop.floor",
+     "kind": "prop",
+     "en": [
+      "floor*"
+     ],
+     "sv-SE": [
+      "golv*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:golv [folkets/kaikki/omw/saldo/saldom] (prefix of 'golv')"
+      ]
+     }
+    },
+    {
+     "id": "aspudden-bookshelf.prop.screw",
+     "kind": "prop",
+     "en": [
+      "screw*"
+     ],
+     "sv-SE": [
+      "skruv*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:skruva [folkets/kaikki/omw/saldo/saldom] (prefix of 'skruv')"
+      ]
+     }
+    },
+    {
+     "id": "aspudden-bookshelf.prop.panel",
+     "kind": "prop",
+     "en": [
+      "panel*",
+      "side panel*",
+      "back panel*"
+     ],
+     "sv-SE": [
+      "sidopanel*",
+      "sidostycke*",
+      "bakstycke*",
+      "bakskiva*",
+      "gavel*"
+     ],
+     "src": {
+      "sv-SE": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "aspudden-bookshelf.prop.wall",
+     "kind": "prop",
+     "en": [
+      "wall",
+      "walls"
+     ],
+     "sv-SE": [
+      "vägg",
+      "väggen",
+      "väggar*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:vägg [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:vägg [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:vägg [folkets/kaikki/omw/saldo/saldom] (prefix of 'väggar')"
+      ]
+     }
+    },
+    {
+     "id": "aspudden-bookshelf.action.assemble",
+     "kind": "action",
+     "en": [
+      "assembl*"
+     ],
+     "sv-SE": [
+      "montera*",
+      "skruva ihop",
+      "sätta ihop"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:montera [folkets/kaikki/saldo/saldom] (prefix of 'montera')",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "midsommarkransen-kitchen": {
    "kind": "canned",
@@ -13293,8 +16795,172 @@
     "the soup starts to bubble",
     "you stir in a spoon of mustard"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "midsommarkransen-kitchen.place.kitchen",
+     "kind": "place",
+     "en": [
+      "kitchen*"
+     ],
+     "sv-SE": [
+      "kök",
+      "köket"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:kök [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:kök [folkets/kaikki/omw/saldo/saldom]"
+      ]
+     }
+    },
+    {
+     "id": "midsommarkransen-kitchen.cast.friends",
+     "kind": "cast",
+     "en": [
+      "friend",
+      "friends"
+     ],
+     "sv-SE": [
+      "vän",
+      "vänner*",
+      "kompis*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:vän [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:vän [folkets/kaikki/omw/saldo/saldom] (prefix of 'vänner')",
+       "ladder-sv-SE v0.4.1 sv-SE:kompis [folkets/kaikki/omw/saldo/saldom] (prefix of 'kompis')"
+      ]
+     }
+    },
+    {
+     "id": "midsommarkransen-kitchen.prop.peas",
+     "kind": "prop",
+     "en": [
+      "pea",
+      "peas",
+      "dried peas*"
+     ],
+     "sv-SE": [
+      "ärtor",
+      "ärtorna",
+      "gula ärtor"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:ärta [kaikki/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:ärta [kaikki/saldo/saldom]",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "midsommarkransen-kitchen.prop.soup",
+     "kind": "prop",
+     "en": [
+      "soup*",
+      "pea soup*"
+     ],
+     "sv-SE": [
+      "soppa*",
+      "ärtsoppa*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:soppa [folkets/kaikki/omw/saldo/saldom] (prefix of 'soppa')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "midsommarkransen-kitchen.prop.pot",
+     "kind": "prop",
+     "en": [
+      "pot",
+      "pots"
+     ],
+     "sv-SE": [
+      "kastrull*",
+      "gryta*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:kastrull [folkets/kaikki/omw/saldo/saldom] (prefix of 'kastrull')",
+       "ladder-sv-SE v0.4.1 sv-SE:gryta [folkets/kaikki/saldo/saldom] (prefix of 'gryta')"
+      ]
+     }
+    },
+    {
+     "id": "midsommarkransen-kitchen.prop.onion",
+     "kind": "prop",
+     "en": [
+      "onion*"
+     ],
+     "sv-SE": [
+      "lök",
+      "löken",
+      "lökar*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:lök [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:lök [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:lök [folkets/kaikki/omw/saldo/saldom] (prefix of 'lökar')"
+      ]
+     }
+    },
+    {
+     "id": "midsommarkransen-kitchen.prop.board",
+     "kind": "prop",
+     "en": [
+      "cutting board*",
+      "chopping board*"
+     ],
+     "sv-SE": [
+      "skärbräda*"
+     ],
+     "src": {
+      "sv-SE": [
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "midsommarkransen-kitchen.prop.mustard",
+     "kind": "prop",
+     "en": [
+      "mustard*"
+     ],
+     "sv-SE": [
+      "senap*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:senap [folkets/kaikki/saldo/saldom] (prefix of 'senap')"
+      ]
+     }
+    },
+    {
+     "id": "midsommarkransen-kitchen.prop.spoon",
+     "kind": "prop",
+     "en": [
+      "spoon*"
+     ],
+     "sv-SE": [
+      "sked",
+      "skeden",
+      "matsked*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:sked [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:skede [folkets/kaikki/saldo/saldom]",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "birkastan-cafe": {
    "kind": "canned",
@@ -13309,8 +16975,155 @@
     "your friend tells you about a trip",
     "you share a cinnamon bun with your friend"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "birkastan-cafe.place.cafe",
+     "kind": "place",
+     "en": [
+      "cafe",
+      "cafes",
+      "coffee shop*"
+     ],
+     "sv-SE": [
+      "kafé*",
+      "café*",
+      "fik",
+      "fiket"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:kafé [folkets/kaikki/omw/saldom] (prefix of 'kafé')",
+       "ladder-sv-SE v0.4.1 sv-SE:café [folkets/saldom] (prefix of 'café')",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "birkastan-cafe.cast.friend",
+     "kind": "cast",
+     "en": [
+      "friend",
+      "friends",
+      "old friend*"
+     ],
+     "sv-SE": [
+      "vän",
+      "vännen",
+      "kompis*",
+      "väninna*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:vän [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:vän [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:kompis [folkets/kaikki/omw/saldo/saldom] (prefix of 'kompis')",
+       "ladder-sv-SE v0.4.1 sv-SE:väninna [folkets/kaikki/saldo/saldom] (prefix of 'väninna')"
+      ]
+     }
+    },
+    {
+     "id": "birkastan-cafe.prop.table",
+     "kind": "prop",
+     "en": [
+      "table",
+      "tables",
+      "corner table*"
+     ],
+     "sv-SE": [
+      "bord",
+      "bordet",
+      "hörnbord*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:bord [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:bord [folkets/kaikki/omw/saldo/saldom]",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "birkastan-cafe.prop.coffee",
+     "kind": "prop",
+     "en": [
+      "coffee*"
+     ],
+     "sv-SE": [
+      "kaffe*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:kaffe [folkets/kaikki/omw/saldo/saldom] (prefix of 'kaffe')"
+      ]
+     }
+    },
+    {
+     "id": "birkastan-cafe.prop.counter",
+     "kind": "prop",
+     "en": [
+      "counter*"
+     ],
+     "sv-SE": [
+      "disk",
+      "disken",
+      "kassa*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:disk [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:disk [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:kassa [folkets/kaikki/saldo/saldom] (prefix of 'kassa')"
+      ]
+     }
+    },
+    {
+     "id": "birkastan-cafe.prop.bun",
+     "kind": "prop",
+     "en": [
+      "bun",
+      "buns",
+      "cinnamon bun*"
+     ],
+     "sv-SE": [
+      "bulle",
+      "bullen",
+      "bullar*",
+      "kanelbulle*",
+      "kanelbullar*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:bulle [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:bulle [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:bulle [folkets/kaikki/omw/saldo/saldom] (prefix of 'bullar')",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "birkastan-cafe.action.trip",
+     "kind": "action",
+     "en": [
+      "trip",
+      "trips"
+     ],
+     "sv-SE": [
+      "resa",
+      "resan",
+      "resor*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:resa [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:resa [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:resa [folkets/kaikki/omw/saldo/saldom] (prefix of 'resor')"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "gamla-stan-move": {
    "kind": "canned",
@@ -13325,8 +17138,171 @@
     "you carry the box up the narrow stairs",
     "your friend sets down the last box"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "gamla-stan-move.place.flat",
+     "kind": "place",
+     "en": [
+      "flat",
+      "new flat*",
+      "apartment*"
+     ],
+     "sv-SE": [
+      "lägenhet*",
+      "våning*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:lägenhet [folkets/kaikki/omw/saldo/saldom] (prefix of 'lägenhet')",
+       "ladder-sv-SE v0.4.1 sv-SE:våning [folkets/kaikki/omw/saldo/saldom] (prefix of 'våning')"
+      ]
+     }
+    },
+    {
+     "id": "gamla-stan-move.place.oldtown",
+     "kind": "place",
+     "en": [
+      "gamla stan",
+      "old town"
+     ],
+     "sv-SE": [
+      "gamla stan"
+     ],
+     "src": {
+      "sv-SE": [
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "gamla-stan-move.cast.friend",
+     "kind": "cast",
+     "en": [
+      "friend",
+      "friends"
+     ],
+     "sv-SE": [
+      "vän",
+      "vännen",
+      "väninna*",
+      "kompis*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:vän [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:vän [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:väninna [folkets/kaikki/saldo/saldom] (prefix of 'väninna')",
+       "ladder-sv-SE v0.4.1 sv-SE:kompis [folkets/kaikki/omw/saldo/saldom] (prefix of 'kompis')"
+      ]
+     }
+    },
+    {
+     "id": "gamla-stan-move.prop.box",
+     "kind": "prop",
+     "en": [
+      "box",
+      "boxes"
+     ],
+     "sv-SE": [
+      "låda",
+      "lådan",
+      "lådor*",
+      "flyttkartong*",
+      "kartong*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:låda [folkets/kaikki/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:låda [folkets/kaikki/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:låda [folkets/kaikki/saldo/saldom] (prefix of 'lådor')",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-sv-SE v0.4.1 sv-SE:kartong [folkets/kaikki/saldo/saldom] (prefix of 'kartong')"
+      ]
+     }
+    },
+    {
+     "id": "gamla-stan-move.prop.books",
+     "kind": "prop",
+     "en": [
+      "book",
+      "books"
+     ],
+     "sv-SE": [
+      "bok",
+      "boken",
+      "böcker*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:bok [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:bok [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:bok [folkets/kaikki/omw/saldo/saldom] (prefix of 'böcker')"
+      ]
+     }
+    },
+    {
+     "id": "gamla-stan-move.prop.door",
+     "kind": "prop",
+     "en": [
+      "door",
+      "doors",
+      "front door*"
+     ],
+     "sv-SE": [
+      "dörr*",
+      "ytterdörr*",
+      "port",
+      "porten"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:dörr [folkets/kaikki/omw/saldo/saldom] (prefix of 'dörr')",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "ladder-sv-SE v0.4.1 sv-SE:port [folkets/kaikki/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:port [folkets/kaikki/saldo/saldom]"
+      ]
+     }
+    },
+    {
+     "id": "gamla-stan-move.prop.stairs",
+     "kind": "prop",
+     "en": [
+      "stair*",
+      "staircase*"
+     ],
+     "sv-SE": [
+      "trappa*",
+      "trappor*",
+      "trapphus*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:trappa [folkets/kaikki/omw/saldo/saldom] (prefix of 'trappa')",
+       "ladder-sv-SE v0.4.1 sv-SE:trappa [folkets/kaikki/omw/saldo/saldom] (prefix of 'trappor')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "gamla-stan-move.prop.key",
+     "kind": "prop",
+     "en": [
+      "key",
+      "keys"
+     ],
+     "sv-SE": [
+      "nyckel*",
+      "nycklar*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:nyckel [folkets/kaikki/omw/saldo/saldom] (prefix of 'nyckel')",
+       "ladder-sv-SE v0.4.1 sv-SE:nyckel [folkets/kaikki/omw/saldo/saldom] (prefix of 'nycklar')"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "tensta-language-school": {
    "kind": "canned",
@@ -13341,8 +17317,177 @@
     "the teacher checks your level on a list",
     "the teacher gives you a schedule"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "tensta-language-school.place.school",
+     "kind": "place",
+     "en": [
+      "adult school*",
+      "school",
+      "schools"
+     ],
+     "sv-SE": [
+      "skola",
+      "skolan",
+      "komvux",
+      "sfi"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:skola [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:skola [folkets/kaikki/omw/saldo/saldom]",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "tensta-language-school.cast.teacher",
+     "kind": "cast",
+     "en": [
+      "teacher*"
+     ],
+     "sv-SE": [
+      "lärare*",
+      "lärarinna*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:lärare [folkets/kaikki/omw/saldo/saldom] (prefix of 'lärare')",
+       "ladder-sv-SE v0.4.1 sv-SE:lärarinna [folkets/kaikki/saldo/saldom] (prefix of 'lärarinna')"
+      ]
+     }
+    },
+    {
+     "id": "tensta-language-school.prop.form",
+     "kind": "prop",
+     "en": [
+      "form",
+      "forms",
+      "registration form*"
+     ],
+     "sv-SE": [
+      "blankett*",
+      "anmälan*",
+      "formulär*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:blankett [folkets/kaikki/omw/saldo/saldom] (prefix of 'blankett')",
+       "ladder-sv-SE v0.4.1 sv-SE:anmälan [folkets/kaikki/saldo/saldom] (prefix of 'anmälan')",
+       "ladder-sv-SE v0.4.1 sv-SE:formulär [folkets/kaikki/saldo/saldom] (prefix of 'formulär')"
+      ]
+     }
+    },
+    {
+     "id": "tensta-language-school.prop.phone",
+     "kind": "prop",
+     "en": [
+      "phone number*",
+      "phone"
+     ],
+     "sv-SE": [
+      "telefonnummer*",
+      "mobilnummer*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:telefonnummer [kaikki/omw/saldo/saldom] (prefix of 'telefonnummer')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "tensta-language-school.prop.name",
+     "kind": "prop",
+     "en": [
+      "name",
+      "names"
+     ],
+     "sv-SE": [
+      "namn",
+      "namnet"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:namn [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:namn [folkets/kaikki/omw/saldo/saldom]"
+      ]
+     }
+    },
+    {
+     "id": "tensta-language-school.prop.list",
+     "kind": "prop",
+     "en": [
+      "list"
+     ],
+     "sv-SE": [
+      "lista",
+      "listan",
+      "listor*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:lista [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:lista [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:lista [folkets/kaikki/omw/saldo/saldom] (prefix of 'listor')"
+      ]
+     }
+    },
+    {
+     "id": "tensta-language-school.prop.schedule",
+     "kind": "prop",
+     "en": [
+      "schedule*",
+      "timetable*"
+     ],
+     "sv-SE": [
+      "schema*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:schema [folkets/kaikki/omw/saldo/saldom] (prefix of 'schema')"
+      ]
+     }
+    },
+    {
+     "id": "tensta-language-school.prop.level",
+     "kind": "prop",
+     "en": [
+      "level",
+      "levels"
+     ],
+     "sv-SE": [
+      "nivå*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:nivå [folkets/kaikki/omw/saldo/saldom] (prefix of 'nivå')"
+      ]
+     }
+    },
+    {
+     "id": "tensta-language-school.action.class",
+     "kind": "action",
+     "en": [
+      "class",
+      "classes",
+      "lesson*",
+      "course*"
+     ],
+     "sv-SE": [
+      "kurs*",
+      "lektion*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:kurs [folkets/kaikki/omw/saldo/saldom] (prefix of 'kurs')",
+       "ladder-sv-SE v0.4.1 sv-SE:lektion [folkets/kaikki/omw/saldo/saldom] (prefix of 'lektion')"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   },
   "liljeholmen-climbing": {
    "kind": "canned",
@@ -13357,8 +17502,163 @@
     "the instructor shows you how to tie in",
     "you put your hand on the first hold"
    ],
-   "terms": [],
-   "termsNote": "opener rebalance (Ryan ear verdict on v43, 2026-12-07): no L2 match terms authored; grounding terms OWED (native check), app path does not ground"
+   "terms": [
+    {
+     "id": "liljeholmen-climbing.place.gym",
+     "kind": "place",
+     "en": [
+      "climbing gym*",
+      "gym",
+      "gyms",
+      "climbing wall*"
+     ],
+     "sv-SE": [
+      "klätterhall*",
+      "klättergym*",
+      "klättervägg*"
+     ],
+     "src": {
+      "sv-SE": [
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "liljeholmen-climbing.cast.instructor",
+     "kind": "cast",
+     "en": [
+      "instructor*"
+     ],
+     "sv-SE": [
+      "instruktör*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:instruktör [folkets/kaikki/saldo/saldom] (prefix of 'instruktör')"
+      ]
+     }
+    },
+    {
+     "id": "liljeholmen-climbing.prop.shoes",
+     "kind": "prop",
+     "en": [
+      "shoe*",
+      "climbing shoe*"
+     ],
+     "sv-SE": [
+      "sko",
+      "skor",
+      "skorna",
+      "klätterskor*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:sko [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:sko [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:sko [folkets/kaikki/omw/saldo/saldom]",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "liljeholmen-climbing.prop.size",
+     "kind": "prop",
+     "en": [
+      "size",
+      "sizes",
+      "shoe size*"
+     ],
+     "sv-SE": [
+      "storlek*",
+      "skostorlek*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:storlek [folkets/kaikki/omw/saldo/saldom] (prefix of 'storlek')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "liljeholmen-climbing.prop.rope",
+     "kind": "prop",
+     "en": [
+      "rope",
+      "ropes",
+      "harness*"
+     ],
+     "sv-SE": [
+      "rep",
+      "repet",
+      "sele",
+      "selen"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:rep [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:rep [folkets/kaikki/omw/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:sele [folkets/kaikki/saldo/saldom]",
+       "ladder-sv-SE v0.4.1 sv-SE:sele [folkets/kaikki/saldo/saldom]"
+      ]
+     }
+    },
+    {
+     "id": "liljeholmen-climbing.prop.knot",
+     "kind": "prop",
+     "en": [
+      "knot*",
+      "figure eight*"
+     ],
+     "sv-SE": [
+      "knut*",
+      "åttaknut*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:knut [folkets/kaikki/omw/saldo/saldom] (prefix of 'knut')",
+       "author (Claude, v45 FB2-4 build); native check OWED"
+      ]
+     }
+    },
+    {
+     "id": "liljeholmen-climbing.prop.hold",
+     "kind": "prop",
+     "en": [
+      "climbing hold*",
+      "handhold*",
+      "first hold*"
+     ],
+     "sv-SE": [
+      "grepp*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:grepp [folkets/kaikki/omw/saldo/saldom] (prefix of 'grepp')"
+      ]
+     }
+    },
+    {
+     "id": "liljeholmen-climbing.prop.lesson",
+     "kind": "prop",
+     "en": [
+      "lesson*",
+      "first lesson*"
+     ],
+     "sv-SE": [
+      "lektion*",
+      "kurs*"
+     ],
+     "src": {
+      "sv-SE": [
+       "ladder-sv-SE v0.4.1 sv-SE:lektion [folkets/kaikki/omw/saldo/saldom] (prefix of 'lektion')",
+       "ladder-sv-SE v0.4.1 sv-SE:kurs [folkets/kaikki/omw/saldo/saldom] (prefix of 'kurs')"
+      ]
+     }
+    }
+   ],
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
   }
  }
 }

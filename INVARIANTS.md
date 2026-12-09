@@ -1,6 +1,6 @@
-# Language Stream — Non-Negotiable Product & Engineering Invariants (v35)
+# Language Stream — Non-Negotiable Product & Engineering Invariants (v45)
 
-> **Why this file exists:** Every rule below was earned from direct user feedback. Before ANY change is committed or pushed to `main`, `node verify.mjs` (**36 real runtime invariants**) **MUST** pass with exit code `0`. Never undo or weaken any invariant below without explicit user approval.
+> **Why this file exists:** Every rule below was earned from direct user feedback. Before ANY change is committed or pushed to `main`, `node verify.mjs` (**43 checks: 1, 1b, 1c, 2–41**) **MUST** pass with exit code `0`. Never undo or weaken any invariant below without explicit user approval.
 
 ---
 
@@ -55,9 +55,28 @@
 
 ---
 
+## 4. v45 Bundle: Third-Person Narrator Openings, B1 Prompt Unity & Rioplatense SPEAK Feed (verify Check #41)
+- **Engine line is third person about a lead, never the listener.** `story-anchor-app.js` defaults to `form: "narrator"`; every composed opening/continuation/pivot line passes the G20 §2.1 leak detector with 0 hits. `story-anchor-a1.js` stays byte-pinned (`c7cf97a0`). Lead names never equal the language's narrator persona name or a banned placeholder (Sam/Maya/Leo/Clara).
+- **One story, one point of view in the prompt.** When an engine lead exists, persona, meander, beat-0/beat-N instructions, Rioplatense rule, schema and retry strings all tell *that lead's* story in the third person; the listener is the audience. The narrator's own scene / recent scenes / life memory lines are not sent on anchored beats.
+- **Scene state follows what was heard.** Regenerate and non-typed world changes re-open a fresh scene (openingHistory kept); a typed topic stays a `mid_story_pivot` that keeps the lead; a scaffold fallback beat is never prefixed with the engine line and its anchor commit is rolled back; Beat-0 persona/area/narrator update follow the engine scene.
+- **SPEAK feed only at the TTS boundary.** `speak-feed-es-ar.js` is applied once inside `buildSingleVoiceSsml`; display spans are never mutated; zh-CN/sv-SE SSML is byte-identical with or without it; a missing module is loud (`LS_SPEAK_FEED_STATUS = "missing"`, warn, toast). Full gate contract and the named bypass sites are in §5 (checks 1, 1b, 1c).
+- **Cache coherence.** Every classic script, the module entry, `story-anchor-narrator.js` and the ground table carry `?v=<APP_VERSION>`.
+
+## 5. es-AR SPEAK Feed at the TTS Boundary Only (`speak-feed-es-ar.js`, verify.mjs checks 1 + 1b + 1c; ported from lab integration @4a309db4, G24 P1-1)
+- The page loads exactly the ordered `REQUIRED_SCRIPTS` allowlist in `verify.mjs` (check 1), whatever the quoting of `src`. `speak-feed-es-ar.js` is a named entry and loads before `buildSingleVoiceSsml` is defined. A new script means a deliberate allowlist edit, not a count bump.
+- `globalThis.LS_SPEAK_FEED_ES_AR.speakFeedSpans` must exist. `buildSingleVoiceSsml` calls it **exactly once** per build, on the caller's spans, and returns a new array: es-AR spans are respelled (hay→ai, ahí→aí, ella→esha …), display spans are never mutated, and `speakFeed*` is called nowhere else on the page. Outside the builder, the only allowed reference is the startup `typeof` load guard, so an alias or destructure (`const { speakFeedSpans } = …`) fails too (check 1b, run against the real module and the real builder).
+- **Named TTS call sites that bypass the feed** (`SPEAK_FEED_BYPASS_SITES` in verify.mjs; SCRUTINY-19 §2(b)):
+  - **#4** `index.html` `synthBatch`, `ttsMode === "openai-tts"`: plain text joined from raw spans → `api.openai.com/v1/audio/speech`. Exempt by design: it carries `openAiTtsInstructions(...)` (Rioplatense delivery prompt).
+  - **#5** `index.html` `speakVocabPhrase`, OpenAI branch: `cleanPhrase` → `audio/speech`. Exempt by design, same instructions.
+  - **#6** lab `apps/server/src/render/azure-renderer.ts` `AzureRenderer.ssml()`: `es` spans default to **es-AR** (`AZURE_SPEECH_ES_LOCALE ?? 'es-AR'`), and `s.text` goes to Azure un-respelled. **Unwired, open (F2-5).** (Server is not part of this mirror.)
+  - **#7** lab `apps/server/src/render/{kokoro,piper,worker}-renderer.ts` via `TtsWorkerRenderer`: `es` spans go to the local Kokoro (`ef_dora`) / Piper worker un-respelled. **Unwired, open (F2-5).**
+- Check 1b fails if the OpenAI `audio/speech` fetch count differs from the 2 named sites, if the string `audio/speech` appears anywhere else in the page (a URL constant counts as a new sink), or if either site loses `openAiTtsInstructions(...)`. Wiring a site means updating this list and `SPEAK_FEED_BYPASS_SITES` in the same commit. (A URL built by string concatenation would still escape; that is a known limit of a static gate.)
+- **Module load failure is loud, never silent (F2-3, check 1c).** If `speak-feed-es-ar.js` 404s, throws or is CSP-blocked, the builder keeps the soft fallback (raw spans still play), but the app warns: `console.warn` once per page load, `globalThis.LS_SPEAK_FEED_STATUS = "missing"` (`"ok"` when loaded), and a red status toast ("Rioplatense pronunciation module failed to load …") whenever es-AR audio is built without the feed, throttled to once a minute. Non-es-AR streams raise no toast. Check 1c runs the real load guard and the real builder with the module absent and present.
+- Regression proof: `node v45-build/g24-p1-mutations.mjs` applies each SCRUTINY-19 escape (S-a, S-b, 3× F2-3, plus extras) to a scratch copy and requires verify to fail on the named check.
+
 ## Mandatory Pre-Push Release Gate (Every Commit to `main`)
 
 ```bash
 node verify.mjs
 ```
-All **38 invariants** must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.
+All **43 checks** (1, 1b, 1c, 2–41) must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.

@@ -1,4 +1,5 @@
-// story-anchor-app.js — APP PORT of story-anchor-a1.2 (branch app-anchor-port).
+// story-anchor-app.js — APP PORT of story-anchor-a1.2 (branch app-anchor-port;
+// narrator-form line: branch app-anchor-narrator-opening, see LINE_FORMS).
 //
 // Glue between the lab anchor engine (story-anchor-a1.js, copied verbatim
 // from anchor-v3 d93b5dd/0c063ba) and the Live AI beat path in
@@ -29,9 +30,10 @@
 // updates and the S4 "The <carried object> is still there" shape is
 // therefore never used in the app. Everything else is the a1.2 engine.
 import * as A from "./story-anchor-a1.js";
+import * as N from "./story-anchor-narrator.js?v=46"; // v45 G19 P2-5: changed-bytes edge carries the release ?v= (verify Check #41)
 import { OPENING_CITY_BY_LANG, OPENING_SETTINGS_BY_LANG, pickFreshOpeningSetting } from "./voice16-prompt-v169.js";
 
-export const APP_ANCHOR_VERSION = "app-anchor-port-1";
+export const APP_ANCHOR_VERSION = "app-anchor-port-2-narrator";
 export const ENGINE_VERSION = A.ANCHOR_VERSION;
 export const SCENE_GAP_MS = 4 * 3600 * 1000;
 const RECORD_V = 1;
@@ -54,6 +56,14 @@ export function getGroundTable() { return groundTableCache; }
 function directiveKey(s) {
   return String(s == null ? "" : s).replace(/\s+/g, " ").trim().toLowerCase().slice(0, 80);
 }
+// Line form (Ryan ear verdict on v44, Dec 7 2026, 0/100: "still has the
+// you're-doing-xyz pattern"). "narrator" (default): beats open with scene +
+// character narration about an engine-picked lead (story-anchor-narrator.js);
+// the listener is the audience. "second-person": the v44 line, kept only so
+// the lab can render old vs new side by side. Both forms share the frame,
+// cast, allowedNextActions order and completedActions bookkeeping.
+export const LINE_FORMS = Object.freeze(["narrator", "second-person"]);
+export const DEFAULT_LINE_FORM = "narrator";
 const stripMarks = (s) => String(s || "").replace(/[⟪⟫]/g, "").replace(/\s+/g, " ").trim();
 
 /**
@@ -116,6 +126,7 @@ function pushHistory(history, id, forLang) {
 export function composeBeatOpening({
   prev = null, forLang = "es-AR", baseTag = "en", directive = "", openingSeed = 0,
   world = null, targetWords = [], groundTable = groundTableCache, nowMs = Date.now(),
+  form = DEFAULT_LINE_FORM,
 } = {}) {
   if (!anchorApplies({ forLang, baseTag, directive })) return null;
   let mode = resolveMode({ prev, forLang, directive, nowMs });
@@ -140,18 +151,33 @@ export function composeBeatOpening({
     rec.frameId = frame.id;
     if (frame.canned) rec.openingHistory = pushHistory(history, frame.id, forLang);
     rec.sceneState = A.initSceneState({ frame, groundTable });
+    // A pivot (typed topic changed mid-session) keeps the same lead: "Later,
+    // at the basketball court, Martina…" is the same person's story. Only a
+    // fresh_open (new session / >= 4h / language switch) introduces someone
+    // new, or a pivot into a frame whose own text would make the pronoun
+    // ambiguous (N.leadGenderNeed).
+    const carried = mode === "mid_story_pivot" && prev && prev.lead && prev.lead.name ? prev.lead : null;
+    const need = carried ? N.leadGenderNeed(frame, groundTable) : null;
+    rec.lead = carried && (!need || need === carried.g) ? carried : null;
   }
+  const narrator = form !== "second-person";
+  // The lead is engine state like the frame: picked once per scene, carried
+  // on continue_thread (a v44 record without one gets the deterministic pick).
+  const lead = narrator ? (rec.lead && rec.lead.name ? rec.lead
+    : N.pickLead({ forLang, frame, seed: rec.openingSeed, groundTable })) : null;
   const holder = { place: frame.place, cast: frame.cast || [] };
   const beat = (rec.beatCount || 0) + 1;
-  const anchor = A.buildContinueFrom({
+  const args = {
     mode, currentHolder: holder, prevHolder: mode === "continue_thread" ? holder : null, frame,
     world, directive: rec.directive, seed: rec.openingSeed, salt: `${rec.salt}:b${beat}`,
     targetWords: (targetWords || []).filter(Boolean), groundTable, lang: forLang, sceneState: rec.sceneState,
-  });
+  };
+  const anchor = narrator ? N.buildNarratorContinueFrom({ ...args, lead }) : A.buildContinueFrom(args);
   const sceneState = A.extractBeatState({ groundHits: [], groundStatus: "UNCHECKED", stem: anchor, sceneState: rec.sceneState });
   const line = stripMarks(anchor.text);
   const state = {
     ...rec, beatCount: beat, updatedAt: new Date(nowMs).toISOString(), sceneState, lastLine: line,
+    form: narrator ? "narrator" : "second-person", lead: lead || null,
   };
   return { line, anchor, mode, state, prev };
 }
@@ -170,10 +196,29 @@ export function prependAnchorLine(spans, line, baseTag = "en") {
   return [[baseTag, text], ...list];
 }
 
+/**
+ * C-Q13 arm B (#1): the ONE place of an anchored beat, for the prompt (city + area + setting).
+ * Canned frames resolve through the opening pool; directive frames carry the city only.
+ */
+export function anchorPlaceOf(r) {
+  if (!r || !r.state) return null;
+  const lang = r.state.lang;
+  const city = OPENING_CITY_BY_LANG[lang] || "";
+  const e = (OPENING_SETTINGS_BY_LANG[lang] || []).find((s) => s.id === r.state.frameId);
+  if (e) return { id: e.id, city, area: e.area || "", setting: e.setting || "" };
+  return { id: String(r.state.frameId || ""), city, area: "", setting: "" };
+}
+
 /** Prompt note for the model: what was just spoken + what is already done. */
 export function anchorPromptNote(r) {
   if (!r || !r.line) return "";
+  const lead = r.state && r.state.lead && r.state.lead.name ? r.state.lead : null;
+  // narrator form: completed actions are listed the way the line said them
+  // (third person about the lead), never as "you …".
   const done = ((r.state && r.state.sceneState && r.state.sceneState.completedActions) || [])
-    .map((c) => stripMarks(c.text)).filter(Boolean).slice(-6);
-  return `ENGINE OPENING LINE (already spoken to the listener as this beat's first sentence, before your turns): "${r.line}" Your turns[] continue straight on from that line: do not repeat or paraphrase it${done.length ? `, and do not redo any action already finished in this scene (${done.join("; ")})` : ""}.`;
+    .map((c) => (lead ? N.renderAction(c.text, lead, { named: false }) : stripMarks(c.text))).filter(Boolean).slice(-6);
+  const who = lead
+    ? ` This scene belongs to ${lead.name}: tell what ${lead.name} and the people around ${N.pronounsOf(lead).obj} do, in the third person, as the storyteller. The listener is your audience, not a character in it: never describe the listener doing things ("you're …", "you pick up …").`
+    : "";
+  return `ENGINE OPENING LINE (already spoken to the listener as this beat's first sentence, before your turns): "${r.line}"${who} Your turns[] continue straight on from that line: do not repeat or paraphrase it${done.length ? `, and do not redo any action already finished in this scene (${done.join("; ")})` : ""}.`;
 }

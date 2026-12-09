@@ -2174,6 +2174,7 @@
     if (band <= 0) return "A0 / Day-1";
     if (band === 1) return "A1 / Elementary";
     if (band === 2) return "A2 / Conversational";
+    if (band >= 4) return "B2 / Upper-Intermediate";
     return "B1+ / Flowing";
   }
 
@@ -2188,7 +2189,11 @@
 
     const prof = ensureLangProfile(userFile, lang);
     const st = prof.stream;
-    const band = prof.band;
+    // C-Q13 arm C (G15 B.1): the slice reports the ACTIVE band (manual Starting Point) and never
+    // below it; the stored profile (level/band, v1/v2 schema) is not changed.
+    const levelHint = Number.isFinite(Number(opts && opts.levelHint)) ? Math.max(0, Math.min(4, Math.floor(Number(opts.levelHint)))) : 0;
+    const band = Math.max(prof.band, levelHint);
+    const sliceLevel = Math.max(Number(prof.level) || 0, levelHint);
     const roleMap = buildRoleLookupForLang(lang);
     const catalog = buildCatalogLookup(lang);
 
@@ -2232,7 +2237,8 @@
 
     // Firewall-verified fresh targets: ONLY 1-2 brand-new concepts (total activeFocus + freshTarget <= 3 for Band 0-2!)
     const maxTotal = band >= 3 ? 5 : 3;
-    const maxFresh = Math.max(1, Math.min(2, maxTotal - activeFocus.length));
+    const freshCap = Number.isFinite(Number(opts && opts.maxFresh)) ? Math.max(1, Math.floor(Number(opts.maxFresh))) : 2; // C-Q13 arm C (G15 B.3)
+    const maxFresh = Math.max(1, Math.min(freshCap, maxTotal - activeFocus.length));
     const knownKeys = new Set(
       Object.entries(prof.vocab)
         .filter(([, r]) => r && (r.state === "known" || (Number(r.exposures || 0) >= 3 && !r.needsReview)))
@@ -2287,7 +2293,7 @@
       lang,
       langLabel: sanitizeEnglish(langLabel || lang),
       baseLabel: sanitizeEnglish(baseLabel || "English"),
-      level: prof.level,
+      level: sliceLevel,
       band,
       cefr: cefrForBand(band),
       pace: "unhurried-eyes-free",

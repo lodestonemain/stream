@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Language Stream — Automated Regression Guard & Release Gate (verify.mjs v35)
+ * Language Stream — Automated Regression Guard & Release Gate (verify.mjs v45)
  *
- * Enforces ALL 36 non-negotiable runtime, Zero-Mad-Lib Phrase Moments,
+ * Enforces ALL 43 non-negotiable checks (1, 1b, 1c, 2–41): runtime, Zero-Mad-Lib Phrase Moments,
  * 18 Per-Language Cultural Worlds, Skeleton Key v2 User-File + lifeLog,
  * eyes-free pacing, native-host audio, vocab, AI, UX & dual-LLM worker invariants
  * before ANY push to `main`.
@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import crypto from "node:crypto";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
@@ -39,7 +40,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-console.log("\nLanguage Stream — Automated Invariant Verification (v42)\n" + "=".repeat(58));
+console.log("\nLanguage Stream — Automated Invariant Verification (v45)\n" + "=".repeat(58));
 
 const htmlFile = exists("index.html") ? "index.html" : "argentinian-stream.html";
 const html = read(htmlFile);
@@ -90,25 +91,52 @@ function extractValidatorBox() {
 }
 
 // ── 1. Inline JS Syntax, Cache-Buster & Version Parity ──────────────────────
-check("1. Inline JS syntax valid, 8 versioned scripts (?v=42), cacheKeyFor & version.json consistent", () => {
+// v45 (SCRUTINY-19 F2-1, as merged into lab integration @4a309db4): an explicit, ORDERED allowlist of
+// the classic scripts replaces the tag count. Exact set, exact order, no duplicates, all versioned.
+const REQUIRED_SCRIPTS = [
+  "lexicon-db.js",
+  "themes-db.js",
+  "phrase-moments.js",
+  "narrator-world.js",
+  "meander-scenes.js",
+  "skeleton-key.js",
+  "scaffold-engine.js",
+  "curriculum.js",
+  "speak-feed-es-ar.js", // es-AR SPEAK feed: TTS input only, never display (behavior gated in checks 1b/1c/41f)
+];
+
+// TTS call sites that do NOT pass through LS_SPEAK_FEED_ES_AR (SCRUTINY-19 §2(b) #4–#7), ported from
+// lab integration @4a309db4 (G24 P1-1). Named here so the exemption lives in the gate, not only in
+// STREAM-COORDINATION. Check 1b asserts the player-side ones (#4, #5) still exist and still bypass the
+// feed, so wiring them later must also update this list and INVARIANTS.md §5 in the same commit.
+// #6/#7 live in the lab server (language-stream/apps/server), which is not part of this mirror.
+const SPEAK_FEED_BYPASS_SITES = [
+  { id: 4, where: 'index.html synthBatch, ttsMode "openai-tts"', sink: "api.openai.com/v1/audio/speech (plain text from raw spans)", status: "exempt by design: Rioplatense `instructions` prompt" },
+  { id: 5, where: "index.html speakVocabPhrase, OpenAI TTS branch", sink: "api.openai.com/v1/audio/speech (cleanPhrase)", status: "exempt by design: Rioplatense `instructions` prompt" },
+  { id: 6, where: "lab apps/server/src/render/azure-renderer.ts AzureRenderer.ssml()", sink: "Azure Speech; es spans default to es-AR (AZURE_SPEECH_ES_LOCALE ?? 'es-AR')", status: "UNWIRED: open (F2-5)" },
+  { id: 7, where: "lab apps/server/src/render/{kokoro,piper,worker}-renderer.ts via TtsWorkerRenderer", sink: "local Kokoro (ef_dora) / Piper worker", status: "UNWIRED: open (F2-5)" },
+];
+
+check(`1. Inline JS syntax valid, exactly the ${REQUIRED_SCRIPTS.length} allowlisted versioned scripts in order, cacheKeyFor & version.json consistent`, () => {
   const inlineMatch = html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i);
   assert(inlineMatch && inlineMatch[1], "Could not locate main inline <script> block");
   new vm.Script(inlineMatch[1], { filename: `${htmlFile}#inline` });
 
+  // Any quoting style / spacing counts (G24 P1-1: a single-quoted src used to escape the allowlist).
+  const allSrc = [...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)].map((m) => m[1]);
   const tags = [...html.matchAll(/<script\s+src="([^"]+)\?v=(\d+)"><\/script>/g)];
-  assert(tags.length === 8, `Expected 8 versioned script tags (incl. meander-scenes.js, phrase-moments.js, narrator-world.js & skeleton-key.js), found ${tags.length}`);
+  assert(allSrc.length === tags.length, `Every classic <script src> must be versioned "file?v=N": ${allSrc.filter((s) => !/\?v=\d+$/.test(s)).join(", ")}`);
   const files = tags.map((m) => m[1]);
+  const unknown = files.filter((f) => !REQUIRED_SCRIPTS.includes(f));
+  assert(unknown.length === 0, `Unexpected script tag(s) not in REQUIRED_SCRIPTS: ${unknown.join(", ")}`);
+  assert(new Set(files).size === files.length, `Duplicate script tag(s): ${files.join(", ")}`);
   assert(
-    files.indexOf("phrase-moments.js") !== -1 &&
-    files.indexOf("narrator-world.js") !== -1 &&
-    files.indexOf("meander-scenes.js") !== -1 &&
-    files.indexOf("skeleton-key.js") !== -1 &&
-    files.indexOf("phrase-moments.js") < files.indexOf("skeleton-key.js") &&
-    files.indexOf("narrator-world.js") < files.indexOf("skeleton-key.js") &&
-    files.indexOf("meander-scenes.js") < files.indexOf("skeleton-key.js") &&
-    files.indexOf("skeleton-key.js") < files.indexOf("scaffold-engine.js"),
-    "phrase-moments.js, narrator-world.js & meander-scenes.js must load before skeleton-key.js, and skeleton-key.js before scaffold-engine.js"
+    files.length === REQUIRED_SCRIPTS.length && files.every((f, i) => f === REQUIRED_SCRIPTS[i]),
+    `Script tags must be exactly, in order: ${REQUIRED_SCRIPTS.join(" > ")}; found ${files.join(" > ")}`
   );
+  const feedTagAt = html.indexOf('<script src="speak-feed-es-ar.js?v=');
+  const builderAt = html.indexOf("function buildSingleVoiceSsml");
+  assert(builderAt !== -1 && feedTagAt !== -1 && feedTagAt < builderAt, "speak-feed-es-ar.js must load before buildSingleVoiceSsml is defined");
   const versions = new Set(tags.map((m) => m[2]));
   assert(versions.size === 1, `Mismatched cache-buster versions: ${[...versions].join(", ")}`);
   const ver = Number([...versions][0]);
@@ -123,6 +151,163 @@ check("1. Inline JS syntax valid, 8 versioned scripts (?v=42), cacheKeyFor & ver
     const vj = JSON.parse(read("version.json"));
     assert(Number(vj.v) === ver, `version.json (${vj.v}) must match APP_VERSION (${ver})`);
   }
+});
+
+// ── 1b. es-AR TTS input passes through the SPEAK feed (SCRUTINY-19 F2-2) ────
+// Ported verbatim from lab integration @4a309db4 apps/web/verify.mjs (G24 P1-1); only the
+// directory name in one message differs. Check 41(f) is kept as-is on top of this.
+// Check 1 only proves the <script> tag exists. This proves the module registers its
+// global and that the TTS boundary really calls it: exactly once per SSML build, on the
+// caller's spans, without mutating them (core of speak-feed-wire-test.mjs, in the gate).
+check("1b. es-AR TTS input passes through LS_SPEAK_FEED_ES_AR.speakFeedSpans exactly once in buildSingleVoiceSsml; display spans untouched", () => {
+  assert(exists("speak-feed-es-ar.js"), "speak-feed-es-ar.js missing from stream-v45");
+  const feedBox = { Set, Map, Array, Object, String, Number, Boolean, RegExp, Math, JSON };
+  feedBox.window = feedBox;
+  feedBox.globalThis = feedBox;
+  vm.createContext(feedBox);
+  vm.runInContext(read("speak-feed-es-ar.js"), feedBox, { filename: "speak-feed-es-ar.js" });
+  const api = feedBox.LS_SPEAK_FEED_ES_AR;
+  assert(api && typeof api === "object", "speak-feed-es-ar.js must register globalThis.LS_SPEAK_FEED_ES_AR");
+  assert(typeof api.speakFeedSpans === "function", "LS_SPEAK_FEED_ES_AR.speakFeedSpans must be a function");
+
+  // Static: exactly one speakFeedSpans( call inside the builder, and no speakFeed* call
+  // anywhere else on the page (one TTS boundary, never on display text).
+  const voiceConsts = html.match(/(const COMPANION_OMNI_VOICES[\s\S]*?const COMPANION_SAFE_FALLBACK_VOICES[\s\S]*?;)/);
+  const ssmlBlock = html.match(/(const NATIVE_CHAT_VOICES[\s\S]*?function samePersonBaseVoice[\s\S]*?\n      \})/);
+  const buildBlock = html.match(/(function buildSingleVoiceSsml[\s\S]*?\n      \})/);
+  assert(voiceConsts && ssmlBlock && buildBlock, "Could not extract buildSingleVoiceSsml + voice tables from HTML");
+  const builderCode = buildBlock[1].replace(/^\s*\/\/.*$/gm, ""); // count calls, not comments
+  const inBuilder = (builderCode.match(/\bspeakFeedSpans\s*\(/g) || []).length;
+  assert(inBuilder === 1, `buildSingleVoiceSsml must contain exactly one speakFeedSpans( call, found ${inBuilder}`);
+  const pageCode = html.replace(/^\s*\/\/.*$/gm, "");
+  const onPage = (pageCode.match(/\bspeakFeed(?:Spans|Text)\s*\(/g) || []).length;
+  assert(onPage === 1, `speakFeed* must be called exactly once on the page (the SSML boundary), found ${onPage}`);
+  // No alias / destructure / bracket access outside the builder (CODE-REVIEW S-b: a
+  // `const { speakFeedSpans } = …; speakFeedSpans(display)` escaped the member-call count).
+  // The only reference allowed outside the builder is the startup load guard's typeof test.
+  assert(html.split(buildBlock[1]).length === 2, "buildSingleVoiceSsml block must appear exactly once in the HTML");
+  const outsideBuilder = html.replace(buildBlock[1], "").replace(/^\s*\/\/.*$/gm, "");
+  const refsOutside = outsideBuilder.match(/[^\n]*\bspeakFeed(?:Spans|Text)\b[^\n]*/g) || [];
+  assert(
+    refsOutside.length === 1 && /typeof globalThis\.LS_SPEAK_FEED_ES_AR\.speakFeedSpans === "function"/.test(refsOutside[0]),
+    `speakFeed* may be referenced outside buildSingleVoiceSsml only by the startup typeof guard; found ${refsOutside.length}: ${refsOutside.map((l) => l.trim()).join(" | ")}`
+  );
+
+  // Behavior: run the real builder with a spy on the real module; count calls per build.
+  const realFeed = api.speakFeedSpans;
+  let calls = 0;
+  let lastArg = null;
+  feedBox.LS_SPEAK_FEED_ES_AR = Object.assign({}, api, {
+    speakFeedSpans: (s) => { calls++; lastArg = s; return realFeed(s); },
+  });
+  Object.assign(feedBox, {
+    lang: "es-AR",
+    baseLang: "en-US",
+    voicePair: "pair-f",
+    voiceSpecFor: (loc) => (loc === "es-AR"
+      ? { f: "es-AR-ElenaNeural", m: "es-AR-TomasNeural" }
+      : { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" }),
+    xmlEsc: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+  });
+  vm.runInContext(voiceConsts[1] + "\n" + ssmlBlock[1] + "\n" + buildBlock[1], feedBox);
+
+  const display = [["en", "Then you see it:"], ["es-AR", "Ella está ahí, hay una calle.", { pauseAfter: 420 }]];
+  const before = JSON.stringify(display);
+  for (const [usePrimary, safe] of [[true, false], [false, false], [false, true]]) {
+    calls = 0;
+    lastArg = null;
+    const ssml = feedBox.buildSingleVoiceSsml(display, usePrimary, safe);
+    assert(calls === 1, `buildSingleVoiceSsml(primary=${usePrimary}, safe=${safe}) called speakFeedSpans ${calls}×, expected exactly 1`);
+    assert(lastArg === display, "speakFeedSpans must receive the caller's spans array");
+    assert(/Esha está aí, ai una cashe\./.test(ssml), `es-AR respelling did not reach the SSML: ${ssml.slice(0, 240)}`);
+    assert(JSON.stringify(display) === before, "display spans were mutated by the TTS path");
+  }
+
+  // Named bypass sites #4/#5 (player OpenAI TTS) must still be the documented shape:
+  // raw text + Rioplatense instructions, no feed. If someone wires them, update
+  // SPEAK_FEED_BYPASS_SITES and INVARIANTS.md together with this assertion.
+  assert(SPEAK_FEED_BYPASS_SITES.map((s) => s.id).join(",") === "4,5,6,7", "SPEAK_FEED_BYPASS_SITES must name sites #4–#7");
+  const oaiCalls = (html.match(/fetch\("https:\/\/api\.openai\.com\/v1\/audio\/speech"/g) || []).length;
+  assert(oaiCalls === 2, `Expected 2 named OpenAI TTS bypass sites (#4 synthBatch, #5 speakVocabPhrase), found ${oaiCalls}; update SPEAK_FEED_BYPASS_SITES`);
+  // Any other mention of the endpoint (a URL constant, a template, a comment) is a 3rd
+  // un-fed TTS sink until proven otherwise (CODE-REVIEW S-a: `const URL3 = "…/audio/speech"`
+  // escaped the literal-fetch count).
+  const oaiMentions = (html.match(/audio\/speech/g) || []).length;
+  assert(oaiMentions === 2, `"audio/speech" must appear only in the 2 named bypass fetches, found ${oaiMentions}; a new OpenAI TTS sink must be fed or added to SPEAK_FEED_BYPASS_SITES`);
+  const oaiInstr = (html.match(/instructions:\s*openAiTtsInstructions\(/g) || []).length;
+  assert(oaiInstr === 2, `Both OpenAI TTS bypass sites must carry openAiTtsInstructions(...) (their Rioplatense exemption), found ${oaiInstr}`);
+});
+
+// ── 1c. Module load failure is LOUD, not silent (SCRUTINY-19 F2-3) ──────────
+// Ported verbatim from lab integration @4a309db4 (G24 P1-1). Replaces 41(f)'s static-only
+// noteSpeakFeedMissing regex with a real run of the guard + builder with the module absent.
+// If speak-feed-es-ar.js 404s / throws / is CSP-blocked, the builder keeps the soft
+// fallback (spans as-is) but the app must warn: console.warn once, LS_SPEAK_FEED_STATUS
+// = "missing", and a red status toast when es-AR audio is built un-respelled.
+// Runs the real guard block + the real builder from the HTML with the module ABSENT.
+check("1c. speak-feed module missing → visible warning (red toast + console.warn + LS_SPEAK_FEED_STATUS='missing'); display spans untouched", () => {
+  const guardBlock = html.match(/(const SPEAK_FEED_TOAST_TEXT[\s\S]*?)\n\n      function isManualStart/);
+  const voiceConsts = html.match(/(const COMPANION_OMNI_VOICES[\s\S]*?const COMPANION_SAFE_FALLBACK_VOICES[\s\S]*?;)/);
+  const ssmlBlock = html.match(/(const NATIVE_CHAT_VOICES[\s\S]*?function samePersonBaseVoice[\s\S]*?\n      \})/);
+  const buildBlock = html.match(/(function buildSingleVoiceSsml[\s\S]*?\n      \})/);
+  assert(guardBlock && voiceConsts && ssmlBlock && buildBlock, "Could not extract the speak-feed load guard + SSML builder from HTML");
+  assert(/function noteSpeakFeedMissing\(/.test(guardBlock[1]), "load guard must define noteSpeakFeedMissing()");
+  assert(
+    /if \(!speakFeedOk && typeof noteSpeakFeedMissing === "function"\) noteSpeakFeedMissing\(spans\);/.test(buildBlock[1]),
+    "buildSingleVoiceSsml's fallback branch must call noteSpeakFeedMissing(spans) when the feed is absent"
+  );
+
+  function makeBox(withModule) {
+    const box = {
+      Set, Map, Array, Object, String, Number, Boolean, RegExp, Math, JSON, Date,
+      lang: "es-AR",
+      baseLang: "en-US",
+      voicePair: "pair-f",
+      voiceSpecFor: (loc) => (loc === "es-AR"
+        ? { f: "es-AR-ElenaNeural", m: "es-AR-TomasNeural" }
+        : { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" }),
+      xmlEsc: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+      warns: [],
+      toasts: [],
+    };
+    box.window = box;
+    box.globalThis = box;
+    box.console = { warn: (...a) => box.warns.push(a.join(" ")), log() {}, error() {} };
+    box.showTransientStatus = (text, ms, isErr) => box.toasts.push({ text, ms, isErr });
+    vm.createContext(box);
+    if (withModule) vm.runInContext(read("speak-feed-es-ar.js"), box, { filename: "speak-feed-es-ar.js" });
+    vm.runInContext(guardBlock[1] + "\n" + voiceConsts[1] + "\n" + ssmlBlock[1] + "\n" + buildBlock[1], box);
+    return box;
+  }
+
+  const esDisplay = [["en", "Then you see it:"], ["es-AR", "Ella está ahí, hay una calle.", { pauseAfter: 420 }]];
+  const before = JSON.stringify(esDisplay);
+
+  // Module ABSENT: startup warns, first es-AR build shows a red toast, audio is the raw text.
+  const off = makeBox(false);
+  assert(off.LS_SPEAK_FEED_STATUS === "missing", `startup must set LS_SPEAK_FEED_STATUS="missing" when the module is absent, got ${off.LS_SPEAK_FEED_STATUS}`);
+  assert(off.warns.length === 1 && /speak-feed/.test(off.warns[0]), `startup must console.warn exactly once when the module is absent, got ${off.warns.length}`);
+  const ssmlOff = off.buildSingleVoiceSsml(esDisplay, true, false);
+  assert(/Ella está ahí, hay una calle\./.test(ssmlOff), "fallback must stay soft: un-respelled spans still reach TTS");
+  assert(off.toasts.length === 1 && off.toasts[0].isErr === true && /pronunciation/i.test(off.toasts[0].text), `es-AR build without the feed must show one red status toast, got ${JSON.stringify(off.toasts)}`);
+  off.buildSingleVoiceSsml(esDisplay, false, false);
+  off.buildSingleVoiceSsml(esDisplay, false, true);
+  assert(off.toasts.length === 1, `toast must be throttled (≤1/min), got ${off.toasts.length} in one burst`);
+  assert(off.warns.length === 1, `console.warn must fire once per page load, got ${off.warns.length}`);
+  assert(JSON.stringify(esDisplay) === before, "display spans were mutated on the fallback path");
+
+  // Module ABSENT but no es-AR span (zh-CN stream): nothing to warn about at build time.
+  const offZh = makeBox(false);
+  offZh.buildSingleVoiceSsml([["en", "Look:"], ["zh-CN", "你好。"]], true, false);
+  assert(offZh.toasts.length === 0, "non-es-AR build must not raise the speak-feed toast");
+
+  // Module PRESENT: status ok, no warning, no toast, respelling applied.
+  const on = makeBox(true);
+  assert(on.LS_SPEAK_FEED_STATUS === "ok", `LS_SPEAK_FEED_STATUS must be "ok" when the module loads, got ${on.LS_SPEAK_FEED_STATUS}`);
+  const ssmlOn = on.buildSingleVoiceSsml(esDisplay, true, false);
+  assert(on.warns.length === 0 && on.toasts.length === 0, "no warning may fire when the module is loaded");
+  assert(/Esha está aí, ai una cashe\./.test(ssmlOn), "feed must apply when the module is loaded");
+  assert(JSON.stringify(esDisplay) === before, "display spans were mutated");
 });
 
 // ── 2. Default Playback Speed = 1x & Rate Persistence ───────────────────────
@@ -1479,6 +1664,108 @@ check("40. Opening pools (v44): no setting category > 1/3 of a language pool, st
   assert(regenBlock, "applyAndRegenerateSetup not found");
   assert(/anchorSceneByLang\[lang\] = \{/.test(regenBlock[0]) && /openingHistory:/.test(regenBlock[0]), "applyAndRegenerateSetup must reset anchorSceneByLang[lang] while preserving openingHistory (G17 P1-2)");
   assert(!/delete anchorSceneByLang/.test(regenBlock[0]), "applyAndRegenerateSetup must NOT delete anchorSceneByLang wholesale (would erase openingHistory)");
+});
+
+// ── 41. v45 bundle: third-person narrator openings, Arm C seam, G19 P1 residuals, speak-feed, cache-bust ──
+const v45App = await import("./story-anchor-app.js");
+const v45Narr = await import("./story-anchor-narrator.js");
+const v45A1Src = read("story-anchor-a1.js");
+const v45GT = JSON.parse(read("scene-ground-terms-a1.json"));
+v45App.setGroundTable(v45GT);
+check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), third-person prompt seam, C.2/C.3/Beat-0 parity, SPEAK feed at the TTS step only, ?v= module graph", () => {
+  const inlineScript = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
+  // (a) pinned engine + narrator default
+  const blob = (src) => { const b = Buffer.from(src, "utf8"); return crypto.createHash("sha1").update(Buffer.concat([Buffer.from(`blob ${b.length}\0`), b])).digest("hex"); };
+  assert(blob(v45A1Src).startsWith("c7cf97a0"), `story-anchor-a1.js must stay byte-pinned at c7cf97a0 (got ${blob(v45A1Src).slice(0, 8)})`);
+  assert(v45App.DEFAULT_LINE_FORM === "narrator", "story-anchor-app.js DEFAULT_LINE_FORM must be \"narrator\"");
+  // (b) G20 scoring-sheet §2.1 leak detector over every composable engine line
+  const G1 = [
+    /\b(you're|you’re|you are|you\s+(?:hang|take|wait|point|hand|sit|pick|open|sharpen|tune|set|slide|dig|pull|carry|hold|untangle|kneel|write|hide|wipe|stack|fill|drag|lean|watch|stop|pedal|roll|crack|measure|crouch|lift|duck|shake|toss|load|feed|press|look|check|shift|buy|order|search|choose|fix|unpack|repot|get|send|meet|help|light|sign|print|cook|wheel|book|assemble|rent))\b/i,
+    /\b(your\s+(?:jacket|prescription|sleeve|notebook|guitar|library\s+card|building|puppy|living\s+room|friend|kitchen|knees|desk|grandparents|grandmother|bag|dog|sneakers|bike|fingers|sleeves|hand|spanish|coat|coworkers|friends|apartment|balcony|sister|neighbor|résumé|transit\s+card|roommate|phone|office|parents|basement|flat|first\s+lesson)|yourself)\b/i,
+    /^(Right now |Now |Here |At .+, |Then |Next thing, |A bit later |Moments later |Still at .+, )?you('re|’re| are|\b)/i,
+  ];
+  const T = Date.parse("2026-12-08T13:00:00Z");
+  let lines = 0;
+  const sweep = (forLang, directive, seed, tod, beats, pivots = []) => {
+    let prev = null;
+    for (let k = 0; k < beats + pivots.length; k++) {
+      const d = k < beats ? directive : pivots[k - beats];
+      const r = v45App.composeBeatOpening({ prev, forLang, directive: d, openingSeed: seed, world: tod ? { timeOfDay: tod } : null, nowMs: T + k * 150000 });
+      assert(r && r.line, `${forLang} ${d || "canned"} s${seed}: no engine line`);
+      const ln = r.line;
+      assert(!G1.some((rx) => rx.test(ln)) && !/\byou\b|\byour\b/i.test(ln), `${forLang} ${d || "canned"} s${seed} ${r.mode}: listener-as-actor line: ${ln}`);
+      assert(!/^\s*(hola|hi|hello|hey)\b/i.test(ln), `greeting engine line: ${ln}`);
+      lines++;
+      prev = r.state;
+    }
+  };
+  for (const lang of ["es-AR", "zh-CN", "sv-SE"]) {
+    const pool = openerMod.OPENING_SETTINGS_BY_LANG[lang] || [];
+    for (let i = 0; i < pool.length; i++) for (const tod of ["morning", "evening", "late night"]) sweep(lang, "", 1000 + i, tod, 4, ["a lost cat"]);
+    for (const key of ["pharmacy", "market stall", "barber", "puppy", "fixing a bike chain", "a sudden thunderstorm", "cooking with grandparents"]) sweep(lang, key, 1037, "afternoon", 4);
+  }
+  const wantLines = ["es-AR", "zh-CN", "sv-SE"].reduce((n, l) => n + (openerMod.OPENING_SETTINGS_BY_LANG[l] || []).length * 3 * 5 + 7 * 4, 0);
+  assert(lines === wantLines && lines >= 700, `swept ${lines} engine lines, want ${wantLines}`);
+  // (c) lead names: never the narrator persona's name, never a Check #16 banned name
+  for (const [lang, pool] of Object.entries(v45Narr.LEADS_BY_LANG)) for (const l of pool) assert(!/^(Sam|Maya|Leo|Clara)$/.test(l.name), `banned lead name ${l.name} (${lang})`);
+  for (const m of narratorWorldSrc.matchAll(/"([a-z]{2}(?:-[A-Z][A-Za-z]+)?)":\s*\{\s*name:\s*"([^"]+)"/g)) {
+    const pool = v45Narr.LEADS_BY_LANG[m[1]] || v45Narr.LEADS_BY_LANG.default;
+    assert(!pool.some((l) => l.name === m[2]), `${m[1]}: lead pool contains the narrator persona name "${m[2]}"`);
+  }
+  // (d) prompt seam (AG-G21 P0-1): one third-person story about the engine lead
+  assert(/const anchorLead = anchorOpen && anchorOpen\.state && anchorOpen\.state\.lead/.test(inlineScript), "anchorLead helper missing");
+  assert(/anchorLead\s*\?\s*`PERSONA: [\s\S]{0,300}?storyteller[\s\S]{0,300}?ONE POINT OF VIEW \(THIRD PERSON\)[\s\S]{0,600}?The listener is your audience, NEVER a character inside the scene/.test(inlineScript), "anchored persona must be the third-person storyteller");
+  for (const rx of [/the listener is the person inside this scene/, /"you" = the listener/, /In that line "you" is the listener/, /3rd-person stories/, /talking the listener through their own moment/]) {
+    assert(!rx.test(inlineScript) && !rx.test(read("story-anchor-app.js")), `listener-as-actor instruction must be gone: ${rx}`);
+  }
+  // (e) G19 P1-A / P1-B / P1-C
+  const wc = inlineScript.match(/function applyWorldContextChange\(pivotImmediately = false\) \{[\s\S]*?\n      \}/);
+  assert(wc && /if \(!pivotImmediately \|\| !worldNote\) resetAnchorSceneFor\(lang\);/.test(wc[0]), "applyWorldContextChange must reset the anchor scene except on a typed-topic pivot (G19 P1-A, AG-G21 P1-2)");
+  assert(/function resetAnchorSceneFor\(forLang\) \{[\s\S]*?lead: null[\s\S]*?\n      \}/.test(inlineScript) && !/function resetAnchorSceneFor[\s\S]{0,400}openingHistory: \[\]/.test(inlineScript), "resetAnchorSceneFor must clear the scene + lead and keep openingHistory");
+  assert(/const anchorSpoken = usedFallback \? null : anchorOpen;\s*\n\s*if \(usedFallback && anchorOpen\) rollbackAnchorOpening\(forLang, anchorOpen\);/.test(inlineScript), "fallback beat must roll back the anchor commit (G19 P1-B)");
+  assert(/levels: \{ 0: withAnchorLine\(finalSpans, anchorSpoken, baseTag\) \}/.test(inlineScript) && !/withAnchorLine\(finalSpans, anchorOpen,/.test(inlineScript), "fallback beat must never be prefixed with the engine line (G19 P1-B)");
+  assert(/const narratorArea = anchorPlace \?/.test(inlineScript) && /pickedFreshSetting && !anchorPlace\)/.test(inlineScript) && typeof v45App.anchorPlaceOf === "function", "Beat-0 persona/FRESH ANCHOR must follow the engine scene (G19 P1-C)");
+  // (f) SPEAK feed: applied once per build at the TTS step, display untouched, zh/sv SSML unchanged, loud when missing
+  const feedSrc = read("speak-feed-es-ar.js");
+  const vc = html.match(/(const COMPANION_OMNI_VOICES[\s\S]*?const COMPANION_SAFE_FALLBACK_VOICES[\s\S]*?;)/);
+  const sb = html.match(/(const NATIVE_CHAT_VOICES[\s\S]*?function samePersonBaseVoice[\s\S]*?\n      \})/);
+  const bb = html.match(/(function buildSingleVoiceSsml[\s\S]*?\n      \})/);
+  assert(vc && sb && bb, "could not extract the SSML builder");
+  assert((html.match(/\.speakFeedSpans\(/g) || []).length === 1 && /speakFeedApi\.speakFeedSpans\(spans\)/.test(bb[1]), "speakFeedSpans must be called exactly once, inside buildSingleVoiceSsml");
+  assert(/noteSpeakFeedMissing\(spans\)/.test(bb[1]) && /LS_SPEAK_FEED_STATUS = "missing"/.test(inlineScript), "missing SPEAK feed must be loud (SCRUTINY-19 F2-3)");
+  const mk = (withFeed) => {
+    const box = { lang: "es-AR", baseLang: "en-US", voicePair: "pair-f", Set, Map, Array, Object, String, Number, Math, RegExp,
+      voiceSpecFor: (loc) => ({ "es-AR": { f: "es-AR-ElenaNeural", m: "es-AR-TomasNeural" }, "zh-CN": { f: "zh-CN-XiaoxiaoNeural", m: "zh-CN-YunxiNeural" }, "sv-SE": { f: "sv-SE-SofieNeural", m: "sv-SE-MattiasNeural" } })[loc] || { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" },
+      xmlEsc: (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") };
+    box.window = box; box.globalThis = box;
+    vm.createContext(box);
+    let calls = 0;
+    if (withFeed) {
+      vm.runInContext(feedSrc, box, { filename: "speak-feed-es-ar.js" });
+      const real = box.LS_SPEAK_FEED_ES_AR.speakFeedSpans;
+      box.LS_SPEAK_FEED_ES_AR = { ...box.LS_SPEAK_FEED_ES_AR, speakFeedSpans: (sp) => { calls++; return real(sp); } };
+    }
+    vm.runInContext(vc[1] + "\n" + sb[1] + "\n" + bb[1], box);
+    return { build: (sp, a, b) => box.buildSingleVoiceSsml(sp, a, b), calls: () => calls };
+  };
+  const es = [["en", "Martina waits at the counter."], ["es-AR", "Hay una revista ahí, y ella la mira."]];
+  const esBefore = JSON.stringify(es);
+  for (const [up, safe] of [[true, false], [false, false], [false, true]]) {
+    const f = mk(true);
+    const ssml = f.build(es, up, safe);
+    assert(f.calls() === 1, `speakFeedSpans must run exactly once per build (got ${f.calls()})`);
+    assert(/Ai una revista aí, y esha la mira\./.test(ssml), `es-AR TTS text must be respelled at the TTS step: ${ssml.slice(0, 300)}`);
+    assert(JSON.stringify(es) === esBefore, "display spans must never be mutated by the SPEAK feed");
+  }
+  for (const [loc, txt] of [["zh-CN", "我在药店买咳嗽药。"], ["sv-SE", "Hon köper äpplen och mjölk."]]) {
+    const sp = [["en", "Lin looks up."], [loc, txt]];
+    assert(mk(true).build(sp, true, false) === mk(false).build(sp, true, false), `${loc} SSML must be byte-identical with or without the SPEAK feed`);
+  }
+  // (g) G19 P2-5: changed-bytes ES-module edges carry the release ?v=
+  const ver = Number((inlineScript.match(/const\s+APP_VERSION\s*=\s*(\d+)\s*;/) || [])[1]);
+  assert(html.includes(`import * as anchorApp from "./story-anchor-app.js?v=${ver}";`), `module entry import must be ./story-anchor-app.js?v=${ver}`);
+  assert(html.includes(`"./scene-ground-terms-a1.json?v=${ver}"`), `ground table fetch must carry ?v=${ver}`);
+  assert(read("story-anchor-app.js").includes(`from "./story-anchor-narrator.js?v=${ver}"`), `story-anchor-app.js must import story-anchor-narrator.js?v=${ver}`);
 });
 
 console.log("=".repeat(58));
