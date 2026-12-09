@@ -2123,11 +2123,13 @@
           if (cur.length && !loneName && (tCount >= 2 || (tCount === 1 && strong))) {
             let start = cur[0].start;
             let end = cur[cur.length - 1].end;
-            const lead = s.slice(0, start).match(/["“«]?\s*[¿¡]?\s*$/);
-            if (lead && lead[0].trim()) start -= lead[0].length;
-            const opened = /["“«]/.test(s.slice(start, cur[0].start));
-            const trail = s.slice(end).match(opened ? /^[?!.,…]*\s*["”»]/ : /^[?!]+/);
-            if (trail && (opened || /[¿¡]/.test(s.slice(start, end)))) end += trail[0].length;
+            // ¿/¡ and the closing ?/!/./, of a quoted line ride with the target words; the quote marks
+            // themselves stay on the base side (the SSML joiner reads a trailing " as an opening quote).
+            const lead = s.slice(0, start).match(/[¿¡]\s*$/);
+            if (lead) start -= lead[0].length;
+            const quoted = /["“«]\s*$/.test(s.slice(0, start));
+            const trail = s.slice(end).match(quoted ? /^[?!.,…]+(?=\s*["”»])/ : /^[?!]+/);
+            if (trail && (quoted || /[¿¡]/.test(s.slice(start, end)))) end += trail[0].length;
             runs.push({ start, end });
           }
           cur = [];
