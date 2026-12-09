@@ -1413,6 +1413,42 @@
         "anthropic/claude-3.5-haiku":  { in: 0.80, out: 4.00 },
         "gpt-4o-mini":                 { in: 0.15, out: 0.60 },
       };
+      // v48 (CEO verdict Dec 9 2026, defect 5a): Live AI request sizing. v47 sent max_tokens: 3000 on
+      // every beat call (and again on the correction retry). OpenRouter checks prompt + max_tokens at
+      // the model price against available credit before running a request, so the reservation must be
+      // sized to what a beat needs. A beat is 16-30 short turns plus a small header, so output is capped
+      // at 1800 tokens (30 zh-CN turns ~1500) and the worst-case reservation per request is held under $0.01 for every model in
+      // MODEL_RATES_PER_M (>= 2,000 beats on a $20 key). A 402 that names an affordable size is retried
+      // once at that size; any other 402/429 pauses Live AI for 5 minutes (no per-beat failing calls).
+      const LIVE_AI_MAX_OUTPUT_TOKENS = 1800;
+      const LIVE_AI_MIN_OUTPUT_TOKENS = 700;
+      const LIVE_AI_PER_REQUEST_USD_CAP = 0.01;
+      const LIVE_AI_COOLDOWN_MS = 5 * 60 * 1000;
+      function liveAiRequestBudget(model, promptChars, affordableTokens) {
+        const rate = MODEL_RATES_PER_M[model] || MODEL_RATES_PER_M["openai/gpt-4o-mini"];
+        const promptTokEst = Math.ceil(Math.max(0, Number(promptChars) || 0) / 3);
+        const promptUsd = (promptTokEst * rate.in) / 1_000_000;
+        const byBudget = Math.floor(((LIVE_AI_PER_REQUEST_USD_CAP - promptUsd) * 1_000_000) / rate.out);
+        let maxTokens = Math.min(LIVE_AI_MAX_OUTPUT_TOKENS, Math.max(LIVE_AI_MIN_OUTPUT_TOKENS, byBudget));
+        const afford = Number(affordableTokens);
+        if (Number.isFinite(afford) && afford > 0) maxTokens = Math.min(maxTokens, Math.floor(afford * 0.9));
+        const worstUsd = promptUsd + (maxTokens * rate.out) / 1_000_000;
+        return { maxTokens, promptTokEst, worstUsd };
+      }
+      // v48 (defect 5b): AI failures are internal diagnostics only. Nothing from an HTTP error (status,
+      // body, provider text) is ever rendered to the listener; the stream degrades silently.
+      function classifyAiFailure(status, bodyText) {
+        const s = Number(status) || 0;
+        const m = String(bodyText || "").match(/can only afford\s+(\d+)/i);
+        return {
+          status: s,
+          credits: s === 402,
+          rateLimited: s === 429,
+          affordableTokens: m ? Number(m[1]) : null,
+          cooldown: s === 402 || s === 429,
+        };
+      }
+      let liveAiCooldownUntil = 0;
       const AZURE_USD_PER_CHAR = 16 / 1_000_000;
       const AZURE_HD_USD_PER_CHAR = 30 / 1_000_000;
 
@@ -4272,7 +4308,7 @@
         return { beatNum: realBeats.length, prevBeat, prevSpans, lastThought, excludePhrases, recentTopics };
       }
 
-      async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum, beatNum = 0, lastThought = "", prevSpans = null, excludePhrases = [], recentTopics = [] }) {
+      async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum, beatNum = 0, lastThought = "", prevSpans = null, excludePhrases = [], recentTopics = [], holdOnFailure = false }) {
         const llmKey = $("llm-key").value.trim();
         const srv = activeBackendUrl();
         const tok = activeSessionToken();
@@ -4423,7 +4459,14 @@
         const narratorOpenThread = narrator.openThread || lastThought || "";
         const narratorRecentScenes = Array.isArray(narrator.recentScenes) ? narrator.recentScenes : [];
 
-        async function postAiJson(messages, maxTokens) {
+        async function postAiJson(messages) {
+          if (Date.now() < liveAiCooldownUntil) {
+            const e = new Error("live-ai-cooldown");
+            e.aiFailure = { status: 0, cooldown: true };
+            throw e;
+          }
+          const promptChars = messages.reduce((n, m) => n + String(m?.content || "").length, 0);
+          const maxTokens = liveAiRequestBudget(model, promptChars).maxTokens;
           let endpoint = "";
           let headers = { "Content-Type": "application/json" };
           let bodyObj = {
@@ -4461,10 +4504,23 @@
               messages,
             };
           }
-          const res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(bodyObj) });
+          let res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(bodyObj) });
           if (!res.ok) {
             const errText = await res.text().catch(() => "");
-            throw new Error(`AI HTTP ${res.status}${errText ? ": " + errText.slice(0, 80) : ""}`);
+            let fail = classifyAiFailure(res.status, errText);
+            // 402 with an explicit affordable size: retry ONCE at that size (still >= a beat's floor).
+            if (fail.credits && fail.affordableTokens && Math.floor(fail.affordableTokens * 0.9) >= LIVE_AI_MIN_OUTPUT_TOKENS && bodyObj.max_tokens > Math.floor(fail.affordableTokens * 0.9)) {
+              bodyObj.max_tokens = liveAiRequestBudget(model, promptChars, fail.affordableTokens).maxTokens;
+              res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(bodyObj) });
+              if (!res.ok) fail = classifyAiFailure(res.status, await res.text().catch(() => ""));
+            }
+            if (!res.ok) {
+              if (fail.cooldown) liveAiCooldownUntil = Date.now() + LIVE_AI_COOLDOWN_MS;
+              console.warn(`[live-ai] request failed (HTTP ${fail.status}); continuing silently on the standard path`, errText.slice(0, 200));
+              const e = new Error(`live-ai-http-${fail.status}`);
+              e.aiFailure = fail;
+              throw e;
+            }
           }
           const data = await res.json();
           const exactBilled = Number(data?.usage?.cost);
@@ -4491,6 +4547,11 @@
             if (isThreeLang && forBridge === "en-US") return "en-US";
             return "en";
           }
+          // v48 (defect 6): a same-language variant tag ("zh", "zh-Hans", "zh-TW" on a zh-CN beat) is the
+          // target language. Mapping it to another VOICE_PAIRS code made normSpans drop the turn, so the
+          // passage lost its target word before it ever aired.
+          if (isThreeLang && forBridge.toLowerCase() === s) return forBridge;
+          if (s.split("-")[0] === forLang.toLowerCase().split("-")[0] && !(isThreeLang && forBridge.toLowerCase().split("-")[0] === s.split("-")[0])) return forLang;
           if (VOICE_PAIRS[r]) return r;
           for (const code of Object.keys(VOICE_PAIRS)) {
             if (code.toLowerCase() === s) return code;
@@ -4645,7 +4706,7 @@
           const parsed = await postAiJson([
             { role: "system", content: sysPrompt },
             { role: "user", content: extraNote ? `${userPrompt} ${extraNote}` : userPrompt },
-          ], 3000);
+          ]);
           let spans = [];
           const rawTurns = Array.isArray(parsed?.turns) ? parsed.turns : [];
           if (rawTurns.length) {
@@ -4696,19 +4757,19 @@
 
         let result = { spans: [], rawTurns: [], rawChunks: [], threadSummary: "", stepInArc: "anchor", themeWhy: "", narratorUpdate: null };
         let lastErrMsg = "";
+        // v48 (defect 5c): a failed call (any beat, incl. beat 0) never throws to the UI and never
+        // changes language or scene: it drops to the standard path below for THIS language, silently.
+        let aiCallFailed = false;
         try {
           result = await runBeatCall();
         } catch (err) {
-          lastErrMsg = err?.message || "Live AI request failed";
-          if (beatNum === 0) {
-            rollbackAnchorOpening(forLang, anchorOpen);
-            throw err;
-          }
+          aiCallFailed = true;
+          lastErrMsg = err?.message || "live-ai-failed";
         }
 
         let wasPingPong = false;
         let wasLessonCliche = false;
-        if (!isValidAiPartSpans(result.spans, comparePrev, valOpts)) {
+        if (!aiCallFailed && !isValidAiPartSpans(result.spans, comparePrev, valOpts)) {
           wasPingPong = isPingPongTranslation(result.spans, baseTag);
           wasLessonCliche = hasLessonCliche(result.spans, baseTag);
           try {
@@ -4725,22 +4786,64 @@
         }
 
         let finalSpans = result.spans;
-        const finalChunks1 = sanitizeChunksWithFirewall(result.rawChunks, forLang, bannedPrimary, verifiedChunks);
-        const allChunks = isThreeLang ? [...finalChunks1, ...verifiedChunks2] : finalChunks1;
+        let finalChunks1 = sanitizeChunksWithFirewall(result.rawChunks, forLang, bannedPrimary, verifiedChunks);
         let usedFallback = false;
         let fallbackReason = "";
         let fbMeta = null;
+        let targetGuard = null;
+        const twEngine = window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.enforceTargetWords === "function" ? window.LS_SCAFFOLD_ENGINE : null;
+
+        // v48 (CEO verdict Dec 9 2026, defect 6) — TARGET-WORD GUARANTEE, Live AI path. The chunk list is
+        // the AI's declared focus padded with the engine's seed words; a passage that never says its lead
+        // target in a target-language turn is regenerated once with a correction, then repaired in place
+        // (lead spoken as its own target-language span; unspoken extras dropped from the beat's targets).
+        // Repair stays on the Live AI path: no mode shift, no scene or language change.
+        if (twEngine && !aiCallFailed && finalChunks1.length && isValidAiPartSpans(finalSpans, comparePrev, valOpts)) {
+          const missing0 = twEngine.findMissingTargets(finalSpans, finalChunks1, forLang);
+          if (missing0.some((c) => c.p === finalChunks1[0].p)) {
+            try {
+              const must = missing0.slice(0, 4).map((c) => `"${c.p}"`).join(", ");
+              const retry = await runBeatCall(`CORRECTION: your previous draft never actually said its ${langLabel} target words out loud. Keep the same scene and the same people, and say each of these exactly as written inside a "${forLang}" turn: ${must}.`);
+              const retryChunks = sanitizeChunksWithFirewall(retry.rawChunks, forLang, bannedPrimary, verifiedChunks);
+              if (retryChunks.length && isValidAiPartSpans(retry.spans, comparePrev, valOpts) && twEngine.isTargetSpoken(retry.spans, retryChunks[0].p, forLang)) {
+                result = retry;
+                finalSpans = retry.spans;
+                finalChunks1 = retryChunks;
+              }
+            } catch (err) {
+              console.warn("[live-ai] target-word correction call failed; repairing in place", err?.message || err);
+            }
+          }
+          const g = twEngine.enforceTargetWords(finalSpans, finalChunks1, forLang);
+          finalSpans = g.spans;
+          finalChunks1 = g.chunks;
+          targetGuard = g.report;
+        }
 
         if (!isValidAiPartSpans(finalSpans, comparePrev, valOpts)) {
           usedFallback = true;
+          // Internal diagnostic only (console + beat field); never rendered to the listener (defect 5b).
           fallbackReason = lastErrMsg
-            ? `Live AI unavailable (${lastErrMsg})`
+            ? `live-ai-unavailable (${lastErrMsg})`
             : wasLessonCliche
-              ? "AI draft sounded too scripted — using Standard companion"
+              ? "live-ai-draft-scripted"
               : wasPingPong
-                ? "AI draft was repetitive — using Standard companion"
-                : "AI draft was incomplete — using Standard companion";
-          if (!isThreeLang && !isNonEnglishBase(baseLang) && window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.compileCompanionBeat === "function") {
+                ? "live-ai-draft-repetitive"
+                : "live-ai-draft-incomplete";
+          console.warn(`[live-ai] beat ${beatNum} (${forLang}) continuing on the standard path: ${fallbackReason}`);
+          if (holdOnFailure) {
+            // Caller already has a beat queued at this position: keep it (no side effects from a beat
+            // that will not air) rather than composing a different standard-path beat.
+            if (anchorOpen) rollbackAnchorOpening(forLang, anchorOpen);
+            const e = new Error("live-ai-hold");
+            e.aiFallbackReason = fallbackReason;
+            throw e;
+          }
+          // v48 (defect 5c): the standard path holds THIS language (forLang). Three-language mode used
+          // to air a canned English filler that switched to the second language ("switching over to …")
+          // and hard-coded Spanish "Hola" in every language; it now composes the same single-language
+          // scaffold beat for the primary target as two-language mode does.
+          if (!isNonEnglishBase(baseLang) && window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.compileCompanionBeat === "function") {
             const fb = window.LS_SCAFFOLD_ENGINE.compileCompanionBeat({
               lang: forLang,
               startIdx: sIdx,
@@ -4753,30 +4856,33 @@
               worldContext: world,
             });
             finalSpans = fb.spans;
+            if (Array.isArray(fb.chunks) && fb.chunks.length) finalChunks1 = fb.chunks;
+            targetGuard = fb.targetGuard || null;
             fbMeta = fb;
           } else {
             const fbThoughts = [
               beatNum === 0
-                ? `<t>${finalChunks1[0]?.p || "Hola"}.</t> Oh hey, good timing — I was literally just making a quick pit stop here in ${narratorCity}, and this ${world.dayName} ${world.timeOfDay} is already flying by.`
+                ? `Oh hey, good timing — I was literally just making a quick pit stop here in ${narratorCity}, and this ${world.dayName} ${world.timeOfDay} is already flying by.`
                 : `Anyway, still walking around ${narratorCity} this ${world.dayName} ${world.timeOfDay} — funny what just popped into my head.`,
               ...finalChunks1.slice(0, 3).map((c, idx) =>
                 idx === 0
                   ? `People around here drop <t>${c.p}.</t> all the time when they mean ${c.m}. It just rolls off the tongue once the rhythm clicks.`
                   : `And right after that, folks usually toss in <t>${c.p}.</t> whenever they mean ${c.m}.`
               ),
-              ...(isThreeLang
-                ? [
-                    `Wait, switching over to ${bLabel} for a second because the same vibe comes up there too.`,
-                    ...verifiedChunks2.slice(0, 3).map((c) =>
-                      `In ${bLabel}, the everyday way to put that feeling of ${c.m} is <b2>${c.p}.</b2>`
-                    ),
-                  ]
-                : []),
               `Hold on, I just passed the corner shop down the block and remembered I forgot to grab something — hang on a second while I duck inside.`,
             ];
-            finalSpans = normSpans(parseTaggedThoughtsToSpans(fbThoughts, baseTag, forLang, isThreeLang ? forBridge : ""));
+            finalSpans = normSpans(parseTaggedThoughtsToSpans(fbThoughts, baseTag, forLang, ""));
+            finalChunks1 = finalChunks1.slice(0, 3);
+            if (twEngine) {
+              const g = twEngine.enforceTargetWords(finalSpans, finalChunks1, forLang);
+              finalSpans = g.spans;
+              finalChunks1 = g.chunks;
+              targetGuard = g.report;
+            }
           }
         }
+        // The standard path is single-language (the primary target), so it never advertises bridge words.
+        const allChunks = isThreeLang && !usedFallback ? [...finalChunks1, ...verifiedChunks2] : finalChunks1;
 
         // C-Q13 arm B (G15 C.3): a scaffold fallback beat never speaks the engine line, so it is not
         // prefixed with it and its commit is undone (same rule as a beat-0 hard failure).
@@ -4854,9 +4960,10 @@
           aiFallbackReason: usedFallback ? fallbackReason : "",
           title: `${world.dayName} · ${world.timeOfDay}`,
           why: beatWhy,
-          subtitle: usedFallback
-            ? `Standard fallback · ${world.dayName} ${world.timeOfDay}`
-            : `✦ Live AI · ${world.dayName} ${world.timeOfDay}`,
+          // v48 (defect 5b/5c): the listener-facing label does not change when a beat came from the
+          // standard path; mode shifts are internal (isAi / aiFallbackReason) and inaudible.
+          subtitle: `${world.dayName} ${world.timeOfDay}`,
+          targetGuard,
           customTopic: topic || null,
           profCode: startTier.code,
           lastThought: beatLastThought,
@@ -5076,16 +5183,12 @@
             simplerRateOverride = null;
             triggerHaptic();
             renderDeck(true, "smooth");
-            if (ch.aiFallbackReason) showTransientStatus(ch.aiFallbackReason, 4500);
             setPlaying(true);
           }
         } catch (err) {
-          waitingOnSilent = false;
-          player.loop = false;
-          player.pause();
-          lastPlayError = `AI error: ${err.message}`;
-          $("ch-sub").textContent = lastPlayError;
-          setPlaying(false);
+          // v48 (defect 5b/5c): never surface an AI error; keep THIS language on the standard path.
+          console.warn("[live-ai] generate failed; continuing silently on the standard path", err?.message || err);
+          if (myEpoch === genEpoch && lang === targetLang && !requiresLiveAiForCurrentMode(targetBridge, targetLang, baseLang)) compileFreshScaffoldChapterNow(false);
         } finally {
           aiGeneratingManual = false;
           renderAiPill();
@@ -5199,7 +5302,8 @@
           void pushRemoteState(`stream: queued ${item.lang} ${item.profLabel} "${item.topic.slice(0, 32)}"`);
         } catch (err) {
           item.status = "error";
-          item.error = err.message || "Generation failed";
+          console.warn("[live-ai] queued topic failed", err?.message || err);
+          item.error = "Couldn't prepare this one yet — tap Retry";
           saveQueue();
           renderHistory();
         }
@@ -5328,6 +5432,45 @@
       }
 
       // ── Strict Coherent Span Builder (ZERO random unsynced injection!) ──
+      // v48 (CEO verdict Dec 9 2026, defect 6): last check before ANY beat airs (Live AI, standard path,
+      // queued topic, Simpler, restored history). Every advertised target must be spoken in its own
+      // language; the lead is repaired in if missing, unspoken extras are dropped from the beat's targets.
+      // Idempotent per spans array, so the cache key / script view stay consistent.
+      const targetGuardDone = new WeakSet();
+      function guardTrackTargetsBeforeAir(tr, lv) {
+        const eng = window.LS_SCAFFOLD_ENGINE;
+        if (!tr || !eng || typeof eng.enforceTargetWords !== "function") return;
+        const key = tr.levels && tr.levels[lv] ? lv : 0;
+        const spans = tr.levels && tr.levels[key];
+        if (!Array.isArray(spans) || !spans.length || targetGuardDone.has(spans)) return;
+        const chunks = Array.isArray(tr.chunks) ? tr.chunks.filter((c) => c && c.p) : [];
+        if (!chunks.length) { targetGuardDone.add(spans); return; }
+        const byLang = new Map();
+        for (const c of chunks) {
+          const cl = c.lang && VOICE_PAIRS[c.lang] ? c.lang : lang;
+          if (!byLang.has(cl)) byLang.set(cl, []);
+          byLang.get(cl).push(c);
+        }
+        let outSpans = spans;
+        const kept = new Set();
+        let changed = false;
+        for (const [cl, list] of byLang) {
+          const g = eng.enforceTargetWords(outSpans, list, cl);
+          if (g.report.missingBefore.length) changed = true;
+          outSpans = g.spans;
+          for (const c of g.chunks) kept.add(c);
+        }
+        if (changed) {
+          console.warn("[target-guard] repaired before air", tr.id || "", chunks.filter((c) => !kept.has(c)).map((c) => c.p));
+          tr.levels[key] = outSpans;
+          tr.chunks = chunks.filter((c) => kept.has(c));
+          const v = tr.chunks.map((c) => c.p).join(" · ");
+          if (typeof tr.focus === "string") tr.focus = v;
+          if (typeof tr.vocab === "string") tr.vocab = v;
+        }
+        targetGuardDone.add(tr.levels[key]);
+      }
+
       function buildTrackSpans(cIdx, tIdx, lv) {
         const tr = curChapters()[cIdx]?.tracks?.[tIdx] || curChapters()[cIdx]?.tracks?.[0];
         if (!tr) return [];
@@ -5336,6 +5479,7 @@
         if (bridgeLang && bridgeLang !== "none" && bridgeLang !== lang && VOICE_PAIRS[bridgeLang]) {
           allowed.add(bridgeLang);
         }
+        guardTrackTargetsBeforeAir(tr, lv);
         const rawSpans = tr.levels?.[lv] || tr.levels?.[0] || [];
         return rawSpans
           .filter((x) => Array.isArray(x) && x.length >= 2 && String(x[1] || "").trim())
@@ -6096,7 +6240,7 @@
         if (subEl) {
           const langName = VOICE_PAIRS[lang]?.label || lang;
           const aiTag = ch?.aiFallbackReason
-            ? "Standard (fallback)"
+            ? "Live Companion"
             : (ch?.isAi || (hasLiveAiConfigured() && !ch?.isScaffold))
               ? "✦ AI Companion"
               : "Live Companion";
@@ -6218,7 +6362,7 @@
           const metaBadge = ch.isSimplerReplay
             ? "Simpler"
             : ch.aiFallbackReason
-              ? "Standard (fallback)"
+              ? "Live"
               : (ch.isAi || (hasLiveAiConfigured() && !ch.isScaffold))
                 ? "✦ Live AI"
                 : "Live";
@@ -7309,16 +7453,23 @@
               prevSpans: mem.prevSpans,
               excludePhrases: mem.excludePhrases,
               recentTopics: mem.recentTopics,
+              holdOnFailure: true,
             });
             if (!playing || token !== activePlayToken) return;
-            list[chIdx] = aiBeat;
-            curCh = aiBeat;
+            if (aiBeat && aiBeat.isAi) {
+              list[chIdx] = aiBeat;
+              curCh = aiBeat;
+            } else {
+              // v48 (defect 5c): Live AI could not upgrade this beat. Keep the beat already queued here
+              // (same language, same scene) instead of swapping in a different standard-path beat.
+              curCh.aiFallbackReason = (aiBeat && aiBeat.aiFallbackReason) || "live-ai-unavailable";
+            }
             renderDeck();
-            if (aiBeat.aiFallbackReason) showTransientStatus(aiBeat.aiFallbackReason, 4500);
           } catch (err) {
             if (!playing || token !== activePlayToken) return;
-            curCh.aiFallbackReason = err?.message || "Live AI unavailable";
-            showTransientStatus(`Standard fallback: ${curCh.aiFallbackReason}`, 4500);
+            // v48 (defect 5b): internal flag only; the current beat (same language, same scene) plays on.
+            console.warn("[live-ai] upgrade failed; playing the current beat", err?.message || err);
+            curCh.aiFallbackReason = "live-ai-unavailable";
             renderDeck();
           }
         }
