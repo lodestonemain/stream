@@ -174,12 +174,14 @@
     const turns = [];
     if (beatNum === 0) {
       turns.push({ lang, say: picked[0] ? `${picked[0].p}.` : "Hola.", pauseAfter: 450 });
-      turns.push({ lang: "en", say: `I just got the kettle going over here on a ${day} ${tod} ${momentClause}.` });
+      // v48 CEO fix (defect 2): live speech from the first word, not "I just got the kettle going over here on a ...".
+      turns.push({ lang: "en", say: `Okay, ${day} ${tod}, and the kettle's going, ${momentClause}.` });
     } else {
-      turns.push({ lang: "en", say: "So yeah, I finally grabbed my keys and stepped outside for a minute." });
+      turns.push({ lang: "en", say: "Okay, keys in hand, and I'm stepping outside for a minute." });
     }
     for (const ch of picked) {
-      turns.push({ lang: "en", say: `I was literally just thinking about ${ch.m}, around here people say:` });
+      // v48 CEO fix (defect 1): no "... around here people say:" fill-in cue before the phrase.
+      turns.push({ lang: "en", say: `Oh, ${ch.m}, right here.` });
       turns.push({ lang, say: `${ch.p}.`, slow: true, pauseAfter: 750 });
     }
     const openThread = "Actually wait, let me walk down to the corner bakery before the line gets long.";

@@ -1202,6 +1202,38 @@
     }
   }
 
+  // v48 CEO fix (defect 2, essay openings): the listener's moment as one short spoken aside appended to a live
+  // in-scene opener ("Okay, Tuesday morning, window seat at the cafe. Oh, and I'm folding laundry."), instead of
+  // the prose clause formatMomentPhrase builds ("on a Tuesday morning with folding laundry underway").
+  // formatMomentPhrase stays as-is for its other callers. First person only; a note carrying second person is
+  // never echoed (the activity line, or nothing, is used instead). Returns "" or " Oh, and ...." (leading space).
+  function spokenMomentTail(world) {
+    const w = world || {};
+    const custom = sanitizeEnglish(toPureAscii(w.customNote || "")).replace(/[.!?]+$/, "").replace(/"/g, "'").trim();
+    const P2 = /\b(you|you're|your|yours|yourself|you've|you'll|you'd)\b/i;
+    if (custom && !P2.test(custom)) {
+      const nonGerundIng = /^(morning|evening|thing|spring|something|nothing|everything|anything|building|meeting|wedding|ceiling|ring|king|wing|string|bring)\b/i;
+      const isGerund = (s) => !nonGerundIng.test(s) && /^[a-z]{2,}ing\b/i.test(s);
+      const isPrep = (s) => /^(at|in|on|by|near|around|outside|inside)\s+/i.test(s);
+      const lc = custom.charAt(0).toLowerCase() + custom.slice(1);
+      if (/^i'?m\s+/i.test(custom)) return ` Oh, and I'm ${custom.replace(/^i'?m\s+/i, "")}.`;
+      if (/^i\s+/i.test(custom)) return ` Oh, and I ${custom.replace(/^i\s+/i, "")}.`;
+      if (isGerund(custom) || isPrep(custom)) return ` Oh, and I'm ${lc}.`;
+      if (/^(coffee shop|cafe|park|gym|office|kitchen|beach|library|airport|subway|train|bus|desk|couch)$/i.test(custom)) return ` Oh, and I'm at the ${lc}.`;
+      return ` Oh, and ${lc}, so there's that.`;
+    }
+    switch (String(w.activity || "auto").toLowerCase()) {
+      case "coffee": return " Oh, and I've got a coffee going.";
+      case "walking": return " Oh, and I'm out on a walk.";
+      case "commuting": return " Oh, and I'm mid-commute.";
+      case "cooking": return " Oh, and I've got something on the stove.";
+      case "working": return " Oh, and I'm sneaking a break from work.";
+      case "winding":
+      case "winding_down": return " Oh, and I'm winding down.";
+      default: return "";
+    }
+  }
+
   const TIME_GREETINGS = {
     "es-AR": { morning: { p: "¡Buen día!", m: "good morning" }, day: { p: "¡Buenas!", m: "hey there" }, evening: { p: "¡Buenas noches!", m: "good evening" } },
     "es-ES": { morning: { p: "¡Buenos días!", m: "good morning" }, day: { p: "¡Hola!", m: "hey there" }, evening: { p: "¡Buenas noches!", m: "good evening" } },
@@ -3360,6 +3392,35 @@
     return fallback;
   }
 
+  // v48 CEO fix (defect 1): a phrase-moment intro ends in a fill-in cue ("... - locals call it:", "... I say:").
+  // Spoken as-is it is a madlib: an English sentence that stops on a blank the target word fills. Drop the cue
+  // clause and keep the scene sentence; if nothing natural is left, say the meaning as plain speech instead.
+  const CUE_TAIL_RX = /\b(call|calls|called|say|says|said|saying|use|uses|ask|asks|describe|describes|word|words|verb|phrase|line|goes|put it|toss|tossed|go-to|pick|hear|heard|react|reacts|known as|is|it's|that's|as|with|open|opens|reply|replies|express|expresses|send|sends|fire|fires|reassure|reassures|phrase)\b/i;
+  const CUE_LEFT_RX = /\b(locals?|folks|people (here|say|call)|call(s|ed)? it|the word|the phrase|the verb|they call|as they say)\b|:\s*$|\?\s*$/i;
+  function uncueIntro(text, gloss) {
+    let t = sanitizeEnglish(String(text || "")).trim();
+    if (/:\s*$/.test(t)) {
+      t = t.replace(/:\s*$/, "");
+      for (let k = 0; k < 4; k++) {
+        const lastPart = t.split(/\s+-\s+|,\s*|\.\s+/).pop() || "";
+        if (!CUE_TAIL_RX.test(lastPart)) break;
+        let at = -1;
+        for (const rx of [/\s+-\s+/g, /,\s*/g, /\.\s+/g, /\s+(?:so|and|which|where|or|because)\s+/g]) {
+          let m; while ((m = rx.exec(t))) if (m.index > at) at = m.index;
+        }
+        if (at <= 0) { t = ""; break; }
+        t = t.slice(0, at);
+      }
+      t = t.trim().replace(/[\s,;-]+$/, "");
+      if (t) t = /[.!?]$/.test(t) ? t : `${t}.`;
+    }
+    if (!t || t.split(/\s+/).length < 4 || CUE_LEFT_RX.test(t)) {
+      const g = sanitizeEnglish(String(gloss || "")).replace(/[.!?]+$/, "").trim();
+      return g ? `Oh, ${g}, right here.` : "";
+    }
+    return t;
+  }
+
   // Zero-mad-lib human intro: uses bespoke per-concept LS_PHRASE_MOMENTS entry first, safe quoted speech fallback second!
   function getHumanIntroLine(extWorld, extMoments, chunk, gloss, kind, idx, vars) {
     if (extMoments && typeof extMoments.getMoment === "function") {
@@ -3537,6 +3598,20 @@
     }
 
     return sanitizeEnglish(line);
+  }
+
+  // v48 CEO fix (defect 2): the concept composer's openings are live speech from the first word ("Mm, Tuesday
+  // morning, and I'm leaning by the kitchen window waiting for the kettle to click off."), not the life-scene prose
+  // pools (interruptOpens / midStreamEntries diary lines). Same scene, same activity, same day/time/moment facts.
+  const SPEECH_OPEN_MARKERS = Object.freeze(["Okay", "Mm", "Right", "Yeah", "Well", "Ooh", "Alright", "Look"]);
+  function composeSpeechOpening(scene, ctx, vars, idx, beat0) {
+    const marker = SPEECH_OPEN_MARKERS[Math.abs(Number(idx) || 0) % SPEECH_OPEN_MARKERS.length];
+    const act = sanitizeEnglish((scene && scene.activity) || "out and about").replace(/[.!?]+$/, "").trim() || "out and about";
+    if (!beat0) return `${marker}, now I'm ${act}.`;
+    const greet = (ctx && ctx.needGreetGloss && ctx.startIdx === 0 && ctx.greetGloss)
+      ? `${String(ctx.greetGloss).charAt(0).toUpperCase()}${String(ctx.greetGloss).slice(1)}! ` : "";
+    const when = [ctx && ctx.day && String(ctx.day).toLowerCase() !== "today" ? ctx.day : "", ctx && ctx.tod].filter(Boolean).join(" ");
+    return `${greet}${marker}, ${when ? `${when}, ` : ""}and I'm ${act}.${(vars && vars.nowMoment) || ""}`;
   }
 
   function composeMidStreamOpening(ext, scene, vars, idx) {
@@ -4022,6 +4097,8 @@
       userMoment: momentClause,
       moment: momentClause,
       momentClause,
+      // v48 CEO fix (defect 2): beat-0 openers are live speech; the listener's moment rides as a spoken aside.
+      nowMoment: spokenMomentTail(world),
       shortMoment,
       customNote: custom,
       activity: sanitizeEnglish(scene.activity || shortMoment),
@@ -4292,7 +4369,8 @@
       // the beat's L2 lines whatever the scene was. Every L2 line here now comes from this scene's own pack.
       if (beatNum === 0) {
         emitTargetOpener();
-        sayEn(fillMeanderTpl("Out here in {area} on a {day} {tod} {userMoment}.", vars));
+        // v48 CEO fix (defect 2): live speech from the first word, not a scene-setting prose clause.
+        sayEn(fillMeanderTpl("Okay, {day} {tod}, and I'm out and about in {area}.{nowMoment}", vars));
       } else {
         // rubric #13: Band 3 continuation beats open in the target language, so a weather change (walking into the
         // rain) or a rerouted promise gets one short English arrival line instead of appearing unannounced.
@@ -4308,8 +4386,17 @@
       if (quotes[0]) sayTg(quotes[0], { pauseAfter: 380 });
       if (flows[2]) sayTg(flows[2], { pauseAfter: 420 });
 
-      // One short wry English companion remark mid-stream
-      sayEn(fillMeanderTpl("Honestly love this exact hour around {area}.", vars));
+      // One short wry English companion remark mid-stream. v48: rotates per beat (stride 1 on the per-session
+      // constant), so consecutive Band-3 beats never repeat the same English sentence.
+      const b3Remarks = [
+        "Honestly love this exact hour around {area}.",
+        "Man, {area} is so good right now.",
+        "I could stay out here all day, honestly.",
+        "Honestly, my favorite kind of moment around {area}.",
+        "Ha, this neighborhood never gets old.",
+        "Mm, nothing to do but soak this in.",
+      ];
+      sayEn(fillMeanderTpl(b3Remarks[(((sessionC + beatNum) % b3Remarks.length) + b3Remarks.length) % b3Remarks.length], vars));
 
       if (flows[3]) sayTg(flows[3], { pauseAfter: 420 });
       if (quotes[1]) sayTg(quotes[1], { pauseAfter: 380 });
@@ -4385,7 +4472,7 @@
           "Right in that moment a little line pops into my head,",
           "Under my breath I basically murmur,",
           "Honestly the exact thought crossing my mind is,",
-          "You know that quiet little thought that goes,",
+          "There's that quiet little thought that goes,",
         ];
         // v47 T4a: callers (index.html fallback + docket mirror) pass sessionSeed = base + beatNum + 11 and
         // rotBase adds beatNum again, so the old rotBase + beatNum index stepped 3 per beat over 6 frames
@@ -4398,12 +4485,14 @@
         sayTg(quotes[1], { inline: true });
         if (qEn) {
           const cleanEn = /^I(?:'|\s|$)/.test(qEn) ? qEn : (qEn.charAt(0).toLowerCase() + qEn.slice(1));
+          // v48 CEO fix (defect 1): the English after a quote is the speaker restating it out loud, never a
+          // translation gloss ("meaning, ...", "kind of like saying, ...", "which is just, ...").
           const qTails = [
             `basically, ${cleanEn}`,
-            `meaning, ${cleanEn}`,
+            `I mean, ${cleanEn}`,
             `like, ${cleanEn}`,
-            `which is just, ${cleanEn}`,
-            `kind of like saying, ${cleanEn}`,
+            `yeah, ${cleanEn}`,
+            `honestly, ${cleanEn}`,
             `pretty much, ${cleanEn}`,
           ];
           sayEn(qTails[Math.abs(rotBase + beatNum * 2) % qTails.length]);
@@ -4664,13 +4753,16 @@
     const nativeFlows = getNativeFlowLines(lang);
 
     // PRIMARY v36 ENGINE: Meandering Code-Switched Stream (ZERO rigid slots, ZERO colon flashcards!)
+    // v48 CEO fix (defect 1, lesson mode): EVERY fallback beat is the passive radio stream, including beats that
+    // arrive with verifiedChunks (the Live-AI fallback). Those used to take the concept-drill composer below
+    // ("locals call it: El mar." / "What's the word for 'the water'?" + answer gaps), which quizzed the listener.
+    // The composer below now runs only when no meander pack exists for the language.
     if (
       extMeander &&
       Array.isArray(extMeander.SCENES) &&
       extMeander.SCENES.length > 0 &&
       extMeander.PACKS &&
-      extMeander.PACKS[lang] &&
-      (isSimpler || !(Array.isArray(c.verifiedChunks) && c.verifiedChunks.length))
+      extMeander.PACKS[lang]
     ) {
       return composeMeanderingTurn({
         c,
@@ -4799,6 +4891,7 @@
       momentClause,
       shortMoment,
       customNote: custom,
+      nowMoment: spokenMomentTail(world),
       activity: sanitizeEnglish((scene && scene.activity) || shortMoment),
       openThread: sanitizeEnglish((narratorState && narratorState.openThread) || ""),
       prevThread: sanitizeEnglish((narratorState && narratorState.openThread) || ""),
@@ -4910,40 +5003,16 @@
         countWord: countWord(activeChunks.length),
       }));
 
-      const simplerLeads = [
-        (g) => `First one from just now, ${g}, way slower:`,
-        (g) => `And the next one I mentioned, ${g}:`,
-        (g) => `Plus that last piece, ${g}, nice and clear:`,
-      ];
-
+      // v48 CEO fix (defect 1): no "First one from just now, X, way slower:" cue, no recall question, no answer
+      // gap, no combo drill. Each phrase is heard slowly in its scene sentence, then its own natural line.
+      void combo;
       for (let i = 0; i < activeChunks.length; i++) {
         const ch = activeChunks[i];
         const g = glosses[i];
-        const kind = classifyGloss(ch, g);
-        sayEn(simplerLeads[i % simplerLeads.length](g));
-        sayTg(soloTarget(lang, ch), { slow: true, pauseAfter: 800 });
-        if (startIdx >= 2 && hasDistinctLine(ch)) {
-          sayEn(`Hear how ${g} sits inside a real local sentence around ${cityProfile.area}:`);
-          sayTg(ensureSentencePunct(lang, ch.line), { pauseAfter: 650 });
-        } else {
-          sayEn(buildFriendHook(ch, rotBase + i, kind, g, baseVars));
-          sayTg(soloTarget(lang, ch), { pauseAfter: 550 });
-        }
-      }
-
-      for (let i = 0; i < activeChunks.length; i++) {
-        const g = glosses[i];
         const cVars = { ...baseVars, gloss: g, meaning: g, bareVerb: g.replace(/^to\s+/i, ""), qClean: g.replace(/\?+$/, "") };
-        sayEn(getHumanRecallLine(extWorld, extMoments, activeChunks[i], g, rotBase + i, cVars));
-        sayTg(soloTarget(lang, activeChunks[i]), { thinkBefore: 1300, pauseAfter: 700 });
-      }
-
-      if (combo) {
-        const cMeaning = combo.m || `${enGloss(combo.a, false)} and ${enGloss(combo.b, false)}`;
-        const cmVars = { ...baseVars, cMeaning, comboMeaning: cMeaning, combo: cMeaning, gA: enGloss(combo.a, false), gB: enGloss(combo.b, false), a: enGloss(combo.a, false), b: enGloss(combo.b, false) };
-        sayEn(renderNarratorTpl(extWorld, pickRotating(comboBridgePool, rotBase), cmVars));
-        sayTg(combo.text, { slow: true, pauseAfter: 750 });
-        sayTg(combo.text, { pauseAfter: 600 });
+        sayEn(uncueIntro(getHumanIntroLine(extWorld, extMoments, ch, g, classifyGloss(ch, g), rotBase + i, cVars), g));
+        sayTg(soloTarget(lang, ch), { slow: true, pauseAfter: 800 });
+        if (startIdx >= 2 && hasDistinctLine(ch)) sayTg(ensureSentencePunct(lang, ch.line), { pauseAfter: 650 });
       }
 
       sayEn(handoff.line);
@@ -4994,11 +5063,11 @@
 
       if (beatNum === 0) {
         emitTargetOpener();
-        sayEn(composeBeat0Opening(extWorld, scene, isInterruptedResume, openCtx, baseVars, rotBase));
+        sayEn(composeSpeechOpening(scene, openCtx, baseVars, rotBase, true));
       } else {
         // ZERO greeting on Beat 1+ — straight into flowing native stream + mid-stream pickup!
         sayTg(f0, { pauseAfter: 500 });
-        sayEn(composeMidStreamOpening(extWorld, scene, baseVars, rotBase));
+        sayEn(composeSpeechOpening(scene, openCtx, baseVars, rotBase, false));
       }
 
       const lines = [];
@@ -5073,10 +5142,10 @@
 
       if (beatNum === 0) {
         emitTargetOpener();
-        sayEn(composeBeat0Opening(extWorld, scene, isInterruptedResume, openCtx, baseVars, rotBase));
+        sayEn(composeSpeechOpening(scene, openCtx, baseVars, rotBase, true));
       } else {
         // ZERO greeting on Beat 1+!
-        sayEn(composeMidStreamOpening(extWorld, scene, baseVars, rotBase));
+        sayEn(composeSpeechOpening(scene, openCtx, baseVars, rotBase, false));
       }
 
       for (let i = 0; i < pool.length; i++) {
@@ -5090,26 +5159,18 @@
           qClean: g.replace(/\?+$/, ""),
         };
         const lineTxt = ensureSentencePunct(lang, hasDistinctLine(ch) ? ch.line : capFirstTarget(lang, ch.p));
-        if (i === 0 && isInterruptedResume) {
-          sayEn(getHumanRecallLine(extWorld, extMoments, ch, g, rotBase, cVars));
-          sayTg(soloTarget(lang, ch), { thinkBefore: 1200, pauseAfter: 600 });
-          if (normKey(lineTxt) !== normKey(ch.p)) sayTg(lineTxt, { pauseAfter: 650 });
-        } else {
-          sayEn(renderNarratorTpl(extWorld, pickRotating(b2BridgePool, rotBase + i), cVars));
-          sayTg(soloTarget(lang, ch), { pauseAfter: 450 });
-          if (normKey(lineTxt) !== normKey(ch.p)) sayTg(lineTxt, { pauseAfter: 650 });
-        }
+        // v48 CEO fix (defect 1): no recall question / answer gap on resume, no "Listen how '{gloss}' drops
+        // right in:" cue. Scene sentence, the phrase, then its natural line.
+        void b2BridgePool;
+        sayEn(uncueIntro(getHumanIntroLine(extWorld, extMoments, ch, g, classifyGloss(ch, g), rotBase + i, cVars), g));
+        sayTg(soloTarget(lang, ch), { pauseAfter: 450 });
+        if (normKey(lineTxt) !== normKey(ch.p)) sayTg(lineTxt, { pauseAfter: 650 });
         if (i === 1) sayTg(f0, { pauseAfter: 600 });
         if (i === pool.length - 1) sayTg(f1, { pauseAfter: 600 });
       }
 
-      // Natural mid-story recall + flowing native thought
+      // Flowing native thought (v48: the recall question + answer gap that used to lead it is gone)
       if (pool.length >= 2) {
-        const g0 = glosses[0];
-        const rVars = { ...baseVars, gloss: g0, meaning: g0, bareVerb: g0.replace(/^to\s+/i, ""), qClean: g0.replace(/\?+$/, "") };
-        sayEn(getHumanRecallLine(extWorld, extMoments, pool[0], g0, rotBase + 3, rVars));
-        sayTg(soloTarget(lang, pool[0]), { thinkBefore: 1200, pauseAfter: 600 });
-        sayTg(ensureSentencePunct(lang, hasDistinctLine(pool[0]) ? pool[0].line : f2), { pauseAfter: 600 });
         sayTg(f2, { pauseAfter: 550 });
         sayTg(f3, { pauseAfter: 550 });
       }
@@ -5178,9 +5239,9 @@
       // Opening turn: Target-first + interrupted life moment on Beat 0; ZERO greeting mid-stream pickup on Beat 1+!
       if (beatNum === 0) {
         emitTargetOpener();
-        sayEn(composeBeat0Opening(extWorld, scene, isInterruptedResume, openCtx, baseVars, rotBase));
+        sayEn(composeSpeechOpening(scene, openCtx, baseVars, rotBase, true));
       } else {
-        sayEn(composeMidStreamOpening(extWorld, scene, baseVars, rotBase));
+        sayEn(composeSpeechOpening(scene, openCtx, baseVars, rotBase, false));
       }
 
       if (isBand1) {
@@ -5214,51 +5275,13 @@
             qClean: g.replace(/\?+$/, ""),
           };
           const lineTxt = hasDistinctLine(ch) ? ensureSentencePunct(lang, ch.line) : "";
-          if (i === 0 && isInterruptedResume) {
-            sayEn(getHumanRecallLine(extWorld, extMoments, ch, g, rotBase, cVars));
-            sayTg(soloTarget(lang, ch), { thinkBefore: 1200, pauseAfter: 650 });
-            if (lineTxt) sayTg(lineTxt, { pauseAfter: 650 });
-          } else {
-            sayEn(getHumanIntroLine(extWorld, extMoments, ch, g, kind, rotBase + i, cVars));
-            sayTg(soloTarget(lang, ch), { slow: true, pauseAfter: 750 });
-            if (lineTxt) sayTg(lineTxt, { pauseAfter: 650 });
-          }
+          // v48 CEO fix (defect 1): no recall question / answer gap, no combo quiz ("Try saying '...' in one
+          // breath:"), no "Hear it all together" drill. Scene sentence (cue clause dropped), phrase, its line.
+          sayEn(uncueIntro(getHumanIntroLine(extWorld, extMoments, ch, g, kind, rotBase + i, cVars), g));
+          sayTg(soloTarget(lang, ch), { slow: true, pauseAfter: 750 });
+          if (lineTxt) sayTg(lineTxt, { pauseAfter: 650 });
         }
-
-        // Natural bespoke recall moments (100% grammatically airtight per phrase!)
-        for (let rIdx = 0; rIdx < picked.length; rIdx++) {
-          const g = glosses[rIdx];
-          const rVars = { ...baseVars, gloss: g, meaning: g, bareVerb: g.replace(/^to\s+/i, ""), qClean: g.replace(/\?+$/, "") };
-          sayEn(getHumanRecallLine(extWorld, extMoments, picked[rIdx], g, rotBase + rIdx + 1, rVars));
-          sayTg(soloTarget(lang, picked[rIdx]), { thinkBefore: 1200, pauseAfter: 650 });
-        }
-
-        // Real-life natural combo assembly (up to 2 verified natural combos — ZERO flashcard word lists!)
-        const activeCombos = [combo, combo2].filter(Boolean);
-        for (let ci = 0; ci < activeCombos.length; ci++) {
-          const cb = activeCombos[ci];
-          const cMeaning = cb.m || `${enGloss(cb.a, false)} and ${enGloss(cb.b, false)}`;
-          const cmVars = { ...baseVars, cMeaning, comboMeaning: cMeaning, combo: cMeaning, gA: enGloss(cb.a, false), gB: enGloss(cb.b, false), a: enGloss(cb.a, false), b: enGloss(cb.b, false) };
-          sayEn(renderNarratorTpl(extWorld, pickRotating(b1ComboCues, rotBase + ci * 2), cmVars));
-          sayTg(cb.text, { thinkBefore: 1300, pauseAfter: 700 });
-          const reactRaw = renderNarratorTpl(extWorld, pickRotating(b1ComboReacts, rotBase + ci * 2), cmVars);
-          sayEn(ensureNonEchoLength(reactRaw, "catch it at real talking speed."));
-          sayTg(cb.text, { pauseAfter: 600 });
-        }
-
-        // Natural voice-note moment on Beat 0 when combo exists (100% explained!)
-        if (beatNum === 0 && combo) {
-          const realExchange = isCjk(lang) ? `${greet.p}${combo.text}` : `${greet.p} ${combo.text}`;
-          if (isExplainedOnly(realExchange, allowedStrict)) {
-            const greetMoments = [
-              "Hear it all together like a real voice note:",
-              "Now hear the whole thing in one natural breath:",
-              "Put the greeting right in front like a real text:",
-            ];
-            sayEn(renderNarratorTpl(extWorld, pickRotating(greetMoments, rotBase), baseVars));
-            sayTg(realExchange, { pauseAfter: 650 });
-          }
-        }
+        void b1ComboCues; void b1ComboReacts; void combo2;
 
         sayEn(handoff.line);
       } else {
@@ -5274,52 +5297,13 @@
             bareVerb: g.replace(/^to\s+/i, ""),
             qClean: g.replace(/\?+$/, ""),
           };
-          if (i === 0 && isInterruptedResume) {
-            sayEn(getHumanRecallLine(extWorld, extMoments, ch, g, rotBase, cVars));
-            sayTg(soloTarget(lang, ch), { thinkBefore: 1200, pauseAfter: 650 });
-            const ackRaw = renderNarratorTpl(extWorld, pickRotating(resumeAckPool, rotBase), cVars);
-            sayEn(ensureNonEchoLength(ackRaw, "let me toss it out one more time before I tell you what happened next."));
-            sayTg(soloTarget(lang, ch), { pauseAfter: 550 });
-          } else {
-            sayEn(getHumanIntroLine(extWorld, extMoments, ch, g, kind, rotBase + i, cVars));
-            sayTg(soloTarget(lang, ch), { slow: true, pauseAfter: 750 });
-            sayEn(buildFriendHook(ch, rotBase + i, kind, g, baseVars));
-            sayTg(soloTarget(lang, ch), { pauseAfter: 550 });
-          }
+          // v48 CEO fix (defect 1): no recall question / answer gap, no "word" hook, no combo quiz, no
+          // "Catch those once more" drill. Scene sentence (cue clause dropped), then the phrase, heard once.
+          void kind;
+          sayEn(uncueIntro(getHumanIntroLine(extWorld, extMoments, ch, g, kind, rotBase + i, cVars), g));
+          sayTg(soloTarget(lang, ch), { slow: true, pauseAfter: 750 });
         }
-
-        // Casual mid-story recall breath + natural friend combo assembly!
-        if (combo) {
-          const cMeaning = combo.m || `${enGloss(combo.a, false)} and ${enGloss(combo.b, false)}`;
-          const cmVars = { ...baseVars, cMeaning, comboMeaning: cMeaning, combo: cMeaning, gA: enGloss(combo.a, false), gB: enGloss(combo.b, false), a: enGloss(combo.a, false), b: enGloss(combo.b, false) };
-
-          for (let rIdx = 0; rIdx < picked.length; rIdx++) {
-            const g = glosses[rIdx];
-            const rVars = { ...baseVars, gloss: g, meaning: g, bareVerb: g.replace(/^to\s+/i, ""), qClean: g.replace(/\?+$/, "") };
-            sayEn(getHumanRecallLine(extWorld, extMoments, picked[rIdx], g, rotBase + rIdx + 2, rVars));
-            sayTg(soloTarget(lang, picked[rIdx]), { thinkBefore: 1250, pauseAfter: 650 });
-          }
-          sayEn(renderNarratorTpl(extWorld, pickRotating(comboBridgePool, rotBase), cmVars));
-          sayTg(combo.text, { thinkBefore: 1350, pauseAfter: 700 });
-          const reactRaw = renderNarratorTpl(extWorld, pickRotating(comboReactPool, rotBase), cmVars);
-          sayEn(ensureNonEchoLength(reactRaw, "hear it one more time just like people drop it around here."));
-          sayTg(combo.text, { pauseAfter: 650 });
-        } else {
-          for (let i = 0; i < picked.length; i++) {
-            const g = glosses[i];
-            const rVars = { ...baseVars, gloss: g, meaning: g, bareVerb: g.replace(/^to\s+/i, ""), qClean: g.replace(/\?+$/, "") };
-            sayEn(getHumanRecallLine(extWorld, extMoments, picked[i], g, rotBase + i + 1, rVars));
-            sayTg(soloTarget(lang, picked[i]), { thinkBefore: 1250, pauseAfter: 650 });
-          }
-          const wrapPass = [
-            "Hear how naturally those sound at normal talking speed:",
-            "Catch those once more like you'd hear on a walk around {area}:",
-          ];
-          sayEn(renderNarratorTpl(extWorld, pickRotating(wrapPass, rotBase), baseVars));
-          for (let i = 0; i < picked.length; i++) {
-            sayTg(soloTarget(lang, picked[i]), { pauseAfter: 550 });
-          }
-        }
+        void combo; void comboBridgePool; void comboReactPool; void resumeAckPool;
 
         // Open-ended life-stream handoff (ZERO weird endings!)
         sayEn(handoff.line);

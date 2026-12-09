@@ -97,16 +97,16 @@
       "Honestly, mornings like this make me forget whatever rush I thought I was in."
     ],
     "beat0Opens": [
-      "I'm tucked into a tiny stool by the glass at {coffeeSpot} in {area} right now, and honestly I didn't even notice how fast {day} {tod} is moving {userMoment}.",
-      "Right now I'm hanging out near the window at {coffeeSpot} here in {city}, just taking a slow breath on a {day} {tod} {userMoment}."
+      "Okay, {day} {tod}, tiny stool by the glass at {coffeeSpot}.{nowMoment}",
+      "Mm, {day} {tod}, window seat at {coffeeSpot}, and the coffee smell in here is unreal.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still sitting right here by the window at {coffeeSpot} in {area}, barely moved an inch since we paused.",
-      "Back at my little corner spot in {coffeeSpot}, still nursing my caffeine habit here in {city}."
+      "Right, still by the window at {coffeeSpot}, haven't moved an inch.",
+      "Yep, same corner seat at {coffeeSpot}, same coffee, zero plans to leave."
     ],
     "continueOpens": [
-      "So yeah, I finally ducked inside {coffeeSpot} here in {area} and grabbed the little seat right next to the glass.",
-      "Anyway, I wandered into {coffeeSpot} and claimed my usual corner by the front window."
+      "Yeah, I'm in, and the little seat right next to the glass is free.",
+      "Ha, my usual corner by the front window is open, so it's mine now."
     ],
     "arcA": [
       [
@@ -152,8 +152,8 @@
         },
         {
           "bonus": "to_nod",
-          "intro": "Oh, by the way, to nod is",
-          "outro": ", such a handy little word, I always liked that one."
+          "intro": "Oh, and by the way, I love how people here just nod,",
+          "outro": ", no words needed."
         },
         {
           "en": "Anyway, she gives that little nod and"
@@ -349,16 +349,16 @@
       "Alright, I'm still a tiny bit sleepy, so grabbing my keys and walking out for real breakfast sounds way smarter."
     ],
     "beat0Opens": [
-      "I literally just shuffled barefoot into the kitchen here in {area}, half awake on a {day} {tod} {userMoment}.",
-      "Just got up over here in {city} — standing by the counter trying to boot my brain up on a {day} {tod} {userMoment}."
+      "Well, {day} {tod}, I'm barefoot in the kitchen and my brain is still booting up.{nowMoment}",
+      "Mm, {day} {tod}, and I'm standing at the counter, barely awake.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still lingering in the kitchen here in {area}, debating whether I have the energy to pour a second mug.",
-      "Barely made it two steps past the kitchen counter in {city} since we paused."
+      "Alright, still in the kitchen, debating a second mug.",
+      "Yep, still two steps from the counter, mug in hand."
     ],
     "continueOpens": [
-      "So I wandered back into the kitchen here in {area} while the apartment is still dead quiet.",
-      "Anyway, I'm standing by the counter in {area} watching the morning light creep across the tiles."
+      "Okay, back in the kitchen, and the apartment is dead quiet.",
+      "Mm, I'm at the counter, and the light is creeping across the tiles."
     ],
     "arcA": [
       [
@@ -384,8 +384,8 @@
         },
         {
           "bonus": "to_boil",
-          "intro": "oh, to boil is",
-          "outro": "by the way, and it always comes up in the morning."
+          "intro": "oh, by the way, I just need the water to boil,",
+          "outro": ", that's all I'm asking for right now."
         },
         {
           "en": "I swing open"
@@ -570,16 +570,16 @@
       "Walking back with warm bread in your hand is genuinely one of the best tiny joys of living here."
     ],
     "beat0Opens": [
-      "So I'm halfway down the block in {area}, following my nose straight toward {bakery} on a {day} {tod} {userMoment}.",
-      "I just stepped outside in {city} because the smell coming out of {bakery} on a {day} {tod} is honestly unfair {userMoment}."
+      "Mm, {day} {tod}, and {bakery} smells unreal from here.{nowMoment}",
+      "Oh wow, {day} {tod}, and I'm following my nose straight down the block.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still standing right outside {bakery} in {area}, pretending I'm only going to buy one thing.",
-      "Just stepped out of {bakery} in {city} with a warm bag in my hand."
+      "Yep, still outside {bakery}, pretending I'm only buying one thing.",
+      "Ha, I'm out of {bakery} with a warm bag in my hand."
     ],
     "continueOpens": [
-      "So I made it out the door and walked down toward {bakery} here in {area}, and yeah, zero regrets.",
-      "Anyway, I'm cutting down the sidewalk toward {bakery} right now and the light hitting {streetVibe} looks so good."
+      "Well, I'm out the door and heading toward {bakery}, zero regrets.",
+      "Oh, the light on {streetVibe} looks so good right now."
     ],
     "arcA": [
       [
@@ -596,7 +596,7 @@
           "w": "the_sidewalk"
         },
         {
-          "en": ", the sidewalk. You literally can't walk past {bakery} in {area} right when they pull"
+          "en": ", the sidewalk. Nobody can walk past {bakery} in {area} right when they pull"
         },
         {
           "w": "fresh_bread"
@@ -617,8 +617,8 @@
         },
         {
           "bonus": "crunchy",
-          "intro": "Oh, crunchy is",
-          "outro": "by the way, one of those words that actually sounds like what it means."
+          "intro": "Oh, and by the way, everything in that case looks so crunchy,",
+          "outro": ", like it would shatter on the first bite."
         }
       ],
       [
@@ -797,16 +797,16 @@
       "My arm is getting a workout because the bag is genuinely heavy, which means I'm definitely cooking real food tonight."
     ],
     "beat0Opens": [
-      "I'm weaving between the produce crates here in {area} on a {day} {tod} {userMoment}, trying not to buy three times more than I can carry.",
-      "I just wandered into the corner market in {city} for literally two ingredients on a {day} {tod} {userMoment}, and somehow my basket is already overflowing."
+      "Ooh, {day} {tod}, I'm between the produce crates, trying not to buy too much.{nowMoment}",
+      "Ugh, {day} {tod}, I'm here for two ingredients and my basket is already overflowing.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still wandering between the fruit stalls here in {area}, trying to remember the one thing I actually came for.",
-      "Just paid at the produce counter in {area}, and my tote bag weighs about twice as much as planned."
+      "Look, still between the fruit stalls, trying to remember what I came for.",
+      "Oof, my tote bag weighs about twice what I planned."
     ],
     "continueOpens": [
-      "So I swung by the neighborhood produce stalls here in {area} and immediately got sidetracked by the fruit crates.",
-      "Anyway, I'm standing among the wooden crates in {area} right now, and everything smells like summer herbs and citrus."
+      "Mm, I'm at the produce stalls, and the fruit crates already have me sidetracked.",
+      "Mm, everything here smells like herbs and citrus."
     ],
     "arcA": [
       [
@@ -817,7 +817,7 @@
           "w": "a_bag"
         },
         {
-          "en": ", a big cloth bag, down to {market} swearing I was only grabbing two things. Spoiler alert, that plan never survives once you spot the crates of"
+          "en": ", a big cloth bag, down to {market} swearing I was only grabbing two things. Spoiler alert, that plan never survives once I spot the crates of"
         },
         {
           "w": "tomatoes"
@@ -838,8 +838,8 @@
         },
         {
           "bonus": "ripe",
-          "intro": "Oh, ripe is",
-          "outro": "by the way, and it's definitely the word to listen for around the fruit stalls."
+          "intro": "Oh, by the way, they're perfectly ripe,",
+          "outro": ", ready to eat today."
         },
         {
           "en": "Before I can even decide,"
@@ -859,7 +859,7 @@
       ],
       [
         {
-          "en": "Of course it's ridiculous, sweet enough that you immediately forget your original list. Two minutes later I'm tossing in fresh herbs and crusty bread like I'm hosting a whole feast later."
+          "en": "Of course it's ridiculous, sweet enough that I immediately forget my original list. Two minutes later I'm tossing in fresh herbs and crusty bread like I'm hosting a whole feast later."
         }
       ]
     ],
@@ -1033,16 +1033,16 @@
       "Five minutes out here in the open air genuinely resets my whole brain."
     ],
     "beat0Opens": [
-      "I just grabbed a sunny wooden seat over at {park} in {area} on a {day} {tod} {userMoment}, because staying inside felt practically illegal.",
-      "I'm sitting under the branches at {park} here in {city}, soaking up a bit of {day} {tod} air {userMoment}."
+      "Right, {day} {tod}, sunny bench at {park}, because staying inside felt illegal.{nowMoment}",
+      "Ah, {day} {tod} under the branches at {park}, and the air is so good.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still sitting on this same bench at {park} in {area}, watching the light shift through the branches.",
-      "Barely moved from {park} since we paused — honestly it's way too nice out here to rush."
+      "Yeah, same bench at {park}, watching the light shift through the branches.",
+      "Yep, still at {park}, it's way too nice out here to rush."
     ],
     "continueOpens": [
-      "So I wandered over to {park} here in {area} and snagged an empty spot right under the branches.",
-      "Anyway, I found a quiet corner at {park} and sat down for a minute while {weatherQuirk} drifts through."
+      "Ooh, I'm at {park}, and there's an empty spot right under the branches.",
+      "Ah, a quiet corner at {park}, and I'm sitting down for a minute."
     ],
     "arcA": [
       [
@@ -1074,8 +1074,8 @@
         },
         {
           "bonus": "to_rustle",
-          "intro": "Oh, to rustle like leaves is",
-          "outro": "by the way, and it's kind of a calming one."
+          "intro": "Oh, by the way, I love hearing the leaves rustle,",
+          "outro": ", it's such a calming sound."
         },
         {
           "en": "Meanwhile"
@@ -1256,16 +1256,16 @@
       "It's so quiet in here that you can hear every single raindrop hitting the front glass."
     ],
     "beat0Opens": [
-      "I just ducked inside this tiny secondhand bookstore near {area} on a {day} {tod} {userMoment}, mostly because the sky looked suspicious.",
-      "Right now I'm tucked between two tall wooden aisles in a little bookshop here in {city} on a {day} {tod} {userMoment}."
+      "Alright, {day} {tod}, I'm hiding in a tiny secondhand bookstore because the sky looks suspicious.{nowMoment}",
+      "Shh, {day} {tod}, and I'm tucked between two tall aisles in a little bookshop.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still hiding out in this little bookstore in {area}, somehow ended up holding three paperbacks I didn't plan on.",
-      "Still wandering the back aisle of this bookshop in {city} while the street outside slows down."
+      "Okay, still in the bookstore, and somehow I'm holding three paperbacks.",
+      "Yep, still in the back aisle of this bookshop while the street outside slows down."
     ],
     "continueOpens": [
-      "Of course the sky opened up on the way, so I pushed open the wooden door of this little bookshop in {area}, and immediately the city noise dropped to a whisper.",
-      "A few raindrops turned into real rain on the way, so I slipped into the corner bookstore here in {area} to browse for five minutes."
+      "Right, I'm inside the little bookshop now, and the city noise just dropped to a whisper.",
+      "Phew, real rain out there, so I'm in the corner bookstore for five minutes."
     ],
     "arcA": [
       [
@@ -1276,13 +1276,13 @@
           "w": "the_rain"
         },
         {
-          "en": ", the rain, and immediately forgot why I was even hurrying. You know that cozy paper smell of"
+          "en": ", the rain, and immediately forgot why I was even hurrying. I love that cozy paper smell of"
         },
         {
           "w": "old_books"
         },
         {
-          "en": ", thousands of old books, the second the door clicks shut behind you?"
+          "en": ", thousands of old books, the second the door clicks shut behind me."
         }
       ],
       [
@@ -1297,8 +1297,8 @@
         },
         {
           "bonus": "to_browse",
-          "intro": "To browse around aimlessly is",
-          "outro": "by the way, and it's honestly one of my favorite ways to kill an hour."
+          "intro": "Honestly, by the way, I could just browse,",
+          "outro": ", for an hour and never buy a thing."
         },
         {
           "en": "I pull down"
@@ -1486,16 +1486,16 @@
       "I tuck my headphones in, stand up near the doors, and wait for my stop."
     ],
     "beat0Opens": [
-      "I'm riding across {city} right now on a {day} {tod} {userMoment}, staring out the glass as the blocks blur past.",
-      "I just hopped on transit heading back toward {area} on a {day} {tod} {userMoment}, snagging the exact window spot I wanted."
+      "Yep, {day} {tod}, riding across town, staring out the glass as the blocks blur past.{nowMoment}",
+      "Ha, {day} {tod}, and I'm on the train with the exact window spot I wanted.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still rolling along across {city}, only a couple stops away from {area} now.",
-      "Still parked by the window watching {city} slide past since we paused."
+      "Well, still rolling, only a couple stops from {area} now.",
+      "Yep, still by the window, watching the city slide past."
     ],
     "continueOpens": [
-      "So I made it onto the ride heading across {city} just before the doors closed, and actually scored a seat.",
-      "Anyway, I'm gliding across town right now watching the neighborhoods change outside the glass."
+      "Alright, I'm on, and the car is packed.",
+      "Look, gliding across town, and the neighborhoods keep changing outside the glass."
     ],
     "arcA": [
       [
@@ -1533,8 +1533,8 @@
         },
         {
           "bonus": "to_sway",
-          "intro": "Oh, to sway like a train car is",
-          "outro": "by the way, and it's weirdly hypnotizing when I'm tired."
+          "intro": "Oh, by the way, I love the way the car starts to sway,",
+          "outro": ", it's weirdly hypnotizing when I'm tired."
         },
         {
           "en": "Across the aisle someone is half-asleep leaning on"
@@ -1699,16 +1699,16 @@
       "Two more blocks to my building, and honestly twilight in this city never gets old."
     ],
     "beat0Opens": [
-      "I'm walking home through {area} right now as the sky shifts colors on a {day} {tod} {userMoment}.",
-      "I'm taking the long scenic loop back through {city} on a {day} {tod} {userMoment}, just as the evening settles over the rooftops."
+      "Look, {day} {tod}, I'm walking home and the sky is changing colors.{nowMoment}",
+      "Oh, {day} {tod}, and I'm taking the long way home while the light settles over the rooftops.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still wandering the last couple blocks home in {area} — the streetlights just came on.",
-      "Just turned onto my quiet side street in {city}, night air feels way better now."
+      "Mm, last couple blocks home, and the streetlights just came on.",
+      "Mm, my quiet side street, and the air feels so much better now."
     ],
     "continueOpens": [
-      "So I started walking back through {area} right as the light dropped behind the rooftops.",
-      "Anyway, I'm strolling back down the block under {streetVibe} while the whole neighborhood shifts into evening mode."
+      "Yep, I'm heading back through {area} as the light drops behind the rooftops.",
+      "Ah, I'm strolling under {streetVibe}, and the whole block is slowing down."
     ],
     "arcA": [
       [
@@ -1740,8 +1740,8 @@
         },
         {
           "bonus": "twilight",
-          "intro": "That exact blue-gold hour of twilight is",
-          "outro": "by the way, and it's easily the best twenty minutes of the whole day."
+          "intro": "Oh, by the way, this blue-gold twilight,",
+          "outro": ", is easily the best twenty minutes of the whole day."
         },
         {
           "en": "Down on the corner"
@@ -1793,7 +1793,7 @@
           "raw": true
         },
         {
-          "en": "gets just crisp enough to make you walk a touch faster."
+          "en": "gets just crisp enough to make me walk a touch faster."
         }
       ],
       [
@@ -1918,16 +1918,16 @@
       "I pull a big bowl down from the shelf, pile in the warm food, and carry it toward the table."
     ],
     "beat0Opens": [
-      "I just turned the stove on in my kitchen here in {area} on a {day} {tod} {userMoment}, throwing together {eveningFood} instead of overthinking dinner.",
-      "Right now I'm chopping things up by the stove in {city} on a {day} {tod} {userMoment}, olive oil already warming in the skillet."
+      "Yeah, {day} {tod}, stove's on and I'm throwing together {eveningFood}.{nowMoment}",
+      "Mm, {day} {tod}, I'm chopping by the stove and the oil is already warming.{nowMoment}"
     ],
     "resumeOpens": [
-      "Dinner is finally simmering away here in {area}, and the whole kitchen smells ten times better than ten minutes ago.",
-      "Just pulled the pan off the stove here in {city} — perfect timing."
+      "Ooh, dinner's simmering, and the kitchen smells ten times better.",
+      "Ha, pan's off the stove, perfect timing."
     ],
     "continueOpens": [
-      "So I dropped my bag, washed my hands, and got the stove going here in {area} for a lazy homemade dinner.",
-      "Anyway, I'm standing at the cutting board in {area} with a pan heating up and zero regrets about staying in."
+      "Look, bag down, hands washed, and the stove is going.",
+      "Okay, I'm at the cutting board with a pan heating up, zero regrets about staying in."
     ],
     "arcA": [
       [
@@ -1965,8 +1965,8 @@
         },
         {
           "bonus": "to_simmer",
-          "intro": "Oh, to simmer slowly is",
-          "outro": "by the way, and it makes even a ten-minute dinner feel cozy."
+          "intro": "Oh, by the way, now it just has to simmer,",
+          "outro": ", and even a ten-minute dinner feels cozy."
         }
       ],
       [
@@ -2150,16 +2150,16 @@
       "Honestly I don't even mind waiting when the street out here is this good for people-watching."
     ],
     "beat0Opens": [
-      "I'm sitting outside at a tiny corner spot in {area} on a {day} {tod} {userMoment}, holding down a table for a friend who is always ten minutes behind.",
-      "So I'm people-watching from a corner sidewalk seat here in {city} on a {day} {tod} {userMoment}."
+      "Okay, {day} {tod}, I'm holding a corner table for a friend who's always late.{nowMoment}",
+      "Ha, {day} {tod}, and I'm people-watching from a corner sidewalk seat.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still holding down our corner table here in {area} — my friend swears they're turning the corner any second.",
-      "Still lounging at the sidewalk table in {city}, somehow half the olives are already gone."
+      "Right, still holding our corner table, and my friend swears they're almost here.",
+      "Yep, still at the sidewalk table, and half the olives are gone."
     ],
     "continueOpens": [
-      "So I snagged an open sidewalk table on the corner here in {area} before the crowd showed up.",
-      "Anyway, I settled into a little corner chair outside in {area} waiting for my friend to wander over."
+      "Yeah, I'm at an open sidewalk table on the corner, right before the crowd.",
+      "Well, little corner chair outside, waiting for my friend to wander over."
     ],
     "arcA": [
       [
@@ -2203,8 +2203,8 @@
         },
         {
           "bonus": "to_toast",
-          "intro": "Oh, to clink glasses or toast is",
-          "outro": "by the way, and I'm definitely using that in about five minutes."
+          "intro": "Oh, by the way, the second my friend shows up, we toast,",
+          "outro": ", glasses up, no question."
         }
       ],
       [
@@ -2376,16 +2376,16 @@
       "Moments like this make me want to linger out here for five extra minutes before heading inside."
     ],
     "beat0Opens": [
-      "I just cracked the glass door and stepped out onto the balcony here in {area} on a {day} {tod} {userMoment}, listening to {city} wind down.",
-      "I'm leaning on the railing overlooking the street in {city} on a {day} {tod} {userMoment}."
+      "Well, {day} {tod}, I'm out on the balcony, just listening to the street wind down.{nowMoment}",
+      "Mm, {day} {tod}, leaning on the railing over the street.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still leaning out by the railing here in {area} — the street below barely has a car going by now.",
-      "Still soaking up the night breeze over {city} since we left off."
+      "Alright, still out by the railing, and barely a car going by now.",
+      "Mm, still out here in the breeze, not going in yet."
     ],
     "continueOpens": [
-      "So I stepped out onto the little balcony here in {area}, and the whole block feels like it exhaled.",
-      "Anyway, I pushed the window wide open here in {area} to let {weatherQuirk} drift inside."
+      "Okay, I'm out on the balcony, and the whole block feels like it exhaled.",
+      "Ah, window wide open, and the air drifting in is perfect."
     ],
     "arcA": [
       [
@@ -2417,8 +2417,8 @@
         },
         {
           "bonus": "to_linger",
-          "intro": "Oh, to linger a little longer is",
-          "outro": "by the way, and it's literally what I'm doing right now."
+          "intro": "Oh, by the way, I think I'll linger a little longer,",
+          "outro": ", the street is too nice to leave."
         }
       ],
       [
@@ -2608,16 +2608,16 @@
       "Whatever is on the list for tomorrow can wait until the morning light shows up."
     ],
     "beat0Opens": [
-      "Up late again — I'm just steeping a mug of herbal tea in my kitchen in {area} on a {day} {tod} {userMoment}.",
-      "I just sank onto the couch with a steaming mug here in {city} on a {day} {tod} {userMoment}, letting the whole day catch up."
+      "Mm, {day} {tod}, and I'm steeping a mug of herbal tea in the kitchen.{nowMoment}",
+      "Mm, {day} {tod}, I'm on the couch with a steaming mug, letting the day catch up.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still curled up on the couch here in {area} — my tea finally cooled down enough to actually drink.",
-      "Still hanging out with my mug in {city} while the street outside is totally quiet."
+      "Yep, still curled up on the couch, and the tea is finally cool enough to drink.",
+      "Mm, still with my mug, and the street outside is totally quiet."
     ],
     "continueOpens": [
-      "So I boiled water one last time here in {area} and carried a hot mug over to the living room.",
-      "Anyway, lights are turned down low now and I'm officially claiming the couch for the rest of the night."
+      "Well, one last kettle, and I'm carrying a hot mug to the living room.",
+      "Ooh, lights low, and I'm claiming the couch for the rest of the night."
     ],
     "arcA": [
       [
@@ -2673,8 +2673,8 @@
         },
         {
           "bonus": "to_unwind",
-          "intro": "To unwind or switch off is",
-          "outro": "by the way, and it's a bit of a higher-level one, but it feels good just saying it."
+          "intro": "Oh, by the way, this is exactly how I unwind,",
+          "outro": ", mug, couch, quiet."
         },
         {
           "en": "I pull"
@@ -2853,16 +2853,16 @@
       "Honestly I might actually look up train tickets out of town once I finish my day here."
     ],
     "beat0Opens": [
-      "Funny enough, I'm staring at a faded beach postcard on my wall here in {area} on a {day} {tod} {userMoment}, completely daydreaming about skipping town.",
-      "My brain is wandering way outside {city} on a {day} {tod} {userMoment}, plotting a spontaneous trip to the water."
+      "Ooh, {day} {tod}, I'm staring at a faded beach postcard on my wall, totally daydreaming.{nowMoment}",
+      "Ugh, {day} {tod}, and my brain is already at the water, plotting a trip.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still mentally halfway to the ocean from my apartment in {area} — definitely need a change of scenery soon.",
-      "Still daydreaming about salt air and sand over here in {city} since we paused."
+      "Look, still mentally halfway to the ocean, I need a change of scenery soon.",
+      "Mm, still daydreaming about salt air and sand."
     ],
     "continueOpens": [
-      "So my brain completely drifted off for a second, imagining taking a weekend out near the water.",
-      "Okay, my mind just wandered off to the coast, and now I'm in total daydream mode."
+      "Mm, my brain just drifted off, I'm picturing a weekend out by the water.",
+      "Right, my mind is at the coast now, total daydream mode."
     ],
     "arcA": [
       [
@@ -2879,13 +2879,13 @@
           "w": "the_coast"
         },
         {
-          "en": ". You know that exact second when you smell"
+          "en": ". I love that exact second when I smell"
         },
         {
           "w": "salt_air"
         },
         {
-          "en": ", salty ocean air, before you even spot"
+          "en": ", salty ocean air, before I even spot"
         },
         {
           "w": "the_sea"
@@ -2912,8 +2912,8 @@
         },
         {
           "bonus": "the_tide",
-          "intro": "Oh, the tide is",
-          "outro": "by the way, and I love having that one tucked away for beach days."
+          "intro": "Oh, by the way, I can almost hear the tide,",
+          "outro": ", coming in nice and slow."
         }
       ],
       [
@@ -3085,16 +3085,16 @@
       "Stepping back out into the cool night air with cold water and chocolate feels like a tiny victory."
     ],
     "beat0Opens": [
-      "I just popped into the bright little corner shop down the block in {area} on a {day} {tod} {userMoment}, chasing a totally random snack craving.",
-      "Right now I'm standing in front of the glowing drink cooler at the little shop near {area} on a {day} {tod} {userMoment}."
+      "Right, {day} {tod}, I'm in the bright little corner shop with a random snack craving.{nowMoment}",
+      "Hmm, {day} {tod}, and I'm standing in front of the glowing drink cooler.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still pacing the tiny snack aisle here in {area}, way too indecisive over chocolate bars.",
-      "Just stepped out of the corner shop in {city} with cold water and chocolate in hand."
+      "Yeah, still pacing the snack aisle, way too indecisive over chocolate bars.",
+      "Ha, out of the shop with cold water and chocolate in hand."
     ],
     "continueOpens": [
-      "So I ducked into the bright little corner shop downstairs in {area} for two minutes before heading up.",
-      "Anyway, I pushed into the neighborhood shop on the corner because I suddenly wanted something cold and fizzy."
+      "Ooh, two minutes in the corner shop downstairs, then I'm heading up.",
+      "Alright, corner shop, because I suddenly need something cold and fizzy."
     ],
     "arcA": [
       [
@@ -3109,8 +3109,8 @@
         },
         {
           "bonus": "a_craving",
-          "intro": "I just got hit out of nowhere by",
-          "outro": ", by the way that's what people call a totally random craving, when your brain suddenly decides you need snacks right now."
+          "intro": "Oh, by the way, this is a full-on craving,",
+          "outro": ", the kind where only snacks will fix it."
         }
       ],
       [
@@ -3172,7 +3172,7 @@
           "raw": true
         },
         {
-          "en": ", and gives me that sleepy half-smile you only get in a quiet neighborhood shop."
+          "en": ", and gives me that sleepy half-smile that only happens in a quiet neighborhood shop."
         }
       ],
       [
@@ -3311,16 +3311,16 @@
       "Let me grab my jacket off the back of the chair and step outside for ten minutes."
     ],
     "beat0Opens": [
-      "Honestly thanks for the distraction — I was staring at twenty open tabs at my desk here in {area} on a {day} {tod} {userMoment}.",
-      "So I'm leaning back from my laptop in {city} on a {day} {tod} {userMoment}, trying to remember why I even opened this document."
+      "Alright, {day} {tod}, I'm at my desk with twenty open tabs, so this break is perfect.{nowMoment}",
+      "Ugh, {day} {tod}, leaning back from my laptop, no idea why I opened this document.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still at my desk in {area}, and somehow my to-do list got longer while I wasn't looking.",
-      "Back at the desk here in {city}, definitely ready to look away from the screen for a bit."
+      "Okay, still at my desk, and the to-do list is somehow longer.",
+      "Mm, back at the desk, and I need to look away from the screen."
     ],
     "continueOpens": [
-      "So I sat down at my desk here in {area}, answered exactly two emails, and immediately got distracted by the window.",
-      "Anyway, I'm leaning back in my chair by the window taking a breather from the screen."
+      "Right, desk, two emails answered, and the window is already distracting me.",
+      "Yep, leaning back in my chair by the window, taking a breather from the screen."
     ],
     "arcA": [
       [
@@ -3347,8 +3347,8 @@
         },
         {
           "bonus": "to_stretch",
-          "intro": "Oh, to stretch out is",
-          "outro": "by the way, and I'm definitely overdue for one right now."
+          "intro": "Oh, by the way, I really need to stretch,",
+          "outro": ", I'm definitely overdue."
         }
       ],
       [
@@ -3545,16 +3545,16 @@
       "Honestly the fresh air right after a quick city shower smells incredible."
     ],
     "beat0Opens": [
-      "Well, this was unexpected — I just ducked under a dry storefront awning here in {area} on a {day} {tod} {userMoment}, watching the sky open up.",
-      "I'm waiting out a sudden shower under a shop overhang in {city} on a {day} {tod} {userMoment}, naturally with zero umbrella."
+      "Whoa, {day} {tod}, and I'm under a storefront awning watching the sky open up.{nowMoment}",
+      "Yeah, {day} {tod}, I'm waiting out a sudden shower under a shop overhang, zero umbrella.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still tucked under this awning in {area} — looks like the rain is finally losing steam.",
-      "Still dry under the overhang here in {city}, watching the puddles shrink."
+      "Well, still under this awning, and the rain is losing steam.",
+      "Mm, still dry under the overhang, watching the puddles shrink."
     ],
     "continueOpens": [
-      "So of course the second I stepped out in {area}, the sky opened up and chased me under the nearest awning.",
-      "Anyway, I'm taking shelter under a striped shop canopy right now watching the sidewalk turn shiny."
+      "Alright, I'm under the nearest awning, and it is pouring.",
+      "Phew, I'm under a striped shop canopy, and the sidewalk is turning shiny."
     ],
     "arcA": [
       [
@@ -3575,8 +3575,8 @@
         },
         {
           "bonus": "to_pour",
-          "intro": "When it really pours down like this, that verb is",
-          "outro": "by the way, and it's way more vivid than just saying it's raining."
+          "intro": "And by the way, it doesn't just rain, it pours,",
+          "outro": ", sheets of water everywhere."
         }
       ],
       [
@@ -3772,16 +3772,16 @@
       "Alright, basket empty, which officially earns me a break."
     ],
     "beat0Opens": [
-      "I'm tackling a giant pile of warm laundry on my bed here in {area} on a {day} {tod} {userMoment}, trying to fold it before it turns into permanent furniture.",
-      "I'm doing the least glamorous errand of the week at home in {city} on a {day} {tod} {userMoment}, sorting clean laundry with the music up."
+      "Look, {day} {tod}, I'm folding a giant pile of warm laundry before it becomes furniture.{nowMoment}",
+      "Ugh, {day} {tod}, least glamorous errand of the week, laundry, with the music up.{nowMoment}"
     ],
     "resumeOpens": [
-      "Still working through this laundry pile here in {area} — down to the mysterious single socks now.",
-      "Almost done folding everything here in {city}, actually looks kind of respectable."
+      "Mm, still on this laundry pile, down to the mystery single socks.",
+      "Ha, almost done folding, and it actually looks respectable."
     ],
     "continueOpens": [
-      "So I came back inside in {area} and finally pulled the warm laundry out before it got completely creased.",
-      "Anyway, I'm standing by the bed folding clothes with a good playlist keeping me company."
+      "Yep, I'm back inside pulling the warm laundry out before it creases.",
+      "Yeah, standing by the bed folding clothes, good playlist on."
     ],
     "arcA": [
       [
@@ -3802,8 +3802,8 @@
         },
         {
           "bonus": "to_fold",
-          "intro": "Oh, to fold laundry is",
-          "outro": "by the way, and it's never exciting, but it's slightly better with music on."
+          "intro": "Oh, by the way, time to fold,",
+          "outro": ", one shirt at a time, with music on."
         }
       ],
       [
