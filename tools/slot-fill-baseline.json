@@ -1,0 +1,2200 @@
+{
+  "schema": "slot-fill-baseline-1",
+  "lintVersion": "slot-fill-lint-1",
+  "cScope": "gloss",
+  "source": {
+    "file": "meander-scenes.js",
+    "gitBlob": "1d21e2010899161d1342ae55d750c6c83bae2e3a"
+  },
+  "classes": {
+    "calibrated": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "reportOnly": [
+      "bonusB",
+      "bonusD",
+      "Dcjk"
+    ]
+  },
+  "notes": [
+    "Calibrated classes A-D walk the 193 arcA/arcB `w` slots (diagnosis §3 static audit). Report-only classes are listed so T2a-C3 also blocks growth there.",
+    "Class C uses cScope=gloss (proposal C-r1: slot's vocabSpec English gloss opens with a determiner; starting tail rule unchanged). FROZEN in spec r3 (Neon R5, 2026-12-08 20:07); cScope=key (spec r2 literal a_/an_) gives zh-CN C=15.",
+    "Gate (T2a-C3): any hit id#class not listed here fails; any entry with fixed:true that reappears fails. Shrinking is allowed; mark removed hits fixed:true via --keep-fixed.",
+    "v47 T2b (#8c, 2026-12-09): 43 English-carrier rewrites (Fleet #12 table + G71d R2 #5/#12-13/#23-25). Every eliminated B/C/D/Dcjk hit is marked fixed:true; counts{} stays the v45 baseline. Class A unchanged (87): R8/T2b-C3 measured 0 lint-reducible under English-only edits."
+  ],
+  "counts": {
+    "A": {
+      "total": 87,
+      "byLang": {
+        "es-AR": 22,
+        "es-ES": 22,
+        "es-MX": 22,
+        "sv-SE": 21
+      }
+    },
+    "B": {
+      "total": 7,
+      "byLang": {
+        "es-AR": 2,
+        "es-ES": 2,
+        "es-MX": 2,
+        "sv-SE": 1
+      }
+    },
+    "C": {
+      "total": 84,
+      "byLang": {
+        "ja-JP": 28,
+        "ko-KR": 28,
+        "zh-CN": 28
+      }
+    },
+    "D": {
+      "total": 10,
+      "byLang": {
+        "de-DE": 2,
+        "en-US": 1,
+        "es-AR": 1,
+        "es-MX": 1,
+        "hi-IN": 1,
+        "it-IT": 2,
+        "nl-NL": 1,
+        "sv-SE": 1
+      }
+    },
+    "bonusB": {
+      "total": 0,
+      "byLang": {}
+    },
+    "bonusD": {
+      "total": 40,
+      "byLang": {
+        "ar-SA": 1,
+        "en-US": 13,
+        "es-AR": 2,
+        "es-ES": 2,
+        "es-MX": 3,
+        "fr-FR": 2,
+        "hi-IN": 5,
+        "it-IT": 1,
+        "ko-KR": 2,
+        "nl-NL": 1,
+        "pt-BR": 1,
+        "ru-RU": 2,
+        "sv-SE": 2,
+        "tr-TR": 3
+      }
+    },
+    "Dcjk": {
+      "total": 5,
+      "byLang": {
+        "ja-JP": 1,
+        "ko-KR": 1,
+        "zh-CN": 2,
+        "zh-HK": 1
+      }
+    }
+  },
+  "hits": [
+    {
+      "id": "balcony-night/arcB[1]/3/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_breeze",
+      "surface": "una brisa",
+      "tail": "nod softly in",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcB[1]/3/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_breeze",
+      "surface": "una brisa",
+      "tail": "nod softly in",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcB[1]/3/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_breeze",
+      "surface": "una brisa",
+      "tail": "nod softly in",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcB[1]/3/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_breeze",
+      "surface": "en bris",
+      "tail": "nod softly in",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcB[1]/5/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_window",
+      "surface": "una ventana",
+      "tail": ", and right as I glance over,",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcB[1]/5/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_window",
+      "surface": "una ventana",
+      "tail": ", and right as I glance over,",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcB[1]/5/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_window",
+      "surface": "una ventana",
+      "tail": ", and right as I glance over,",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcB[1]/5/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_window",
+      "surface": "ett fönster",
+      "tail": ", and right as I glance over,",
+      "fixed": false
+    },
+    {
+      "id": "cafe-window/arcB[1]/3/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_book",
+      "surface": "un libro",
+      "tail": " its owner straight toward the corner trees. The guy reading",
+      "fixed": false
+    },
+    {
+      "id": "cafe-window/arcB[1]/3/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_book",
+      "surface": "un libro",
+      "tail": " its owner straight toward the corner trees. The guy reading",
+      "fixed": false
+    },
+    {
+      "id": "cafe-window/arcB[1]/3/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_book",
+      "surface": "un libro",
+      "tail": " its owner straight toward the corner trees. The guy reading",
+      "fixed": false
+    },
+    {
+      "id": "cafe-window/arcB[1]/3/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_book",
+      "surface": "en bok",
+      "tail": " its owner straight toward the corner trees. The guy reading",
+      "fixed": false
+    },
+    {
+      "id": "corner-hangout/arcB[1]/1/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_table",
+      "surface": "una mesa",
+      "tail": "My phone buzzes face-up on",
+      "fixed": false
+    },
+    {
+      "id": "corner-hangout/arcB[1]/1/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_table",
+      "surface": "una mesa",
+      "tail": "My phone buzzes face-up on",
+      "fixed": false
+    },
+    {
+      "id": "corner-hangout/arcB[1]/1/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_table",
+      "surface": "una mesa",
+      "tail": "My phone buzzes face-up on",
+      "fixed": false
+    },
+    {
+      "id": "corner-hangout/arcB[1]/1/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_table",
+      "surface": "ett bord",
+      "tail": "My phone buzzes face-up on",
+      "fixed": false
+    },
+    {
+      "id": "corner-hangout/arcB[1]/3/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_friend",
+      "surface": "un amigo",
+      "tail": "— sure enough, a text from",
+      "fixed": false
+    },
+    {
+      "id": "corner-hangout/arcB[1]/3/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_friend",
+      "surface": "un amigo",
+      "tail": "— sure enough, a text from",
+      "fixed": false
+    },
+    {
+      "id": "corner-hangout/arcB[1]/3/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_friend",
+      "surface": "un amigo",
+      "tail": "— sure enough, a text from",
+      "fixed": false
+    },
+    {
+      "id": "corner-hangout/arcB[1]/3/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_friend",
+      "surface": "en kompis",
+      "tail": "— sure enough, a text from",
+      "fixed": false
+    },
+    {
+      "id": "corner-hangout/arcB[2]/1/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_drink",
+      "surface": "un trago",
+      "tail": "No stress at all — I've got",
+      "fixed": false
+    },
+    {
+      "id": "corner-hangout/arcB[2]/1/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_drink",
+      "surface": "una copa",
+      "tail": "No stress at all — I've got",
+      "fixed": false
+    },
+    {
+      "id": "corner-hangout/arcB[2]/1/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_drink",
+      "surface": "una bebida",
+      "tail": "No stress at all — I've got",
+      "fixed": false
+    },
+    {
+      "id": "desk-break/arcB[0]/1/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_bird",
+      "surface": "un pájaro",
+      "tail": "Out on the ledge,",
+      "fixed": false
+    },
+    {
+      "id": "desk-break/arcB[0]/1/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_bird",
+      "surface": "un pájaro",
+      "tail": "Out on the ledge,",
+      "fixed": false
+    },
+    {
+      "id": "desk-break/arcB[0]/1/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_bird",
+      "surface": "un pájaro",
+      "tail": "Out on the ledge,",
+      "fixed": false
+    },
+    {
+      "id": "desk-break/arcB[0]/1/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_bird",
+      "surface": "en fågel",
+      "tail": "Out on the ledge,",
+      "fixed": false
+    },
+    {
+      "id": "desk-break/arcB[1]/1/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_notebook",
+      "surface": "un cuaderno",
+      "tail": "I shut",
+      "fixed": false
+    },
+    {
+      "id": "desk-break/arcB[1]/1/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_notebook",
+      "surface": "un cuaderno",
+      "tail": "I shut",
+      "fixed": false
+    },
+    {
+      "id": "desk-break/arcB[1]/1/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_notebook",
+      "surface": "una libreta",
+      "tail": "I shut",
+      "fixed": false
+    },
+    {
+      "id": "desk-break/arcB[1]/1/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_notebook",
+      "surface": "ett anteckningsblock",
+      "tail": "I shut",
+      "fixed": false
+    },
+    {
+      "id": "late-night-tea/arcA[1]/1/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_mug",
+      "surface": "una taza grande",
+      "tail": "I carry",
+      "fixed": false
+    },
+    {
+      "id": "late-night-tea/arcA[1]/1/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_mug",
+      "surface": "una taza grande",
+      "tail": "I carry",
+      "fixed": false
+    },
+    {
+      "id": "late-night-tea/arcA[1]/1/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_mug",
+      "surface": "una taza grande",
+      "tail": "I carry",
+      "fixed": false
+    },
+    {
+      "id": "late-night-tea/arcA[1]/1/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_mug",
+      "surface": "en stor mugg",
+      "tail": "I carry",
+      "fixed": false
+    },
+    {
+      "id": "late-night-tea/arcB[2]/1/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_blanket",
+      "surface": "una frazada",
+      "tail": "Curled up under",
+      "fixed": false
+    },
+    {
+      "id": "late-night-tea/arcB[2]/1/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_blanket",
+      "surface": "una manta",
+      "tail": "Curled up under",
+      "fixed": false
+    },
+    {
+      "id": "late-night-tea/arcB[2]/1/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_blanket",
+      "surface": "una cobija",
+      "tail": "Curled up under",
+      "fixed": false
+    },
+    {
+      "id": "late-night-tea/arcB[2]/1/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_blanket",
+      "surface": "en filt",
+      "tail": "Curled up under",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcB[0]/1/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_shirt",
+      "surface": "una camisa",
+      "tail": "Wait,",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcB[0]/1/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_shirt",
+      "surface": "una camisa",
+      "tail": "Wait,",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcB[0]/1/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_shirt",
+      "surface": "una camisa",
+      "tail": "Wait,",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcB[0]/1/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_shirt",
+      "surface": "en skjorta",
+      "tail": "Wait,",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcB[1]/3/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_sweater",
+      "surface": "un pulóver",
+      "tail": ", the closet, tuck",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcB[1]/3/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_sweater",
+      "surface": "un jersey",
+      "tail": ", the closet, tuck",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcB[1]/3/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_sweater",
+      "surface": "un suéter",
+      "tail": ", the closet, tuck",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcB[1]/3/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_sweater",
+      "surface": "en tröja",
+      "tail": ", the closet, tuck",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcB[2]/3/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_song",
+      "surface": "una canción",
+      "tail": "with",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcB[2]/3/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_song",
+      "surface": "una canción",
+      "tail": "with",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcB[2]/3/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_song",
+      "surface": "una canción",
+      "tail": "with",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcB[2]/3/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_song",
+      "surface": "en låt",
+      "tail": "with",
+      "fixed": false
+    },
+    {
+      "id": "neighborhood-market/arcB[0]/1/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_bag",
+      "surface": "una bolsa",
+      "tail": "I glance down at",
+      "fixed": false
+    },
+    {
+      "id": "neighborhood-market/arcB[0]/1/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_bag",
+      "surface": "una bolsa",
+      "tail": "I glance down at",
+      "fixed": false
+    },
+    {
+      "id": "neighborhood-market/arcB[0]/1/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_bag",
+      "surface": "una bolsa",
+      "tail": "I glance down at",
+      "fixed": false
+    },
+    {
+      "id": "neighborhood-market/arcB[0]/1/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_bag",
+      "surface": "en kasse",
+      "tail": "I glance down at",
+      "fixed": false
+    },
+    {
+      "id": "neighborhood-market/arcB[2]/5/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_bag",
+      "surface": "una bolsa",
+      "tail": "poking out the top of",
+      "fixed": false
+    },
+    {
+      "id": "neighborhood-market/arcB[2]/5/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_bag",
+      "surface": "una bolsa",
+      "tail": "poking out the top of",
+      "fixed": false
+    },
+    {
+      "id": "neighborhood-market/arcB[2]/5/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_bag",
+      "surface": "una bolsa",
+      "tail": "poking out the top of",
+      "fixed": false
+    },
+    {
+      "id": "neighborhood-market/arcB[2]/5/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_bag",
+      "surface": "en kasse",
+      "tail": "poking out the top of",
+      "fixed": false
+    },
+    {
+      "id": "park-bench/arcB[2]/1/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_bench",
+      "surface": "un banco",
+      "tail": "Honestly I could sit right here on",
+      "fixed": false
+    },
+    {
+      "id": "park-bench/arcB[2]/1/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_bench",
+      "surface": "un banco",
+      "tail": "Honestly I could sit right here on",
+      "fixed": false
+    },
+    {
+      "id": "park-bench/arcB[2]/1/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_bench",
+      "surface": "una banca",
+      "tail": "Honestly I could sit right here on",
+      "fixed": false
+    },
+    {
+      "id": "park-bench/arcB[2]/1/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_bench",
+      "surface": "en bänk",
+      "tail": "Honestly I could sit right here on",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcB[2]/1/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_stranger",
+      "surface": "un desconocido",
+      "tail": "Right next to me,",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcB[2]/1/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_stranger",
+      "surface": "un desconocido",
+      "tail": "Right next to me,",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcB[2]/1/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_stranger",
+      "surface": "un desconocido",
+      "tail": "Right next to me,",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcB[2]/1/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_stranger",
+      "surface": "en främling",
+      "tail": "Right next to me,",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcB[2]/3/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_smile",
+      "surface": "una sonrisa",
+      "tail": "sticks a hand out to test the drizzle, gives one last",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcB[2]/3/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_smile",
+      "surface": "una sonrisa",
+      "tail": "sticks a hand out to test the drizzle, gives one last",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcB[2]/3/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_smile",
+      "surface": "una sonrisa",
+      "tail": "sticks a hand out to test the drizzle, gives one last",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcB[2]/3/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_smile",
+      "surface": "ett leende",
+      "tail": "sticks a hand out to test the drizzle, gives one last",
+      "fixed": false
+    },
+    {
+      "id": "rainy-bookstore/arcB[2]/1/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_novel",
+      "surface": "una novela",
+      "tail": "I slide",
+      "fixed": false
+    },
+    {
+      "id": "rainy-bookstore/arcB[2]/1/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_novel",
+      "surface": "una novela",
+      "tail": "I slide",
+      "fixed": false
+    },
+    {
+      "id": "rainy-bookstore/arcB[2]/1/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_novel",
+      "surface": "una novela",
+      "tail": "I slide",
+      "fixed": false
+    },
+    {
+      "id": "rainy-bookstore/arcB[2]/1/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_novel",
+      "surface": "en roman",
+      "tail": "I slide",
+      "fixed": false
+    },
+    {
+      "id": "seaside-daydream/arcB[2]/1/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_weekend",
+      "surface": "un fin de semana",
+      "tail": "reality here in {city} — though seriously, sneaking away for",
+      "fixed": false
+    },
+    {
+      "id": "seaside-daydream/arcB[2]/1/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_weekend",
+      "surface": "un fin de semana",
+      "tail": "reality here in {city} — though seriously, sneaking away for",
+      "fixed": false
+    },
+    {
+      "id": "seaside-daydream/arcB[2]/1/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_weekend",
+      "surface": "un fin de semana",
+      "tail": "reality here in {city} — though seriously, sneaking away for",
+      "fixed": false
+    },
+    {
+      "id": "seaside-daydream/arcB[2]/1/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_weekend",
+      "surface": "en helg",
+      "tail": "reality here in {city} — though seriously, sneaking away for",
+      "fixed": false
+    },
+    {
+      "id": "street-bakery/arcB[1]/3/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_paper_bag",
+      "surface": "una bolsa de papel",
+      "tail": "and the heat is already radiating right through",
+      "fixed": false
+    },
+    {
+      "id": "street-bakery/arcB[1]/3/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_paper_bag",
+      "surface": "una bolsa de papel",
+      "tail": "and the heat is already radiating right through",
+      "fixed": false
+    },
+    {
+      "id": "street-bakery/arcB[1]/3/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_paper_bag",
+      "surface": "una bolsa de papel",
+      "tail": "and the heat is already radiating right through",
+      "fixed": false
+    },
+    {
+      "id": "street-bakery/arcB[1]/3/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_paper_bag",
+      "surface": "en papperspåse",
+      "tail": "and the heat is already radiating right through",
+      "fixed": false
+    },
+    {
+      "id": "street-bakery/arcB[2]/3/es-AR",
+      "class": "A",
+      "lang": "es-AR",
+      "key": "a_line",
+      "surface": "una fila",
+      "tail": "teamy inside, crisp on the outside, totally worth waiting in",
+      "fixed": false
+    },
+    {
+      "id": "street-bakery/arcB[2]/3/es-ES",
+      "class": "A",
+      "lang": "es-ES",
+      "key": "a_line",
+      "surface": "una cola",
+      "tail": "teamy inside, crisp on the outside, totally worth waiting in",
+      "fixed": false
+    },
+    {
+      "id": "street-bakery/arcB[2]/3/es-MX",
+      "class": "A",
+      "lang": "es-MX",
+      "key": "a_line",
+      "surface": "una fila",
+      "tail": "teamy inside, crisp on the outside, totally worth waiting in",
+      "fixed": false
+    },
+    {
+      "id": "street-bakery/arcB[2]/3/sv-SE",
+      "class": "A",
+      "lang": "sv-SE",
+      "key": "a_line",
+      "surface": "en kö",
+      "tail": "teamy inside, crisp on the outside, totally worth waiting in",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcB[2]/3/es-AR",
+      "class": "B",
+      "lang": "es-AR",
+      "key": "a_smile",
+      "surface": "una sonrisa",
+      "tail": "sticks a hand out to test the drizzle, gives one last",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcB[2]/3/es-ES",
+      "class": "B",
+      "lang": "es-ES",
+      "key": "a_smile",
+      "surface": "una sonrisa",
+      "tail": "sticks a hand out to test the drizzle, gives one last",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcB[2]/3/es-MX",
+      "class": "B",
+      "lang": "es-MX",
+      "key": "a_smile",
+      "surface": "una sonrisa",
+      "tail": "sticks a hand out to test the drizzle, gives one last",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcB[2]/3/sv-SE",
+      "class": "B",
+      "lang": "sv-SE",
+      "key": "a_smile",
+      "surface": "ett leende",
+      "tail": "sticks a hand out to test the drizzle, gives one last",
+      "fixed": true
+    },
+    {
+      "id": "sunset-walk/arcA[0]/3/es-AR",
+      "class": "B",
+      "lang": "es-AR",
+      "key": "streetlights",
+      "surface": "los faroles",
+      "tail": "ep late-afternoon orange right over the rooftops. One by one",
+      "fixed": true
+    },
+    {
+      "id": "sunset-walk/arcA[0]/3/es-ES",
+      "class": "B",
+      "lang": "es-ES",
+      "key": "streetlights",
+      "surface": "las farolas",
+      "tail": "ep late-afternoon orange right over the rooftops. One by one",
+      "fixed": true
+    },
+    {
+      "id": "sunset-walk/arcA[0]/3/es-MX",
+      "class": "B",
+      "lang": "es-MX",
+      "key": "streetlights",
+      "surface": "los faroles",
+      "tail": "ep late-afternoon orange right over the rooftops. One by one",
+      "fixed": true
+    },
+    {
+      "id": "balcony-night/arcB[1]/3/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_breeze",
+      "surface": "そよ風",
+      "tail": "nod softly in",
+      "fixed": true
+    },
+    {
+      "id": "balcony-night/arcB[1]/3/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_breeze",
+      "surface": "산들바람",
+      "tail": "nod softly in",
+      "fixed": true
+    },
+    {
+      "id": "balcony-night/arcB[1]/3/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_breeze",
+      "surface": "微风",
+      "tail": "nod softly in",
+      "fixed": true
+    },
+    {
+      "id": "cafe-window/arcA[2]/1/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_book",
+      "surface": "本",
+      "tail": " counter, there's a guy over by the plant completely lost in",
+      "fixed": true
+    },
+    {
+      "id": "cafe-window/arcA[2]/1/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_book",
+      "surface": "책",
+      "tail": " counter, there's a guy over by the plant completely lost in",
+      "fixed": true
+    },
+    {
+      "id": "cafe-window/arcA[2]/1/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_book",
+      "surface": "一本书",
+      "tail": " counter, there's a guy over by the plant completely lost in",
+      "fixed": true
+    },
+    {
+      "id": "cafe-window/arcB[2]/3/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "the_window",
+      "surface": "窓",
+      "tail": "and watch the street slowly wake up through",
+      "fixed": true
+    },
+    {
+      "id": "cafe-window/arcB[2]/3/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "the_window",
+      "surface": "창문",
+      "tail": "and watch the street slowly wake up through",
+      "fixed": true
+    },
+    {
+      "id": "cafe-window/arcB[2]/3/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "the_window",
+      "surface": "窗户",
+      "tail": "and watch the street slowly wake up through",
+      "fixed": true
+    },
+    {
+      "id": "corner-kiosk/arcA[0]/1/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "corner_shop",
+      "surface": "コンビニ",
+      "tail": "I just pushed open the door of",
+      "fixed": true
+    },
+    {
+      "id": "corner-kiosk/arcA[0]/1/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "corner_shop",
+      "surface": "편의점",
+      "tail": "I just pushed open the door of",
+      "fixed": true
+    },
+    {
+      "id": "corner-kiosk/arcA[0]/1/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "corner_shop",
+      "surface": "便利店",
+      "tail": "I just pushed open the door of",
+      "fixed": true
+    },
+    {
+      "id": "corner-kiosk/arcB[1]/3/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "night_air",
+      "surface": "涼しい空気",
+      "tail": ", my card, wave off the receipt, and push back outside into",
+      "fixed": true
+    },
+    {
+      "id": "corner-kiosk/arcB[1]/3/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "night_air",
+      "surface": "선선한 공기",
+      "tail": ", my card, wave off the receipt, and push back outside into",
+      "fixed": true
+    },
+    {
+      "id": "corner-kiosk/arcB[1]/3/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "night_air",
+      "surface": "凉爽的空气",
+      "tail": ", my card, wave off the receipt, and push back outside into",
+      "fixed": true
+    },
+    {
+      "id": "corner-kiosk/arcB[2]/1/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "corner_shop",
+      "surface": "コンビニ",
+      "tail": "Wild how five random minutes in",
+      "fixed": true
+    },
+    {
+      "id": "corner-kiosk/arcB[2]/1/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "corner_shop",
+      "surface": "편의점",
+      "tail": "Wild how five random minutes in",
+      "fixed": true
+    },
+    {
+      "id": "corner-kiosk/arcB[2]/1/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "corner_shop",
+      "surface": "便利店",
+      "tail": "Wild how five random minutes in",
+      "fixed": true
+    },
+    {
+      "id": "desk-break/arcA[0]/5/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_notebook",
+      "surface": "ノート",
+      "tail": ", the screen, with",
+      "fixed": true
+    },
+    {
+      "id": "desk-break/arcA[0]/5/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_notebook",
+      "surface": "노트",
+      "tail": ", the screen, with",
+      "fixed": true
+    },
+    {
+      "id": "desk-break/arcA[0]/5/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_notebook",
+      "surface": "笔记本",
+      "tail": ", the screen, with",
+      "fixed": true
+    },
+    {
+      "id": "desk-break/arcA[2]/1/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "the_screen",
+      "surface": "画面",
+      "tail": "Just then a message pings in the corner of",
+      "fixed": true
+    },
+    {
+      "id": "desk-break/arcA[2]/1/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "the_screen",
+      "surface": "화면",
+      "tail": "Just then a message pings in the corner of",
+      "fixed": true
+    },
+    {
+      "id": "desk-break/arcA[2]/1/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "the_screen",
+      "surface": "屏幕",
+      "tail": "Just then a message pings in the corner of",
+      "fixed": true
+    },
+    {
+      "id": "evening-cooking/arcA[0]/5/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "the_pan",
+      "surface": "フライパン",
+      "tail": ", olive oil, into",
+      "fixed": true
+    },
+    {
+      "id": "evening-cooking/arcA[0]/5/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "the_pan",
+      "surface": "프라이팬",
+      "tail": ", olive oil, into",
+      "fixed": true
+    },
+    {
+      "id": "evening-cooking/arcA[0]/5/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "the_pan",
+      "surface": "平底锅",
+      "tail": ", olive oil, into",
+      "fixed": true
+    },
+    {
+      "id": "late-night-tea/arcA[0]/3/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_mug",
+      "surface": "大きなマグカップ",
+      "tail": ", tea, into",
+      "fixed": true
+    },
+    {
+      "id": "late-night-tea/arcA[0]/3/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_mug",
+      "surface": "큰 머그컵",
+      "tail": ", tea, into",
+      "fixed": true
+    },
+    {
+      "id": "late-night-tea/arcA[0]/3/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_mug",
+      "surface": "大马克杯",
+      "tail": ", tea, into",
+      "fixed": true
+    },
+    {
+      "id": "late-night-tea/arcA[0]/5/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "my_hands",
+      "surface": "両手",
+      "tail": ", a huge ceramic mug, and wrapped both of",
+      "fixed": true
+    },
+    {
+      "id": "late-night-tea/arcA[0]/5/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "my_hands",
+      "surface": "내 손",
+      "tail": ", a huge ceramic mug, and wrapped both of",
+      "fixed": true
+    },
+    {
+      "id": "late-night-tea/arcA[0]/5/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "my_hands",
+      "surface": "双手",
+      "tail": ", a huge ceramic mug, and wrapped both of",
+      "fixed": true
+    },
+    {
+      "id": "late-night-tea/arcB[2]/5/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "the_lamp",
+      "surface": "ランプ",
+      "tail": "in the soft glow of",
+      "fixed": true
+    },
+    {
+      "id": "late-night-tea/arcB[2]/5/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "the_lamp",
+      "surface": "스탠드",
+      "tail": "in the soft glow of",
+      "fixed": true
+    },
+    {
+      "id": "late-night-tea/arcB[2]/5/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "the_lamp",
+      "surface": "台灯",
+      "tail": "in the soft glow of",
+      "fixed": true
+    },
+    {
+      "id": "laundry-fold/arcB[2]/3/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_song",
+      "surface": "曲",
+      "tail": "with",
+      "fixed": true
+    },
+    {
+      "id": "laundry-fold/arcB[2]/3/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_song",
+      "surface": "노래",
+      "tail": "with",
+      "fixed": true
+    },
+    {
+      "id": "laundry-fold/arcB[2]/3/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_song",
+      "surface": "歌",
+      "tail": "with",
+      "fixed": true
+    },
+    {
+      "id": "morning-kitchen/arcA[0]/1/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "the_kitchen",
+      "surface": "キッチン",
+      "tail": "I just shuffled barefoot into",
+      "fixed": true
+    },
+    {
+      "id": "morning-kitchen/arcA[0]/1/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "the_kitchen",
+      "surface": "주방",
+      "tail": "I just shuffled barefoot into",
+      "fixed": true
+    },
+    {
+      "id": "morning-kitchen/arcA[0]/1/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "the_kitchen",
+      "surface": "厨房",
+      "tail": "I just shuffled barefoot into",
+      "fixed": true
+    },
+    {
+      "id": "morning-kitchen/arcA[1]/7/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_lemon",
+      "surface": "レモン",
+      "tail": "letely empty, except for a pitcher of cold water and half of",
+      "fixed": true
+    },
+    {
+      "id": "morning-kitchen/arcA[1]/7/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_lemon",
+      "surface": "레몬",
+      "tail": "letely empty, except for a pitcher of cold water and half of",
+      "fixed": true
+    },
+    {
+      "id": "morning-kitchen/arcA[1]/7/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_lemon",
+      "surface": "柠檬",
+      "tail": "letely empty, except for a pitcher of cold water and half of",
+      "fixed": true
+    },
+    {
+      "id": "morning-kitchen/arcB[1]/1/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "the_fridge",
+      "surface": "冷蔵庫",
+      "tail": "y mug in the sink. Definitely not conjuring breakfast out of",
+      "fixed": true
+    },
+    {
+      "id": "morning-kitchen/arcB[1]/1/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "the_fridge",
+      "surface": "냉장고",
+      "tail": "y mug in the sink. Definitely not conjuring breakfast out of",
+      "fixed": true
+    },
+    {
+      "id": "morning-kitchen/arcB[1]/1/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "the_fridge",
+      "surface": "冰箱",
+      "tail": "y mug in the sink. Definitely not conjuring breakfast out of",
+      "fixed": true
+    },
+    {
+      "id": "neighborhood-market/arcA[1]/7/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_taste",
+      "surface": "試食",
+      "tail": "unning the stall, slices off a wedge and hands it across for",
+      "fixed": true
+    },
+    {
+      "id": "neighborhood-market/arcA[1]/7/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_taste",
+      "surface": "맛보기",
+      "tail": "unning the stall, slices off a wedge and hands it across for",
+      "fixed": true
+    },
+    {
+      "id": "neighborhood-market/arcA[1]/7/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_taste",
+      "surface": "尝一口",
+      "tail": "unning the stall, slices off a wedge and hands it across for",
+      "fixed": true
+    },
+    {
+      "id": "neighborhood-market/arcB[2]/5/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_bag",
+      "surface": "エコバッグ",
+      "tail": "poking out the top of",
+      "fixed": true
+    },
+    {
+      "id": "neighborhood-market/arcB[2]/5/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_bag",
+      "surface": "가방",
+      "tail": "poking out the top of",
+      "fixed": true
+    },
+    {
+      "id": "neighborhood-market/arcB[2]/5/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_bag",
+      "surface": "袋子",
+      "tail": "poking out the top of",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcA[0]/3/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "an_umbrella",
+      "surface": "傘",
+      "tail": "sudden downpour, and naturally I walked out the door without",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcA[0]/3/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "an_umbrella",
+      "surface": "우산",
+      "tail": "sudden downpour, and naturally I walked out the door without",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcA[0]/3/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "an_umbrella",
+      "surface": "雨伞",
+      "tail": "sudden downpour, and naturally I walked out the door without",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcA[1]/7/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_smile",
+      "surface": "笑顔",
+      "tail": ", a stranger, glances up at the sky and shoots me",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcA[1]/7/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_smile",
+      "surface": "미소",
+      "tail": ", a stranger, glances up at the sky and shoots me",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcA[1]/7/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_smile",
+      "surface": "微笑",
+      "tail": ", a stranger, glances up at the sky and shoots me",
+      "fixed": true
+    },
+    {
+      "id": "seaside-daydream/arcA[0]/1/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_weekend",
+      "surface": "週末",
+      "tail": "m thought, I've been daydreaming all week about escaping for",
+      "fixed": true
+    },
+    {
+      "id": "seaside-daydream/arcA[0]/1/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_weekend",
+      "surface": "주말",
+      "tail": "m thought, I've been daydreaming all week about escaping for",
+      "fixed": true
+    },
+    {
+      "id": "seaside-daydream/arcA[0]/1/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_weekend",
+      "surface": "周末",
+      "tail": "m thought, I've been daydreaming all week about escaping for",
+      "fixed": true
+    },
+    {
+      "id": "seaside-daydream/arcB[2]/1/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_weekend",
+      "surface": "週末",
+      "tail": "reality here in {city} — though seriously, sneaking away for",
+      "fixed": true
+    },
+    {
+      "id": "seaside-daydream/arcB[2]/1/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_weekend",
+      "surface": "주말",
+      "tail": "reality here in {city} — though seriously, sneaking away for",
+      "fixed": true
+    },
+    {
+      "id": "seaside-daydream/arcB[2]/1/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_weekend",
+      "surface": "周末",
+      "tail": "reality here in {city} — though seriously, sneaking away for",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[0]/5/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_paper_bag",
+      "surface": "紙袋",
+      "tail": "man behind the register smiles and slides them straight into",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[0]/5/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_paper_bag",
+      "surface": "종이봉투",
+      "tail": "man behind the register smiles and slides them straight into",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[0]/5/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_paper_bag",
+      "surface": "纸袋",
+      "tail": "man behind the register smiles and slides them straight into",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[1]/3/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_paper_bag",
+      "surface": "紙袋",
+      "tail": "and the heat is already radiating right through",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[1]/3/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_paper_bag",
+      "surface": "종이봉투",
+      "tail": "and the heat is already radiating right through",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[1]/3/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_paper_bag",
+      "surface": "纸袋",
+      "tail": "and the heat is already radiating right through",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[2]/3/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "a_line",
+      "surface": "行列",
+      "tail": "teamy inside, crisp on the outside, totally worth waiting in",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[2]/3/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "a_line",
+      "surface": "줄",
+      "tail": "teamy inside, crisp on the outside, totally worth waiting in",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[2]/3/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "a_line",
+      "surface": "队伍",
+      "tail": "teamy inside, crisp on the outside, totally worth waiting in",
+      "fixed": true
+    },
+    {
+      "id": "sunset-walk/arcB[2]/1/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "my_building",
+      "surface": "うちのマンション",
+      "tail": "Okay, I can finally see the front steps of",
+      "fixed": true
+    },
+    {
+      "id": "sunset-walk/arcB[2]/1/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "my_building",
+      "surface": "우리 집 건물",
+      "tail": "Okay, I can finally see the front steps of",
+      "fixed": true
+    },
+    {
+      "id": "sunset-walk/arcB[2]/1/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "my_building",
+      "surface": "我住的那栋楼",
+      "tail": "Okay, I can finally see the front steps of",
+      "fixed": true
+    },
+    {
+      "id": "transit-ride/arcA[1]/1/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "the_station",
+      "surface": "駅",
+      "tail": "As we roll out of",
+      "fixed": true
+    },
+    {
+      "id": "transit-ride/arcA[1]/1/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "the_station",
+      "surface": "역",
+      "tail": "As we roll out of",
+      "fixed": true
+    },
+    {
+      "id": "transit-ride/arcA[1]/1/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "the_station",
+      "surface": "车站",
+      "tail": "As we roll out of",
+      "fixed": true
+    },
+    {
+      "id": "transit-ride/arcB[2]/1/ja-JP",
+      "class": "C",
+      "lang": "ja-JP",
+      "key": "my_stop",
+      "surface": "降りる駅",
+      "tail": "Alright, the chime just dinged for",
+      "fixed": true
+    },
+    {
+      "id": "transit-ride/arcB[2]/1/ko-KR",
+      "class": "C",
+      "lang": "ko-KR",
+      "key": "my_stop",
+      "surface": "내릴 역",
+      "tail": "Alright, the chime just dinged for",
+      "fixed": true
+    },
+    {
+      "id": "transit-ride/arcB[2]/1/zh-CN",
+      "class": "C",
+      "lang": "zh-CN",
+      "key": "my_stop",
+      "surface": "我要下的站",
+      "tail": "Alright, the chime just dinged for",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcB[1]/1/de-DE",
+      "class": "D",
+      "lang": "de-DE",
+      "key": "clearing_up",
+      "surface": "es klart auf",
+      "tail": " block — the dark clouds are already splitting open and it's",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcB[1]/1/es-AR",
+      "class": "D",
+      "lang": "es-AR",
+      "key": "clearing_up",
+      "surface": "se está despejando",
+      "tail": " block — the dark clouds are already splitting open and it's",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcB[1]/1/es-MX",
+      "class": "D",
+      "lang": "es-MX",
+      "key": "clearing_up",
+      "surface": "se está despejando",
+      "tail": " block — the dark clouds are already splitting open and it's",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcB[1]/1/hi-IN",
+      "class": "D",
+      "lang": "hi-IN",
+      "key": "clearing_up",
+      "surface": "मौसम खुल रहा है",
+      "tail": " block — the dark clouds are already splitting open and it's",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcB[1]/1/it-IT",
+      "class": "D",
+      "lang": "it-IT",
+      "key": "clearing_up",
+      "surface": "si sta schiarendo",
+      "tail": " block — the dark clouds are already splitting open and it's",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcB[1]/1/nl-NL",
+      "class": "D",
+      "lang": "nl-NL",
+      "key": "clearing_up",
+      "surface": "het klaart op",
+      "tail": " block — the dark clouds are already splitting open and it's",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcB[1]/1/sv-SE",
+      "class": "D",
+      "lang": "sv-SE",
+      "key": "clearing_up",
+      "surface": "det klarnar upp",
+      "tail": " block — the dark clouds are already splitting open and it's",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[0]/1/de-DE",
+      "class": "D",
+      "lang": "de-DE",
+      "key": "my_turn",
+      "surface": "ich bin dran",
+      "tail": "Finally it's",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[0]/1/en-US",
+      "class": "D",
+      "lang": "en-US",
+      "key": "my_turn",
+      "surface": "I'm up next",
+      "tail": "Finally it's",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[0]/1/it-IT",
+      "class": "D",
+      "lang": "it-IT",
+      "key": "my_turn",
+      "surface": "il mio turno",
+      "tail": "Finally it's",
+      "fixed": true
+    },
+    {
+      "id": "balcony-night/arcA[1]/3/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "to_linger",
+      "surface": "to hang out a bit longer",
+      "tail": "ust leaning on the railing. Oh, to linger a little longer is",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcA[1]/3/es-AR",
+      "class": "bonusD",
+      "lang": "es-AR",
+      "key": "to_linger",
+      "surface": "quedarse un ratito más",
+      "tail": "ust leaning on the railing. Oh, to linger a little longer is",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcA[1]/3/es-ES",
+      "class": "bonusD",
+      "lang": "es-ES",
+      "key": "to_linger",
+      "surface": "quedarse un rato más",
+      "tail": "ust leaning on the railing. Oh, to linger a little longer is",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcA[1]/3/es-MX",
+      "class": "bonusD",
+      "lang": "es-MX",
+      "key": "to_linger",
+      "surface": "quedarse un ratito",
+      "tail": "ust leaning on the railing. Oh, to linger a little longer is",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcA[1]/3/hi-IN",
+      "class": "bonusD",
+      "lang": "hi-IN",
+      "key": "to_linger",
+      "surface": "थोड़ी देर और ठहरना",
+      "tail": "ust leaning on the railing. Oh, to linger a little longer is",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcA[1]/3/ko-KR",
+      "class": "bonusD",
+      "lang": "ko-KR",
+      "key": "to_linger",
+      "surface": "조금 더 머무르다",
+      "tail": "ust leaning on the railing. Oh, to linger a little longer is",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcA[1]/3/sv-SE",
+      "class": "bonusD",
+      "lang": "sv-SE",
+      "key": "to_linger",
+      "surface": "dröja sig kvar",
+      "tail": "ust leaning on the railing. Oh, to linger a little longer is",
+      "fixed": false
+    },
+    {
+      "id": "balcony-night/arcA[1]/3/tr-TR",
+      "class": "bonusD",
+      "lang": "tr-TR",
+      "key": "to_linger",
+      "surface": "biraz daha oyalanmak",
+      "tail": "ust leaning on the railing. Oh, to linger a little longer is",
+      "fixed": false
+    },
+    {
+      "id": "cafe-window/arcA[1]/1/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "to_nod",
+      "surface": "to give a quick nod",
+      "tail": "es my glance and gives a tiny nod. Oh, by the way, to nod is",
+      "fixed": false
+    },
+    {
+      "id": "cafe-window/arcA[1]/1/fr-FR",
+      "class": "bonusD",
+      "lang": "fr-FR",
+      "key": "to_nod",
+      "surface": "hocher la tête",
+      "tail": "es my glance and gives a tiny nod. Oh, by the way, to nod is",
+      "fixed": false
+    },
+    {
+      "id": "corner-hangout/arcA[1]/5/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "to_toast",
+      "surface": "to raise a glass",
+      "tail": "y while I watch the corner. Oh, to clink glasses or toast is",
+      "fixed": false
+    },
+    {
+      "id": "desk-break/arcA[0]/7/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "to_stretch",
+      "surface": "to shake out the stiffness",
+      "tail": "chair back and reach my arms overhead. Oh, to stretch out is",
+      "fixed": false
+    },
+    {
+      "id": "desk-break/arcA[0]/7/sv-SE",
+      "class": "bonusD",
+      "lang": "sv-SE",
+      "key": "to_stretch",
+      "surface": "sträcka på sig",
+      "tail": "chair back and reach my arms overhead. Oh, to stretch out is",
+      "fixed": false
+    },
+    {
+      "id": "evening-cooking/arcA[1]/3/ar-SA",
+      "class": "bonusD",
+      "lang": "ar-SA",
+      "key": "to_simmer",
+      "surface": "يتسبّك على نار هادية",
+      "tail": " so everything can just coast along. Oh, to simmer slowly is",
+      "fixed": false
+    },
+    {
+      "id": "evening-cooking/arcA[1]/3/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "to_simmer",
+      "surface": "to bubble down low",
+      "tail": " so everything can just coast along. Oh, to simmer slowly is",
+      "fixed": false
+    },
+    {
+      "id": "evening-cooking/arcA[1]/3/es-AR",
+      "class": "bonusD",
+      "lang": "es-AR",
+      "key": "to_simmer",
+      "surface": "cocinar a fuego lento",
+      "tail": " so everything can just coast along. Oh, to simmer slowly is",
+      "fixed": false
+    },
+    {
+      "id": "evening-cooking/arcA[1]/3/es-ES",
+      "class": "bonusD",
+      "lang": "es-ES",
+      "key": "to_simmer",
+      "surface": "cocer a fuego lento",
+      "tail": " so everything can just coast along. Oh, to simmer slowly is",
+      "fixed": false
+    },
+    {
+      "id": "evening-cooking/arcA[1]/3/es-MX",
+      "class": "bonusD",
+      "lang": "es-MX",
+      "key": "to_simmer",
+      "surface": "cocinar a fuego lento",
+      "tail": " so everything can just coast along. Oh, to simmer slowly is",
+      "fixed": false
+    },
+    {
+      "id": "evening-cooking/arcA[1]/3/hi-IN",
+      "class": "bonusD",
+      "lang": "hi-IN",
+      "key": "to_simmer",
+      "surface": "धीमी आँच पर पकना",
+      "tail": " so everything can just coast along. Oh, to simmer slowly is",
+      "fixed": false
+    },
+    {
+      "id": "evening-cooking/arcA[1]/3/pt-BR",
+      "class": "bonusD",
+      "lang": "pt-BR",
+      "key": "to_simmer",
+      "surface": "cozinhar em fogo baixo",
+      "tail": " so everything can just coast along. Oh, to simmer slowly is",
+      "fixed": false
+    },
+    {
+      "id": "evening-cooking/arcA[1]/3/tr-TR",
+      "class": "bonusD",
+      "lang": "tr-TR",
+      "key": "to_simmer",
+      "surface": "kısık ateşte pişmek",
+      "tail": " so everything can just coast along. Oh, to simmer slowly is",
+      "fixed": false
+    },
+    {
+      "id": "late-night-tea/arcA[2]/1/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "to_unwind",
+      "surface": "to wind down",
+      "tail": " to power down after a noisy day. To unwind or switch off is",
+      "fixed": false
+    },
+    {
+      "id": "late-night-tea/arcA[2]/1/it-IT",
+      "class": "bonusD",
+      "lang": "it-IT",
+      "key": "to_unwind",
+      "surface": "staccare la spina",
+      "tail": " to power down after a noisy day. To unwind or switch off is",
+      "fixed": false
+    },
+    {
+      "id": "late-night-tea/arcA[2]/1/nl-NL",
+      "class": "bonusD",
+      "lang": "nl-NL",
+      "key": "to_unwind",
+      "surface": "tot rust komen",
+      "tail": " to power down after a noisy day. To unwind or switch off is",
+      "fixed": false
+    },
+    {
+      "id": "laundry-fold/arcA[0]/5/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "to_fold",
+      "surface": "to fold up neatly",
+      "tail": "ced to deal with them before bedtime. Oh, to fold laundry is",
+      "fixed": false
+    },
+    {
+      "id": "morning-kitchen/arcA[1]/1/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "to_boil",
+      "surface": "to come to a boil",
+      "tail": "ile I wait for the kettle to start whistling, oh, to boil is",
+      "fixed": false
+    },
+    {
+      "id": "park-bench/arcA[1]/3/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "to_rustle",
+      "surface": "to rustle overhead",
+      "tail": "ts the whole canopy whispering. Oh, to rustle like leaves is",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcA[0]/5/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "to_pour",
+      "surface": "to come down in sheets",
+      "tail": "ssic move. When it really pours down like this, that verb is",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcA[0]/5/es-MX",
+      "class": "bonusD",
+      "lang": "es-MX",
+      "key": "to_pour",
+      "surface": "llover a cántaros",
+      "tail": "ssic move. When it really pours down like this, that verb is",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcA[0]/5/fr-FR",
+      "class": "bonusD",
+      "lang": "fr-FR",
+      "key": "to_pour",
+      "surface": "pleuvoir à verse",
+      "tail": "ssic move. When it really pours down like this, that verb is",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcA[0]/5/ru-RU",
+      "class": "bonusD",
+      "lang": "ru-RU",
+      "key": "to_pour",
+      "surface": "лить как из ведра",
+      "tail": "ssic move. When it really pours down like this, that verb is",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcA[0]/5/tr-TR",
+      "class": "bonusD",
+      "lang": "tr-TR",
+      "key": "to_pour",
+      "surface": "bardaktan boşanırcasına yağmak",
+      "tail": "ssic move. When it really pours down like this, that verb is",
+      "fixed": false
+    },
+    {
+      "id": "rainy-bookstore/arcA[1]/3/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "to_browse",
+      "surface": "to flip around aimlessly",
+      "tail": "lves, packed floor to ceiling. To browse around aimlessly is",
+      "fixed": false
+    },
+    {
+      "id": "rainy-bookstore/arcA[1]/3/hi-IN",
+      "class": "bonusD",
+      "lang": "hi-IN",
+      "key": "to_browse",
+      "surface": "इत्मीनान से पलटना",
+      "tail": "lves, packed floor to ceiling. To browse around aimlessly is",
+      "fixed": false
+    },
+    {
+      "id": "rainy-bookstore/arcA[1]/3/ru-RU",
+      "class": "bonusD",
+      "lang": "ru-RU",
+      "key": "to_browse",
+      "surface": "побродить среди полок",
+      "tail": "lves, packed floor to ceiling. To browse around aimlessly is",
+      "fixed": false
+    },
+    {
+      "id": "seaside-daydream/arcA[1]/5/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "the_tide",
+      "surface": "the incoming tide",
+      "tail": "waves, keep rolling up and sliding back out. Oh, the tide is",
+      "fixed": false
+    },
+    {
+      "id": "sunset-walk/arcA[1]/3/hi-IN",
+      "class": "bonusD",
+      "lang": "hi-IN",
+      "key": "twilight",
+      "surface": "शाम का झुटपुटा",
+      "tail": "f after a long day. That exact blue-gold hour of twilight is",
+      "fixed": false
+    },
+    {
+      "id": "sunset-walk/arcA[1]/3/ko-KR",
+      "class": "bonusD",
+      "lang": "ko-KR",
+      "key": "twilight",
+      "surface": "해 질 녘",
+      "tail": "f after a long day. That exact blue-gold hour of twilight is",
+      "fixed": false
+    },
+    {
+      "id": "transit-ride/arcA[1]/3/en-US",
+      "class": "bonusD",
+      "lang": "en-US",
+      "key": "to_sway",
+      "surface": "to rock side to side",
+      "tail": " gentle side-to-side rhythm. Oh, to sway like a train car is",
+      "fixed": false
+    },
+    {
+      "id": "transit-ride/arcA[1]/3/hi-IN",
+      "class": "bonusD",
+      "lang": "hi-IN",
+      "key": "to_sway",
+      "surface": "हल्के से झूलना",
+      "tail": " gentle side-to-side rhythm. Oh, to sway like a train car is",
+      "fixed": false
+    },
+    {
+      "id": "rain-awning/arcB[1]/1/ja-JP",
+      "class": "Dcjk",
+      "lang": "ja-JP",
+      "key": "clearing_up",
+      "surface": "晴れてきた",
+      "tail": " block — the dark clouds are already splitting open and it's",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcB[1]/1/ko-KR",
+      "class": "Dcjk",
+      "lang": "ko-KR",
+      "key": "clearing_up",
+      "surface": "개고 있어요",
+      "tail": " block — the dark clouds are already splitting open and it's",
+      "fixed": true
+    },
+    {
+      "id": "rain-awning/arcB[1]/1/zh-CN",
+      "class": "Dcjk",
+      "lang": "zh-CN",
+      "key": "clearing_up",
+      "surface": "快放晴了",
+      "tail": " block — the dark clouds are already splitting open and it's",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[0]/1/zh-CN",
+      "class": "Dcjk",
+      "lang": "zh-CN",
+      "key": "my_turn",
+      "surface": "轮到我了",
+      "tail": "Finally it's",
+      "fixed": true
+    },
+    {
+      "id": "street-bakery/arcB[0]/1/zh-HK",
+      "class": "Dcjk",
+      "lang": "zh-HK",
+      "key": "my_turn",
+      "surface": "到我喇",
+      "tail": "Finally it's",
+      "fixed": true
+    }
+  ]
+}

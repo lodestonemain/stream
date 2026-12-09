@@ -1,6 +1,6 @@
-# Language Stream — Non-Negotiable Product & Engineering Invariants (v45)
+# Language Stream — Non-Negotiable Product & Engineering Invariants (v47)
 
-> **Why this file exists:** Every rule below was earned from direct user feedback. Before ANY change is committed or pushed to `main`, `node verify.mjs` (**43 checks: 1, 1b, 1c, 2–41**) **MUST** pass with exit code `0`. Never undo or weaken any invariant below without explicit user approval.
+> **Why this file exists:** Every rule below was earned from direct user feedback. Before ANY change is committed or pushed to `main`, `node verify.mjs` (**50 checks: 1, 1b, 1c, 2–48**; full list in §6) **MUST** pass with exit code `0`. Never undo or weaken any invariant below without explicit user approval.
 
 ---
 
@@ -74,9 +74,72 @@
 - **Module load failure is loud, never silent (F2-3, check 1c).** If `speak-feed-es-ar.js` 404s, throws or is CSP-blocked, the builder keeps the soft fallback (raw spans still play), but the app warns: `console.warn` once per page load, `globalThis.LS_SPEAK_FEED_STATUS = "missing"` (`"ok"` when loaded), and a red status toast ("Rioplatense pronunciation module failed to load …") whenever es-AR audio is built without the feed, throttled to once a minute. Non-es-AR streams raise no toast. Check 1c runs the real load guard and the real builder with the module absent and present.
 - Regression proof: `node v45-build/g24-p1-mutations.mjs` applies each SCRUTINY-19 escape (S-a, S-b, 3× F2-3, plus extras) to a scratch copy and requires verify to fail on the named check.
 
+## 6. v47 Fallback Body Invariants & the Full `verify.mjs` Check List (50 checks)
+- **No listener-as-actor second person in the offline fallback body.** Beat-opening sentences (Check 42), the T1b opening span before the first taught target span (fallback opens and `midStreamEntries`, quoted fallbacks, `phrase-moments.js` intros and recalls; Check 48 S-1..S-6) carry 0 second-person hits. The only allowed exceptions are the R19b exact 6 lines (S-5). Recall frames and `resumeOpens` frames rotate within their caps (S-7, S-8).
+- **Slot-fill agreement** stays at or under the committed baseline, with no new hits (Check 43). **Scene time of day** never contradicts the English time words (Check 44), and tod is a hard filter on the scene pick (Check 45).
+- **No repeated ≥4-word English frame** across beats 0–2 of one session (Check 46). **At most one closing move per beat**, counted per English span (Check 47).
+- Dynamic acceptance runs outside verify with `tools/fallback-acceptance.mjs` (`HARNESS_VERSION fallback-acceptance-8`: the T1–T4b matrix plus the T1b F0–F4 opening-span fixtures, `--t1b-part` / `--t1b-combine`).
+
+`node verify.mjs` runs these 50 checks, in this file order (Check 43 runs before 42; labels are append-only):
+
+| # | Check |
+|---|---|
+| 1 | Inline JS syntax valid, exactly the `REQUIRED_SCRIPTS` allowlisted versioned scripts in order, cacheKeyFor & version.json consistent |
+| 1b | es-AR TTS input passes through `LS_SPEAK_FEED_ES_AR.speakFeedSpans` exactly once in `buildSingleVoiceSsml`; display spans untouched |
+| 1c | speak-feed module missing → visible warning (red toast + console.warn + `LS_SPEAK_FEED_STATUS='missing'`); display spans untouched |
+| 2 | Default playback speed is strictly 1× & persists across beats on Safari/WebKit |
+| 3 | Native-target multilingual voices + TRUE ONE-`<voice>` unbroken meandering SSML |
+| 4 | Live script uses cached thought-grouped layout anchored to batchTimings & pause-weighted sync |
+| 5 | Live vocab heard counts (max +1/beat, word-boundary Latin, unclipped list, 36px+ scrub bar) |
+| 6 | Hover + mobile tap tooltips wired for yellow/!, imp, Know buttons & detached-node cleanup |
+| 7 | 1-tap AI mode toggle, doAuth pill refresh & honest fallback (never stamps fallback as isAi:true) |
+| 8 | Join key label says 'Join key (for beta only)' (no 'invite code') |
+| 9 | ONE single continuous audio player (no Pimsleur tabs/arrows/dots, no dead TIER_BAND_META or tracks-*.js) |
+| 10 | Real-time day/time/activity context, natural customNote grammar & genEpoch race guard |
+| 11 | Live AI uses Skeleton Key Turn JSON, compact User-File slice, sampling diversity & zero hardcoded parrots |
+| 12 | Validator rejects 10-sec stubs & duplicates while accepting flowing multi-sentence & [think] beats |
+| 13 | Vocab-awareness skips known/3x+ words including unaccented variants across 6 beats |
+| 14 | Zero unexplained foreign words at Band 0 & 1 across all 18 languages |
+| 15 | Client-side Vocab Firewall blocks LLM Pink-Elephant leak of known/3x+ words |
+| 16 | Zero Pimsleur drills, zero Sam/Maya/Leo/Clara, zero lesson/mad-lib/weird-ending clichés across all modules |
+| 17 | Companion opens in target language, speaks into the day/time/moment & continues seamlessly |
+| 18 | Zero committed API keys, Bearer tokens, or private secrets in repo |
+| 19 | Beat 0 opens in target language with rotating idiomatic openers |
+| 20 | Anti-ping-pong validator catches 3-word, comma-chained & flashcard echoes while passing all 4 bands |
+| 21 | Real 0→1→2→3+ target-language immersion curve & < 15% English boilerplate across 6 beats |
+| 22 | Zero deleted buildSsml() calls & zero Google -Standard-A/B voices |
+| 23 | Pause/Resume preserves currentTime, hashSpans prevents stale blobCache & lastPlayError persists |
+| 24 | Real Simpler button replays same words/theme simpler without permanently overwriting startByLang |
+| 25 | Single-batch SSML (maxChars=2400) & frame-clean MP3 stitch |
+| 26 | Cost counter enforces Lifetime >= Session & Proven Heatmap has zero dead level===2 gate |
+| 27 | iOS autoplay primeSilentAudio, mobile 16px inputs, pageshow guard & version.json auto-update |
+| 28 | Cloudflare Worker (worker.js): decoupled cost KV, zero Pink-Elephant injection, clean vocab merge & local-kokoro guard ¹ |
+| 29 | Skeleton Key User File (skeleton-key/v2): narrator state, v1 upgrade, adaptive level & 2h resume |
+| 30 | Eyes-free meandering pacing: silky inline weaves, zero colon-flashcards, zero word-soup or 'for to' slips |
+| 31 | Cloudflare Worker persists skeleton-key userFile (GET/PUT /v1/me/user-file + mergeUserFile) ¹ |
+| 32 | Interrupted Narrator Life Stream: 18 cities, valid scene graph, continuous Beat 0→1→2 open handoff & zero re-greeting |
+| 33 | Runtime hasLessonCliche() rejects lesson/weird-ending copy while passing real narrator beats |
+| 34 | Cloudflare Worker supports skeleton-key/v2 narrator+lifeLog sync & dual-LLM ¹ |
+| 35 | Zero-Mad-Lib Phrase Moments: 100% coverage of all 1,723 chunks across 18 langs & zero broken Band 0/1 mad-libs |
+| 36 | 18 Per-Language Cultural Worlds: distinct personas, 54 local scenes, zero cross-lang clones & persistent lifeLog |
+| 37 | Meandering Stream: 17 scenes × 18 langs, relaxed organic drop-ins, zero textbook bonus clichés & ONE-`<voice>` SSML |
+| 38 | Listening seam & pause guard: 18 langs × 4 bands + high-freq writer stress test stay 1-`<voice>`, 1-speaker, 1-batch |
+| 39 | Freshness & forward-only progression: LRU openers, zero Palermo, monotonic counters, non-destructive merges & What's New line |
+| 40 | Opening pools: no setting category > 1/3 of a language pool, street/transit <= 1/6, purpose + ground frame, inline pool mirrors module pool |
+| 41 | v45 bundle: 0 listener-as-actor engine lines, third-person prompt seam, C.2/C.3/Beat-0 parity, SPEAK feed at the TTS step only, ?v= module graph |
+| 43 | Slot-fill agreement lint: classes A/B/C/D at or under baseline, no new hits (T2a/T2b) |
+| 42 | Fallback body: 0 listener-as-actor 2P in companion beat-opening sentences (T1) |
+| 44 | scene.tods ⊆ allowedTods(timeWord) for every English time word (T3a lint) |
+| 45 | Scene pick: tod is a hard filter when ≥1 candidate matches (T3a) |
+| 46 | No repeated >=4-word English frame across beats 0-2 of a session (T4a-A1 frame repeat) |
+| 47 | At most one closing move per beat, counted per English span (T4b-A1, frozen CLOSE) |
+| 48 | T1b static 0-2P: fallback opens/mids, quoted fallbacks, phrase-moments intros+recalls (R19b exact 6) + recall/resume rotation caps (S-1..S-8) |
+
+¹ Checks 28, 31 and 34 read `../proxy/worker.js`. Where that file is absent (an app-only checkout), they return early and count as passed.
+
 ## Mandatory Pre-Push Release Gate (Every Commit to `main`)
 
 ```bash
 node verify.mjs
 ```
-All **43 checks** (1, 1b, 1c, 2–41) must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.
+All **50 checks** (1, 1b, 1c, 2–48; §6) must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.

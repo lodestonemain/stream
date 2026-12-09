@@ -1095,15 +1095,15 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=46"></script>
-  <script src="themes-db.js?v=46"></script>
-  <script src="phrase-moments.js?v=46"></script>
-  <script src="narrator-world.js?v=46"></script>
-  <script src="meander-scenes.js?v=46"></script>
-  <script src="skeleton-key.js?v=46"></script>
-  <script src="scaffold-engine.js?v=46"></script>
-  <script src="curriculum.js?v=46"></script>
-  <script src="speak-feed-es-ar.js?v=46"></script>
+  <script src="lexicon-db.js?v=47"></script>
+  <script src="themes-db.js?v=47"></script>
+  <script src="phrase-moments.js?v=47"></script>
+  <script src="narrator-world.js?v=47"></script>
+  <script src="meander-scenes.js?v=47"></script>
+  <script src="skeleton-key.js?v=47"></script>
+  <script src="scaffold-engine.js?v=47"></script>
+  <script src="curriculum.js?v=47"></script>
+  <script src="speak-feed-es-ar.js?v=47"></script>
   <script type="module">
     // app-anchor-port: story-anchor-a1.2 engine (ES module) for the Live AI
     // beat path. Exposed as window.LS_STORY_ANCHOR_APP; `ready` resolves once
@@ -1114,16 +1114,16 @@
     // ground table), so a warm v44 cache can never mix into a v45 page. story-anchor-a1.js ->
     // voice16-prompt-v169.js -> closed-class-glue.js stay unversioned: byte-identical to v44, and the
     // pinned a1 imports voice16 unversioned, so one module instance is kept. verify Check #41 pins this.
-    import * as anchorApp from "./story-anchor-app.js?v=46";
+    import * as anchorApp from "./story-anchor-app.js?v=47";
     window.LS_STORY_ANCHOR_APP = Object.assign({}, anchorApp, {
-      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=46", document.baseURI).href).catch(() => null),
+      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=47", document.baseURI).href).catch(() => null),
     });
   </script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 46;
+      const APP_VERSION = 47;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -4757,18 +4757,18 @@
           } else {
             const fbThoughts = [
               beatNum === 0
-                ? `<t>${finalChunks1[0]?.p || "Hola"}.</t> Oh hey, good timing — I was literally just making a quick pit stop here in ${narratorCity}. How is your ${world.dayName} ${world.timeOfDay} going while you're ${momentDesc}?`
-                : `Anyway, still walking around ${narratorCity} this ${world.dayName} ${world.timeOfDay} — funny what just popped into my head while you're ${momentDesc}.`,
+                ? `<t>${finalChunks1[0]?.p || "Hola"}.</t> Oh hey, good timing — I was literally just making a quick pit stop here in ${narratorCity}, and this ${world.dayName} ${world.timeOfDay} is already flying by.`
+                : `Anyway, still walking around ${narratorCity} this ${world.dayName} ${world.timeOfDay} — funny what just popped into my head.`,
               ...finalChunks1.slice(0, 3).map((c, idx) =>
                 idx === 0
-                  ? `You hear people around here drop <t>${c.p}.</t> all the time when they mean ${c.m}. It just rolls off the tongue once you catch the rhythm.`
+                  ? `People around here drop <t>${c.p}.</t> all the time when they mean ${c.m}. It just rolls off the tongue once the rhythm clicks.`
                   : `And right after that, folks usually toss in <t>${c.p}.</t> whenever they mean ${c.m}.`
               ),
               ...(isThreeLang
                 ? [
                     `Wait, switching over to ${bLabel} for a second because the same vibe comes up there too.`,
                     ...verifiedChunks2.slice(0, 3).map((c) =>
-                      `In ${bLabel}, when you want that feeling of ${c.m}, you just say <b2>${c.p}.</b2>`
+                      `In ${bLabel}, the everyday way to put that feeling of ${c.m} is <b2>${c.p}.</b2>`
                     ),
                   ]
                 : []),
@@ -5504,7 +5504,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v46|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v47|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.

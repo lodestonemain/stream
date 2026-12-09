@@ -14,6 +14,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
+import { hasSecondPerson } from "./story-anchor-narrator.js"; // v47 T1-S6 / Check 42: one P2 definition (spec r3 H-4)
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
@@ -481,12 +482,16 @@ check("10. Real-time day/time/activity context, natural customNote grammar & gen
 
   const engine = sandbox.LS_SCAFFOLD_ENGINE;
   assert(typeof engine.formatMomentPhrase === "function", "formatMomentPhrase() must be exported");
-  assert(engine.formatMomentPhrase({ customNote: "walking the dog in the rain", timeOfDay: "morning" }) === "while you're walking the dog in the rain");
-  assert(engine.formatMomentPhrase({ customNote: "at the coffee shop", timeOfDay: "morning" }) === "while you're at the coffee shop");
+  // v47 T1-S6: the two literals updated to the T1-S1 listener-neutral outputs (+ 0 P2, customNote content kept).
+  const gerundNote = engine.formatMomentPhrase({ customNote: "walking the dog in the rain", timeOfDay: "morning" });
+  assert(gerundNote === "with walking the dog in the rain underway" && !hasSecondPerson(gerundNote) && gerundNote.includes("walking the dog in the rain"), `T1-S1 gerund note: "${gerundNote}"`);
+  const prepNote = engine.formatMomentPhrase({ customNote: "at the coffee shop", timeOfDay: "morning" });
+  assert(prepNote === "with a nod to everyone at the coffee shop" && !hasSecondPerson(prepNote) && prepNote.includes("at the coffee shop"), `T1-S1 prepositional note: "${prepNote}"`);
   const nounNote = engine.formatMomentPhrase({ customNote: "coffee shop", timeOfDay: "morning" });
   assert(!/while you're coffee shop/i.test(nounNote), `Broken noun grammar: "${nounNote}"`);
   const clauseNote = engine.formatMomentPhrase({ customNote: "I just woke up", timeOfDay: "morning" });
   assert(!/while you're I just woke up/i.test(clauseNote), `Broken clause grammar: "${clauseNote}"`);
+  assert(!hasSecondPerson(nounNote) && !hasSecondPerson(clauseNote), `T1-S6: noun/clause notes must carry 0 P2: "${nounNote}" / "${clauseNote}"`);
 });
 
 // ── 11. Continuous AI Companion, Skeleton Key Prompt Slice & Zero Parrots ───
@@ -638,14 +643,23 @@ check("14. Zero unexplained foreign words at Band 0 & 1 across ALL 18 languages 
       ]);
       const sceneQuoteNorms = new Set(mPack && Array.isArray(mPack.quotes) ? mPack.quotes.map(norm) : []);
       assert(beat.spans.length >= 10, `${code} band ${band} beat too short (${beat.spans.length})`);
+      // Rubric #26 (rubric26-slotfill-fix): a raw re-mention is spoken in the engine's definite form
+      // ("un libro" -> "el libro", "en bok" -> "boken"). That form is allowed ONLY after the same pack.w surface
+      // was already spoken (and explained) earlier in this beat; a definite form with no prior mention still fails.
+      const skDef = sandbox.LS_SKELETON_KEY.definiteReMention;
+      const mSpec = (meander && meander.BY_ID && meander.BY_ID[beat.meanderSceneId] && meander.BY_ID[beat.meanderSceneId].vocabSpec) || {};
+      const defOf = new Map((mPack && mPack.w ? Object.entries(mPack.w) : []).map(([k, w]) => [norm(w), norm(skDef(code, w, (mSpec[k] && mSpec[k].en) || "") || "")]).filter(([, d]) => d));
+      const spokenSoFar = new Set();
       for (let si = 0; si < beat.spans.length; si++) {
         const [spLang, spTxt] = beat.spans[si];
         if (spLang === "en") continue;
         const nTxt = norm(spTxt);
+        const reMentionDefs = [...spokenSoFar].map((n) => defOf.get(n)).filter(Boolean);
+        spokenSoFar.add(nTxt);
         if (band === 1 && allowedChunkLines.has(nTxt)) continue;
         if (band === 0 && sceneQuoteNorms.has(nTxt) && beat.spans[si + 1] && beat.spans[si + 1][0] === "en") continue;
         let rem = nTxt;
-        const sorted = [...allowedFragments].sort((a, b) => b.length - a.length);
+        const sorted = [...allowedFragments, ...reMentionDefs].sort((a, b) => b.length - a.length);
         for (const frag of sorted) rem = rem.split(frag).join("");
         assert(rem.length === 0, `${code} band ${band} emitted unexplained target text "${spTxt}" (leftover: "${rem}")`);
       }
@@ -1064,21 +1078,28 @@ check("29. Skeleton Key User File (skeleton-key/v2): narrator state, v1 upgrade,
 check("30. Eyes-free meandering pacing: silky inline weaves, zero colon-flashcards, zero word-soup or 'for to' slips", () => {
   const sk = sandbox.LS_SKELETON_KEY;
   const world = { dayName: "Tuesday", timeOfDay: "afternoon", clockStr: "5:20 PM", activity: "coffee", customNote: "" };
-  for (const band of [0, 1]) {
-    const b = sk.composeEyesFreeTurn({ lang: "es-AR", startIdx: band, goalIdx: 3, beatNum: 0, sessionSeed: 101 + band, worldContext: world });
-    assert(b.isMeandering === true && b.meanderSceneId, `Band ${band} must compose via meandering scene engine`);
-    assert(b.chunks.length >= 2 && b.chunks.length <= 8, `Band ${band} must focus on 2-8 natural scene concepts, got ${b.chunks.length}`);
-    const inlineCount = b.spans.filter((sp) => sp[0] !== "en" && sp[2] && sp[2].inline === true).length;
-    assert(inlineCount >= 6, `Band ${band} must weave >= 6 silky inline target phrases, got ${inlineCount}`);
-    for (const [l, txt] of b.spans) {
-      if (l === "en") {
-        assert(!/\b(for|onto)\s+to\s+[a-z]/i.test(txt), `Awkward preposition+infinitive slip: "${txt}"`);
-        assert(!/:\s*$/.test(String(txt).trim()), `Rigid colon-flashcard setup detected in English span: "${txt}"`);
-      } else {
-        assert(!/^[^,]+,\s*[^,]+,\s*[^,]+$/.test(txt), `Word-soup chaining detected in target span: "${txt}"`);
+  // v47 spec r4 §2 (G72e P1-3, Neon R13): widened in place from the single seed 101 + band at beat 0 to seeds 0-39
+  // (plus the original seed) x beats 0-2 (chained via nextSceneId); same language, bands and assertions.
+  const fails = [];
+  for (const band of [0, 1]) for (const seed of [...Array.from({ length: 40 }, (_, i) => i), 101 + band]) {
+    let prevNext = "";
+    for (let beat = 0; beat < 3; beat++) {
+      const b = sk.composeEyesFreeTurn({ lang: "es-AR", startIdx: band, goalIdx: 3, beatNum: beat, sessionSeed: seed, worldContext: world, prevNextSceneId: beat > 0 ? prevNext : "" });
+      const at = `Band ${band} seed ${seed} beat ${beat}`;
+      prevNext = (b.narratorUpdate && b.narratorUpdate.nextSceneId) || "";
+      if (!(b.isMeandering === true && b.meanderSceneId)) fails.push(`${at} must compose via meandering scene engine`);
+      if (!(b.chunks.length >= 2 && b.chunks.length <= 8)) fails.push(`${at} must focus on 2-8 natural scene concepts, got ${b.chunks.length}`);
+      const inlineCount = b.spans.filter((sp) => sp[0] !== "en" && sp[2] && sp[2].inline === true).length;
+      if (!(inlineCount >= 6)) fails.push(`${at} must weave >= 6 silky inline target phrases, got ${inlineCount}`);
+      for (const [l, txt] of b.spans) {
+        if (l === "en") {
+          if (/\b(for|onto)\s+to\s+[a-z]/i.test(txt)) fails.push(`${at} awkward preposition+infinitive slip: "${txt}"`);
+          if (/:\s*$/.test(String(txt).trim())) fails.push(`${at} rigid colon-flashcard setup detected in English span: "${txt}"`);
+        } else if (/^[^,]+,\s*[^,]+,\s*[^,]+$/.test(txt)) fails.push(`${at} word-soup chaining detected in target span: "${txt}"`);
       }
     }
   }
+  assert(fails.length === 0, `${fails.length} failure(s), e.g. ${fails.slice(0, 3).join(" | ")}`);
 });
 
 // ── 31. Cloudflare Worker User-File Sync Endpoints & Two-Device Merge ───────
@@ -1279,21 +1300,31 @@ check("37. Meandering Stream (v38): 17 scenes × 18 langs, relaxed organic drop-
     }
   }
   const world = { dayName: "Thursday", timeOfDay: "morning", clockStr: "9:30 AM", activity: "coffee", customNote: "" };
+  // v47 spec r4 §2 (G72e P1-3, Neon R13): widened in place from the single seed 36 at beat 0 to seeds 0-39 (plus
+  // the original 36) x beats 0-2 (chained via nextSceneId); same langs, bands and assertions. "by the way" is
+  // asserted on beat 0 only (R15 keeps it on beat 0); the colon-flashcard ban holds on every beat.
+  const fails = [];
   for (const lang of ["es-AR", "sv-SE", "ja-JP", "fr-FR", "zh-CN"]) {
-    for (const band of [0, 1]) {
-      const b = sk.composeEyesFreeTurn({ lang, startIdx: band, beatNum: 0, sessionSeed: 36, worldContext: world });
-      assert(b.isMeandering === true, `${lang} Band ${band} must use meandering stream`);
-      const inlineCount = b.spans.filter((sp) => sp[0] !== "en" && sp[2] && sp[2].inline === true).length;
-      assert(inlineCount >= 6, `${lang} Band ${band} needs >=6 inline target weaves, got ${inlineCount}`);
-      const enAll = b.spans.filter((sp) => sp[0] === "en").map((sp) => sp[1]).join(" ");
-      assert(/\bby the way\b/i.test(enAll), `${lang} Band ${band} should include a playful casual bonus-word tangent`);
-      assert(!/\b(How would you say|Put those two together|Try saying)\b/i.test(enAll), `${lang} Band ${band} leaked rigid quiz prompt!`);
-      assert(!bannedBonusRx.test(enAll), `${lang} Band ${band} leaked textbook bonus cliché!`);
-      for (const [l, txt] of b.spans) {
-        if (l === "en") assert(!/:\s*$/.test(String(txt).trim()), `${lang} Band ${band} leaked colon-flashcard setup: "${txt}"`);
+    for (const band of [0, 1]) for (const seed of Array.from({ length: 40 }, (_, i) => i)) {
+      let prevNext = "";
+      for (let beat = 0; beat < 3; beat++) {
+        const b = sk.composeEyesFreeTurn({ lang, startIdx: band, beatNum: beat, sessionSeed: seed, worldContext: world, prevNextSceneId: beat > 0 ? prevNext : "" });
+        const at = `${lang} Band ${band} seed ${seed} beat ${beat}`;
+        prevNext = (b.narratorUpdate && b.narratorUpdate.nextSceneId) || "";
+        if (b.isMeandering !== true) fails.push(`${at} must use meandering stream`);
+        const inlineCount = b.spans.filter((sp) => sp[0] !== "en" && sp[2] && sp[2].inline === true).length;
+        if (!(inlineCount >= 6)) fails.push(`${at} needs >=6 inline target weaves, got ${inlineCount}`);
+        const enAll = b.spans.filter((sp) => sp[0] === "en").map((sp) => sp[1]).join(" ");
+        if (beat === 0 && !/\bby the way\b/i.test(enAll)) fails.push(`${at} should include a playful casual bonus-word tangent`);
+        if (/\b(How would you say|Put those two together|Try saying)\b/i.test(enAll)) fails.push(`${at} leaked rigid quiz prompt!`);
+        if (bannedBonusRx.test(enAll)) fails.push(`${at} leaked textbook bonus cliché!`);
+        for (const [l, txt] of b.spans) {
+          if (l === "en" && /:\s*$/.test(String(txt).trim())) fails.push(`${at} leaked colon-flashcard setup: "${txt}"`);
+        }
       }
     }
   }
+  assert(fails.length === 0, `${fails.length} failure(s), e.g. ${fails.slice(0, 3).join(" | ")}`);
   assert(/joinPieceSep/.test(html) && /TARGET_MULTILINGUAL_VOICES/.test(html), "buildSingleVoiceSsml must implement ONE-<voice> joinPieceSep + TARGET_MULTILINGUAL_VOICES");
 });
 
@@ -1766,6 +1797,306 @@ check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), third-person p
   assert(html.includes(`import * as anchorApp from "./story-anchor-app.js?v=${ver}";`), `module entry import must be ./story-anchor-app.js?v=${ver}`);
   assert(html.includes(`"./scene-ground-terms-a1.json?v=${ver}"`), `ground table fetch must carry ?v=${ver}`);
   assert(read("story-anchor-app.js").includes(`from "./story-anchor-narrator.js?v=${ver}"`), `story-anchor-app.js must import story-anchor-narrator.js?v=${ver}`);
+});
+
+// ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
+// Numbered 43 per spec r2 H-1 (42/44/45 land with T1/T3a). Static only: zero app behaviour change.
+const SFL = await import("./tools/slot-fill-lint.mjs");
+check("43. Slot-fill agreement lint: classes A/B/C/D at or under baseline, no new hits (T2a/T2b)", () => {
+  const bl = JSON.parse(read("tools/slot-fill-baseline.json"));
+  assert(bl.lintVersion === SFL.LINT_VERSION, `baseline lintVersion ${bl.lintVersion} != lint ${SFL.LINT_VERSION}`);
+  const lint = SFL.lintSlotFill(sandbox.LS_MEANDER_SCENES.SCENES, sandbox.LS_MEANDER_SCENES.PACKS, { cScope: bl.cScope });
+  // Positive controls (H-5 / T2a-A2): one synthetic hit per class must be detected.
+  const ctl = SFL.syntheticControls();
+  const cl = SFL.lintSlotFill(ctl.scenes, ctl.packs, { cScope: bl.cScope });
+  for (const c of SFL.CALIBRATED_CLASSES) assert(cl[c].length > 0, `vacuous class ${c} detector: synthetic control not detected`);
+  const known = new Map((bl.hits || []).map((h) => [`${h.id}#${h.class}`, h]));
+  const now = new Set();
+  for (const c of [...SFL.CALIBRATED_CLASSES, ...SFL.REPORT_CLASSES]) for (const h of lint[c]) now.add(`${h.id}#${c}`);
+  const fresh = [...now].filter((k) => !known.has(k));
+  assert(fresh.length === 0, `new slot-fill hit(s) not in baseline: ${fresh.slice(0, 8).join(", ")}${fresh.length > 8 ? " …" : ""}`);
+  const back = [...known.values()].filter((h) => h.fixed === true && now.has(`${h.id}#${h.class}`)).map((h) => `${h.id}#${h.class}`);
+  assert(back.length === 0, `baseline hit(s) marked fixed reappeared: ${back.join(", ")}`);
+});
+
+// ── 42. v47 T1 second-person sweep of the offline body (spec r3 §3, T1-S1..S6, T1-A1/A3/A4) ─────
+// Appended after 43 (append-only; label numbering per spec H-1). Render sweep on the H-3 reduced matrix +
+// T1-S2 parity in a standalone scaffold-engine-only sandbox + static T1-S3/T1-S4 + H-5 positive control.
+const FA = await import("./tools/fallback-acceptance.mjs");
+check("42. Fallback body: 0 listener-as-actor 2P in companion beat-opening sentences (T1)", () => {
+  const files = Object.fromEntries(["lexicon-db.js", "themes-db.js", "phrase-moments.js", "narrator-world.js", "meander-scenes.js", "skeleton-key.js", "scaffold-engine.js", "curriculum.js"].map((f) => [f, fs.readFileSync(path.join(__dirname, f))]));
+  const g = { GuardedMath: Math, GuardedDate: Date };
+  const stripT = (s) => String(s || "").replace(/<t>[\s\S]*?<\/t>/g, " ");
+  const openingOf = (fb) => { const en = (fb.spans || []).filter((s) => s[0] === "en").map((s) => stripT(s[1])); return en.length ? FA.firstSentence(en[0]) : ""; };
+  const beat = (E, lang, tod, seed, b, act, note) => E.compileCompanionBeat({ lang, startIdx: 0, goalIdx: 0, heardConcepts: {}, userFile: null, beatNum: b, sessionSeed: seed + b + 11, verifiedChunks: [], worldContext: FA.worldFor(tod, act, note) });
+  // H-5 positive control: an injected "You're {userMoment}." opener on COPIED scenes must be detected.
+  const ctl = FA.makeSandbox(files, g, { mutate: (MS) => MS.SCENES.forEach((sc, i) => { const c = { ...sc, beat0Opens: ["You're {userMoment}."] }; MS.SCENES[i] = c; MS.BY_ID[sc.id] = c; }) });
+  assert(hasSecondPerson(openingOf(beat(ctl.LS_SCAFFOLD_ENGINE, "es-AR", "morning", 0, 0, "auto", ""))), "vacuous T1 detector: injected 2P opener not detected");
+  // T1-A1 + T1-A4 on the H-3 reduced matrix (stateless).
+  const E = sandbox.LS_SCAFFOLD_ENGINE;
+  const p2 = [], gram = [];
+  for (const lang of ["es-AR", "sv-SE", "zh-CN", "fr-FR"]) for (const tod of ["morning", "evening", "late night"]) for (let seed = 0; seed < 5; seed++) for (let b = 0; b < 3; b++) {
+    for (const [act, note] of b === 0 ? [["auto", ""], ["working", ""], ["auto", "I'm folding laundry"], ["working", "I'm folding laundry"]] : [["auto", ""]]) {
+      const op = openingOf(beat(E, lang, tod, seed, b, act, note));
+      if (hasSecondPerson(op)) p2.push(`${lang}/${tod}/s${seed}/b${b}/${act}/${note || "-"}: ${op.slice(0, 90)}`);
+      if (b === 0 && (FA.GRAMMAR_DOUBLED.test(op) || / ,/.test(op) || FA.GRAMMAR_PREP_END.test(op.trim()))) gram.push(`${lang}/${tod}/s${seed}/${act}: ${op.slice(-60)}`);
+    }
+  }
+  assert(p2.length === 0, `T1-A1: ${p2.length} beat-opening sentence(s) carry 2P, e.g. ${p2.slice(0, 3).join(" | ")}`);
+  assert(gram.length === 0, `T1-A4: ${gram.length} beat-0 grammar smoke hit(s), e.g. ${gram.slice(0, 3).join(" | ")}`);
+  // T1-A3 parity: skeleton-key (main sandbox) === scaffold-engine fallback (standalone sandbox, no LS_SKELETON_KEY).
+  const solo = FA.makeSandbox(files, g, { only: ["scaffold-engine.js"] });
+  assert(!solo.LS_SKELETON_KEY, "standalone scaffold sandbox must not see LS_SKELETON_KEY");
+  const skF = sandbox.LS_SKELETON_KEY.formatMomentPhrase, fbF = solo.LS_SCAFFOLD_ENGINE.formatMomentPhrase;
+  const notes = ["", ...FA.CUSTOM_NOTES, "coffee shop", "walking the dog in the rain", "at the coffee shop", "café", "going to to the gym", "at the park ,", "I'm home", "walk · run", 'I said "hi"', "i woke up", "I'm tired", "meeting friends", "Gym"];
+  const bad = [];
+  for (const tod of ["early morning", "morning", "midday", "afternoon", "evening", "night", "late night", "earlymorning", "latenight", "day"]) {
+    for (const act of ["auto", ...FA.ACTIVITIES]) for (const note of act === "auto" ? notes : [""]) {
+      const w = FA.worldFor(tod, act, note); w.timeOfDay = tod;
+      const a = skF(w), f = fbF(w);
+      if (a !== f || hasSecondPerson(a) || hasSecondPerson(f)) bad.push(`${tod}/${act}/${note || "-"}: "${a}" vs "${f}"`);
+    }
+  }
+  assert(bad.length === 0, `T1-A3 parity / P2: ${bad.length} input(s), e.g. ${bad.slice(0, 3).join(" | ")}`);
+  // T1-S4 static: every beat-opening template line (beat0Opens/continueOpens/resumeOpens), whole line, 0 P2.
+  const op2 = [];
+  for (const sc of sandbox.LS_MEANDER_SCENES.SCENES) for (const k of ["beat0Opens", "continueOpens", "resumeOpens"]) (sc[k] || []).forEach((t, i) => { if (hasSecondPerson(t)) op2.push(`${sc.id}/${k}[${i}]`); });
+  assert(op2.length === 0, `T1-S4: opener template line(s) with 2P: ${op2.join(", ")}`);
+  // T1-S3 static (R1: unconditional, no allow marker): fbThoughts template literals carry 0 P2.
+  const fbt = FA.staticFbThoughtsP2(html, hasSecondPerson);
+  assert(fbt.found && fbt.hits.length === 0, `T1-S3: fbThoughts ${fbt.found ? `${fbt.hits.length} 2P literal(s) at line(s) ${fbt.hits.map((h) => h.line).join(",")}` : "block not found"}`);
+});
+
+// ── 44. v47 T3a-C2 / T3a-A2 static tod lint (spec r3 §6, R7) ────────────────────────────────────
+// Every English group (openers, arc.en, arc bonus intro/outro, exitDrifts, lingerDrift, quoteSpecs, flowSpecs):
+// scene.tods ⊆ allowedTods(w) for every H-4 time word w. v45/T1 had 37 offenders; all 37 are enforced.
+check("44. scene.tods ⊆ allowedTods(timeWord) for every English time word (T3a lint)", () => {
+  // H-5 positive control (T3a): an "afternoon" arc line in a morning-only scene must be flagged.
+  const ctl = FA.lintSceneTods([{ id: "__control__", tods: ["morning"], arcA: [[{ en: "the afternoon sun hits the bench" }]] }]);
+  assert(ctl.hits.length > 0, "vacuous T3a lint: afternoon-in-morning control not detected");
+  const qf = FA.lintSceneTods([{ id: "__qf__", tods: ["afternoon"], quoteSpecs: ["Have a good night."], flowSpecs: ["cooking tonight"] }]);
+  assert(qf.inventory.quoteSpecs.pairs === 1 && qf.inventory.flowSpecs.pairs === 1, "R7: quoteSpecs/flowSpecs not in the check-44 inventory");
+  // v47 spec r4 §8.10 Step 4(e) (Neon R17, G72e §4.3), mandated adaptation: (1) 0 UNGATED offenders; (2) the set of
+  // runtime-gated flowSpecs keys (T3a-C6 option c) EXACTLY equals these 4; any extra or missing key fails.
+  const R17_KEYS = ["balcony-night/flowSpecs[0]", "late-night-tea/flowSpecs[5]", "neighborhood-market/flowSpecs[5]", "seaside-daydream/flowSpecs[4]"];
+  const gateMap = sandbox.LS_SKELETON_KEY.T3A_RUNTIME_GATED_FLOWSPECS;
+  assert(gateMap && typeof gateMap === "object", "T3a-C6: T3A_RUNTIME_GATED_FLOWSPECS not exported");
+  // Positive controls: a gate on the wrong index leaves the real offender ungated and is itself reported unused.
+  const gctl = FA.lintSceneTods([{ id: "__g__", tods: ["afternoon"], flowSpecs: ["calm", "cooking tonight"] }], { "__g__/flowSpecs[0]": ["evening"] });
+  assert(gctl.hits.length === 1 && gctl.gated.length === 0 && gctl.unusedGateKeys.length === 1, "vacuous T3a-C6 gate classification control");
+  const r = FA.lintSceneTods(sandbox.LS_MEANDER_SCENES.SCENES, gateMap);
+  assert(r.hits.length === 0, `T3a-A2: ${r.hits.length} ungated tod offender(s), e.g. ${r.hits.slice(0, 4).map((h) => `${h.id}∌{${h.badTods.join(",")}}`).join(" | ")}`);
+  assert(JSON.stringify(Object.keys(gateMap).sort()) === JSON.stringify(R17_KEYS), `T3a-C6: runtime-gate map keys ${JSON.stringify(Object.keys(gateMap).sort())} != R17 4`);
+  assert(JSON.stringify(r.gatedKeys) === JSON.stringify(R17_KEYS) && r.unusedGateKeys.length === 0, `T3a-C6: gated offender keys ${JSON.stringify(r.gatedKeys)} (unused ${JSON.stringify(r.unusedGateKeys)}) != R17 4`);
+  // Each gate's allowed tods equal the H-4 allowedTods of its line's time word(s) (no looser, no stricter).
+  for (const k of R17_KEYS) {
+    const [sid, src] = k.split("/");
+    const i = Number(src.match(/\[(\d+)\]/)[1]);
+    const words = [...new Set(FA.timeWords(sandbox.LS_MEANDER_SCENES.BY_ID[sid].flowSpecs[i]))];
+    const want = ["early morning", "morning", "midday", "afternoon", "evening", "night", "late night"].filter((t) => words.every((w) => FA.allowedTods(w).includes(t)));
+    assert(words.length && JSON.stringify([...gateMap[k]]) === JSON.stringify(want), `T3a-C6: ${k} gate ${JSON.stringify(gateMap[k])} != H-4 ${JSON.stringify(want)} for ${JSON.stringify(words)}`);
+  }
+  // T3a-C4: the tod normalizer is total over the alias table and every value matches >= 1 scene.
+  const norm = sandbox.LS_SKELETON_KEY.normalizeSceneTod;
+  assert(typeof norm === "function", "normalizeSceneTod not exported");
+  for (const raw of ["early morning", "morning", "midday", "afternoon", "evening", "night", "late night", "early", "earlymorning", "late", "latenight", "day", "Late Night", "late_night"]) {
+    const t = norm(raw);
+    assert(sandbox.LS_MEANDER_SCENES.SCENES.some((sc) => (sc.tods || []).includes(t)), `T3a-C4: "${raw}" -> "${t}" matches 0 scenes`);
+  }
+});
+
+// ── 45. v47 T3a-C1 / T3a-A3 tod hard filter, render sweep on the H-3 reduced matrix ─────────────────
+check("45. Scene pick: tod is a hard filter when ≥1 candidate matches (T3a)", () => {
+  const E = sandbox.LS_SCAFFOLD_ENGINE, MS = sandbox.LS_MEANDER_SCENES;
+  const bad = [], contra = [];
+  for (const lang of ["es-AR", "sv-SE", "zh-CN", "fr-FR"]) for (const tod of ["morning", "evening", "late night"]) {
+    const ok = new Set(MS.SCENES.filter((sc) => MS.PACKS[lang][sc.id] && (sc.tods || []).includes(tod)).map((sc) => sc.id));
+    if (!ok.size) continue;
+    for (let seed = 0; seed < 5; seed++) for (let b = 0; b < 3; b++) {
+      const fb = E.compileCompanionBeat({ lang, startIdx: 0, goalIdx: 0, heardConcepts: {}, userFile: null, beatNum: b, sessionSeed: seed + b + 11, verifiedChunks: [], worldContext: FA.worldFor(tod) });
+      if (!ok.has(fb.meanderSceneId)) bad.push(`${lang}/${tod}/s${seed}/b${b}: ${fb.meanderSceneId}`);
+      for (const s of fb.spans || []) if (s[0] === "en") for (const w of FA.todContradictions(String(s[1]).replace(/<t>[\s\S]*?<\/t>/g, " "), tod)) contra.push(`${lang}/${tod}/s${seed}/b${b}: ${w}`);
+    }
+  }
+  assert(bad.length === 0, `T3a-A3: ${bad.length} !scene-branch pick(s) outside the tod set, e.g. ${bad.slice(0, 4).join(" | ")}`);
+  assert(contra.length === 0, `T3a-A1 (reduced, stateless): ${contra.length} tod contradiction(s), e.g. ${contra.slice(0, 4).join(" | ")}`);
+  // v47 spec r4 §8.10 Step 4(e): 0 runtime-gated flow spans rendered at an incompatible tod. Flows render on Bands 1-3
+  // (Band 0 has none), so each gated scene is forced via the beat-1 handoff, all 18 langs x 7 tods x Bands 1-3.
+  // Non-vacuity: every gated line must still render at >= 1 compatible tod.
+  const sk = sandbox.LS_SKELETON_KEY, gateMap = sk.T3A_RUNTIME_GATED_FLOWSPECS;
+  const leak = [], seen = Object.fromEntries(Object.keys(gateMap).map((k) => [k, 0]));
+  let forcedMiss = 0, rerouteMiss = 0;
+  for (const k of Object.keys(gateMap)) {
+    const [sid, src] = k.split("/");
+    const i = Number(src.match(/\[(\d+)\]/)[1]);
+    for (const lang of Object.keys(MS.PACKS)) {
+      const pk = MS.PACKS[lang][sid];
+      const flowTxt = pk && Array.isArray(pk.flow) && pk.flow[i] ? String(pk.flow[i]).trim() : "";
+      if (!flowTxt) continue;
+      for (const tod of ["early morning", "morning", "midday", "afternoon", "evening", "night", "late night"]) for (const band of [1, 2, 3]) for (const seed of [0, 1]) {
+        const b = sk.composeEyesFreeTurn({ lang, startIdx: band, goalIdx: 3, beatNum: 1, sessionSeed: seed, prevNextSceneId: `${lang}:${sid}`, worldContext: FA.worldFor(tod) });
+        // INVARIANT CHANGE (rubric1314-continuity-fix, rubric #13/#14): a promised scene is honoured only at a tod it
+        // fits; a promise into another time of day is rerouted with a spoken bridge (sceneTimeAudit.reroutedFrom).
+        // So forcing is required at compatible tods, and an incompatible forcing must reroute instead.
+        const fits = (MS.BY_ID[sid].tods || []).includes(tod);
+        if (String(b.meanderSceneId).replace(/^[^:]+:/, "") !== sid) {
+          if (fits) forcedMiss++;
+          else if (!(b.sceneTimeAudit && b.sceneTimeAudit.reroutedFrom === sid)) rerouteMiss++;
+          continue;
+        }
+        if (!fits) { forcedMiss++; continue; }
+        const rendered = (b.spans || []).some((s) => s[0] !== "en" && String(s[1]).includes(flowTxt));
+        if (!rendered) continue;
+        if (gateMap[k].includes(tod)) seen[k]++;
+        else leak.push(`${k} ${lang}/${tod}/B${band}/s${seed}`);
+      }
+    }
+  }
+  assert(forcedMiss === 0, `T3a-C6 sweep: ${forcedMiss} forced-scene handoff(s) not honoured at a compatible tod (or honoured at an incompatible one)`);
+  assert(rerouteMiss === 0, `rubric #13: ${rerouteMiss} incompatible-tod promise(s) dropped without a recorded reroute`);
+  assert(leak.length === 0, `T3a-C6: ${leak.length} gated flow span(s) rendered at an incompatible tod, e.g. ${leak.slice(0, 4).join(" | ")}`);
+  // rubric1314: a gate whose tods never meet its own scene's tods (late-night-tea/flowSpecs[5]: gate morning, scene
+  // evening..late night) is unreachable once promises cannot force a scene into another time of day. Non-vacuity is
+  // required for every reachable gate; unreachable ones are reported in the rubric13-14 report for a CTO ruling.
+  const reachable = Object.keys(seen).filter((k) => gateMap[k].some((t) => (MS.BY_ID[k.split("/")[0]].tods || []).includes(t)));
+  assert(reachable.every((k) => seen[k] > 0), `T3a-C6 non-vacuity: gated line(s) never rendered at a compatible tod: ${JSON.stringify(seen)}`);
+});
+
+// ── 46/47. v47 T4a/T4b (spec r4 d97b872d §2, frozen H-4) on the H-3 reduced-diag sweep ──────────────────
+// es-AR/zh-CN/sv-SE x morning/evening x seeds 0-39 x stateless/chained, beats 0-2 (sessionSeed seed+b+11, chained via
+// nextSceneId), main variant. One sweep feeds both checks. Full-matrix coverage is the harness's T4a-A1 / T4b-A1.
+let t4SweepCache = null;
+const t4Sweep = () => {
+  if (t4SweepCache) return t4SweepCache;
+  const E = sandbox.LS_SCAFFOLD_ENGINE;
+  const sessions = [], beats = [], frameScenes = new Map();
+  for (const mode of ["stateless", "chained"]) for (const lang of ["es-AR", "zh-CN", "sv-SE"]) for (const tod of ["morning", "evening"]) for (let seed = 0; seed < 40; seed++) {
+    let prevNext = "";
+    const sess = [];
+    for (let b = 0; b < 3; b++) {
+      const cfg = { lang, startIdx: 0, goalIdx: 0, heardConcepts: {}, userFile: null, beatNum: b, sessionSeed: seed + b + 11, verifiedChunks: [], worldContext: FA.worldFor(tod) };
+      if (mode === "chained" && b > 0 && prevNext) cfg.prevNextSceneId = prevNext;
+      const fb = E.compileCompanionBeat(cfg);
+      prevNext = (fb.narratorUpdate && fb.narratorUpdate.nextSceneId) || "";
+      sess.push({ beat: b, sceneId: fb.meanderSceneId, frames: FA.enFrames(fb.spans) });
+      beats.push({ key: `${mode}/${lang}/${tod}/s${seed}/b${b}`, sceneId: fb.meanderSceneId, spans: fb.spans });
+    }
+    sessions.push({ key: `${mode}/${lang}/${tod}/s${seed}`, sess });
+    for (const x of sess) for (const f of x.frames) (frameScenes.get(f) || frameScenes.set(f, new Set()).get(f)).add(x.sceneId);
+  }
+  const templateFrames = new Set([...frameScenes].filter(([, s]) => s.size >= 2).map(([f]) => f));
+  return (t4SweepCache = { sessions, beats, templateFrames });
+};
+
+check("46. No repeated >=4-word English frame across beats 0-2 of a session (T4a-A1 frame repeat)", () => {
+  const { sessions, templateFrames } = t4Sweep();
+  // Non-vacuity (H-5): a frame shared across different scenes hits; a same-scene pair hits only on a template frame.
+  const fr = (sceneId, beat) => ({ beat, sceneId, frames: FA.enFrames([["en", "Halfway through I catch myself thinking,"]]) });
+  assert(FA.repeatedFrames([fr("a", 0), fr("b", 2)], new Set()).length === 1 && FA.repeatedFrames([fr("a", 0), fr("a", 2)], new Set()).length === 0
+    && FA.repeatedFrames([fr("a", 0), fr("a", 2)], new Set(["halfway through i catch myself thinking"])).length === 1, "Check 46 detector control failed");
+  assert(sessions.length === 480 && templateFrames.size > 0, `Check 46 sweep vacuous: ${sessions.length} sessions, ${templateFrames.size} template frames`);
+  const bad = [];
+  for (const { key, sess } of sessions) {
+    const rep = FA.repeatedFrames(sess, templateFrames);
+    if (rep.length) bad.push(`${key} ${sess.map((x) => x.sceneId).join(">")}: b${rep[0].beats.join("+b")}${rep[0].sameScene ? "(same scene)" : ""} "${rep[0].frame}"`);
+  }
+  assert(bad.length === 0, `T4a-A1: ${bad.length}/${sessions.length} sessions repeat a frame, e.g. ${bad.slice(0, 3).join(" | ")}`);
+});
+
+check("47. At most one closing move per beat, counted per English span (T4b-A1, frozen CLOSE)", () => {
+  const { beats } = t4Sweep();
+  // §2 P2-2 counting rule: one span with two branch matches counts 1; two closing spans count 2.
+  assert(FA.closeSpans([["en", "Okay, snapping back — alright, back to reality"]]).length === 1
+    && FA.closeSpans([["en", "Okay, snapping back here."], ["en", "Alright, back to the living room."]]).length === 2, "Check 47 per-span counting control failed");
+  assert(beats.length === 1440, `Check 47 sweep vacuous: ${beats.length} beats`);
+  const bad = beats.filter((x) => FA.closeSpans(x.spans).length >= 2).map((x) => `${x.key} ${x.sceneId}: ${FA.closeSpans(x.spans).join(" | ")}`);
+  assert(bad.length === 0, `T4b-A1: ${bad.length}/${beats.length} beats with >=2 closing spans, e.g. ${bad.slice(0, 3).join(" | ")}`);
+});
+
+const T1BS = await import("./tools/t1b-static-2p.mjs");
+check("48. T1b static 0-2P: fallback opens/mids, quoted fallbacks, phrase-moments intros+recalls (R19b exact 6) + recall/resume rotation caps (S-1..S-8)", () => {
+  // Non-vacuity: the shared detector must fire on a 2P line and stay quiet on a first-person one.
+  assert(hasSecondPerson("tiny corners you completely miss") && !hasSecondPerson("tiny corners I'd completely miss"), "Check 48 detector control failed");
+  const r = T1BS.runT1bStatic(hasSecondPerson, __dirname);
+  assert(r.checks.length === 8 && r.checks.every((c) => c.scanned > 0), `Check 48 vacuous: ${r.checks.map((c) => `${c.id.split(" ")[0]}=${c.scanned}`).join(" ")}`);
+  const bad = r.checks.filter((c) => !c.pass);
+  assert(bad.length === 0, `T1b static: ${bad.map((c) => `${c.id} ${c.hits}/${c.scanned} e.g. ${(c.sample || []).slice(0, 2).map((x) => x.where).join(",")}`).join(" | ")}`);
+});
+
+// ── 49. Fixture F2 (rubric46g §4, RC-3 driftTiers anti-cycle) ────────────────────────────────────────────
+// r46-measure Part 2 method: FIXED Tuesday 9:30 AM morning world, Bands 0-2 x seeds 1-40 = 120 chains per language,
+// 6 stateful beats each (one userFile per chain, SK.applyTurnResult after every beat, sessionSeed seed+b+11).
+// Counted per language: chains that revisit a scene, and chains that repeat an exact English sentence (masked L2,
+// names/day/tod normalised as in r46-measure). Baseline at 63dd1f88: 120/99/114 of 120 (es-AR/zh-CN/sv-SE).
+const F2_LANGS = ["es-AR", "zh-CN", "sv-SE"];
+const F2_WORLD = { dayName: "Tuesday", isWeekend: false, hour: 9, clockStr: "9:30 AM", timeOfDay: "morning", activity: "auto", customNote: "" };
+const f2Mask = (spans) => spans.map((s) => (s[0] === "en" ? String(s[1]) : "⟨L2⟩")).join(" ").replace(/\s+/g, " ").replace(/(⟨L2⟩\s*)+/g, "⟨L2⟩ ").trim();
+const f2Norm = (t, nu) => {
+  let x = t;
+  for (const n of [nu && nu.area, nu && nu.city, nu && nu.personaName].filter(Boolean).sort((a, b) => b.length - a.length)) x = x.split(n).join("<NAME>");
+  return x.replace(/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/g, "<DAY>")
+    .replace(/\b(early morning|late night|morning|midday|afternoon|evening|night|tonight)\b/gi, "<TOD>").replace(/\s+/g, " ").trim();
+};
+const f2Sents = (t) => t.split(/(?<=[.!?。！？])\s+/).map((s) => s.trim()).filter((s) => s && s !== "⟨L2⟩");
+const f2Repeats = (chain) => {
+  const scenes = chain.map((b) => b.scene), seen = new Set();
+  let sentRep = 0;
+  for (const b of chain) for (const s of b.sents) { if (seen.has(s)) sentRep++; seen.add(s); }
+  return { sceneRep: new Set(scenes).size < scenes.length, sentRep };
+};
+// v47 F2 fix (R46_B1_FRAMES port): every Band-1 quote frame string, read from the engine source, so a chain that
+// says one frame twice is counted even where the sentence split cannot see it (Latin frames end in a comma).
+const f2B1Frames = (() => {
+  const src = read("skeleton-key.js");
+  const m = src.match(/const R46_B1_FRAMES = Object\.freeze\(\{([\s\S]*?)\n  \}\);/);
+  return m ? [...m[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((x) => x[1]) : [];
+})();
+const f2FrameReps = (enSpansPerBeat) => {
+  const seen = new Set(); let rep = 0;
+  for (const spans of enSpansPerBeat) for (const t of spans) for (const f of f2B1Frames) if (t.includes(f)) { if (seen.has(f)) rep++; seen.add(f); }
+  return rep;
+};
+check("49. Fixture F2: 6-beat morning chains, 0/120 per language revisit a scene, repeat an English sentence or repeat a Band-1 quote frame; sceneTimeAudit ok 720/720 (RC-3 anti-cycle + Band-1 frame rotation)", () => {
+  // Band-1 frame table: 48 distinct frames (latin/cjk x thought/speech x q1/q2 x 6), q1 and q2 lists disjoint.
+  assert(f2B1Frames.length === 48 && new Set(f2B1Frames).size === 48, `Check 49 frame table: ${f2B1Frames.length} frames, ${new Set(f2B1Frames).size} distinct`);
+  assert(f2FrameReps([[f2B1Frames[0]], [f2B1Frames[0]]]) === 1 && f2FrameReps([[f2B1Frames[0]], [f2B1Frames[1]]]) === 0, "Check 49 frame detector control failed");
+  // Detector control: a 3-scene cycle and a repeated sentence must both register; a clean chain must not.
+  const c1 = f2Repeats([{ scene: "a", sents: ["x."] }, { scene: "b", sents: ["y."] }, { scene: "a", sents: ["x."] }]);
+  const c0 = f2Repeats([{ scene: "a", sents: ["x."] }, { scene: "b", sents: ["y."] }, { scene: "c", sents: ["z."] }]);
+  assert(c1.sceneRep && c1.sentRep === 1 && !c0.sceneRep && c0.sentRep === 0, "Check 49 detector control failed");
+  const E = sandbox.LS_SCAFFOLD_ENGINE, SK = sandbox.LS_SKELETON_KEY;
+  const out = [];
+  for (const lang of F2_LANGS) {
+    let chains = 0, beatsN = 0, sceneRepChains = 0, sentRepChains = 0, sentRepInst = 0, auditOk = 0, frameRepChains = 0, b1Frames = 0;
+    const eg = [];
+    for (let band = 0; band <= 2; band++) for (let seed = 1; seed <= 40; seed++) {
+      const uf = SK.createEmptyUserFile();
+      SK.ensureLangProfile(uf, lang);
+      const chain = [], enPerBeat = [];
+      for (let b = 0; b < 6; b++) {
+        const fb = E.compileCompanionBeat({ lang, startIdx: band, goalIdx: band, heardConcepts: {}, userFile: uf, beatNum: b, sessionSeed: seed + b + 11, verifiedChunks: [], worldContext: F2_WORLD });
+        SK.applyTurnResult(uf, lang, { openerUsed: b === 0 ? fb.openerUsed : "", narratorUpdate: fb.narratorUpdate });
+        beatsN++;
+        if (fb.sceneTimeAudit && fb.sceneTimeAudit.ok) auditOk++;
+        const nu = fb.narratorUpdate || {};
+        enPerBeat.push(fb.spans.filter((s) => String(s[0]) === "en").map((s) => String(s[1])));
+        chain.push({ scene: String(fb.meanderSceneId).replace(/^[a-z]{2}-[A-Z]{2}:/, ""), sents: f2Sents(f2Norm(f2Mask(fb.spans.map((s) => [String(s[0]), String(s[1])])), nu)) });
+      }
+      chains++;
+      const r = f2Repeats(chain);
+      if (band === 1) b1Frames += enPerBeat.flat().filter((t) => f2B1Frames.some((f) => t.includes(f))).length;
+      const fr = f2FrameReps(enPerBeat);
+      if (fr) { frameRepChains++; if (eg.length < 2) eg.push(`B${band}/s${seed} frame x${fr}`); }
+      if (r.sceneRep) sceneRepChains++;
+      if (r.sentRep) { sentRepChains++; sentRepInst += r.sentRep; }
+      if ((r.sceneRep || r.sentRep) && eg.length < 2) eg.push(`B${band}/s${seed} ${chain.map((x) => x.scene).join(">")}`);
+    }
+    out.push({ lang, chains, beatsN, sceneRepChains, sentRepChains, sentRepInst, auditOk, frameRepChains, b1Frames, eg });
+  }
+  console.log(`    F2 ${out.map((o) => `${o.lang} scene ${o.sceneRepChains}/${o.chains} sentence ${o.sentRepChains}/${o.chains} (${o.sentRepInst} inst) b1-frame ${o.frameRepChains}/${o.chains} (${o.b1Frames} B1 frames seen) audit ${o.auditOk}/${o.beatsN}`).join(" | ")}`);
+  for (const o of out) assert(o.chains === 120 && o.beatsN === 720 && o.b1Frames > 0, `Check 49 vacuous: ${o.lang} ${o.chains} chains / ${o.beatsN} beats / ${o.b1Frames} Band-1 frames`);
+  const bad = out.filter((o) => o.sceneRepChains || o.sentRepChains || o.frameRepChains || o.auditOk !== o.beatsN);
+  assert(bad.length === 0, `F2: ${bad.map((o) => `${o.lang} scene ${o.sceneRepChains}/120, sentence ${o.sentRepChains}/120 (${o.sentRepInst} inst), b1-frame ${o.frameRepChains}/120, audit ${o.auditOk}/720 e.g. ${o.eg.join(" | ")}`).join(" ; ")}`);
 });
 
 console.log("=".repeat(58));

@@ -98,7 +98,7 @@
     ],
     "beat0Opens": [
       "I'm tucked into a tiny stool by the glass at {coffeeSpot} in {area} right now, and honestly I didn't even notice how fast {day} {tod} is moving {userMoment}.",
-      "You caught me hanging out near the window at {coffeeSpot} here in {city}, just taking a slow breath on a {day} {tod} {userMoment}."
+      "Right now I'm hanging out near the window at {coffeeSpot} here in {city}, just taking a slow breath on a {day} {tod} {userMoment}."
     ],
     "resumeOpens": [
       "Still sitting right here by the window at {coffeeSpot} in {area}, barely moved an inch since we paused.",
@@ -153,7 +153,7 @@
         {
           "bonus": "to_nod",
           "intro": "Oh, by the way, to nod is",
-          "outro": ", bit of a fancier word, I always liked that one."
+          "outro": ", such a handy little word, I always liked that one."
         },
         {
           "en": "Anyway, she gives that little nod and"
@@ -180,7 +180,7 @@
       ],
       [
         {
-          "en": "Looking around while the machine hisses behind the counter, there's a guy over by the plant completely lost in"
+          "en": "Looking around while the machine hisses behind the counter, there's a guy over by the plant reading"
         },
         {
           "w": "a_book"
@@ -230,14 +230,14 @@
           "raw": true
         },
         {
-          "en": "and watch the street slowly wake up through"
+          "en": "and watch the street slowly wake up beyond"
         },
         {
           "w": "the_window",
           "raw": true
         },
         {
-          "en": "while the morning hums along around {area}."
+          "en": "while the day hums along around {area}."
         }
       ]
     ],
@@ -247,11 +247,11 @@
     },
     "exitDrifts": [
       {
-        "line": "Alright, last sip done — I can smell warm dough drifting down the block from {bakery}, so let me toss a bill down and stretch my legs outside.",
+        "line": "Alright, last sip done. I can smell warm dough drifting down the block from {bakery}, so let me toss a bill down and stretch my legs outside.",
         "next": "street-bakery"
       },
       {
-        "line": "Okay, caffeine officially kicked in — let me step out into the air and cut over toward {park} for a few minutes.",
+        "line": "Okay, caffeine officially kicked in, so let me step out into the air and cut over toward {park} for a few minutes.",
         "next": "park-bench"
       },
       {
@@ -363,7 +363,7 @@
     "arcA": [
       [
         {
-          "en": "I just shuffled barefoot into"
+          "en": "I just shuffled barefoot out to"
         },
         {
           "w": "the_kitchen"
@@ -385,7 +385,7 @@
         {
           "bonus": "to_boil",
           "intro": "oh, to boil is",
-          "outro": "by the way — always comes up in the morning."
+          "outro": "by the way, and it always comes up in the morning."
         },
         {
           "en": "I swing open"
@@ -400,7 +400,7 @@
           "w": "empty"
         },
         {
-          "en": ", completely empty, except for a pitcher of cold water and half of"
+          "en": ", completely empty, except for a pitcher of cold water. Weirdly enough, there's also"
         },
         {
           "w": "a_lemon"
@@ -429,14 +429,14 @@
       ],
       [
         {
-          "en": "A neighbor's door clicks shut out in the hallway and I take one last slow sip before rinsing my mug in the sink. Definitely not conjuring breakfast out of"
+          "en": "A neighbor's door clicks shut out in the hallway and I take one last slow sip before rinsing my mug in the sink. Breakfast is definitely not coming from"
         },
         {
           "w": "the_fridge",
           "raw": true
         },
         {
-          "en": "when it's this"
+          "en": ", not when it's this"
         },
         {
           "w": "empty",
@@ -471,7 +471,7 @@
     },
     "exitDrifts": [
       {
-        "line": "Okay, shoes on, keys in my pocket — I'm heading straight down to {bakery} before the warm trays disappear.",
+        "line": "Okay, shoes on, keys in my pocket, and I'm heading straight down to {bakery} before the warm trays disappear.",
         "next": "street-bakery"
       },
       {
@@ -479,7 +479,7 @@
         "next": "cafe-window"
       },
       {
-        "line": "Wait, I just remembered I have to head across town in a bit, let me grab my bag and catch a ride.",
+        "line": "Wait, I just remembered I have to head across town in a bit, so let me grab my bag and catch a ride.",
         "next": "transit-ride"
       }
     ]
@@ -570,7 +570,7 @@
       "Walking back with warm bread in your hand is genuinely one of the best tiny joys of living here."
     ],
     "beat0Opens": [
-      "You caught me halfway down the block in {area}, following my nose straight toward {bakery} on a {day} {tod} {userMoment}.",
+      "So I'm halfway down the block in {area}, following my nose straight toward {bakery} on a {day} {tod} {userMoment}.",
       "I just stepped outside in {city} because the smell coming out of {bakery} on a {day} {tod} is honestly unfair {userMoment}."
     ],
     "resumeOpens": [
@@ -579,7 +579,7 @@
     ],
     "continueOpens": [
       "So I made it out the door and walked down toward {bakery} here in {area}, and yeah, zero regrets.",
-      "Anyway, I'm cutting down the sidewalk toward {bakery} right now and {streetVibe} looks so good in this light."
+      "Anyway, I'm cutting down the sidewalk toward {bakery} right now and the light hitting {streetVibe} looks so good."
     ],
     "arcA": [
       [
@@ -630,7 +630,7 @@
     "arcB": [
       [
         {
-          "en": "Finally it's"
+          "en": "Finally I get"
         },
         {
           "w": "my_turn"
@@ -643,7 +643,7 @@
           "quote": true
         },
         {
-          "en": ". The woman behind the register smiles and slides them straight into"
+          "en": ". The woman behind the register smiles and slides them right inside"
         },
         {
           "w": "a_paper_bag"
@@ -661,14 +661,14 @@
           "raw": true
         },
         {
-          "en": "and the heat is already radiating right through"
+          "en": "holding"
         },
         {
           "w": "a_paper_bag",
           "raw": true
         },
         {
-          "en": "against my palm. Zero chance this survives the whole walk home untouched."
+          "en": "full of warm pastries, and the heat is already soaking into my palm. Zero chance this survives the whole walk home untouched."
         }
       ],
       [
@@ -680,14 +680,14 @@
           "raw": true
         },
         {
-          "en": "before I even reach the corner — still steamy inside, crisp on the outside, totally worth waiting in"
+          "en": "before I even reach the corner. It's still steamy inside, crisp on the outside, and totally worth braving"
         },
         {
           "w": "a_line",
           "raw": true
         },
         {
-          "en": "."
+          "en": ", every minute of that line."
         }
       ]
     ],
@@ -697,11 +697,11 @@
     },
     "exitDrifts": [
       {
-        "line": "Okay, now I definitely need a coffee to go with this — {coffeeSpot} is literally two doors down.",
+        "line": "Okay, now I definitely need a coffee to go with this, and {coffeeSpot} is literally two doors down.",
         "next": "cafe-window"
       },
       {
-        "line": "Too nice out to eat walking — let me carry this warm bag over to {park} and snag a bench under the trees.",
+        "line": "It's too nice out to eat while walking, so let me carry this warm bag over to {park} and snag a bench under the trees.",
         "next": "park-bench"
       },
       {
@@ -797,7 +797,7 @@
       "My arm is getting a workout because the bag is genuinely heavy, which means I'm definitely cooking real food tonight."
     ],
     "beat0Opens": [
-      "You caught me weaving between the produce crates here in {area} on a {day} {tod} {userMoment}, trying not to buy three times more than I can carry.",
+      "I'm weaving between the produce crates here in {area} on a {day} {tod} {userMoment}, trying not to buy three times more than I can carry.",
       "I just wandered into the corner market in {city} for literally two ingredients on a {day} {tod} {userMoment}, and somehow my basket is already overflowing."
     ],
     "resumeOpens": [
@@ -839,7 +839,7 @@
         {
           "bonus": "ripe",
           "intro": "Oh, ripe is",
-          "outro": "by the way — definitely the word to listen for around the fruit stalls."
+          "outro": "by the way, and it's definitely the word to listen for around the fruit stalls."
         },
         {
           "en": "Before I can even decide,"
@@ -848,7 +848,7 @@
           "w": "the_vendor"
         },
         {
-          "en": ", the guy running the stall, slices off a wedge and hands it across for"
+          "en": ", the guy running the stall, slices off a wedge and hands it across with a grin and says"
         },
         {
           "w": "a_taste"
@@ -859,7 +859,7 @@
       ],
       [
         {
-          "en": "Of course it's ridiculous, sweet enough that you immediately forget your original list. Two minutes later I'm tossing in fresh herbs and crusty bread like I'm hosting a whole dinner party tonight."
+          "en": "Of course it's ridiculous, sweet enough that you immediately forget your original list. Two minutes later I'm tossing in fresh herbs and crusty bread like I'm hosting a whole feast later."
         }
       ]
     ],
@@ -879,7 +879,7 @@
           "w": "too_much"
         },
         {
-          "en": ", way too much, again — literally every single weekend I pull this exact move."
+          "en": ", way too much, again. I pull this exact move literally every single time."
         }
       ],
       [
@@ -916,14 +916,14 @@
           "raw": true
         },
         {
-          "en": "poking out the top of"
+          "en": "poking out from"
         },
         {
           "w": "a_bag",
           "raw": true
         },
         {
-          "en": "might be peak {city} energy."
+          "en": ", a stuffed shopping bag, might be peak {city} energy."
         }
       ]
     ],
@@ -933,7 +933,7 @@
     },
     "exitDrifts": [
       {
-        "line": "Alright, tote bag packed to the brim — let me haul all this back to my kitchen and start chopping things up.",
+        "line": "Alright, my tote bag is packed to the brim, so let me haul all this back to my kitchen and start chopping things up.",
         "next": "evening-cooking"
       },
       {
@@ -941,7 +941,7 @@
         "next": "sunset-walk"
       },
       {
-        "line": "My arm needs a five-minute break already — let me cut through {park} and drop onto a bench for a second.",
+        "line": "My arm needs a five-minute break already, so let me cut through {park} and drop onto a bench for a second.",
         "next": "park-bench"
       }
     ]
@@ -1034,7 +1034,7 @@
     ],
     "beat0Opens": [
       "I just grabbed a sunny wooden seat over at {park} in {area} on a {day} {tod} {userMoment}, because staying inside felt practically illegal.",
-      "You caught me sitting under the branches at {park} here in {city}, soaking up a bit of {day} {tod} air {userMoment}."
+      "I'm sitting under the branches at {park} here in {city}, soaking up a bit of {day} {tod} air {userMoment}."
     ],
     "resumeOpens": [
       "Still sitting on this same bench at {park} in {area}, watching the light shift through the branches.",
@@ -1059,7 +1059,7 @@
           "w": "the_trees"
         },
         {
-          "en": ", the big shade trees, here in {park} and decided my legs earned a minute off. For once nobody's blasting music from a speaker — just leaves shifting slowly overhead."
+          "en": ", the big shade trees, here at {park} and decided my legs earned a minute off. For once nobody's blasting music from a speaker — just leaves shifting slowly overhead."
         }
       ],
       [
@@ -1075,7 +1075,7 @@
         {
           "bonus": "to_rustle",
           "intro": "Oh, to rustle like leaves is",
-          "outro": "by the way — kind of a calming one."
+          "outro": "by the way, and it's kind of a calming one."
         },
         {
           "en": "Meanwhile"
@@ -1084,7 +1084,7 @@
           "w": "the_sun"
         },
         {
-          "en": ", the afternoon sun, keeps flickering through the branches right across my sneakers."
+          "en": ", the sun, keeps flickering through the branches right across my sneakers."
         }
       ],
       [
@@ -1139,13 +1139,13 @@
           "raw": true
         },
         {
-          "en": "all afternoon,"
+          "en": "all day, just"
         },
         {
           "w": "no_rush"
         },
         {
-          "en": ", with zero rush at all."
+          "en": ", no rush at all."
         }
       ]
     ],
@@ -1155,15 +1155,15 @@
     },
     "exitDrifts": [
       {
-        "line": "Wait, I think a couple stray clouds are rolling in — let me wander over to that tiny secondhand bookstore a block from here.",
+        "line": "Wait, I think a couple of stray clouds are rolling in, so let me wander over to that tiny secondhand bookstore a block from here.",
         "next": "rainy-bookstore"
       },
       {
-        "line": "Okay, stretching my legs worked — let me head back toward {coffeeSpot} for a quick afternoon refill.",
+        "line": "Okay, stretching my legs worked, so let me head back toward {coffeeSpot} for a quick refill.",
         "next": "cafe-window"
       },
       {
-        "line": "The light is starting to slant low through the branches, let me stand up and take the slow walk back through {area}.",
+        "line": "The light is starting to slant low through the branches, so let me stand up and take the slow walk back through {area}.",
         "next": "sunset-walk"
       }
     ]
@@ -1244,7 +1244,7 @@
     },
     "quoteSpecs": [
       "It smells like old paper in here.",
-      "I love rainy afternoons like this.",
+      "I love rainy days like this.",
       "I'll just look around for a minute."
     ],
     "flowSpecs": [
@@ -1257,15 +1257,15 @@
     ],
     "beat0Opens": [
       "I just ducked inside this tiny secondhand bookstore near {area} on a {day} {tod} {userMoment}, mostly because the sky looked suspicious.",
-      "You caught me tucked between two tall wooden aisles in a little bookshop here in {city} on a {day} {tod} {userMoment}."
+      "Right now I'm tucked between two tall wooden aisles in a little bookshop here in {city} on a {day} {tod} {userMoment}."
     ],
     "resumeOpens": [
       "Still hiding out in this little bookstore in {area}, somehow ended up holding three paperbacks I didn't plan on.",
       "Still wandering the back aisle of this bookshop in {city} while the street outside slows down."
     ],
     "continueOpens": [
-      "So I pushed open the wooden door of this little bookshop in {area}, and immediately the city noise dropped to a whisper.",
-      "Anyway, I stepped into the corner bookstore here in {area} just to browse for five minutes."
+      "Of course the sky opened up on the way, so I pushed open the wooden door of this little bookshop in {area}, and immediately the city noise dropped to a whisper.",
+      "A few raindrops turned into real rain on the way, so I slipped into the corner bookstore here in {area} to browse for five minutes."
     ],
     "arcA": [
       [
@@ -1287,18 +1287,18 @@
       ],
       [
         {
-          "en": "The aisles are barely wide enough for one person, with crooked wooden"
+          "en": "The aisles are barely wide enough for one person, and"
         },
         {
           "w": "shelves"
         },
         {
-          "en": ", shelves, packed floor to ceiling."
+          "en": ", the crooked wooden shelves, are packed floor to ceiling."
         },
         {
           "bonus": "to_browse",
           "intro": "To browse around aimlessly is",
-          "outro": "by the way — honestly one of my favorite ways to kill an hour."
+          "outro": "by the way, and it's honestly one of my favorite ways to kill an hour."
         },
         {
           "en": "I pull down"
@@ -1385,7 +1385,7 @@
     },
     "exitDrifts": [
       {
-        "line": "Looks like the drizzle eased up — let me step back out and wander down toward {coffeeSpot} for something warm.",
+        "line": "Looks like the drizzle eased up, so let me step back out and wander down toward {coffeeSpot} for something warm.",
         "next": "cafe-window"
       },
       {
@@ -1393,7 +1393,7 @@
         "next": "sunset-walk"
       },
       {
-        "line": "My phone just buzzed — looks like a friend is grabbing a table nearby, let me head over there.",
+        "line": "My phone just buzzed. Looks like a friend is grabbing a table nearby, so let me head over there.",
         "next": "corner-hangout"
       }
     ]
@@ -1486,7 +1486,7 @@
       "I tuck my headphones in, stand up near the doors, and wait for my stop."
     ],
     "beat0Opens": [
-      "You caught me riding across {city} right now on a {day} {tod} {userMoment}, staring out the glass as the blocks blur past.",
+      "I'm riding across {city} right now on a {day} {tod} {userMoment}, staring out the glass as the blocks blur past.",
       "I just hopped on transit heading back toward {area} on a {day} {tod} {userMoment}, snagging the exact window spot I wanted."
     ],
     "resumeOpens": [
@@ -1523,7 +1523,7 @@
       ],
       [
         {
-          "en": "As we roll out of"
+          "en": "As we roll away from"
         },
         {
           "w": "the_station"
@@ -1534,7 +1534,7 @@
         {
           "bonus": "to_sway",
           "intro": "Oh, to sway like a train car is",
-          "outro": "by the way — weirdly hypnotizing when you're tired."
+          "outro": "by the way, and it's weirdly hypnotizing when I'm tired."
         },
         {
           "en": "Across the aisle someone is half-asleep leaning on"
@@ -1585,7 +1585,7 @@
       ],
       [
         {
-          "en": "Alright, the chime just dinged for"
+          "en": "Alright, the chime just dinged, and we're pulling up at"
         },
         {
           "w": "my_stop"
@@ -1601,15 +1601,15 @@
     },
     "exitDrifts": [
       {
-        "line": "Just stepped off at my stop — the neighborhood market is right around the corner, let me swing past real quick.",
+        "line": "I just stepped off at my stop. The neighborhood market is right around the corner, so let me swing past real quick.",
         "next": "neighborhood-market"
       },
       {
-        "line": "Back on solid ground in {area} right as the evening light starts turning warm — let me walk the slow way home.",
+        "line": "I'm back on solid ground in {area} right as the light starts shifting, so let me walk the slow way home.",
         "next": "sunset-walk"
       },
       {
-        "line": "Hopped off right near the corner bar where my friend wanted to meet, let me go grab a sidewalk table.",
+        "line": "I hopped off right near the corner bar where my friend wanted to meet, so let me go grab a sidewalk table.",
         "next": "corner-hangout"
       }
     ]
@@ -1617,7 +1617,6 @@
   {
     "id": "sunset-walk",
     "tods": [
-      "afternoon",
       "evening"
     ],
     "themeHint": "around-town",
@@ -1701,7 +1700,7 @@
     ],
     "beat0Opens": [
       "I'm walking home through {area} right now as the sky shifts colors on a {day} {tod} {userMoment}.",
-      "You caught me taking the long scenic loop back through {city} on a {day} {tod} {userMoment}, just as the evening settles in."
+      "I'm taking the long scenic loop back through {city} on a {day} {tod} {userMoment}, just as the evening settles over the rooftops."
     ],
     "resumeOpens": [
       "Still wandering the last couple blocks home in {area} — the streetlights just came on.",
@@ -1720,7 +1719,7 @@
           "w": "the_sky"
         },
         {
-          "en": ", the sky, just turned that deep late-afternoon orange right over the rooftops. One by one"
+          "en": ", the sky, just turned that deep amber-orange right over the rooftops. Down the row,"
         },
         {
           "w": "streetlights"
@@ -1742,7 +1741,7 @@
         {
           "bonus": "twilight",
           "intro": "That exact blue-gold hour of twilight is",
-          "outro": "by the way — easily the best twenty minutes of the whole day."
+          "outro": "by the way, and it's easily the best twenty minutes of the whole day."
         },
         {
           "en": "Down on the corner"
@@ -1799,7 +1798,7 @@
       ],
       [
         {
-          "en": "Okay, I can finally see the front steps of"
+          "en": "Okay, I can finally see the front steps up to"
         },
         {
           "w": "my_building"
@@ -1822,7 +1821,7 @@
     },
     "exitDrifts": [
       {
-        "line": "Alright, unlocking my front door now — that garlic smell down the block totally won, I'm heading straight into the kitchen.",
+        "line": "Alright, I'm unlocking my front door now. That garlic smell down the block totally won, so I'm heading straight into the kitchen.",
         "next": "evening-cooking"
       },
       {
@@ -1830,7 +1829,7 @@
         "next": "corner-kiosk"
       },
       {
-        "line": "Made it upstairs and dropped my bag — let me crack the balcony door and breathe in the cool night air for a second.",
+        "line": "I made it upstairs and dropped my bag, so let me crack the balcony door and breathe in the cool night air for a second.",
         "next": "balcony-night"
       }
     ]
@@ -1838,8 +1837,7 @@
   {
     "id": "evening-cooking",
     "tods": [
-      "evening",
-      "night"
+      "evening"
     ],
     "themeHint": "evening-home",
     "activity": "cooking a simple dinner in the kitchen",
@@ -1921,7 +1919,7 @@
     ],
     "beat0Opens": [
       "I just turned the stove on in my kitchen here in {area} on a {day} {tod} {userMoment}, throwing together {eveningFood} instead of overthinking dinner.",
-      "You caught me chopping things up by the stove in {city} on a {day} {tod} {userMoment}, olive oil already warming in the skillet."
+      "Right now I'm chopping things up by the stove in {city} on a {day} {tod} {userMoment}, olive oil already warming in the skillet."
     ],
     "resumeOpens": [
       "Dinner is finally simmering away here in {area}, and the whole kitchen smells ten times better than ten minutes ago.",
@@ -1946,7 +1944,7 @@
           "w": "olive_oil"
         },
         {
-          "en": ", olive oil, into"
+          "en": ", olive oil, and swirled it around"
         },
         {
           "w": "the_pan"
@@ -1968,7 +1966,7 @@
         {
           "bonus": "to_simmer",
           "intro": "Oh, to simmer slowly is",
-          "outro": "by the way — makes even a ten-minute dinner feel cozy."
+          "outro": "by the way, and it makes even a ten-minute dinner feel cozy."
         }
       ],
       [
@@ -2053,15 +2051,15 @@
     },
     "exitDrifts": [
       {
-        "line": "Alright, bowl in hand — let me step over to the open balcony door for a minute while the steam cools down.",
+        "line": "Alright, bowl in hand, let me step over to the open balcony door for a minute while the steam cools down.",
         "next": "balcony-night"
       },
       {
-        "line": "Dinner handled, pans rinsed — now I'm definitely putting water on for a quiet late-night mug of tea.",
+        "line": "Dinner's handled and the pans are rinsed, so now I'm definitely putting water on for a quiet late-night mug of tea.",
         "next": "late-night-tea"
       },
       {
-        "line": "Just noticed that faded coastal postcard taped to my fridge while I was wiping the counter — makes me want to plan a beach weekend.",
+        "line": "I just noticed that faded coastal postcard taped to my fridge while I was wiping the counter, and it makes me want to plan a beach weekend.",
         "next": "seaside-daydream"
       }
     ]
@@ -2069,7 +2067,6 @@
   {
     "id": "corner-hangout",
     "tods": [
-      "afternoon",
       "evening",
       "night"
     ],
@@ -2154,14 +2151,14 @@
     ],
     "beat0Opens": [
       "I'm sitting outside at a tiny corner spot in {area} on a {day} {tod} {userMoment}, holding down a table for a friend who is always ten minutes behind.",
-      "You caught me people-watching from a corner sidewalk seat here in {city} on a {day} {tod} {userMoment}."
+      "So I'm people-watching from a corner sidewalk seat here in {city} on a {day} {tod} {userMoment}."
     ],
     "resumeOpens": [
       "Still holding down our corner table here in {area} — my friend swears they're turning the corner any second.",
       "Still lounging at the sidewalk table in {city}, somehow half the olives are already gone."
     ],
     "continueOpens": [
-      "So I snagged an open sidewalk table on the corner here in {area} before the evening crowd showed up.",
+      "So I snagged an open sidewalk table on the corner here in {area} before the crowd showed up.",
       "Anyway, I settled into a little corner chair outside in {area} waiting for my friend to wander over."
     ],
     "arcA": [
@@ -2207,7 +2204,7 @@
         {
           "bonus": "to_toast",
           "intro": "Oh, to clink glasses or toast is",
-          "outro": "by the way — definitely using that in about five minutes."
+          "outro": "by the way, and I'm definitely using that in about five minutes."
         }
       ],
       [
@@ -2280,11 +2277,11 @@
     },
     "exitDrifts": [
       {
-        "line": "Alright, we wrapped up and split the bill — let me take a slow walk back down the avenue while the night is still mild.",
+        "line": "Alright, we wrapped up and split the bill, so let me take a slow walk back down the avenue while the night is still mild.",
         "next": "sunset-walk"
       },
       {
-        "line": "Made it back up to my apartment after catching up — let me step out onto the balcony for a quiet breath.",
+        "line": "I made it back up to my apartment after catching up, so let me step out onto the balcony for a quiet breath.",
         "next": "balcony-night"
       },
       {
@@ -2380,7 +2377,7 @@
     ],
     "beat0Opens": [
       "I just cracked the glass door and stepped out onto the balcony here in {area} on a {day} {tod} {userMoment}, listening to {city} wind down.",
-      "You caught me leaning on the railing overlooking the street in {city} on a {day} {tod} {userMoment}."
+      "I'm leaning on the railing overlooking the street in {city} on a {day} {tod} {userMoment}."
     ],
     "resumeOpens": [
       "Still leaning out by the railing here in {area} — the street below barely has a car going by now.",
@@ -2421,7 +2418,7 @@
         {
           "bonus": "to_linger",
           "intro": "Oh, to linger a little longer is",
-          "outro": "by the way — literally what I'm doing right now."
+          "outro": "by the way, and it's literally what I'm doing right now."
         }
       ],
       [
@@ -2469,7 +2466,7 @@
           "raw": true
         },
         {
-          "en": "nod softly in"
+          "en": "nod softly as they catch"
         },
         {
           "w": "a_breeze",
@@ -2512,7 +2509,7 @@
     },
     "exitDrifts": [
       {
-        "line": "Okay, getting slightly chilly out here — let me head back into the kitchen and put water on for a warm mug of tea.",
+        "line": "Okay, it's getting slightly chilly out here, so let me head back into the kitchen and put water on for a warm mug of tea.",
         "next": "late-night-tea"
       },
       {
@@ -2520,7 +2517,7 @@
         "next": "seaside-daydream"
       },
       {
-        "line": "Alright, stepping back inside and setting my coffee mug out on the counter so tomorrow morning me actually has a fighting chance.",
+        "line": "Alright, stepping back inside and setting my coffee mug out on the counter so tomorrow me actually has a fighting chance.",
         "next": "morning-kitchen"
       }
     ]
@@ -2611,7 +2608,7 @@
       "Whatever is on the list for tomorrow can wait until the morning light shows up."
     ],
     "beat0Opens": [
-      "You're up late too — I'm just steeping a mug of herbal tea in my kitchen in {area} on a {day} {tod} {userMoment}.",
+      "Up late again — I'm just steeping a mug of herbal tea in my kitchen in {area} on a {day} {tod} {userMoment}.",
       "I just sank onto the couch with a steaming mug here in {city} on a {day} {tod} {userMoment}, letting the whole day catch up."
     ],
     "resumeOpens": [
@@ -2631,19 +2628,19 @@
           "w": "tea"
         },
         {
-          "en": ", tea, into"
+          "en": ", tea, right inside"
         },
         {
           "w": "a_mug"
         },
         {
-          "en": ", a huge ceramic mug, and wrapped both of"
+          "en": ", a huge ceramic mug. Next thing I know,"
         },
         {
           "w": "my_hands"
         },
         {
-          "en": ", my hands, right around the warm sides while it steeps."
+          "en": ", my hands, are wrapped right around the warm sides while it steeps."
         }
       ],
       [
@@ -2677,7 +2674,7 @@
         {
           "bonus": "to_unwind",
           "intro": "To unwind or switch off is",
-          "outro": "by the way — bit of a higher-level one, feels good just saying it."
+          "outro": "by the way, and it's a bit of a higher-level one, but it feels good just saying it."
         },
         {
           "en": "I pull"
@@ -2700,7 +2697,7 @@
           "raw": true
         },
         {
-          "en": "my shoulders finally drop two inches without me even realizing they'd been tense all evening."
+          "en": "my shoulders finally drop two inches without me even realizing they'd been tense all day."
         }
       ],
       [
@@ -2718,12 +2715,12 @@
           "raw": true
         },
         {
-          "en": "can wait until after morning coffee."
+          "en": "can wait until after coffee tomorrow."
         }
       ],
       [
         {
-          "en": "Curled up under"
+          "en": "I'm curled up under"
         },
         {
           "w": "a_blanket",
@@ -2737,14 +2734,14 @@
           "raw": true
         },
         {
-          "en": "in the soft glow of"
+          "en": "while the soft glow from"
         },
         {
           "w": "the_lamp",
           "raw": true
         },
         {
-          "en": "makes the apartment feel like a tiny fortress."
+          "en": ", that warm little light, makes the apartment feel like a tiny fortress."
         }
       ]
     ],
@@ -2762,7 +2759,7 @@
         "next": "seaside-daydream"
       },
       {
-        "line": "Let me walk this empty mug back into the kitchen and set everything up for tomorrow morning.",
+        "line": "Let me walk this empty mug back into the kitchen and set everything up for tomorrow.",
         "next": "morning-kitchen"
       }
     ]
@@ -2857,7 +2854,7 @@
     ],
     "beat0Opens": [
       "Funny enough, I'm staring at a faded beach postcard on my wall here in {area} on a {day} {tod} {userMoment}, completely daydreaming about skipping town.",
-      "You caught my brain wandering way outside {city} on a {day} {tod} {userMoment}, plotting a spontaneous trip to the water."
+      "My brain is wandering way outside {city} on a {day} {tod} {userMoment}, plotting a spontaneous trip to the water."
     ],
     "resumeOpens": [
       "Still mentally halfway to the ocean from my apartment in {area} — definitely need a change of scenery soon.",
@@ -2865,12 +2862,12 @@
     ],
     "continueOpens": [
       "So my brain completely drifted off for a second, imagining taking a weekend out near the water.",
-      "Anyway, staring out over {area} just put me in total coastal daydream mode."
+      "Okay, my mind just wandered off to the coast, and now I'm in total daydream mode."
     ],
     "arcA": [
       [
         {
-          "en": "Random thought, I've been daydreaming all week about escaping for"
+          "en": "Random thought, I've been daydreaming all week about grabbing"
         },
         {
           "w": "a_weekend"
@@ -2899,7 +2896,7 @@
       ],
       [
         {
-          "en": "Just kicking off your shoes and walking barefoot across"
+          "en": "I keep picturing myself kicking off my shoes and walking barefoot across"
         },
         {
           "w": "warm_sand"
@@ -2916,18 +2913,18 @@
         {
           "bonus": "the_tide",
           "intro": "Oh, the tide is",
-          "outro": "by the way — love having that one tucked away for beach days."
+          "outro": "by the way, and I love having that one tucked away for beach days."
         }
       ],
       [
         {
-          "en": "Finding a quiet perch out by"
+          "en": "Then I'd find a quiet perch out by"
         },
         {
           "w": "the_rocks"
         },
         {
-          "en": ", the rocks, and watching a tiny white sailboat drift lazily along the horizon with zero notifications buzzing in your pocket."
+          "en": ", the rocks, and watch a tiny white sailboat drift lazily along the horizon with zero notifications buzzing in my pocket."
         }
       ]
     ],
@@ -2939,7 +2936,7 @@
       ],
       [
         {
-          "en": "Just sitting by"
+          "en": "I'd just sit by"
         },
         {
           "w": "the_rocks",
@@ -2953,19 +2950,19 @@
           "raw": true
         },
         {
-          "en": "with your toes buried in"
+          "en": "with my toes buried in"
         },
         {
           "w": "warm_sand",
           "raw": true
         },
         {
-          "en": "and nowhere you have to rush off to."
+          "en": "and nowhere I have to rush off to."
         }
       ],
       [
         {
-          "en": "Okay, snapping back to reality here in {city} — though seriously, sneaking away for"
+          "en": "My head is still half on that beach, even here in {city}. Seriously,"
         },
         {
           "w": "a_weekend",
@@ -2979,7 +2976,7 @@
           "raw": true
         },
         {
-          "en": "might happen sooner than later."
+          "en": "might happen sooner rather than later."
         }
       ]
     ],
@@ -2989,15 +2986,15 @@
     },
     "exitDrifts": [
       {
-        "line": "Alright, snapping back to {area} — let me walk down to {coffeeSpot} and pretend I'm at a seaside patio.",
-        "next": "cafe-window"
-      },
-      {
         "line": "Can't teleport to the beach right now, so {park} under the trees is the next best thing.",
         "next": "park-bench"
       },
       {
-        "line": "Okay, back to the living room — let me put a mug of tea on instead.",
+        "line": "Alright, snapping back to {area}. A window seat at {coffeeSpot} can pass for a seaside patio.",
+        "next": "cafe-window"
+      },
+      {
+        "line": "Okay, back to the living room, where a mug of tea will have to do instead.",
         "next": "late-night-tea"
       }
     ]
@@ -3005,7 +3002,6 @@
   {
     "id": "corner-kiosk",
     "tods": [
-      "afternoon",
       "evening",
       "night"
     ],
@@ -3090,7 +3086,7 @@
     ],
     "beat0Opens": [
       "I just popped into the bright little corner shop down the block in {area} on a {day} {tod} {userMoment}, chasing a totally random snack craving.",
-      "You caught me standing in front of the glowing drink cooler at the little shop near {area} on a {day} {tod} {userMoment}."
+      "Right now I'm standing in front of the glowing drink cooler at the little shop near {area} on a {day} {tod} {userMoment}."
     ],
     "resumeOpens": [
       "Still pacing the tiny snack aisle here in {area}, way too indecisive over chocolate bars.",
@@ -3103,7 +3099,7 @@
     "arcA": [
       [
         {
-          "en": "I just pushed open the door of"
+          "en": "I just pushed open the door and stepped inside"
         },
         {
           "w": "corner_shop"
@@ -3187,25 +3183,25 @@
           "w": "my_card"
         },
         {
-          "en": ", my card, wave off the receipt, and push back outside into"
+          "en": ", my card, wave off the receipt, and push back outside, where"
         },
         {
           "w": "night_air"
         },
         {
-          "en": ", the cool air. The street feels weirdly peaceful after those bright fluorescent lights inside."
+          "en": ", the cool air, hits me right away. The street feels weirdly peaceful after those bright fluorescent lights inside."
         }
       ],
       [
         {
-          "en": "Wild how five random minutes in"
+          "en": "Wild how five random minutes at"
         },
         {
           "w": "corner_shop",
           "raw": true
         },
         {
-          "en": "completely resets your whole afternoon."
+          "en": "can completely reset my whole day."
         }
       ]
     ],
@@ -3215,7 +3211,7 @@
     },
     "exitDrifts": [
       {
-        "line": "Got my water and chocolate — let me take a quick breather out on the balcony once I get upstairs.",
+        "line": "I've got my water and chocolate, so let me take a quick breather out on the balcony once I get upstairs.",
         "next": "balcony-night"
       },
       {
@@ -3223,7 +3219,7 @@
         "next": "sunset-walk"
       },
       {
-        "line": "Headed straight back inside now — dark chocolate plus a hot mug of tea on the couch is elite.",
+        "line": "I'm heading straight back inside now, because dark chocolate plus a hot mug of tea on the couch is elite.",
         "next": "late-night-tea"
       }
     ]
@@ -3316,10 +3312,10 @@
     ],
     "beat0Opens": [
       "Honestly thanks for the distraction — I was staring at twenty open tabs at my desk here in {area} on a {day} {tod} {userMoment}.",
-      "You caught me leaning back from my laptop in {city} on a {day} {tod} {userMoment}, trying to remember what I even opened this document for."
+      "So I'm leaning back from my laptop in {city} on a {day} {tod} {userMoment}, trying to remember why I even opened this document."
     ],
     "resumeOpens": [
-      "Still at my desk in {area}, and somehow my to-do list got longer while you were away.",
+      "Still at my desk in {area}, and somehow my to-do list got longer while I wasn't looking.",
       "Back at the desk here in {city}, definitely ready to look away from the screen for a bit."
     ],
     "continueOpens": [
@@ -3341,18 +3337,18 @@
           "w": "the_screen"
         },
         {
-          "en": ", the screen, with"
+          "en": ", the screen, while"
         },
         {
           "w": "a_notebook"
         },
         {
-          "en": ", an open notebook, beside me doing basically nothing useful. I push my chair back and reach my arms overhead."
+          "en": ", an open notebook, sits beside me doing basically nothing useful. I push my chair back and reach my arms overhead."
         },
         {
           "bonus": "to_stretch",
           "intro": "Oh, to stretch out is",
-          "outro": "by the way — definitely overdue for that right now."
+          "outro": "by the way, and I'm definitely overdue for one right now."
         }
       ],
       [
@@ -3363,19 +3359,19 @@
           "w": "the_clock"
         },
         {
-          "en": ", the clock. Seriously, how did half the afternoon vanish while I was pretending to reorganize folders?"
+          "en": ", the clock. Seriously, how did half the day vanish while I was pretending to reorganize folders?"
         }
       ],
       [
         {
-          "en": "Just then a message pings in the corner of"
+          "en": "Just then a message pings up on"
         },
         {
           "w": "the_screen",
           "raw": true
         },
         {
-          "en": "and right outside the glass"
+          "en": "— and right outside the glass"
         },
         {
           "w": "a_bird"
@@ -3395,7 +3391,7 @@
           "raw": true
         },
         {
-          "en": "stares at me for three solid seconds, decides I'm boring, and takes off across the street. Honestly it has a point — I clearly need"
+          "en": "stares at me for three solid seconds, decides I'm boring, and takes off across the street. Honestly it has a point, because I clearly need"
         },
         {
           "w": "a_break"
@@ -3448,15 +3444,15 @@
     },
     "exitDrifts": [
       {
-        "line": "Laptop shut — I'm walking down the block to {coffeeSpot} for a change of scenery.",
+        "line": "Laptop's shut, so I'm walking down the block to {coffeeSpot} for a change of scenery.",
         "next": "cafe-window"
       },
       {
-        "line": "I need real trees and daylight — let me loop over to {park} for ten minutes.",
+        "line": "I need real trees and daylight, so let me loop over to {park} for ten minutes.",
         "next": "park-bench"
       },
       {
-        "line": "Suddenly starving — let me walk down to {bakery} and grab something warm.",
+        "line": "I'm suddenly starving, so let me walk down to {bakery} and grab something warm.",
         "next": "street-bakery"
       }
     ]
@@ -3550,7 +3546,7 @@
     ],
     "beat0Opens": [
       "Well, this was unexpected — I just ducked under a dry storefront awning here in {area} on a {day} {tod} {userMoment}, watching the sky open up.",
-      "You caught me waiting out a sudden shower under a shop overhang in {city} on a {day} {tod} {userMoment}, naturally with zero umbrella."
+      "I'm waiting out a sudden shower under a shop overhang in {city} on a {day} {tod} {userMoment}, naturally with zero umbrella."
     ],
     "resumeOpens": [
       "Still tucked under this awning in {area} — looks like the rain is finally losing steam.",
@@ -3569,7 +3565,7 @@
           "w": "sudden_rain"
         },
         {
-          "en": ", a sudden downpour, and naturally I walked out the door without"
+          "en": ", a sudden downpour, and naturally I forgot to bring"
         },
         {
           "w": "an_umbrella"
@@ -3580,7 +3576,7 @@
         {
           "bonus": "to_pour",
           "intro": "When it really pours down like this, that verb is",
-          "outro": "by the way — way more vivid than just saying it's raining."
+          "outro": "by the way, and it's way more vivid than just saying it's raining."
         }
       ],
       [
@@ -3603,7 +3599,7 @@
           "w": "a_stranger"
         },
         {
-          "en": ", a stranger, glances up at the sky and shoots me"
+          "en": ", a stranger, glances up at the sky, then over at me, and cracks"
         },
         {
           "w": "a_smile"
@@ -3633,13 +3629,13 @@
       ],
       [
         {
-          "en": "Wait, look up on the far side of the block — the dark clouds are already splitting open and it's"
+          "en": "Wait, look up on the far side of the block. The dark clouds are already splitting open, and just like that,"
         },
         {
           "w": "clearing_up"
         },
         {
-          "en": ", clearing up fast. That clean fresh smell right after a quick shower hits so nicely."
+          "en": ". It's clearing up fast. That clean fresh smell right after a quick shower hits so nicely."
         }
       ],
       [
@@ -3651,7 +3647,7 @@
           "raw": true
         },
         {
-          "en": "sticks a hand out to test the drizzle, gives one last"
+          "en": "sticks a hand out to test the drizzle, flashes"
         },
         {
           "w": "a_smile",
@@ -3675,7 +3671,7 @@
     },
     "exitDrifts": [
       {
-        "line": "Down to a few stray drops now — let me duck into {coffeeSpot} around the corner and warm up.",
+        "line": "It's down to a few stray drops now, so I'm ducking in somewhere warm for a hot drink.",
         "next": "cafe-window"
       },
       {
@@ -3683,7 +3679,7 @@
         "next": "rainy-bookstore"
       },
       {
-        "line": "Rain's stopped and the wet sidewalks are glowing under the lamps — let me walk the rest of the way home.",
+        "line": "Rain's stopped and the wet sidewalks are glowing under the lamps, so let me walk the rest of the way home.",
         "next": "sunset-walk"
       }
     ]
@@ -3777,7 +3773,7 @@
     ],
     "beat0Opens": [
       "I'm tackling a giant pile of warm laundry on my bed here in {area} on a {day} {tod} {userMoment}, trying to fold it before it turns into permanent furniture.",
-      "You caught me doing the least glamorous errand of the week at home in {city} on a {day} {tod} {userMoment}, sorting clean laundry with music on."
+      "I'm doing the least glamorous errand of the week at home in {city} on a {day} {tod} {userMoment}, sorting clean laundry with the music up."
     ],
     "resumeOpens": [
       "Still working through this laundry pile here in {area} — down to the mysterious single socks now.",
@@ -3807,7 +3803,7 @@
         {
           "bonus": "to_fold",
           "intro": "Oh, to fold laundry is",
-          "outro": "by the way — never exciting, slightly better with music on."
+          "outro": "by the way, and it's never exciting, but it's slightly better with music on."
         }
       ],
       [
@@ -3891,14 +3887,14 @@
           "raw": true
         },
         {
-          "en": "with"
+          "en": "while I hum along to"
         },
         {
           "w": "a_song",
           "raw": true
         },
         {
-          "en": "playing makes you feel like your entire life is sorted out."
+          "en": "can make me feel like my entire life is sorted out."
         }
       ]
     ],
@@ -3908,15 +3904,15 @@
     },
     "exitDrifts": [
       {
-        "line": "Basket empty, room tidy — I definitely earned a walk down to {coffeeSpot} now.",
+        "line": "The basket's empty and the room is tidy, so I definitely earned a walk down to {coffeeSpot} now.",
         "next": "cafe-window"
       },
       {
-        "line": "Okay, chores done — time to head into the kitchen and figure out something warm to eat.",
+        "line": "Okay, chores are done, so it's time to head into the kitchen and figure out something warm to eat.",
         "next": "evening-cooking"
       },
       {
-        "line": "Done and put away — let me boil water for a quiet mug of tea and claim the couch.",
+        "line": "Everything's folded and put away, so let me boil water for a quiet mug of tea and claim the couch.",
         "next": "late-night-tea"
       }
     ]
@@ -4100,7 +4096,7 @@
       },
       "quotes": [
         "Qué olor a papel viejo hay acá.",
-        "Me encantan las tardes de lluvia así.",
+        "Me encantan los días de lluvia así.",
         "Voy a chusmear un minutito nomás."
       ],
       "flow": [
@@ -4631,7 +4627,7 @@
       },
       "quotes": [
         "Huele a papel viejo aquí adentro.",
-        "Me encantan las tardes lluviosas así.",
+        "Me encantan los días lluviosos así.",
         "Nomás voy a dar una vuelta un minutito."
       ],
       "flow": [
@@ -5162,7 +5158,7 @@
       },
       "quotes": [
         "Huele a papel antiguo aquí dentro.",
-        "Me encantan estas tardes de lluvia.",
+        "Me encantan estos días de lluvia.",
         "Solo voy a echar un vistazo un rato."
       ],
       "flow": [
@@ -5693,7 +5689,7 @@
       },
       "quotes": [
         "Ça sent tellement le vieux papier ici.",
-        "J'adore les après-midis de pluie comme ça.",
+        "J'adore les journées de pluie comme ça.",
         "Je jette juste un œil deux minutes."
       ],
       "flow": [
@@ -6224,7 +6220,7 @@
       },
       "quotes": [
         "Che buon odore di carta vecchia qui dentro.",
-        "Adoro i pomeriggi di pioggia così.",
+        "Adoro le giornate di pioggia così.",
         "Do solo un'occhiata un minuto."
       ],
       "flow": [
@@ -6755,7 +6751,7 @@
       },
       "quotes": [
         "Que cheirinho de papel antigo aqui dentro.",
-        "Adoro tardes de chuva assim.",
+        "Adoro dias de chuva assim.",
         "Vou só dar uma olhadinha rapidinho."
       ],
       "flow": [
@@ -7286,7 +7282,7 @@
       },
       "quotes": [
         "Hier drin riecht es so gut nach altem Papier.",
-        "Ich liebe solche regnerischen Nachmittage.",
+        "Ich liebe solche Regentage.",
         "Ich schaue mich nur mal kurz um."
       ],
       "flow": [
@@ -7817,7 +7813,7 @@
       },
       "quotes": [
         "Het ruikt hier echt naar oud papier.",
-        "Ik ben dol op dit soort regenachtige middagen.",
+        "Ik ben dol op dit soort regenachtige dagen.",
         "Ik kijk alleen even rond."
       ],
       "flow": [
@@ -8348,7 +8344,7 @@
       },
       "quotes": [
         "Det doftar gammalt papper här inne.",
-        "Jag älskar sådana här regniga eftermiddagar.",
+        "Jag älskar sådana här regniga dagar.",
         "Jag ska bara kika runt en liten stund."
       ],
       "flow": [
@@ -8879,7 +8875,7 @@
       },
       "quotes": [
         "古い紙のいい匂いがするなあ。",
-        "こういう雨の午後、すごく好き。",
+        "こういう雨の日、すごく好き。",
         "ちょっとだけ見て回ろうかな。"
       ],
       "flow": [
@@ -9410,7 +9406,7 @@
       },
       "quotes": [
         "오래된 종이 냄새가 참 좋네요.",
-        "이런 비 오는 오후가 너무 좋아요.",
+        "이런 비 오는 날이 너무 좋아요.",
         "잠깐만 둘러보고 갈게요."
       ],
       "flow": [
@@ -9941,7 +9937,7 @@
       },
       "quotes": [
         "这里满是旧纸的味道，真好闻。",
-        "我就喜欢这样下雨的下午。",
+        "我就喜欢这样的下雨天。",
         "我先随便逛一会儿。"
       ],
       "flow": [
@@ -10472,7 +10468,7 @@
       },
       "quotes": [
         "呢度陣舊書紙味好正呀。",
-        "好鍾意呢種落雨嘅下晝。",
+        "好鍾意呢種落雨天。",
         "我隨便睇陣先啦。"
       ],
       "flow": [
@@ -11534,7 +11530,7 @@
       },
       "quotes": [
         "İçerisi mis gibi eski kâğıt kokuyor.",
-        "Böyle yağmurlu öğleden sonralara bayılıyorum.",
+        "Böyle yağmurlu günlere bayılıyorum.",
         "Bir dakika şöyle bir bakınıp çıkacağım."
       ],
       "flow": [
@@ -12065,7 +12061,7 @@
       },
       "quotes": [
         "ريحة الورق القديم هنا تفتح النفس.",
-        "أعشق عصريات المطر اللي زي كذا.",
+        "أعشق أيام المطر اللي زي كذا.",
         "بس بأخذ لفة سريعة وأتفرج."
       ],
       "flow": [
@@ -12596,7 +12592,7 @@
       },
       "quotes": [
         "यहाँ पुराने कागज़ों की कितनी अच्छी खुशबू है।",
-        "मुझे ऐसी बारिश वाली दोपहरें बहुत भाती हैं।",
+        "मुझे ऐसे बारिश वाले दिन बहुत भाते हैं।",
         "बस एक मिनट के लिए ज़रा देख लेता हूँ।"
       ],
       "flow": [
@@ -13127,7 +13123,7 @@
       },
       "quotes": [
         "I love that old-paper smell in here.",
-        "Rainy afternoons were made for this.",
+        "Rainy days were made for this.",
         "Just killing a few minutes looking around."
       ],
       "flow": [

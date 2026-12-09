@@ -260,9 +260,9 @@
     "es-AR": { city: "Buenos Aires", area: "Palermo", bakery: "the corner bakery", coffeeSpot: "the cafe down the block", park: "the park near the plaza", market: "the corner produce shop", street: "the tree-lined street outside" },
     "es-MX": { city: "Mexico City", area: "Roma Norte", bakery: "the panaderia around the corner", coffeeSpot: "the little coffee window", park: "the plaza across the street", market: "the neighborhood market", street: "the jacaranda-lined block" },
     "es-ES": { city: "Madrid", area: "Malasana", bakery: "the neighborhood bakery", coffeeSpot: "the corner coffee bar", park: "the shaded plaza nearby", market: "the local market stalls", street: "the narrow side street" },
-    "zh-CN": { city: "Shanghai", area: "the old lane neighborhood", bakery: "the warm bun shop downstairs", coffeeSpot: "the tiny corner coffee spot", park: "the neighborhood park", market: "the morning produce market", street: "the plane-tree avenue" },
+    "zh-CN": { city: "Shanghai", area: "the old lane neighborhood", bakery: "the warm bun shop downstairs", coffeeSpot: "the tiny corner coffee spot", park: "the neighborhood park", market: "the produce market", street: "the plane-tree avenue" },
     "zh-HK": { city: "Hong Kong", area: "Sheung Wan", bakery: "the corner bakery", coffeeSpot: "the neighborhood tea cafe", park: "the hillside garden nearby", market: "the street market downstairs", street: "the steep side street" },
-    "zh-TW": { city: "Taipei", area: "Daan", bakery: "the corner bakery", coffeeSpot: "the quiet lane coffee shop", park: "the neighborhood park", market: "the morning market", street: "the quiet alley" },
+    "zh-TW": { city: "Taipei", area: "Daan", bakery: "the corner bakery", coffeeSpot: "the quiet lane coffee shop", park: "the neighborhood park", market: "the street market", street: "the quiet alley" },
     "sv-SE": { city: "Stockholm", area: "Sodermalm", bakery: "the cardamom bun bakery", coffeeSpot: "the little corner cafe", park: "the water overlook nearby", market: "the neighborhood grocery", street: "the cobbled side street" },
     "fr-FR": { city: "Paris", area: "Canal Saint-Martin", bakery: "the corner bakery", coffeeSpot: "the neighborhood terrace cafe", park: "the benches along the canal", market: "the open-air street market", street: "the quiet side street" },
     "pt-BR": { city: "Sao Paulo", area: "Vila Madalena", bakery: "the corner bakery", coffeeSpot: "the neighborhood coffee bar", park: "the leafy square down the hill", market: "the street fruit stand", street: "the sunlit hillside street" },
@@ -408,6 +408,10 @@
     }
     if (typeof patch.nextSceneId === "string") {
       nar.nextSceneId = String(patch.nextSceneId).trim().slice(0, 80);
+    }
+    if (patch.sceneTime && typeof patch.sceneTime === "object") {
+      const st = sanitizeSceneTime(patch.sceneTime);
+      if (st) nar.sceneTime = st;
     }
     if (!Array.isArray(nar.recentScenes)) nar.recentScenes = [];
     if (Array.isArray(patch.recentScenes)) {
@@ -1151,23 +1155,27 @@
     }
   }
 
+  // v47 T1-S1 (spec r3): listener-neutral moment adjunct. Every return reads after "{day} {tod} is moving"
+  // and "on a {day} {tod}", carries 0 second-person tokens, never ends in a bare preposition (T1-A4), and
+  // keeps the v45 time word of each tod branch (no T3a drift). scaffold-engine.js fallbackFormatMomentPhrase
+  // mirrors this byte-for-byte (T1-S2 / T1-A3 parity, Check 42).
   function formatMomentPhrase(world) {
     const w = world || {};
     const custom = sanitizeEnglish(w.customNote || "").replace(/[.!?]+$/, "").trim();
     if (custom) {
       const nonGerundIng = /^(morning|evening|thing|spring|something|nothing|everything|anything|building|meeting|wedding|ceiling|ring|king|wing|string|bring)\b/i;
-      if (!nonGerundIng.test(custom) && /^[a-z]{2,}ing\b/i.test(custom)) {
-        return `while you're ${custom}`;
-      }
-      if (/^(at|in|on|by|near|around|outside|inside)\s+/i.test(custom)) {
-        return `while you're ${custom}`;
-      }
+      const isGerund = (s) => !nonGerundIng.test(s) && /^[a-z]{2,}ing\b/i.test(s);
+      const isPrep = (s) => /^(at|in|on|by|near|around|outside|inside)\s+/i.test(s);
+      const quoted = () => `with the status update "${custom.replace(/"/g, "'").replace(/^i\b/, "I")}"`;
+      if (isGerund(custom)) return `with ${custom} underway`;
+      if (isPrep(custom)) return `with a nod to everyone ${custom}`;
       if (/^i'?m\s+/i.test(custom)) {
-        return `while you're ${custom.replace(/^i'?m\s+/i, "")}`;
+        const rest = custom.replace(/^i'?m\s+/i, "");
+        if (isGerund(rest)) return `with ${rest} underway`;
+        if (isPrep(rest)) return `with a nod to everyone ${rest}`;
+        return quoted();
       }
-      if (/^i\s+/i.test(custom)) {
-        return `now that you ${custom.replace(/^i\s+/i, "")}`;
-      }
+      if (/^i\s+/i.test(custom)) return quoted();
       if (/^(coffee shop|cafe|park|gym|office|kitchen|beach|library|airport|subway|train|bus|desk|couch)$/i.test(custom)) {
         return `around the ${custom}`;
       }
@@ -1175,21 +1183,21 @@
     }
     const act = String(w.activity || "auto").toLowerCase();
     switch (act) {
-      case "coffee": return "while you're easing in with coffee";
-      case "walking": return "while you're out for a walk";
-      case "commuting": return "while you're commuting";
-      case "cooking": return "while you're in the kitchen cooking";
-      case "working": return "while you're taking a quick breather from work";
+      case "coffee": return "with a coffee easing things along";
+      case "walking": return "with a walk underway";
+      case "commuting": return "with the commute in full swing";
+      case "cooking": return "with something cooking in the kitchen";
+      case "working": return "with a quick breather from work";
       case "winding":
-      case "winding_down": return "while you're winding down for the day";
+      case "winding_down": return "as the day winds down";
       default: {
         const tod = String(w.timeOfDay || "morning").toLowerCase();
-        if (tod.includes("early")) return "while you're easing into the early morning";
-        if (tod.includes("morning")) return "while you're getting your morning rolling";
+        if (tod.includes("early")) return "with the day just stirring";
+        if (tod.includes("morning")) return "with the day just getting rolling";
         if (tod.includes("midday")) return "right in the middle of the day";
-        if (tod.includes("afternoon")) return "while you're moving through the afternoon";
-        if (tod.includes("evening")) return "while you're settling into the evening";
-        return "while you're taking it easy late tonight";
+        if (tod.includes("afternoon")) return "with the day rolling along";
+        if (tod.includes("evening")) return "with things slowly settling down";
+        return "with everything quiet late tonight";
       }
     }
   }
@@ -1217,6 +1225,322 @@
     "vi-VN": { morning: { p: "Chào buổi sáng!", m: "good morning" }, day: { p: "Chào bạn!", m: "hey" }, evening: { p: "Chào buổi tối!", m: "good evening" } },
     "en-US": { morning: { p: "Good morning!", m: "good morning" }, day: { p: "Hey there!", m: "hey there" }, evening: { p: "Good evening!", m: "good evening" } },
   };
+
+  // v47 T3a-C4: one total table mapping worldContext.timeOfDay to the 7 scene.tods strings (spaces included).
+  // ── Rubric #26 (no mad-lib slot fills): definite form for a raw L2 re-mention ─────────────────────
+  // A raw `w` slot that re-mentions a word already introduced in this movement refers back to the same
+  // thing, but pack.w holds the indefinite citation surface ("un cuaderno", "ett leende"), so the beat said
+  // "I shut un cuaderno" / "flashes ett leende" (pinned H-4 class A). The engine turns the SPOKEN surface
+  // definite at render time; pack.w, the vocab lists and the recorded word keys are not changed.
+  // Returns the definite surface, or null when no safe form exists (the surface is then spoken unchanged).
+  const SV_VOWEL_RX = /[aeiouyåäöé]/i;
+  const SV_FUNCTION_WORD = /^(till|med|av|i|på|för|från|om|och|eller|som|tack)$/i;
+  const svSyllables = (w) => (String(w).match(/[aeiouyåäöé]+/gi) || []).length;
+  function svDefiniteNoun(noun, neuter) {
+    const w = String(noun || "");
+    if (!/^[\p{Ll}-]+$/u.test(w) || w.length < 2) return null;
+    const poly = svSyllables(w) >= 2;
+    if (SV_VOWEL_RX.test(w.slice(-1))) {
+      if (!poly) return neuter ? `${w}et` : `${w}n`;           // ett frö -> fröet ; en kö -> kön
+      if (neuter && /[iy]$/.test(w)) return `${w}et`;            // ett paraply -> paraplyet ; ett parti -> partiet
+      return neuter ? `${w}t` : `${w}n`;                         // ett leende -> leendet ; en skjorta -> skjortan
+    }
+    if (/[^aeiouyåäö]del$/.test(w)) return neuter ? `${w}et` : `${w}en`; // en fördel -> fördelen
+    if (poly && /(el|er|en)$/.test(w)) {
+      if (!neuter) return /en$/.test(w) ? null : `${w}n`;        // en fågel -> fågeln ; en vinter -> vintern
+      const stem = w.slice(0, -2).replace(/(mm|nn)$/, (m) => m[0]);
+      return `${stem}${w.slice(-1)}et`;                          // ett fönster -> fönstret ; ett nummer -> numret
+    }
+    if (!neuter && poly && /or$/.test(w)) return `${w}n`;        // en motor -> motorn
+    if (!poly && /[aeiouyåäö]m$/.test(w)) return neuter ? `${w}met` : `${w}men`; // ett rum -> rummet (not problemet)
+    return neuter ? `${w}et` : `${w}en`;                         // ett block -> blocket ; en bok -> boken
+  }
+  function svWeakAdjective(adj) {
+    const w = String(adj || "");
+    if (w === "liten") return "lilla";
+    if (/[aeouåö]$/.test(w)) return w;                            // blå, bra
+    if (/y$/.test(w)) return `${w}a`;                             // ny -> nya
+    if (svSyllables(w) >= 2 && /(en|el|er)$/.test(w)) return `${w.slice(0, -2).replace(/(mm|nn|kk|tt)$/, (m) => m[0])}${w.slice(-1)}a`; // öppen -> öppna
+    return `${w}a`;                                               // stor -> stora
+  }
+  // glossEn (the slot's vocabSpec English) gates the Swedish two-word path: only "a/an ADJ NOUN" glosses are
+  // read as adjective + noun ("a big mug" -> "den stora muggen"); "a glass of water" / no gloss -> null.
+  // Rubric #26 (0 mad-lib frames): a scene quote whose English spec is addressed speech (thanks, please, an order,
+  // a goodnight) is said out loud, so it must not be dropped into an inner-thought frame ("Little inner voice in
+  // my head just goes, Nada más, gracias."). Reads scene.quoteSpecs only; no L2 text is inspected or changed.
+  const ADDRESSED_SPEECH_RX = /\b(thanks|thank you|please|good ?night|have a good|see you|bye|excuse me|(?:can|could) I (?:get|have)|I'll (?:have|take)|how much|that's all)\b/i;
+  const QUOTE_SPEECH_FRAMES = Object.freeze([
+    "So I just say it out loud,",
+    "Out loud I just go,",
+    "So I turn and say,",
+    "I keep it simple and say,",
+    "I look up and just say,",
+    "I smile and say,",
+  ]);
+  // Rubric #26 (0 ASCII , ? ! next to CJK): for a CJK target the quote frame is a whole English sentence ending
+  // in a period, so no English comma lands against the hanzi ("…I'm thinking, 今天…"). Same rotation, same
+  // speech/thought split; Latin-script targets keep the comma frames unchanged.
+  const QUOTE_THOUGHT_FRAMES_CJK = Object.freeze([
+    "Halfway through, a little thought pops up.",
+    "I sit with that for a second.",
+    "A little line pops into my head.",
+    "Under my breath I say it to myself.",
+    "One thought keeps crossing my mind.",
+    "A quiet little thought comes up.",
+  ]);
+  const QUOTE_SPEECH_FRAMES_CJK = Object.freeze([
+    "So I just say it out loud.",
+    "Out loud, I keep it short.",
+    "So I turn and say it.",
+    "I keep it simple.",
+    "I look up and just say it.",
+    "I smile and say it.",
+  ]);
+  // Rubric #46: Band-1 quote frames, [q1 list, q2 list] per script and kind (q1/q2 lists are disjoint, so a
+  // 6-beat chain never says one frame twice). Index 0 = the previous fixed line. Thought frames keep a rubric26
+  // THOUGHT_FRAME ending; CJK frames stay whole sentences ending in "." (rubric #26 CJK-ASCII rule).
+  const R46_B1_FRAMES = Object.freeze({
+    latin: {
+      thought: [
+        ["And honestly, right in that moment I'm thinking,", "And right then, a small line pops into my head,", "And one line keeps crossing my mind,",
+          "And honestly, all I'm thinking is,", "And for a second I catch myself thinking,", "And a quiet little thought comes up,"],
+        ["Little inner voice in my head just goes,", "Then quietly I say it to myself,", "Then the exact thought crossing my mind is,",
+          "Then another little line pops up,", "Then I sit with that for a second and think,", "Then a quiet little thought goes,"],
+      ],
+      speech: [
+        ["And right in that moment I just say,", "And without missing a beat I say,", "So I lean in and say,",
+          "And right away I tell them,", "So I nod and say,", "And I just come out with,"],
+        ["So out loud I just go,", "Then I add,", "And out loud I add,", "Then I tell them,", "So I say that part out loud too,", "And I finish with,"],
+      ],
+    },
+    cjk: {
+      thought: [
+        ["And honestly, one thought crosses my mind right then.", "Right then, a small line pops into my head.", "One more line keeps crossing my mind.",
+          "Honestly, a quiet little thought comes up.", "For a second I catch myself thinking.", "A different thought pops up."],
+        ["A little inner voice in my head pipes up.", "Quietly, I say it to myself.", "Then something else crosses my mind.",
+          "Another little line pops into my head.", "Then a quiet little thought comes up.", "Then I sit with that for a second."],
+      ],
+      speech: [
+        ["And right in that moment I just say it.", "Without missing a beat, I say it.", "So I lean in and say it.",
+          "Right away, I tell them.", "So I nod and say it.", "And I just come out with it."],
+        ["So I just say it out loud.", "Then I say one more thing.", "And out loud I add one more thing.",
+          "Then I tell them that too.", "So I say that part out loud as well.", "And I finish with this."],
+      ],
+    },
+  });
+  function quoteIsAddressedSpeech(scene, idx) {
+    const spec = scene && Array.isArray(scene.quoteSpecs) ? String(scene.quoteSpecs[idx] || "") : "";
+    return ADDRESSED_SPEECH_RX.test(spec);
+  }
+
+  function definiteReMention(lang, phrase, glossEn = "") {
+    const s = String(phrase || "").trim();
+    const tag = String(lang || "");
+    if (/^es-/.test(tag)) {
+      const m = s.match(/^(un|una|unos|unas)(\s+)(\S.*)$/i);
+      if (!m) return null;
+      const def = { un: "el", una: "la", unos: "los", unas: "las" }[m[1].toLowerCase()];
+      const art = m[1][0] === m[1][0].toUpperCase() ? def[0].toUpperCase() + def.slice(1) : def;
+      return `${art}${m[2]}${m[3]}`;
+    }
+    if (tag === "sv-SE") {
+      const m = s.match(/^(en|ett)\s+(.+)$/i);
+      if (!m || /[^\p{L}\s-]/u.test(m[2])) return null;
+      const neuter = m[1].toLowerCase() === "ett";
+      const words = m[2].trim().split(/\s+/);
+      if (words.some((x) => SV_FUNCTION_WORD.test(x))) return null;
+      if (words.length === 1) return svDefiniteNoun(words[0], neuter);
+      if (words.length === 2) {
+        if (!/^an?\s+[a-z]+\s+[a-z]+$/i.test(String(glossEn || "").trim()) || /\sof\s/i.test(String(glossEn))) return null;
+        const noun = svDefiniteNoun(words[1], neuter);
+        return noun ? `${neuter ? "det" : "den"} ${svWeakAdjective(words[0])} ${noun}` : null; // en stor mugg -> den stora muggen
+      }
+    }
+    // v47 panel remediation 3 (s29 J1): Mandarin marks a second mention with the demonstrative, not 一 + classifier
+    // ("The guy reading 一本书" on re-mention -> "那本书"). Only 一 + a closed classifier list + a noun is rewritten;
+    // anything else (一小块, 一页, 一把 with no noun) -> null, spoken unchanged. zh-HK (Cantonese 嗰) is not in scope.
+    if (tag === "zh-CN") {
+      const m = s.match(/^一(本|个|只|杯|张|把|件|条|位|辆|块|份|碗|双|台|瓶|袋|束|片|朵|盒|顶|支|根|间|家|棵|座|封|首|部|篇|幅|盏|副|套)(\p{Script=Han}+)$/u);
+      return m ? `那${m[1]}${m[2]}` : null;
+    }
+    return null;
+  }
+
+  // Used only by the T3a scene filter and drift compatibility; every other consumer of tod is unchanged.
+  const SCENE_TOD_ALIASES = Object.freeze({
+    "early morning": "early morning", early: "early morning", earlymorning: "early morning",
+    morning: "morning", midday: "midday", day: "midday", afternoon: "afternoon", evening: "evening",
+    night: "night", "late night": "late night", late: "late night", latenight: "late night",
+  });
+  function normalizeSceneTod(timeOfDay) {
+    const k = String(timeOfDay || "").trim().toLowerCase().replace(/[\s_-]+/g, " ");
+    return SCENE_TOD_ALIASES[k] || SCENE_TOD_ALIASES[k.replace(/ /g, "")] || k;
+  }
+
+  // v47 T3a-C6 option (c) (spec r4 §6 [r4-Q] P1-4, Neon R17; CLOSED, no exceptions): these 4 L2-paired flow lines
+  // encode a time cue in both the English gloss and the L2, so neither may be edited English-only. At render time
+  // flows[i] is skipped unless the current (normalized) tod is one its time word allows (H-4 ALLOWED_TODS).
+  // L2 text and the English gloss stay byte-identical. Verify Check 44 asserts this key set is exactly these 4.
+  const T3A_RUNTIME_GATED_FLOWSPECS = Object.freeze({
+    "neighborhood-market/flowSpecs[5]": Object.freeze(["evening", "night", "late night"]), // "tonight"
+    "balcony-night/flowSpecs[0]": Object.freeze(["evening"]), // "evening"
+    "late-night-tea/flowSpecs[5]": Object.freeze(["early morning", "morning"]), // "morning"
+    "seaside-daydream/flowSpecs[4]": Object.freeze(["early morning", "morning"]), // "morning"
+  });
+  function t3aFlowTodOk(sceneId, i, todN) {
+    const allowed = T3A_RUNTIME_GATED_FLOWSPECS[`${sceneId}/flowSpecs[${i}]`];
+    return !allowed || allowed.includes(todN);
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  // SCENE/TIME STATE (rubric #13 + #14, rubric1314-continuity-fix)
+  // One carried clock + place + weather record per session (narrator.sceneTime, also beat.carryState for callers
+  // without a userFile). Every continuation beat is checked against it at render time:
+  //   - the promised next scene is honoured unless it cannot fit the clock (then a spoken bridge, never a silent jump);
+  //   - exits are filtered by clock FIRST, then by freshness (the T3a order let "visited" relax the time of day);
+  //   - every English / L2 line that would assert another time of day (or a weekend habit on a weekday) is skipped
+  //     or swapped for a fitting alternative before it is spoken;
+  //   - "back to the living room" exits need the narrator to be physically home; leaving the rain needs a clearing cue.
+  // Pure deterministic JS, $0, no edits to pack.w / meander-scenes.js / any frozen vocab list.
+  // ════════════════════════════════════════════════════════════════════════
+  const SCENE_TIME_SCHEMA = "scene-time/v1";
+  const TOD_RANK = Object.freeze({ "early morning": 0, morning: 1, midday: 2, afternoon: 3, evening: 4, night: 5, "late night": 6 });
+  const ST_EARLY = ["early morning", "morning"];
+  const ST_LATE = ["evening", "night", "late night"];
+  // cue -> tods at which the line may present it as the current time.
+  const SCENE_TIME_CUES = Object.freeze({
+    en: [
+      [/\bgood morning\b/i, ST_EARLY],
+      [/\b(?:breakfast|mornings?|sunrise|dawn)\b/i, ST_EARLY],
+      [/\b(?:street|city|block|neighbou?rhood)\s+(?:slowly\s+)?wak(?:e|es|ing)\s+up\b/i, ST_EARLY],
+      [/\b(?:midday|noon|lunch(?:time)?)\b/i, ["midday"]],
+      [/\bafternoons?\b/i, ["midday", "afternoon"]],
+      [/\b(?:evenings?|sunset|dinner|dusk|twilight|golden hour|streetlights?|street ?lamps?|after dark|glowing under the lamps)\b/i, ["evening", "night"]],
+      [/\b(?:night|nights|tonight|midnight|moon(?:light)?|stars (?:are|come) out|late-night)\b/i, ST_LATE],
+      [/\b(?:slant(?:s|ing)? low|light turns golden|light shifts|light (?:starts|starting) shifting|light dropped behind)\b/i, ["afternoon", "evening"]],
+    ],
+    "zh-CN": [
+      [/早上|早晨|上午|早饭|早餐|早安/, ST_EARLY],
+      [/中午|午饭|午餐/, ["midday"]],
+      [/下午/, ["midday", "afternoon"]],
+      [/傍晚|晚上|晚饭|晚餐|晚风|夜里|夜晚|深夜|月亮|晚安|路灯/, ST_LATE],
+    ],
+    "es-AR": [
+      [/\b(?:buen día|buenos días|(?:la|esta|de|por la|las) mañanas?|desayuno)\b/i, ST_EARLY],
+      [/\b(?:mediodía|almuerzo)\b/i, ["midday"]],
+      [/\b(?:(?:la|esta|las|por la|de|a la) tardes?|buenas tardes)\b/i, ["midday", "afternoon", "evening"]],
+      [/\b(?:buenas noches|(?:la|las|de|por la|a la) noches?|cena|atardecer|anochecer|luna|faroles)\b/i, ST_LATE],
+    ],
+    "sv-SE": [
+      [/\b(?:god morgon|morgon(?:en|kaffe|ljus)?|morgnar|förmiddag(?:en)?|frukost(?:en)?)\b/i, ST_EARLY],
+      [/\b(?:lunch(?:en)?|mitt på dagen)\b/i, ["midday"]],
+      [/\b(?:eftermiddag(?:en|ar)?)\b/i, ["midday", "afternoon"]],
+      [/\b(?:god kväll|kväll(?:en|sluften|smat|sbrus)?|natt(?:en)?|middag(?:en)?|skymning(?:en)?|månen|gatlyktorna)\b/i, ST_LATE],
+    ],
+  });
+  // Retrospective / tomorrow forms never assert the present time.
+  const SCENE_TIME_EXEMPT = Object.freeze({
+    en: /\b(?:tomorrow(?: morning| night)?|last night|overnight|yesterday)\b/i,
+    "zh-CN": /明天|昨晚|昨天|明早|一夜|整夜/,
+    "es-AR": /\b(?:mañana (?:a la|por la|temprano)|hasta mañana|anoche|ayer|durante la noche|toda la noche)\b/i,
+    "sv-SE": /\b(?:imorgon|i morgon|igår(?: kväll)?|under natten)\b/i,
+  });
+  // A sentence that plans ahead may name a LATER time of day, never an earlier one.
+  const SCENE_TIME_PLAN = Object.freeze({
+    en: /\b(?:later|plan(?:s|ning)?|going to|gonna|will|'ll|soon|after work)\b/i,
+    "zh-CN": /要不要|打算|待会|等会|一会儿|准备|约|今晚|晚点/,
+    "es-AR": /\b(?:vamos a|voy a|juntarnos|después|más tarde|esta noche|pensamos|quedamos)\b/i,
+    "sv-SE": /\b(?:snart|ska|tänker|sen|senare|ikväll|i kväll)\b/i,
+  });
+  const SCENE_WEEKEND_CUES = Object.freeze({
+    en: /\b(?:every (?:single )?weekend|weekends? like this|this weekend morning|lazy weekend|on weekends|it'?s (?:the|a) weekend)\b/i,
+    "zh-CN": /每个周末|每到周末|周末的早上/,
+    "es-AR": /\b(?:todos los fines de semana|cada fin de semana)\b/i,
+    "sv-SE": /\b(?:varje helg|alla helger)\b/i,
+  });
+  const SCENE_WEEKEND_FUTURE = /\b(?:plan|planning|daydream|escape|escaping|getaway|someday|one day|next|book|want to|wanna)\b/i;
+  // Physical place kind per meander scene (metadata only; scene text and vocab are untouched).
+  const SCENE_HOME = new Set(["morning-kitchen", "evening-cooking", "late-night-tea", "balcony-night", "laundry-fold", "desk-break"]);
+  const SCENE_RAIN = new Set(["rain-awning", "rainy-bookstore"]);
+  const SCENE_DAYDREAM = new Set(["seaside-daydream"]);
+  const BACK_HOME_RX = /\bback (?:to|into) (?:the|my) (?:living room|couch|apartment|kitchen)\b|\bback home\b/i;
+  const RAIN_CLEAR_RX = /\b(?:rain(?:'s| has| is)? (?:stopped|eased|let up)|drizzle eased|stray drops|post-rain|blue sky|clearing)\b/i;
+  // Engine-spoken bridge into a scene when the clock leaves no authored exit (e.g. cafe-window at 6:30 AM, where every
+  // authored exit opens at 9:00). English only, no target-language words, no vocab.
+  const SCENE_BRIDGE_LINES = Object.freeze({
+    "cafe-window": "Okay, I want a proper coffee now, so let me walk down the block to {coffeeSpot}.",
+    "morning-kitchen": "Alright, let me head back home and put the kettle on in my own kitchen.",
+    "street-bakery": "My stomach just growled, so let me walk down to {bakery} for something warm.",
+    "neighborhood-market": "Let me swing past the produce stalls down the street while I'm out.",
+    "park-bench": "Let me loop over to {park} and sit under the trees for a few minutes.",
+    "rainy-bookstore": "A few raindrops just hit my sleeve, so let me duck into that tiny bookstore nearby.",
+    "transit-ride": "I have to get across town, so let me hop on the next ride.",
+    "sunset-walk": "Let me take the slow way home through {area} now.",
+    "evening-cooking": "Alright, let me head home and get something going on the stove.",
+    "corner-hangout": "My friend just texted from the corner table down the street, so let me head over.",
+    "balcony-night": "Let me head upstairs and step out onto the balcony for some air.",
+    "late-night-tea": "Let me head home, put water on for tea and claim the couch.",
+    "seaside-daydream": "Honestly, my mind keeps drifting to the coast.",
+    "corner-kiosk": "Let me duck into the little corner shop for sparkling water.",
+    "desk-break": "Alright, let me get back to my desk by the window for a bit.",
+    "rain-awning": "Uh oh, the sky just opened up, so let me find the nearest awning.",
+    "laundry-fold": "Let me head home and finally deal with the laundry.",
+  });
+  const SCENE_CLEAR_BRIDGE = "The rain has finally let up.";
+  const SCENE_REROUTE_BRIDGE = "Change of plans, actually, since it's later than I thought.";
+
+  function splitSceneSentences(text) {
+    // No lookbehind: the classic script must still parse on older Safari.
+    return (String(text || "").match(/[^.!?。！？]+[.!?。！？]*/g) || []).map((x) => x.trim()).filter(Boolean);
+  }
+  /** Clock-vs-line check. Returns null when the line fits, else { cue, rule }. lang is "en" or the target tag. */
+  function sceneTimeClash(text, lang, clock) {
+    if (!clock || !text) return null;
+    const key = lang === "en" ? "en" : lang;
+    const table = SCENE_TIME_CUES[key] || null;
+    const exempt = SCENE_TIME_EXEMPT[key] || null;
+    const plan = SCENE_TIME_PLAN[key] || null;
+    const wk = SCENE_WEEKEND_CUES[key] || null;
+    for (const sent of splitSceneSentences(text)) {
+      if (table && !(exempt && exempt.test(sent))) {
+        for (const [rx, ok] of table) {
+          const m = sent.match(rx);
+          if (!m || ok.includes(clock.tod)) continue;
+          if (plan && plan.test(sent) && Math.min(...ok.map((t) => TOD_RANK[t])) > (TOD_RANK[clock.tod] ?? 1)) continue;
+          return { cue: m[0], rule: lang === "en" ? "S-TOD-EN" : "S-TOD-L2" };
+        }
+      }
+      if (wk && !clock.isWeekend) {
+        const m = sent.match(wk);
+        if (m && !SCENE_WEEKEND_FUTURE.test(sent)) return { cue: m[0], rule: "S-DOW" };
+      }
+    }
+    return null;
+  }
+  /** The session clock for this beat: world clock, with day/weekend carried from the session when the caller omits it. */
+  function resolveSceneClock(world, carried) {
+    const w = world || {};
+    const c = (carried && typeof carried === "object") ? carried : null;
+    const tod = normalizeSceneTod(w.timeOfDay || (c && c.tod) || "morning");
+    const rawDay = String(w.dayName || "").trim();
+    const dayName = (rawDay && rawDay.toLowerCase() !== "today") ? rawDay : ((c && c.dayName) || rawDay || "today");
+    const isWeekend = typeof w.isWeekend === "boolean" ? w.isWeekend : (/^(sat|sun)/i.test(dayName) || Boolean(c && c.isWeekend && !rawDay));
+    return { tod, dayName: sanitizeEnglish(dayName).slice(0, 16), isWeekend };
+  }
+  function sanitizeSceneTime(st) {
+    if (!st || typeof st !== "object") return null;
+    const s = (v, n) => String(v || "").trim().slice(0, n);
+    return {
+      v: 1,
+      schema: SCENE_TIME_SCHEMA,
+      tod: normalizeSceneTod(st.tod || ""),
+      dayName: s(st.dayName, 16),
+      isWeekend: Boolean(st.isWeekend),
+      physicalScene: s(st.physicalScene, 48),
+      weather: st.weather === "rain" ? "rain" : "clear",
+      beat: Math.max(0, Math.min(9999, Number(st.beat) || 0)),
+    };
+  }
 
   function greetingForLang(lang, timeOfDay) {
     const tod = String(timeOfDay || "day").toLowerCase();
@@ -2391,11 +2715,11 @@
       interruptOpens: [
         "I literally just put the kettle on over here in {area} and opened the fridge to find basically nothing.",
         "Hey, perfect timing, I'm standing in my kitchen in {area} waiting for the coffee water to boil and trying to wake up.",
-        "Glad you popped in, I just got the coffee going in the kitchen here in {city} while the street outside is still waking up.",
+        "Perfect timing, I just got the coffee going in the kitchen here in {city} while the street outside is still waking up.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, I was still lingering in the kitchen here in {area} deciding whether to pour a second cup.",
-        "Hey, glad you jumped back in, I barely made it past the kitchen counter in {area} since we left off.",
+        "Back at it here in {area} - I was still lingering in the kitchen deciding whether to pour a second cup.",
+        "Back from the pause - I barely made it past the kitchen counter in {area} since we left off.",
       ],
       midStreamEntries: [
         "So yeah, I opened the fridge again hoping something magically appeared, and nope, definitely a bakery run kind of day.",
@@ -2414,13 +2738,13 @@
       activity: "walking down to the corner bakery",
       themeHint: "food-market",
       interruptOpens: [
-        "You caught me halfway down {street} in {area}, I'm walking over to {bakery} before the line gets ridiculous.",
+        "Halfway down {street} in {area} right now, I'm walking over to {bakery} before the line gets ridiculous.",
         "Just stepped outside in {city} to grab something warm from {bakery} down the block.",
         "I'm literally walking past the corner trees in {area} heading toward {bakery} right now.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, I'm still right outside {bakery} in {area} trying to decide what actually looks freshest today.",
-        "Hey, glad you popped back in, I'm just walking back from {bakery} with a warm paper bag in my hand.",
+        "Right, where was I - I'm still right outside {bakery} in {area} trying to decide what actually looks freshest today.",
+        "Picking back up - I'm just walking back from {bakery} with a warm paper bag in my hand.",
       ],
       midStreamEntries: [
         "Okay I made it out the door and I'm heading down {street} toward {bakery}, and the smell coming out of there is honestly unfair.",
@@ -2440,12 +2764,12 @@
       themeHint: "cafe-work",
       interruptOpens: [
         "Standing near the counter at {coffeeSpot} in {area} watching the barista fly through orders.",
-        "Hey, you caught me right as I grabbed a tiny stool by the window at {coffeeSpot} here in {city}.",
+        "Oh hey, I just grabbed a tiny stool by the window at {coffeeSpot} here in {city}.",
         "Just ducked into {coffeeSpot} in {area} to grab a coffee and watch the neighborhood go by.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, I'm still sitting by the window at {coffeeSpot} nurse-sipping the rest of my coffee.",
-        "Hey, good to have you back, I barely moved from my corner table at {coffeeSpot} since you stepped away.",
+        "Back from the pause - I'm still sitting by the window at {coffeeSpot} nurse-sipping the rest of my coffee.",
+        "Picking back up - I barely moved from my corner table at {coffeeSpot} during the break.",
       ],
       midStreamEntries: [
         "Alright, coffee secured, I grabbed the little stool by the window at {coffeeSpot} and people-watching here is undefeated.",
@@ -2464,13 +2788,13 @@
       activity: "checking the sky and breeze outside",
       themeHint: "weather-outdoors",
       interruptOpens: [
-        "You caught me leaning out over {street} in {area} trying to figure out if it's actually going to rain or just bluff all day.",
+        "Leaning out over {street} in {area} at the moment, trying to figure out if it's actually going to rain or just bluff all day.",
         "Just stepped out for air in {city} and the sky looks like it cannot make up its mind.",
         "Standing by the open window here in {area} listening to the street wake up and feeling the breeze.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, the clouds over {city} still haven't decided what they're doing since we paused.",
-        "Hey, glad you're back, I'm still watching the street from the window here in {area}.",
+        "Picking back up here in {city} - the clouds still haven't decided what they're doing since we paused.",
+        "Picking back up - I'm still watching the street from the window here in {area}.",
       ],
       midStreamEntries: [
         "So I checked outside and the air in {city} actually feels way nicer than the forecast promised.",
@@ -2491,16 +2815,16 @@
       interruptOpens: [
         "Honestly thanks for the distraction, I was staring at twenty open tabs at my desk here in {area}.",
         "Just sat down at my desk in {city} pretending I'm about to answer all the emails I ignored yesterday.",
-        "You caught me clearing random mugs off my desk in {area} before I even pretend to focus.",
+        "Right now I'm clearing random mugs off my desk in {area} before I even pretend to focus.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, I'm still at my desk in {area} and somehow my to-do list got longer while you were gone.",
-        "Hey, glad you dropped back in, I needed a quick breather from the screen here anyway.",
+        "Jumping back in - I'm still at my desk in {area} and somehow my to-do list got longer during the break.",
+        "Back from the pause - I needed a quick breather from the screen here anyway.",
       ],
       midStreamEntries: [
         "So I sat down at my desk with the coffee, answered exactly two messages, and immediately looked out the window again.",
         "Alright, I opened the laptop here in {area} and realized I definitely need food before I try to think too hard.",
-        "Yeah, staring at this screen for too long turns my brain to mush, so talking through real stuff with you is way better.",
+        "Yeah, staring at this screen for too long turns my brain to mush, so talking through real stuff out loud is way better.",
       ],
       openHandoffs: [
         { line: "Wait, it's already way past when I meant to eat, let me close the laptop and figure out lunch.", next: "lunch-craving" },
@@ -2515,11 +2839,11 @@
       themeHint: "weather-outdoors",
       interruptOpens: [
         "Just grabbed a bench over by {park} in {area} and there are at least six dogs sprinting past me.",
-        "Hey, you caught me sitting outside near {park} in {city} soaking up a little daylight between things.",
+        "So right now I'm sitting outside near {park} in {city} soaking up a little daylight between things.",
         "Wandered over to {park} in {area} for a minute because staying indoors felt illegal today.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, I'm still on this bench by {park} watching the afternoon light shift through the trees.",
+        "Okay, picking up the thread - I'm still on this bench by {park} watching the afternoon light shift through the trees.",
         "Hey, I was just about to get up from {park} and start moving again.",
       ],
       midStreamEntries: [
@@ -2540,12 +2864,12 @@
       themeHint: "food-market",
       interruptOpens: [
         "My stomach just reminded me I completely forgot lunch here in {area}.",
-        "Hey, you caught me pacing around in {city} trying to decide between cooking something fast or walking out for food.",
+        "Quick update from my end - I'm pacing around in {city} trying to decide between cooking something fast or walking out for food.",
         "Just looked at the clock in {area} and realized I've only had coffee so far today.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, I still haven't officially picked lunch yet, I'm terrible at deciding when I'm already hungry.",
-        "Hey, glad you jumped back in, I'm finally walking out to hunt down actual food in {area}.",
+        "Back at it - I still haven't officially picked lunch yet, I'm terrible at deciding when I'm already hungry.",
+        "Picking back up - I'm finally walking out to hunt down actual food in {area}.",
       ],
       midStreamEntries: [
         "Okay I shut the laptop because my stomach was getting loud, and now I'm debating every food spot in {area}.",
@@ -2564,13 +2888,13 @@
       activity: "browsing the neighborhood market",
       themeHint: "food-market",
       interruptOpens: [
-        "You caught me browsing the stalls at {market} in {area} trying not to buy three times more than I can carry.",
+        "Quick check-in from {market} in {area} - I'm browsing the stalls and trying not to buy three times more than I can carry.",
         "Just walked into {market} here in {city} for two things and already have a full basket.",
         "I'm over at {market} in {area} picking out fresh bread and whatever produce actually looks ripe today.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, I'm still weaving through {market} in {area} trying to remember the one thing I actually came for.",
-        "Hey, glad you're back, I just paid at {market} and now my tote bag weighs a ton.",
+        "Picking back up - I'm still weaving through {market} in {area} trying to remember the one thing I actually came for.",
+        "Okay, where was I - I just paid at {market} and now my tote bag weighs a ton.",
       ],
       midStreamEntries: [
         "So I wandered into {market} for literally one ingredient and immediately got distracted by fresh tomatoes and warm bread.",
@@ -2589,18 +2913,18 @@
       activity: "running a quick errand across the neighborhood",
       themeHint: "around-town",
       interruptOpens: [
-        "You caught me cutting down {street} in {area} trying to knock out one quick errand before everything closes.",
+        "Mid-errand over here, cutting down {street} in {area} to knock out one quick thing before everything closes.",
         "Weaving through the side streets here in {city} because I always pick the slightly longer route.",
         "Walking across {area} running a tiny errand and definitely getting distracted by every storefront.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, I'm still making my way back through {area} after that errand took twice as long as expected.",
-        "Hey, glad you jumped back in, I just turned back onto {street} heading toward my side of town.",
+        "Back from the pause - I'm still making my way back through {area} after that errand took twice as long as expected.",
+        "Picking back up - I just turned back onto {street} heading toward my side of town.",
       ],
       midStreamEntries: [
         "So I took the side streets down {street} to knock out my errand, and of course I got mildly turned around for two blocks.",
         "Okay errand officially done, and now I'm wandering back through {area} at half the speed.",
-        "Alright, walking through {city} on foot is still the best way to notice tiny corners you completely miss otherwise.",
+        "Alright, walking through {city} on foot is still the best way to notice tiny corners I'd completely miss otherwise.",
       ],
       openHandoffs: [
         { line: "Let me swing by {market} on the walk back so I don't have to leave the house again later.", next: "market-browse" },
@@ -2615,12 +2939,12 @@
       themeHint: "sea-travel",
       interruptOpens: [
         "Just stepped out for a quick loop around {area} because my brain needed fresh air.",
-        "Hey, you caught me wandering down {street} in {city} with zero agenda for the next twenty minutes.",
+        "Hey, good timing - I'm wandering down {street} in {city} with zero agenda for the next twenty minutes.",
         "Taking an afternoon walk through {area} and honestly the street noise feels weirdly calming today.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, I'm still out wandering around {area}, somehow a ten-minute loop always turns into thirty.",
-        "Hey, glad you popped back in, I'm halfway through my walk back through {city}.",
+        "Right, where was I - I'm still out wandering around {area}, somehow a ten-minute loop always turns into thirty.",
+        "Right, back to it - I'm halfway through my walk back through {city}.",
       ],
       midStreamEntries: [
         "So I stepped out for a quick loop around {area}, and walking without checking my phone every minute feels so good.",
@@ -2644,12 +2968,12 @@
         "I was just answering a text from a friend down the street about meeting up before it gets too late.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, we're still going back and forth on what time to meet up here in {area}.",
-        "Hey, glad you jumped back in, my friend finally picked a spot near {area}, took us only twelve messages.",
+        "Jumping back in - we're still going back and forth on what time to meet up here in {area}.",
+        "Right, back to it - my friend finally picked a spot near {area}, took us only twelve messages.",
       ],
       midStreamEntries: [
         "So my friend texted asking what I'm up to, and naturally a two-second check-in turned into a whole debate over where to eat.",
-        "Okay we're trying to pick a time to hang out here in {city}, and both of us keep saying whatever works for you.",
+        "Okay we're trying to pick a time to hang out here in {city}, and both of us keep saying whatever works best.",
         "Alright, we finally settled on keeping tonight super low-key around {area} instead of crossing town.",
       ],
       openHandoffs: [
@@ -2665,12 +2989,12 @@
       themeHint: "around-town",
       interruptOpens: [
         "Walking back down {street} in {area} right as all the warm streetlights are flickering on.",
-        "Hey, you caught me on my walk home through {city}, the whole sky just turned that wild orange-pink color.",
+        "Right now I'm on my walk home through {city}, the whole sky just turned that wild orange-pink color.",
         "Heading back through {area} right now while everyone's spilling out onto the corner sidewalks.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, I'm just two blocks from my front door in {area} now, night air feels crisp.",
-        "Hey, glad you jumped back in, I'm finishing the walk home along {street}.",
+        "Okay, picking up the thread - I'm just two blocks from my front door in {area} now, night air feels crisp.",
+        "Picking back up - I'm finishing the walk home along {street}.",
       ],
       midStreamEntries: [
         "So I'm heading back down {street} as the evening settles in over {city}, and every restaurant we pass smells incredible.",
@@ -2690,12 +3014,12 @@
       themeHint: "evening-home",
       interruptOpens: [
         "In the kitchen here in {area} chopping up whatever I actually managed to buy today.",
-        "Hey, you caught me throwing together a lazy dinner in {city}, olive oil is already warming up on the stove.",
+        "Hey, perfect timing, I'm throwing together a lazy dinner in {city}, olive oil is already warming up on the stove.",
         "Just turned the stove on in my kitchen in {area} and put some music on low in the background.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, dinner is finally simmering away here in {area} and the whole apartment smells way better.",
-        "Hey, glad you're back, I just pulled everything off the stove and grabbed a bowl.",
+        "Back at it - dinner is finally simmering away here in {area} and the whole apartment smells way better.",
+        "Okay, where was I - I just pulled everything off the stove and grabbed a bowl.",
       ],
       midStreamEntries: [
         "Okay I dropped my bag, washed my hands, and I'm tossing a super simple dinner together in the kitchen right now.",
@@ -2714,12 +3038,12 @@
       themeHint: "evening-home",
       interruptOpens: [
         "Oh hey, perfect timing, I literally just kicked my shoes off and sank into the couch here in {area}.",
-        "Hey, you caught me finally sitting down for the night in {city} while the street outside gets quiet.",
-        "Oh hey, glad you checked in, I'm curled up on the couch here in {area} letting the whole day catch up with me.",
+        "So I'm finally sitting down for the night in {city} while the street outside gets quiet.",
+        "Oh hey, I'm curled up on the couch here in {area} letting the whole day catch up with me.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, I still haven't moved an inch from the couch here in {area}.",
-        "Hey, good to have you back, the apartment is super quiet now and I'm just hanging out.",
+        "Picking back up - I still haven't moved an inch from the couch here in {area}.",
+        "Picking back up - the apartment is super quiet now and I'm just hanging out.",
       ],
       midStreamEntries: [
         "Alright, shoes off, lights turned down low, and the traffic outside in {city} finally dropped to a hum.",
@@ -2737,13 +3061,13 @@
       activity: "making a quiet mug of tea late at night",
       themeHint: "daily-rhythm",
       interruptOpens: [
-        "Oh hey, you're up late too, I'm in the kitchen here in {area} steeping a mug of herbal tea while {city} goes quiet.",
+        "Up late again over here - I'm in the kitchen in {area} steeping a mug of herbal tea while {city} goes quiet.",
         "Hey, good timing, I just boiled water for a late mug of tea here in {area} before calling it a night.",
         "Oh hey, I'm leaning by the kitchen window in {city} with a hot mug watching the empty street below.",
       ],
       resumeOpens: [
-        "Oh hey, you're back, my tea is finally cool enough to drink here in {area}.",
-        "Hey, glad you dropped back in, still hanging out with my mug while the block outside is dead quiet.",
+        "Back from the pause - my tea is finally cool enough to drink here in {area}.",
+        "Right, back to it - still hanging out with my mug while the block outside is dead quiet.",
       ],
       midStreamEntries: [
         "Okay tea is steeping, and honestly {area} at this hour feels like a completely different city.",
@@ -2812,10 +3136,10 @@
   // Safe quoted-speech fallback intros (ONLY used if a custom phrase isn't in LS_PHRASE_MOMENTS!)
   const SAFE_QUOTED_INTROS = [
     "Whenever someone around {city} wants to say '{gloss}', it sounds like:",
-    "Out on the block here, if you want to say '{gloss}', people just say:",
+    "Out on the block here, when someone wants to say '{gloss}', people just say:",
     "Earlier at {coffeeSpot} someone wanted to say '{gloss}' and casually dropped:",
     "In everyday talk around {area}, the natural way to say '{gloss}' is:",
-    "If we were hanging out in {city} and you wanted to say '{gloss}', locals say:",
+    "When I'm hanging out in {city} and want to say '{gloss}', locals say:",
     "Around here, when folks mean '{gloss}', they just toss out:",
   ];
 
@@ -2824,7 +3148,7 @@
     "Wait, before I say it again, how do people here say '{gloss}'?",
     "Hold on, see if the local way to say '{gloss}' comes back first:",
     "Quick check while we're talking - how do locals say '{gloss}'?",
-    "Don't let me spoil it - how would you say '{gloss}' here?",
+    "Don't let me spoil it - how would a local say '{gloss}' here?",
     "Before I blurt it out, still remember how folks say '{gloss}'?",
     "Give it a beat - how did people around here say '{gloss}'?",
     "Wait a second - try hearing the local phrase for '{gloss}' first:",
@@ -3182,15 +3506,15 @@
           ? [
               `Classic ${dayTodLabel} ${momentClause}.`,
               `Wild ${dayTodLabel} already ${momentClause}.`,
-              `Catching you on a ${dayTodLabel} ${momentClause}.`,
+              `Quite the ${dayTodLabel} on my end ${momentClause}.`,
             ]
           : [
-              `Good catching you on a ${dayTodLabel} ${momentClause}.`,
-              `Nice catching you this ${dayTodLabel} ${momentClause}.`,
+              `Good to be chatting on a ${dayTodLabel} ${momentClause}.`,
+              `Nice to have company this ${dayTodLabel} ${momentClause}.`,
               `Funny timing on a ${dayTodLabel} ${momentClause}.`,
-              `Good to catch you this ${dayTodLabel} ${momentClause}.`,
+              `Good to catch up this ${dayTodLabel} ${momentClause}.`,
               `Nice timing on a ${dayTodLabel} ${momentClause}.`,
-              `Glad I caught you this ${dayTodLabel} ${momentClause}.`,
+              `Glad for a chat this ${dayTodLabel} ${momentClause}.`,
             ];
         line = `${base} ${pickRotating(momentTails, idx)}`;
       } else if (!hasDay || !hasTod) {
@@ -3203,9 +3527,9 @@
         line = `${base} ${pickRotating(dtTails, idx)}`;
       } else if (!hasCustom || !hasMoment) {
         const customTails = [
-          `Catching you ${momentClause}?`,
-          `Funny timing catching you ${momentClause}.`,
-          `Love that I caught you ${momentClause}.`,
+          `Checking in ${momentClause}.`,
+          `Funny timing on my end ${momentClause}.`,
+          `Love a chat ${momentClause}.`,
           `Good timing ${momentClause}.`,
         ];
         line = `${base} ${pickRotating(customTails, idx)}`;
@@ -3508,15 +3832,45 @@
       preferredSceneId,
       rotBase,
       effectiveExclude,
-      nativeFlows,
+      nativeFlows: nativeFlowsAll,
     } = ctx;
 
     const langPacks = extMeander.PACKS[lang];
     const allScenes = extMeander.SCENES;
     const byId = extMeander.BY_ID || {};
     const excludeSet = new Set(effectiveExclude.map((s) => normKey(s)).filter(Boolean));
+    const todN = normalizeSceneTod(tod);
     const recentRawIds = recentScenes.map((id) => stripLangScenePrefix(id, lang)).filter(Boolean);
     const recentRawSet = new Set(recentRawIds);
+
+    // rubric #13/#14: carried scene/time state and the render-time clock check (see SCENE/TIME STATE above).
+    const carriedST = (narratorState && narratorState.sceneTime) ? sanitizeSceneTime(narratorState.sceneTime) : null;
+    const continuing = beatNum > 0 && !isSimpler;
+    const clock = resolveSceneClock(world, continuing ? carriedST : null);
+    const lineFits = (text, l) => !sceneTimeClash(text, l, clock);
+    // Generic per-language native flow lines (Band 2-3) carry their own time words ("下午这会儿太阳…"): only fitting ones.
+    const nativeFlows = (Array.isArray(nativeFlowsAll) ? nativeFlowsAll : []).filter((f) => lineFits(f, lang));
+    // Rotating pick that skips lines that would contradict the clock (keeps the v45 pick when it fits).
+    const pickFitting = (pool, idx, l) => {
+      const arr = Array.isArray(pool) ? pool : [];
+      if (!arr.length) return undefined;
+      const start = ((idx % arr.length) + arr.length) % arr.length;
+      for (let k = 0; k < arr.length; k++) {
+        const cand = arr[(start + k) % arr.length];
+        if (lineFits(cand, l)) return cand;
+      }
+      return undefined;
+    };
+    const prevSceneRaw = (continuing && narratorState) ? stripLangScenePrefix(narratorState.currentScene || "", lang) : "";
+    const physicalBefore = continuing
+      ? ((carriedST && carriedST.physicalScene) || (prevSceneRaw && !SCENE_DAYDREAM.has(prevSceneRaw) ? prevSceneRaw : ""))
+      : "";
+    const weatherBefore = (continuing && carriedST) ? carriedST.weather : "clear";
+    const sceneFitsClock = (sc) => Boolean(
+      sc && Array.isArray(sc.tods) && sc.tods.includes(clock.tod) &&
+      (beatNum === 0 || !(sc.continueOpens || []).length || (sc.continueOpens || []).some((t) => lineFits(t, "en")))
+    );
+    let reroutedFrom = "";
 
     // Count fresh (unmastered, non-excluded) vocab inside a scene for this user
     function sceneFreshRatio(sc) {
@@ -3540,7 +3894,12 @@
     }
     if (!scene && beatNum > 0 && preferredSceneId) {
       const prefRaw = stripLangScenePrefix(preferredSceneId, lang);
-      if (prefRaw && byId[prefRaw] && langPacks[prefRaw]) scene = byId[prefRaw];
+      if (prefRaw && byId[prefRaw] && langPacks[prefRaw]) {
+        // Honour the spoken promise unless the promised place cannot fit the clock (e.g. the hour rolled over
+        // between beats, or a pre-fix state promised sunset-walk at 9:30 AM). Then reroute WITH a spoken bridge.
+        if (isSimpler || sceneFitsClock(byId[prefRaw])) scene = byId[prefRaw];
+        else reroutedFrom = prefRaw;
+      }
     }
     if (!scene && isInterruptedResume && narratorState && narratorState.currentScene) {
       const resRaw = stripLangScenePrefix(narratorState.currentScene, lang);
@@ -3551,8 +3910,13 @@
       const actPrefs = ACTIVITY_TO_MEANDER[act] || [];
       const langPrefs = LANG_MEANDER_AFFINITY[lang] || [];
       const lHash = hashLangCode(lang);
-      const scored = allScenes
-        .filter((sc) => langPacks[sc.id])
+      // v47 T3a-C1: tod is a hard filter in the !scene scoring branch when >=1 candidate matches
+      // (spec r3 §6). With no match, scoring falls through unfiltered, unchanged.
+      const t3aCandidates = allScenes.filter((sc) => langPacks[sc.id]);
+      const t3aTodMatch = t3aCandidates.filter((sc) => (continuing ? sceneFitsClock(sc) : (Array.isArray(sc.tods) && sc.tods.includes(todN))));
+      const t3aPool = t3aTodMatch.length ? t3aTodMatch : t3aCandidates;
+      // idx stays the index in the lang-filtered list (v45 rotation unchanged); the pool filter runs after.
+      const scored = t3aCandidates
         .map((sc, idx) => {
           let score = 0;
           if (!recentRawSet.has(sc.id)) score += 100;
@@ -3561,11 +3925,15 @@
             score += 36 - langPrefs.indexOf(sc.id) * 6;
           }
           if (actPrefs.includes(sc.id)) score += 18;
+          // rubric #13: a rerouted promise prefers a place the previous scene really leads to, never the same spot.
+          if (reroutedFrom && prevSceneRaw && byId[prevSceneRaw] && (byId[prevSceneRaw].exitDrifts || []).some((d) => d.next === sc.id)) score += 60;
+          if (reroutedFrom && sc.id === prevSceneRaw) score -= 200;
           score += Math.round(sceneFreshRatio(sc) * 75);
           // Slight deterministic tie-breaker so stateless multi-beat calls traverse distinct scenes
           const rotPenalty = ((idx + lHash + sessionSeed + beatNum * 5 + seqOffset * 3) % allScenes.length) * 0.4;
           return { sc, score: score - rotPenalty };
         })
+        .filter((x) => t3aPool.includes(x.sc))
         .sort((a, b) => b.score - a.score);
       if (beatNum === 0 && !isInterruptedResume && scored.length) {
         const topScore = scored[0].score;
@@ -3583,10 +3951,60 @@
     const drifts = Array.isArray(scene.exitDrifts) && scene.exitDrifts.length ? scene.exitDrifts : [];
     const freshDrifts = drifts.filter((d) => d.next && d.next !== scene.id && byId[d.next] && langPacks[d.next] && !nextRecentRaw.has(d.next));
     const validDrifts = drifts.filter((d) => d.next && d.next !== scene.id && byId[d.next] && langPacks[d.next]);
-    const driftPool = freshDrifts.length ? freshDrifts : validDrifts;
+    const driftPoolRaw = freshDrifts.length ? freshDrifts : validDrifts;
+    // v47 T3a-C3: skip exit-drift handoffs into a scene incompatible with the current tod, as long as
+    // >=1 compatible drift exists. If none exists, keep the v45 choice and flag todRelaxed (telemetry).
+    const t3aTodKnown = allScenes.some((sc) => Array.isArray(sc.tods) && sc.tods.includes(todN));
+    const t3aDriftOk = (d) => { const nx = byId[d.next]; return Boolean(nx && Array.isArray(nx.tods) && nx.tods.includes(todN)); };
+    const t3aCompatDrifts = t3aTodKnown ? driftPoolRaw.filter(t3aDriftOk) : driftPoolRaw;
+    // rubric #13/#14: the clock filter runs FIRST and freshness second, so a visited compatible exit beats an
+    // unvisited exit into another time of day (T3a filtered "unvisited" first and then relaxed the tod: 9:30 AM
+    // neighborhood-market -> sunset-walk once park-bench was visited). An exit must also fit posture (no "back to
+    // the living room" unless the narrator is physically home) and weather (leaving the rain needs a clearing cue,
+    // preferred; else the engine speaks one). With no authored exit left, the engine speaks a plain bridge line.
+    const physicalNow = SCENE_DAYDREAM.has(scene.id) ? physicalBefore : scene.id;
+    const weatherNow = SCENE_RAIN.has(scene.id) ? "rain" : (SCENE_DAYDREAM.has(scene.id) ? weatherBefore : "clear");
+    const driftFits = (d) => sceneFitsClock(byId[d.next]) && lineFits(d.line, "en") &&
+      !(BACK_HOME_RX.test(d.line) && !SCENE_HOME.has(physicalNow));
+    const driftWeatherOk = (d) => weatherNow !== "rain" || SCENE_RAIN.has(d.next) || RAIN_CLEAR_RX.test(d.line);
+    const fitDrifts = validDrifts.filter(driftFits);
+    // rubric #46 RC-3 (anti-cycle): an unvisited clock-compatible scene reached by a plain engine bridge line ranks
+    // AHEAD of a visited authored exit. With visited exits first, a 6-beat morning chain looped
+    // cafe-window -> street-bakery -> park-bench -> cafe-window (120/99/114 of 120 chains repeated a scene).
+    // Clock (sceneFitsClock), posture and weather rules are the same predicates as before; only the order changed.
+    const bridgeTargets = allScenes.filter((sc) => sc.id !== scene.id && langPacks[sc.id] && SCENE_BRIDGE_LINES[sc.id] &&
+      !SCENE_DAYDREAM.has(sc.id) && sceneFitsClock(sc) && lineFits(SCENE_BRIDGE_LINES[sc.id], "en"));
+    const freshBridgeTargets = bridgeTargets.filter((sc) => !nextRecentRaw.has(sc.id));
+    const bridgePoolOf = (targets) => {
+      if (!targets.length) return [];
+      const pick = targets[Math.abs(rotBase + hashLangCode(lang)) % targets.length];
+      return [{ line: SCENE_BRIDGE_LINES[pick.id], next: pick.id, bridge: true }];
+    };
+    // Once this session has walked out of the rain, a fresh dry place ranks ahead of a second rain scene, so the
+    // chain does not go rain -> clear -> rain and speak the clearing cue twice (ordering only; weatherNow unchanged).
+    const rainBehind = weatherNow !== "rain" && recentRawIds.some((id) => SCENE_RAIN.has(id));
+    const dryFirst = (id) => !(rainBehind && SCENE_RAIN.has(id));
+    const freshExits = fitDrifts.filter((d) => !nextRecentRaw.has(d.next));
+    const driftTiers = [
+      freshExits.filter((d) => driftWeatherOk(d) && dryFirst(d.next)),
+      freshExits.filter((d) => dryFirst(d.next)),
+      bridgePoolOf(freshBridgeTargets.filter((sc) => dryFirst(sc.id))),
+      freshExits.filter(driftWeatherOk),
+      freshExits,
+      bridgePoolOf(freshBridgeTargets),
+      fitDrifts.filter(driftWeatherOk),
+      fitDrifts,
+      bridgePoolOf(bridgeTargets),
+    ];
+    let driftPool = driftTiers.find((t) => t.length) || [];
+    const bridgedExit = Boolean(driftPool.length && driftPool[0].bridge);
+    if (bridgedExit) driftPool = driftPool.map(({ line, next }) => ({ line, next }));
+    if (!driftPool.length) driftPool = t3aCompatDrifts.length ? t3aCompatDrifts : driftPoolRaw;
+    const todRelaxed = Boolean(driftPool.length && !driftFits(driftPool[0]) && !bridgedExit);
     const chosenDrift = driftPool.length
       ? driftPool[Math.abs(rotBase + hashLangCode(lang)) % driftPool.length]
       : { line: "Let me step outside for a minute and see what the street is doing.", next: allScenes.find((s) => s.id !== scene.id && langPacks[s.id])?.id || scene.id };
+    const clearingBridge = Boolean(weatherNow === "rain" && !SCENE_RAIN.has(chosenDrift.next) && !RAIN_CLEAR_RX.test(chosenDrift.line));
 
     // Merge persona's real neighborhood (Palermo, Södermalm, Shimokitazawa...) with city profile!
     const vividArea = (persona && persona.area && persona.area !== "my neighborhood")
@@ -3610,14 +4028,40 @@
     };
 
     const turns = [];
+    // Rubric #26 (0 ASCII , ? ! next to CJK): the en/CJK join picks the punctuation, the words are untouched.
+    // A clause comma (or ? !) that opens the English after a CJK span is that span's own boundary mark, so it
+    // joins the CJK span in fullwidth ("我的杯子，" + "my cup"). Punctuation the English owns (a frame's closing
+    // comma "crossing my mind is," or a sentence's own ?) is kept, never dropped (dropping it opens a copula /
+    // preposition slot seam, "my mind is 今天…" = class D); when a CJK span follows, sayTg gives it the fullwidth
+    // form the bar names. Latin-script targets never enter either branch.
+    const cjkJoin = isCjk(lang);
+    const CJK_CHAR = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/;
+    const FULLWIDTH = { ",": "，", "?": "？", "!": "！" };
     const sayEn = (txt, opts, keepLeadPunct = false) => {
-      const clean = cleanMeanderEn(txt, keepLeadPunct);
+      let clean = cleanMeanderEn(txt, keepLeadPunct);
       if (!clean) return;
+      const last = turns[turns.length - 1];
+      if (cjkJoin && last && last.lang === lang && CJK_CHAR.test(String(last.say).slice(-1))) {
+        const m = /^([,?!])\s*/.exec(clean);
+        if (m) {
+          last.say = `${last.say}${FULLWIDTH[m[1]]}`;
+          clean = clean.slice(m[0].length).trim();
+          if (!clean) return;
+        }
+      }
       turns.push({ lang: "en", say: clean, ...(opts || {}) });
     };
     const sayTg = (txt, opts) => {
       const clean = String(txt || "").trim();
       if (!clean) return;
+      // Rubric #26, mirror side of the same join: an English clause that ends in , ? ! right before a CJK span
+      // ("along the row," + "路灯") takes the fullwidth mark the bar names (，？！). Only the boundary mark is
+      // chosen here; the English words and the CJK words are untouched, and the comma's pause is kept.
+      const last = turns[turns.length - 1];
+      if (cjkJoin && last && last.lang === "en" && CJK_CHAR.test(clean.charAt(0))) {
+        const m = /([,?!])$/.exec(String(last.say));
+        if (m) last.say = `${String(last.say).slice(0, -1)}${FULLWIDTH[m[1]]}`;
+      }
       turns.push({ lang, say: clean, ...(opts || {}) });
     };
 
@@ -3661,9 +4105,47 @@
       });
     }
 
+    // v47 T4a (trace gap 4) + Neon R15: every scene's bonus-slot English carries "by the way", so it was heard
+    // on every beat. Cap the English phrase (never the L2 bonus word) at <= 2 of every 3 beats: beat 0 of each
+    // 3-beat window keeps it (verify Check 37 pins Band 0/1 beat 0), and on exactly one of beats 1, 2 (rotating
+    // by session parity) the bonus intro/outro drop "by the way". allowBonus is untouched, so the L2 bonus span
+    // and focusChunks are byte-identical on every beat (R15 overrules the 19f6bc1d allowBonus=false path).
+    // c = per-session constant: callers pass sessionSeed = base + beatNum (+ 11), so sessionSeed - beatNum is
+    // beat-invariant. G72c P1-1: no seqOffset here. Live index.html passes a userFile whose sessionSeq
+    // applyTurnResult bumps after every beat, so + seqOffset made c drift +1 per beat.
+    // rubric #13/#14: a movement whose English or L2 asserts another time of day (cafe-window "watch the street slowly
+    // wake up" at 3:30 PM) is skipped whole, so no half-sentence is left behind.
+    function movementFitsClock(segments) {
+      const en = [];
+      const l2 = [];
+      for (const seg of segments) {
+        if (!seg || typeof seg !== "object") continue;
+        for (const [k, v] of Object.entries(seg)) {
+          if (typeof v !== "string") continue;
+          if (k === "w" || k === "bonus") { const ph = pack.w && pack.w[v]; if (ph) l2.push(ph); }
+          else if (k === "en" || /^(?:intro|outro|bonusIntro|bonusOutro|swapEn)$/.test(k)) en.push(fillMeanderTpl(v, vars, true));
+        }
+      }
+      return lineFits(en.join(" "), "en") && lineFits(l2.join(" "), lang);
+    }
+    const sessionC = (Number(sessionSeed) || 0) - beatNum + hashLangCode(lang);
+    const btwCapBeat = (beatNum % 3) === 1 + (((sessionC % 2) + 2) % 2);
+    // English-only: "Oh, by the way, to nod is" -> "Oh, to nod is"; "by the way — always…" -> "— always…";
+    // "by the way, one of…" -> "— one of…"; ", by the way that's…" -> ", that's…". No new English words.
+    const stripByTheWay = (txt) => {
+      if (!txt || !/\bby the way\b/i.test(txt)) return txt;
+      return txt
+        .replace(/^\s*by the way\s*[—,]\s*/i, "— ")
+        .replace(/,\s*by the way\b[,\s]*/i, ", ")
+        .replace(/\s*\bby the way\b[,\s]*/i, " ")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    };
+
     // Render one continuous sensory movement with vocab-aware inline code-switching
     function emitMovement(segments, opts = {}) {
       if (!Array.isArray(segments) || !segments.length) return;
+      if (!movementFitsClock(segments)) return;
       const allowBonus = opts.allowBonus !== false;
       const slowInline = opts.slowInline === true;
       let pendingEn = "";
@@ -3719,9 +4201,12 @@
           } else if (seg.pause) {
             spOpts.pauseAfter = Number(seg.pause);
           }
-          sayTg(phrase, spOpts);
+          // Rubric #26: a raw re-mention is spoken definite ("I shut el cuaderno"); the word key stays pack.w.
+          const reGloss = (scene.vocabSpec && scene.vocabSpec[seg.w] && scene.vocabSpec[seg.w].en) || "";
+          const spoken = (seg.raw === true && introducedKeys.has(seg.w) && definiteReMention(lang, phrase, reGloss)) || phrase;
+          sayTg(spoken, spOpts);
           afterTarget = true;
-          lastTargetTermPunct = /[.?!。？！]$/.test(String(phrase).trim());
+          lastTargetTermPunct = /[.?!。？！]$/.test(String(spoken).trim());
           introducedKeys.add(seg.w);
           recordSceneWord(seg.w, phrase, seg.quote ? "quote" : "core");
           continue;
@@ -3733,7 +4218,8 @@
           const nk = normKey(phrase);
           // If listener already mastered the bonus word, skip the "even though it's advanced" tangent!
           if (knownKeys.has(nk)) continue;
-          const introTxt = fillMeanderTpl(seg.intro || "", vars, Boolean(pendingEn || afterTarget));
+          let introTxt = fillMeanderTpl(seg.intro || "", vars, Boolean(pendingEn || afterTarget));
+          if (btwCapBeat) introTxt = stripByTheWay(introTxt);
           if (introTxt) appendEn(introTxt, Boolean(!pendingEn && afterTarget));
           flushEn();
           const bOpts = { inline: true, pauseAfter: slowInline ? 280 : 120 };
@@ -3744,9 +4230,12 @@
           introducedKeys.add(seg.bonus);
           recordSceneWord(seg.bonus, phrase, "bonus");
           let outroTxt = fillMeanderTpl(seg.outro || "", vars, true);
+          if (btwCapBeat) outroTxt = stripByTheWay(outroTxt);
           if (lastTargetTermPunct && outroTxt) outroTxt = outroTxt.replace(/^[,.\s]+/, "").trim();
           lastTargetTermPunct = false;
-          if (outroTxt) appendEn(outroTxt, /^[,.;:!?]/.test(outroTxt));
+          // v47 panel remediation: a by-the-way-stripped outro starts "— ..."; keep that lead as a comma so the
+          // clause doesn't fuse onto the L2 bonus word ("is estirarse definitely overdue").
+          if (outroTxt) appendEn(outroTxt, /^[,.;:!?—]/.test(outroTxt));
         }
       }
       flushEn();
@@ -3759,7 +4248,7 @@
         const pool = isInterruptedResume
           ? (scene.resumeOpens || scene.beat0Opens || [])
           : (scene.beat0Opens || []);
-        const raw = pickRotating(pool, rotBase + hashLangCode(lang));
+        const raw = pickFitting(pool, rotBase + hashLangCode(lang), "en") || pickRotating(pool, rotBase + hashLangCode(lang));
         let txt = fillMeanderTpl(raw, vars);
         if (!chosenKnown && !greetAlreadyKnown && greet.m && !compactOpen) {
           txt = `${txt}`;
@@ -3767,16 +4256,22 @@
         sayEn(txt);
       } else {
         const pool = scene.continueOpens || scene.resumeOpens || [];
-        const raw = pickRotating(pool, rotBase + beatNum);
-        sayEn(fillMeanderTpl(raw, vars));
+        const raw = pickFitting(pool, rotBase + beatNum, "en");
+        if (reroutedFrom) sayEn(SCENE_REROUTE_BRIDGE);
+        if (raw) sayEn(fillMeanderTpl(raw, vars));
       }
     }
 
     const arcA = Array.isArray(scene.arcA) ? scene.arcA : [];
     const arcB = Array.isArray(scene.arcB) ? scene.arcB : [];
-    const quotes = Array.isArray(pack.quotes) ? pack.quotes : [];
-    const flows = Array.isArray(pack.flow) ? pack.flow : [];
-    const driftLine = fillMeanderTpl(chosenDrift.line, vars);
+    // rubric #13/#14: a quote or flow line that would contradict the clock is skipped as absent (same mechanism as
+    // the T3a-C6 runtime gate); a quote is kept only if its English gloss fits too.
+    const quoteSpecsArr = Array.isArray(scene.quoteSpecs) ? scene.quoteSpecs : [];
+    const quotes = (Array.isArray(pack.quotes) ? pack.quotes : [])
+      .map((q, i) => (lineFits(q, lang) && lineFits(quoteSpecsArr[i] || "", "en") ? q : null));
+    // v47 T3a-C6 (c): a runtime-gated flow line renders only at a tod its time word allows (else skipped as absent).
+    const flows = (Array.isArray(pack.flow) ? pack.flow : []).map((f, i) => (t3aFlowTodOk(scene.id, i, todN) && lineFits(f, lang) ? f : null));
+    const driftLine = `${clearingBridge ? `${SCENE_CLEAR_BRIDGE} ` : ""}${fillMeanderTpl(chosenDrift.line, vars)}`;
 
     let stepInArc = "anchor";
 
@@ -3792,21 +4287,26 @@
     // ── PATH B: BAND 3+ (FLUENT LOCAL FRIEND MEANDERING — ~76–86% TARGET) ──
     else if (startIdx >= 3) {
       stepInArc = "advance";
-      const nf0 = pickRotating(nativeFlows, rotBase);
-      const nf1 = pickRotating(nativeFlows, rotBase + 2);
-      const nf2 = pickRotating(nativeFlows, rotBase + 4);
-      const nf3 = pickRotating(nativeFlows, rotBase + 1);
+      // Rubric #26 (<= 1 forced off-scene placement per beat): Band 3 no longer splices the scene-agnostic
+      // NATIVE_FLOW_LINES (bakery / sunset / friend's text / cooking at home) into every scene. They were 4 of
+      // the beat's L2 lines whatever the scene was. Every L2 line here now comes from this scene's own pack.
       if (beatNum === 0) {
         emitTargetOpener();
         sayEn(fillMeanderTpl("Out here in {area} on a {day} {tod} {userMoment}.", vars));
       } else {
-        sayTg(nf0, { pauseAfter: 380 });
+        // rubric #13: Band 3 continuation beats open in the target language, so a weather change (walking into the
+        // rain) or a rerouted promise gets one short English arrival line instead of appearing unannounced.
+        // (merge #26 + #13/14: the scene-agnostic nf0 splice that used to follow stays removed, per rubric #26.)
+        if (reroutedFrom) sayEn(SCENE_REROUTE_BRIDGE);
+        if (reroutedFrom || (continuing && SCENE_RAIN.has(scene.id) && weatherBefore !== "rain")) {
+          const arrive = pickFitting(scene.continueOpens || [], rotBase + beatNum, "en");
+          if (arrive) sayEn(fillMeanderTpl(arrive, vars));
+        }
       }
       if (flows[0]) sayTg(flows[0], { pauseAfter: 420 });
       if (flows[1]) sayTg(flows[1], { pauseAfter: 420 });
       if (quotes[0]) sayTg(quotes[0], { pauseAfter: 380 });
       if (flows[2]) sayTg(flows[2], { pauseAfter: 420 });
-      if (nf3) sayTg(nf3, { pauseAfter: 380 });
 
       // One short wry English companion remark mid-stream
       sayEn(fillMeanderTpl("Honestly love this exact hour around {area}.", vars));
@@ -3816,8 +4316,6 @@
       if (flows[4]) sayTg(flows[4], { pauseAfter: 420 });
       if (flows[5]) sayTg(flows[5], { pauseAfter: 420 });
       if (quotes[2]) sayTg(quotes[2], { pauseAfter: 380 });
-      if (nf1) sayTg(nf1, { pauseAfter: 380 });
-      if (nf2) sayTg(nf2, { pauseAfter: 380 });
       sayEn(driftLine);
 
       // Register scene vocab cleanly for tracking
@@ -3842,12 +4340,21 @@
     }
     // ── PATH D: BAND 1 (EARLY MEANDERING + NATURAL SCENE QUOTES/FLOW — ~26–42% TARGET) ──
     else if (startIdx === 1) {
+      // Rubric #46 port: same stride-1 per-beat index as the Band-0 quote frames (sessionC + beatNum), 6 frames/slot.
+      const b1Frame = (cjk, speech, slot) => {
+        const list = R46_B1_FRAMES[cjk ? "cjk" : "latin"][speech ? "speech" : "thought"][slot === 1 ? 0 : 1];
+        return list[(((sessionC + beatNum) % list.length) + list.length) % list.length];
+      };
       stepInArc = isInterruptedResume ? "deepen" : "combine";
       emitSceneOpen();
       if (arcA[0]) emitMovement(arcA[0], { allowBonus: true });
       if (arcA[1]) emitMovement(arcA[1], { allowBonus: true });
       if (quotes[1]) {
-        sayEn("And honestly, right in that moment I'm thinking,");
+        // Rubric #26 (0 mad-lib frames): a line said to someone ("Nada más, gracias.") gets a speech frame, never
+        // the inner-thought frame. The frame is chosen from the quote's own English spec; the L2 is untouched.
+        const q1Speech = quoteIsAddressedSpeech(scene, 1);
+        // Rubric #46 port (Band-1 frames only): rotate stride 1 per beat instead of one fixed line (F2 sentence repeats).
+        sayEn(b1Frame(isCjk(lang), q1Speech, 1));
         sayTg(quotes[1], { inline: true, pauseAfter: 320 });
       }
       if (arcA[2]) emitMovement(arcA[2], { allowBonus: true });
@@ -3857,7 +4364,8 @@
       if (flows[4]) sayTg(flows[4], { pauseAfter: 400 });
       if (arcB[2]) emitMovement(arcB[2], { allowBonus: true });
       if (quotes[2]) {
-        sayEn("Little inner voice in my head just goes,");
+        const q2Speech = quoteIsAddressedSpeech(scene, 2);
+        sayEn(b1Frame(isCjk(lang), q2Speech, 2));
         sayTg(quotes[2], { inline: true, pauseAfter: 320 });
       }
       sayEn(driftLine);
@@ -3879,7 +4387,14 @@
           "Honestly the exact thought crossing my mind is,",
           "You know that quiet little thought that goes,",
         ];
-        sayEn(qIntros[Math.abs(rotBase + beatNum + hashLangCode(lang)) % qIntros.length]);
+        // v47 T4a: callers (index.html fallback + docket mirror) pass sessionSeed = base + beatNum + 11 and
+        // rotBase adds beatNum again, so the old rotBase + beatNum index stepped 3 per beat over 6 frames
+        // (beats 0 and 2 always collided). Index = per-session constant c + beatNum, stride 1: beats 0..5
+        // always draw distinct frames. English selection only; no L2 pick reads this index.
+        // Rubric #26: addressed speech takes a speech frame (same rotation index, same 6-frame stride).
+        const q1Addr = quoteIsAddressedSpeech(scene, 1);
+        const qFrames = isCjk(lang) ? (q1Addr ? QUOTE_SPEECH_FRAMES_CJK : QUOTE_THOUGHT_FRAMES_CJK) : (q1Addr ? QUOTE_SPEECH_FRAMES : qIntros);
+        sayEn(qFrames[(((sessionC + beatNum) % qFrames.length) + qFrames.length) % qFrames.length]);
         sayTg(quotes[1], { inline: true });
         if (qEn) {
           const cleanEn = /^I(?:'|\s|$)/.test(qEn) ? qEn : (qEn.charAt(0).toLowerCase() + qEn.slice(1));
@@ -3937,6 +4452,32 @@
       openThread: driftLine,
       nextSceneId: `${lang}:${chosenDrift.next}`,
     };
+    if (todRelaxed) narratorUpdate.todRelaxed = true;
+    // rubric #13/#14: carried scene/time state (Simpler freezes it) + a render-time audit of what is actually spoken.
+    const sceneTime = (isSimpler && narratorState && narratorState.sceneTime)
+      ? sanitizeSceneTime(narratorState.sceneTime)
+      : sanitizeSceneTime({ tod: clock.tod, dayName: clock.dayName, isWeekend: clock.isWeekend, physicalScene: physicalNow, weather: weatherNow, beat: beatNum });
+    narratorUpdate.sceneTime = sceneTime;
+    const sceneTimeViolations = [];
+    spans.forEach((sp, i) => {
+      const hit = sceneTimeClash(sp && sp[1], sp && sp[0] === "en" ? "en" : lang, clock);
+      if (hit) sceneTimeViolations.push({ spanIdx: i, rule: hit.rule, cue: hit.cue });
+    });
+    const sceneTimeAudit = {
+      ok: sceneTimeViolations.length === 0 && !todRelaxed,
+      tod: clock.tod,
+      violations: sceneTimeViolations.slice(0, 8),
+      reroutedFrom: reroutedFrom || null,
+      bridgedExit,
+      clearingBridge,
+      todRelaxed,
+    };
+    const carryState = {
+      currentScene: narratorUpdate.currentScene,
+      nextSceneId: isSimpler && narratorState && narratorState.nextSceneId ? narratorState.nextSceneId : narratorUpdate.nextSceneId,
+      recentScenes: [...recentScenes.filter((x) => stripLangScenePrefix(x, lang) !== scene.id), `${lang}:${scene.id}`].slice(-8),
+      sceneTime,
+    };
     const threadSummary = sanitizeEnglish(
       `${vividArea} (${narratorUpdate.activity}): ${focusChunks.map((x) => x.m).slice(0, 4).join(", ") || scene.activity}.`
     );
@@ -3975,6 +4516,8 @@
       spans,
       lastThought: spans.slice(-3).map((s) => s[1]).join(" "),
       lastSpokenSnippet: spans.slice(-2).map((s) => s[1]).join(" "),
+      carryState,
+      sceneTimeAudit,
     };
   }
 
@@ -3988,9 +4531,19 @@
     const userFile = (c.userFile && typeof c.userFile === "object") ? c.userFile : null;
     const prof = userFile ? ensureLangProfile(userFile, lang) : null;
     const streamState = (prof && prof.stream && typeof prof.stream === "object") ? prof.stream : null;
+    // rubric #13/#14: a caller without a userFile (judge docket, compileChapter) threads the previous beat's
+    // carryState { currentScene, nextSceneId, recentScenes, sceneTime } and gets the same continuity as the app.
+    const carryIn = (c.carryState && typeof c.carryState === "object") ? c.carryState : null;
     const narratorState = (prof && prof.narrator && typeof prof.narrator === "object")
       ? prof.narrator
-      : ((c.narratorState && typeof c.narratorState === "object") ? c.narratorState : null);
+      : ((c.narratorState && typeof c.narratorState === "object")
+        ? c.narratorState
+        : (carryIn ? {
+            currentScene: String(carryIn.currentScene || ""),
+            nextSceneId: String(carryIn.nextSceneId || ""),
+            recentScenes: Array.isArray(carryIn.recentScenes) ? carryIn.recentScenes.slice(-8) : [],
+            sceneTime: carryIn.sceneTime || null,
+          } : null));
 
     const simplerFrom = (c.simplerFromBeat && Array.isArray(c.simplerFromBeat.chunks) && c.simplerFromBeat.chunks.length)
       ? c.simplerFromBeat
@@ -4855,6 +5408,9 @@
     pickThemeForSession,
     pickKnownOpenerPhrases,
     formatMomentPhrase,
+    normalizeSceneTod,
+    definiteReMention,
+    T3A_RUNTIME_GATED_FLOWSPECS,
     SCENES: FALLBACK_THEMES,
   };
 

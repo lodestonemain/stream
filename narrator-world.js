@@ -44,7 +44,7 @@
       streetVibe: "the plane trees lining the sidewalk",
       park: "the park down the road",
       eveningFood: "noodles from the place downstairs",
-      weatherQuirk: "the warm evening humidity",
+      weatherQuirk: "the warm, sticky humidity",
     },
     "sv-SE": {
       city: "Stockholm",
@@ -64,7 +64,7 @@
       streetVibe: "the big leafy trees over the sidewalk",
       park: "the leafy park a couple blocks over",
       eveningFood: "street tacos from the corner stand",
-      weatherQuirk: "that quick late-afternoon rain shower",
+      weatherQuirk: "that quick passing rain shower",
     },
     "es-ES": {
       city: "Madrid",
@@ -94,7 +94,7 @@
       streetVibe: "the warm stone alleys and zipping scooters",
       park: "the shady hill park up the road",
       eveningFood: "a quick bowl of garlic pasta",
-      weatherQuirk: "how fast the air cools after sunset",
+      weatherQuirk: "how fast the air cools off",
     },
     "pt-BR": {
       city: "Rio de Janeiro",
@@ -180,8 +180,8 @@
       city: "Jeddah",
       area: "my neighborhood",
       bakery: "the corner bakery with hot flatbread",
-      coffeeSpot: "the evening cardamom coffee spot nearby",
-      streetVibe: "the lantern-lit streets waking after sunset",
+      coffeeSpot: "the cardamom coffee spot nearby",
+      streetVibe: "the lantern-lit streets",
       park: "the breezy seaside walkway",
       eveningFood: "grilled chicken and warm rice nearby",
       weatherQuirk: "how the city wakes up once the breeze hits",
@@ -531,8 +531,8 @@
       tod: ["morning", "early"],
       activity: "sitting on the edge of the bed negotiating with my alarm",
       interruptOpens: [
-        "Alright, officially rescuing me from staring at my bedroom ceiling in {city} after snoozing twice. How is your {day} starting {userMoment}?",
-        "Caught me sitting on the edge of the bed pretending my alarm never went off. Glad you hopped on {userMoment}.",
+        "Alright, officially rescuing me from staring at my bedroom ceiling in {city} after snoozing twice. My {day} is off to a decent start {userMoment}.",
+        "Caught me sitting on the edge of the bed pretending my alarm never went off. Good to have some company {userMoment}.",
       ],
       midStreamEntries: [
         "Okay, both feet are on the floor now - huge win for a {day} morning.",
@@ -553,8 +553,8 @@
       tod: ["morning", "early", "afternoon"],
       activity: "leaning by the kitchen window waiting for the kettle to click off",
       interruptOpens: [
-        "Wait, listen to this kettle rumbling by my kitchen window in {city} while I will it to boil faster. How is your {day} unfolding {userMoment}?",
-        "Leaning on the kitchen counter with an empty mug while {weatherQuirk} rattles the glass. Nice catching you {userMoment}.",
+        "Wait, listen to this kettle rumbling by my kitchen window in {city} while I will it to boil faster. Over here, this {day} is unfolding slowly {userMoment}.",
+        "Leaning on the kitchen counter with an empty mug while {weatherQuirk} rattles the glass. Perfect timing for a chat {userMoment}.",
       ],
       midStreamEntries: [
         "Kettle just clicked off, pouring hot water and trying not to spill half-asleep.",
@@ -576,8 +576,8 @@
       tod: ["morning", "afternoon", "evening"],
       activity: "apologizing to my dramatic balcony plant while pouring it water",
       interruptOpens: [
-        "Caught me red-handed apologizing to my dramatic balcony plant in {city} after forgetting it for two days. How is your {day} going {userMoment}?",
-        "Just stepped onto the balcony with a watering can to revive one very judgmental basil plant. Glad you hopped on {userMoment}.",
+        "Caught me red-handed apologizing to my dramatic balcony plant in {city} after forgetting it for two days. Honestly, my {day} is going pretty well {userMoment}.",
+        "Just stepped onto the balcony with a watering can to revive one very judgmental basil plant. Always nice to have someone to talk to {userMoment}.",
       ],
       midStreamEntries: [
         "Plant's getting a big drink and {weatherQuirk} actually feels great out here.",
@@ -585,7 +585,7 @@
       ],
       resumeOpens: [
         "Happy update - the dramatic balcony plant perked straight back up. Picking right up where we paused.",
-        "Glad you swung back - plant survived my neglect one more week. Jumping straight back into our thread.",
+        "Back at it - plant survived my neglect one more week. Jumping straight back into our thread.",
       ],
       openHandoffs: [
         { next: "morning-bakery-run", line: "Plant's happy, and now I can smell {bakery} from up here so I'm grabbing my keys." },
@@ -598,8 +598,8 @@
       tod: ["morning", "early", "midday"],
       activity: "ducking into the corner bakery before the warm stuff sells out",
       interruptOpens: [
-        "Smell of fresh baking just ambushed me half a block from {bakery} here in {city}, so obviously I ducked inside. How is your {day} looking {userMoment}?",
-        "Tell me why I walked into {bakery} swearing I only needed one thing and now I am holding three. Nice catching you {userMoment}.",
+        "Smell of fresh baking just ambushed me half a block from {bakery} here in {city}, so obviously I ducked inside. So far this {day} of mine is looking up {userMoment}.",
+        "Tell me why I walked into {bakery} swearing I only needed one thing and now I am holding three. Happy to be chatting {userMoment}.",
       ],
       midStreamEntries: [
         "Just stepped out of {bakery} with a warm paper bag that won't survive the walk home.",
@@ -607,7 +607,7 @@
       ],
       resumeOpens: [
         "Zero willpower update - ate half that warm bag from {bakery} before reaching my front door. Back to our thread.",
-        "You hopped back in right as the last crumb from {bakery} disappeared. Picking straight back up.",
+        "Back at it right as the last crumb from {bakery} disappeared. Picking straight back up.",
       ],
       openHandoffs: [
         { next: "first-coffee-walk", line: "Warm paper bag in hand, taking the scenic stretch along {streetVibe}." },
@@ -620,8 +620,8 @@
       tod: ["morning", "early", "midday"],
       activity: "wandering down the block with my first warm cup of the day",
       interruptOpens: [
-        "Just stepped outside along {streetVibe} in {city} with my first warm cup before the street gets busy. How is your {day} shaping up {userMoment}?",
-        "Taking the lazy long loop around {area} just to stretch the morning five extra minutes. Good catching you {userMoment}.",
+        "Just stepped outside along {streetVibe} in {city} with my first warm cup before the street gets busy. Can't complain - my {day} is shaping up nicely {userMoment}.",
+        "Taking the lazy long loop around {area} just to stretch the morning five extra minutes. Glad for the chat {userMoment}.",
       ],
       midStreamEntries: [
         "Cup's finally drinkable and the sidewalk along {streetVibe} is half empty - my favorite {city} vibe.",
@@ -629,7 +629,7 @@
       ],
       resumeOpens: [
         "Made it back from my loop around {area} feeling way more human. Jumping straight back in.",
-        "Nice catching you again - that walk through {city} totally did the trick. Right back where we left off.",
+        "Okay, picking this back up - that walk through {city} totally did the trick. Right back where we left off.",
       ],
       openHandoffs: [
         { next: "waiting-at-crosswalk", line: "Just hit the big corner crosswalk ahead - looks like a long red light." },
@@ -643,15 +643,15 @@
       tod: ["morning", "midday", "afternoon"],
       activity: "sitting at my desk stalling five minutes before checking email",
       interruptOpens: [
-        "Perfect distraction - staring at my closed laptop in {city} stalling hard before opening email. How is your {day} treating you {userMoment}?",
-        "Saved me from reading three painfully dry emails way too early. Glad you popped in {userMoment}.",
+        "Perfect distraction - staring at my closed laptop in {city} stalling hard before opening email. All in all, my {day} is treating me kindly {userMoment}.",
+        "Saved me from reading three painfully dry emails way too early. Love a bit of company {userMoment}.",
       ],
       midStreamEntries: [
         "Chair pulled in, mug on the coaster, pretending my to-do list can wait five minutes.",
-        "Notebook open on the desk and I'm gladly procrastinating by talking with you instead.",
+        "Notebook open on the desk and I'm gladly procrastinating by chatting here instead.",
       ],
       resumeOpens: [
-        "Survived the first wave of emails while you were away - barely. Circling straight back.",
+        "Survived the first wave of emails during the break - barely. Circling straight back.",
         "Cleared half the desk clutter since we paused, which counts as productivity. Picking right back up.",
       ],
       openHandoffs: [
@@ -667,15 +667,15 @@
       tod: ["afternoon", "midday", "morning"],
       activity: "blinking at way too many browser tabs after staring at my screen",
       interruptOpens: [
-        "Best rescue all {day} - forty tabs open here in {city} and my brain officially turned to soup. How is your {tod} holding up {userMoment}?",
-        "Not even joking, just stared at the exact same sentence for three minutes without absorbing one word. Good catching you {userMoment}.",
+        "Best rescue all {day} - forty tabs open here in {city} and my brain officially turned to soup. My {tod} is holding up somehow {userMoment}.",
+        "Not even joking, just stared at the exact same sentence for three minutes without absorbing one word. Such a good moment for a chat {userMoment}.",
       ],
       midStreamEntries: [
         "Tilted the laptop lid halfway shut - my eyes badly needed a break from screens.",
         "Pushed back from the desk; a real human voice beats notifications any day.",
       ],
       resumeOpens: [
-        "Closed thirty browser tabs while you stepped away and instantly felt ten pounds lighter. Back to it.",
+        "Closed thirty browser tabs during the pause and instantly felt ten pounds lighter. Back to it.",
         "Screen marathon survived over here. Jumping straight back where we paused.",
       ],
       openHandoffs: [
@@ -690,8 +690,8 @@
       tod: ["afternoon", "morning", "midday"],
       activity: "standing in line at my favorite neighborhood coffee spot",
       interruptOpens: [
-        "Standing three people back at {coffeeSpot} in {city} debating if another coffee is bold or reckless. How is your {day} going {userMoment}?",
-        "Caught me eavesdropping on half of {area} while waiting by the counter at {coffeeSpot}. Nice catching you {userMoment}.",
+        "Standing three people back at {coffeeSpot} in {city} debating if another coffee is bold or reckless. Over here, this {day} is going pretty well {userMoment}.",
+        "Caught me eavesdropping on half of {area} while waiting by the counter at {coffeeSpot}. Good timing on my end {userMoment}.",
       ],
       midStreamEntries: [
         "Stepped into {coffeeSpot} and it smells like roasted beans and warm pastry.",
@@ -713,8 +713,8 @@
       tod: ["afternoon", "midday", "morning", "evening"],
       activity: "waiting at the longest red light in the neighborhood",
       interruptOpens: [
-        "Stuck at the slowest crosswalk in {city} while six strangers silently debate jaywalking. How is your {day} moving {userMoment}?",
-        "Standing on the curb along {streetVibe} convinced this pedestrian light forgot about us. Glad you hopped on {userMoment}.",
+        "Stuck at the slowest crosswalk in {city} while six strangers silently debate jaywalking. Honestly, my {day} is moving along {userMoment}.",
+        "Standing on the curb along {streetVibe} convinced this pedestrian light forgot about us. Good to have some company {userMoment}.",
       ],
       midStreamEntries: [
         "Still waiting on this corner light - swears it takes three business days to turn green.",
@@ -736,8 +736,8 @@
       tod: ["afternoon", "midday", "evening"],
       activity: "claiming a sunny bench in the park watching dogs run past",
       interruptOpens: [
-        "Wait, you will not believe the tiny dog currently bossing around a huge retriever right by my bench in {park}. How is your {day} {userMoment}?",
-        "Needed twenty minutes away from walls so I claimed a sunny spot in {park} here in {city}. Good catching you {userMoment}.",
+        "Wait, a tiny dog is currently bossing around a huge retriever right by my bench in {park}. My {day} just got way better {userMoment}.",
+        "Needed twenty minutes away from walls so I claimed a sunny spot in {park} here in {city}. Company always helps {userMoment}.",
       ],
       midStreamEntries: [
         "Found an open bench in {park}, and honestly this beats sitting inside by a mile.",
@@ -759,15 +759,15 @@
       tod: ["afternoon", "midday"],
       activity: "walking around the neighborhood knocking out tiny errands",
       interruptOpens: [
-        "Finally knocking out the {area} errand loop I dodged all week here in {city}. How is your {day} going {userMoment}?",
-        "Power-walking down {streetVibe} swinging an empty tote bag to look ridiculously productive. Glad you jumped in {userMoment}.",
+        "Finally knocking out the {area} errand loop I dodged all week here in {city}. So far this {day} of mine is going pretty well {userMoment}.",
+        "Power-walking down {streetVibe} swinging an empty tote bag to look ridiculously productive. Perfect timing for a chat {userMoment}.",
       ],
       midStreamEntries: [
         "Checking one more tiny errand off while weaving down the sidewalk in {area}.",
         "Tote bag over my shoulder, dodging scooters - still way better than my desk.",
       ],
       resumeOpens: [
-        "Knocked out two of three errands while you were gone, which officially counts as a sweep. Picking right up.",
+        "Knocked out two of three errands during the break, which officially counts as a sweep. Picking right up.",
         "Errand loop wrapped and keys back in pocket. Jumping straight back where we left off.",
       ],
       openHandoffs: [
@@ -781,8 +781,8 @@
       tod: ["afternoon", "evening", "morning"],
       activity: "hiding under a shop awning waiting out a surprise drizzle",
       interruptOpens: [
-        "Okay, officially hiding under a striped shop awning in {city} because leaving my umbrella home felt bold five minutes ago. How is your {day} {userMoment}?",
-        "Me and three strangers are silently bonding under two feet of dry sidewalk waiting out {weatherQuirk}. Good catching you {userMoment}.",
+        "Okay, officially hiding under a striped shop awning in {city} because leaving my umbrella home felt bold five minutes ago. Can't complain - my {day} is rolling along {userMoment}.",
+        "Me and three strangers are silently bonding under two feet of dry sidewalk waiting out {weatherQuirk}. Talking it through feels good {userMoment}.",
       ],
       midStreamEntries: [
         "Ducked under this striped awning just in time - everybody's doing the awkward fast-walk.",
@@ -804,8 +804,8 @@
       tod: ["afternoon", "evening", "midday"],
       activity: "staring at two identical pasta sauces in the grocery aisle",
       interruptOpens: [
-        "Caught me standing in aisle four in {city} comparing two identical jars of sauce like it is a major life crossroad. How is your {day} {userMoment}?",
-        "Walked into the corner market without a list, guaranteeing I forgot the one item I actually needed. Nice catching you {userMoment}.",
+        "Caught me standing in aisle four in {city} comparing two identical jars of sauce like it is a major life crossroad. All in all, my {day} is rolling along {userMoment}.",
+        "Walked into the corner market without a list, guaranteeing I forgot the one item I actually needed. Always nice to have someone to talk to {userMoment}.",
       ],
       midStreamEntries: [
         "Grabbed a tiny basket at the market and now I'm overthinking vegetables like a chef.",
@@ -827,15 +827,15 @@
       tod: ["afternoon", "midday"],
       activity: "hunting through the kitchen cabinets for an afternoon snack",
       interruptOpens: [
-        "Tell me why I always open the exact same kitchen cabinet three times in {city} expecting new snacks to spawn. How is your {day} {userMoment}?",
-        "Seriously debating if half a pastry left over from {bakery} counts as a proper afternoon meal. Glad you popped in {userMoment}.",
+        "Tell me why I always open the exact same kitchen cabinet three times in {city} expecting new snacks to spawn. My {day} is rolling along {userMoment}.",
+        "Seriously debating if half a pastry left over from {bakery} counts as a proper afternoon meal. Happy to be chatting {userMoment}.",
       ],
       midStreamEntries: [
         "Cabinet search turned up three crackers and a mystery tea bag, so I may have to go outside.",
         "Afternoon hunger hit out of nowhere, and every bakery smell in {area} is calling me.",
       ],
       resumeOpens: [
-        "Snack crisis officially solved while you stepped away. Picking right back up.",
+        "Snack crisis officially solved during the pause. Picking right back up.",
         "Tracked down real food at last so my brain works again. Jumping straight back into our thread.",
       ],
       openHandoffs: [
@@ -852,8 +852,8 @@
       tod: ["evening", "night", "afternoon"],
       activity: "standing in front of an open fridge hoping dinner assembles itself",
       interruptOpens: [
-        "Literally standing in front of my open fridge in {city} staring at half a lemon like it might volunteer to be dinner. Nice catching you {userMoment}.",
-        "Just admitted defeat on cooking anything ambitious tonight. How is your {day} going {userMoment}?",
+        "Literally standing in front of my open fridge in {city} staring at half a lemon like it might volunteer to be dinner. Love a bit of company {userMoment}.",
+        "Just admitted defeat on cooking anything ambitious tonight. Over here, this {day} is going pretty well {userMoment}.",
       ],
       midStreamEntries: [
         "So yeah, opened the fridge and immediately regretted skipping {bakery} earlier.",
@@ -875,8 +875,8 @@
       tod: ["evening", "night"],
       activity: "throwing together a lazy ten-minute dinner on the cutting board",
       interruptOpens: [
-        "Garlic just hit the warm pan here in {city}, which officially qualifies this ten-minute skillet as real cooking. How is your {day} {userMoment}?",
-        "Caught me half chopping vegetables, half snacking straight off the cutting board. Good catching you {userMoment}.",
+        "Garlic just hit the warm pan here in {city}, which officially qualifies this ten-minute skillet as real cooking. Honestly, my {day} is rolling along {userMoment}.",
+        "Caught me half chopping vegetables, half snacking straight off the cutting board. Glad to have a chat going {userMoment}.",
       ],
       midStreamEntries: [
         "Cutting board's out, pan's warm, and the kitchen actually smells promising.",
@@ -897,8 +897,8 @@
       tod: ["evening", "night"],
       activity: "doing a small pile of dishes with music playing from my phone",
       interruptOpens: [
-        "Elbow-deep in hot dish soap here in {city} trying to outrun my bedtime laziness. How is your {day} wrapping up {userMoment}?",
-        "Turned music up on the kitchen counter to trick myself into enjoying two pans and a mug. Glad you hopped on {userMoment}.",
+        "Elbow-deep in hot dish soap here in {city} trying to outrun my bedtime laziness. So far this {day} of mine is wrapping up gently {userMoment}.",
+        "Turned music up on the kitchen counter to trick myself into enjoying two pans and a mug. Good timing on my end {userMoment}.",
       ],
       midStreamEntries: [
         "Water's hot, music's playing on the counter, and the sink pile looks less scary now.",
@@ -920,8 +920,8 @@
       tod: ["evening", "night"],
       activity: "strolling down the block right as the streetlamps flicker on",
       interruptOpens: [
-        "Just stepped out along {streetVibe} in {city} right as the streetlamps flickered warm overhead. How is your {day} {userMoment}?",
-        "Clearing my head on a slow dusk loop past {coffeeSpot} in {weatherQuirk}. Nice catching you {userMoment}.",
+        "Just stepped out along {streetVibe} in {city} right as the streetlamps flickered warm overhead. Can't complain - my {day} is rolling along {userMoment}.",
+        "Clearing my head on a slow dusk loop past {coffeeSpot} in {weatherQuirk}. Good to have some company {userMoment}.",
       ],
       midStreamEntries: [
         "Streetlamps just came on along {streetVibe} and every corner window is glowing warm.",
@@ -943,15 +943,15 @@
       tod: ["evening", "night"],
       activity: "melting sideways into the couch cushions after a full day",
       interruptOpens: [
-        "Officially gave up on posture and melted sideways into the couch here in {city}. How is your {day} treating you {userMoment}?",
-        "Shoes kicked off, lamp low, zero chance of leaving this corner cushion anytime soon. Glad you jumped in {userMoment}.",
+        "Officially gave up on posture and melted sideways into the couch here in {city}. All in all, my {day} is treating me kindly {userMoment}.",
+        "Shoes kicked off, lamp low, zero chance of leaving this corner cushion anytime soon. Perfect timing for a chat {userMoment}.",
       ],
       midStreamEntries: [
         "Sunk deep into the couch corner now - might genuinely never stand up again.",
         "Feet up, lamp on, letting the hum of {city} fade down outside.",
       ],
       resumeOpens: [
-        "Somehow stayed awake on the couch while you stepped away - small miracle. Picking right back up.",
+        "Somehow stayed awake on the couch through the whole pause - small miracle. Picking right back up.",
         "Still claiming the exact same cushion over here. Jumping straight back into our thread.",
       ],
       openHandoffs: [
@@ -966,8 +966,8 @@
       tod: ["evening", "night"],
       activity: "leaning on the balcony railing catching the cool night breeze",
       interruptOpens: [
-        "Leaning on the balcony railing in {city} soaking up {weatherQuirk} and distant street noise. How is your {day} winding down {userMoment}?",
-        "Cracked the balcony door open for two minutes of cool air over {area} and stayed ten. Good catching you {userMoment}.",
+        "Leaning on the balcony railing in {city} soaking up {weatherQuirk} and distant street noise. My {day} is winding down nicely {userMoment}.",
+        "Cracked the balcony door open for two minutes of cool air over {area} and stayed ten. Fun timing for a chat {userMoment}.",
       ],
       midStreamEntries: [
         "Night air feels super crisp out here while half the windows across the street stay lit.",
@@ -989,8 +989,8 @@
       tod: ["evening", "afternoon", "night"],
       activity: "trading voice notes with a friend trying to pick where to eat",
       interruptOpens: [
-        "Doing that classic ten-message dance with a friend in {city} of where should we eat and no you pick. How is your {day} {userMoment}?",
-        "My friend just dropped a four-minute voice note about meeting near {coffeeSpot} and you are my excuse to stall. Nice catching you {userMoment}.",
+        "Doing that classic ten-message dance with a friend in {city} where neither of us will pick a place to eat. Classic {day} indecision on my end {userMoment}.",
+        "My friend just dropped a four-minute voice note about meeting near {coffeeSpot} and this chat is my excuse to stall. Always nice to have someone to talk to {userMoment}.",
       ],
       midStreamEntries: [
         "Sent three options for {eveningFood} and now we see which one survives.",
@@ -1012,8 +1012,8 @@
       tod: ["night", "evening"],
       activity: "holding a warm mug of herbal tea with both hands before bed",
       interruptOpens: [
-        "Just poured herbal tea here in {city} and wrapped both hands around the warm mug while the block goes quiet. Nice catching you {userMoment}.",
-        "Kitchen lamp dimmed, kettle cooled down, and the street outside finally hushed. How is your {day} wrapping up {userMoment}?",
+        "Just poured herbal tea here in {city} and wrapped both hands around the warm mug while the block goes quiet. Happy to be chatting {userMoment}.",
+        "Kitchen lamp dimmed, kettle cooled down, and the street outside finally hushed. Over here, this {day} is wrapping up gently {userMoment}.",
       ],
       midStreamEntries: [
         "Warm mug in hand and the apartment's quiet except for the fridge humming.",
@@ -1035,8 +1035,8 @@
       tod: ["night", "evening", "afternoon"],
       activity: "listening to steady rain tapping against the apartment window",
       interruptOpens: [
-        "Rain just started drumming against my window in {city} turning taillights down {streetVibe} into neon streaks. How is your {day} {userMoment}?",
-        "Nothing beats being dry inside right when {weatherQuirk} turns into real rain. Glad you hopped on {userMoment}.",
+        "Rain just started drumming against my window in {city} turning taillights down {streetVibe} into neon streaks. Honestly, my {day} is rolling along {userMoment}.",
+        "Nothing beats being dry inside right when {weatherQuirk} turns into real rain. Love a bit of company {userMoment}.",
       ],
       midStreamEntries: [
         "Rain's steady on the glass now, making staying indoors my smartest move all {day}.",
@@ -1044,7 +1044,7 @@
       ],
       resumeOpens: [
         "Rain is still tapping softly on the glass outside in {city}. Picking right back up.",
-        "Downpour eased down to a quiet drizzle while you were away. Jumping straight back in.",
+        "Downpour eased down to a quiet drizzle during the break. Jumping straight back in.",
       ],
       openHandoffs: [
         { next: "tea-before-bed", line: "Rain on glass always makes me want something hot - putting tea on." },
@@ -1057,8 +1057,8 @@
       tod: ["night", "evening"],
       activity: "tossing keys, headphones, and a charger into my bag by the door",
       interruptOpens: [
-        "Pretending to be wildly organized in {city} by packing my bag tonight so I do not lose my keys tomorrow. How is your {day} {userMoment}?",
-        "Doing the nightly sweep for charger, headphones, and a layer for {weatherQuirk}. Good catching you {userMoment}.",
+        "Pretending to be wildly organized in {city} by packing my bag tonight so I do not lose my keys tomorrow. So far this {day} of mine is rolling along {userMoment}.",
+        "Doing the nightly sweep for charger, headphones, and a layer for {weatherQuirk}. Glad for the chat {userMoment}.",
       ],
       midStreamEntries: [
         "Keys in the front pocket, charger untangled, umbrella actually in the bag for once.",
@@ -1089,15 +1089,15 @@
         tod: ["morning", "early", "afternoon"],
         activity: "watching the kettle in Palermo so the mate water stops just shy of boiling",
         interruptOpens: [
-          "Wait, almost let the mate water boil over here in Palermo - saved it with two seconds to spare. How is your {day} starting {userMoment}?",
-          "Filling my thermos over the counter while sunlight hits the balcony tiles in Buenos Aires. Glad you hopped on {userMoment}.",
+          "Wait, almost let the mate water boil over here in Palermo - saved it with two seconds to spare. Can't complain - my {day} is off to a decent start {userMoment}.",
+          "Filling my thermos over the counter while sunlight hits the balcony tiles in Buenos Aires. Good timing on my end {userMoment}.",
         ],
         midStreamEntries: [
           "First pour into the mate gourd landed right at the sweet spot - zero burnt yerba today.",
           "Thermos tucked under my arm now, pacing around the kitchen listening to Palermo wake up.",
         ],
         resumeOpens: [
-          "Thermos is still piping hot and halfway refilled since you stepped away. Picking right back up.",
+          "Thermos is still piping hot and halfway refilled since the break. Picking right back up.",
           "Good news from Palermo - nailed the mate temperature twice in a row. Jumping straight back in.",
         ],
         openHandoffs: [
@@ -1112,8 +1112,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "weighing ripe tomatoes and avocados at the corner verduleria in Palermo",
         interruptOpens: [
-          "Caught me negotiating with the verduleria guy in Palermo over which avocado is actually ripe tonight. How is your {day} going {userMoment}?",
-          "Walked out only for lemons and now my tote is overflowing with tomatoes and fresh basil. Nice catching you {userMoment}.",
+          "Caught me negotiating with the verduleria guy in Palermo over which avocado is actually ripe tonight. All in all, my {day} is going pretty well {userMoment}.",
+          "Walked out only for lemons and now my tote is overflowing with tomatoes and fresh basil. Good to have some company {userMoment}.",
         ],
         midStreamEntries: [
           "The corner fruit crates smell amazing and two neighbors are arguing over Sunday train times to Tigre.",
@@ -1135,8 +1135,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "wandering past purple blossoms and parrilla smoke along the Palermo avenue",
         interruptOpens: [
-          "Smell of woodsmoke from the corner parrilla just ambushed me under the jacaranda trees in Palermo. How is your {day} wrapping up {userMoment}?",
-          "Taking a slow twilight walk in Buenos Aires debating whether to catch the Tigre train Sunday. Glad you jumped on {userMoment}.",
+          "Smell of woodsmoke from the corner parrilla just ambushed me under the jacaranda trees in Palermo. My {day} is wrapping up gently {userMoment}.",
+          "Taking a slow twilight walk in Buenos Aires debating whether to catch the Tigre train Sunday. Perfect timing for a chat {userMoment}.",
         ],
         midStreamEntries: [
           "Sidewalk tables are filling up fast and the river breeze finally cooled the whole avenue down.",
@@ -1161,8 +1161,8 @@
         tod: ["morning", "early", "midday"],
         activity: "standing by the sizzling iron pan window for crispy shengjianbao",
         interruptOpens: [
-          "Listen to that giant iron pan sizzling outside my alley in Shanghai - four fresh buns away from breakfast. How is your {day} starting {userMoment}?",
-          "Smell of toasted sesame and scallions pulled me straight out the door before my tea even steeped. Good catching you {userMoment}.",
+          "Listen to that giant iron pan sizzling outside my alley in Shanghai - four fresh buns away from breakfast. Over here, this {day} is off to a decent start {userMoment}.",
+          "Smell of toasted sesame and scallions pulled me straight out the door before my tea even steeped. Such a good moment for a chat {userMoment}.",
         ],
         midStreamEntries: [
           "Got my little paper box of steaming shengjianbao, trying not to burn my tongue on the first bite.",
@@ -1184,8 +1184,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "coasting a shared bike under the wide plane trees on Anfu Road",
         interruptOpens: [
-          "Coasting slowly under the plane trees along Anfu Road while dappled sunlight flickers across the bike lane. How is your {day} moving {userMoment}?",
-          "Just parked my shared bike near a tiny coffee window in Shanghai after nearly taking a wrong alley turn. Nice catching you {userMoment}.",
+          "Coasting slowly under the plane trees along Anfu Road while dappled sunlight flickers across the bike lane. Honestly, my {day} is moving along {userMoment}.",
+          "Just parked my shared bike near a tiny coffee window in Shanghai after nearly taking a wrong alley turn. Always nice to have someone to talk to {userMoment}.",
         ],
         midStreamEntries: [
           "Plane tree leaves are rustling overhead and every corner bakery window has a three-person line.",
@@ -1207,8 +1207,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "sitting on a low stool outside the glowing corner noodle shop",
         interruptOpens: [
-          "Claimed the last plastic stool outside the glowing noodle shop downstairs in Shanghai. How is your {day} winding down {userMoment}?",
-          "Warm evening humidity plus a steaming bowl of scallion oil noodles is unbeatable therapy. Glad you hopped on {userMoment}.",
+          "Claimed the last plastic stool outside the glowing noodle shop downstairs in Shanghai. So far this {day} of mine is winding down nicely {userMoment}.",
+          "Warm evening humidity plus a steaming bowl of scallion oil noodles is unbeatable therapy. Happy to be chatting {userMoment}.",
         ],
         midStreamEntries: [
           "Steam curling up from the kitchen window while neighbors trade dinner orders over the counter.",
@@ -1233,8 +1233,8 @@
         tod: ["morning", "early", "midday"],
         activity: "ducking into a Sodermalm bakery right as fresh cardamom buns leave the oven",
         interruptOpens: [
-          "Smell of crushed cardamom just stopped me dead on a cobblestone corner in Sodermalm. How is your {day} starting {userMoment}?",
-          "Tell me why my quest for the single best cardamom bun in Stockholm keeps adding stops to my walk. Good catching you {userMoment}.",
+          "Smell of crushed cardamom just stopped me dead on a cobblestone corner in Sodermalm. Can't complain - my {day} is off to a decent start {userMoment}.",
+          "Tell me why my quest for the single best cardamom bun in Stockholm keeps adding stops to my walk. Company always helps {userMoment}.",
         ],
         midStreamEntries: [
           "Fresh tray just hit the counter and the crust is still crackly with pearl sugar.",
@@ -1256,8 +1256,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "bracing against the crisp harbor wind on the open Djurgarden ferry deck",
         interruptOpens: [
-          "Holding onto my knit hat with both hands on the Djurgarden ferry because Stockholm wind shows zero mercy. How is your {day} {userMoment}?",
-          "Out on the open ferry deck watching gulls hover practically motionless over the blue water. Glad you hopped on {userMoment}.",
+          "Holding onto my knit hat with both hands on the Djurgarden ferry because Stockholm wind shows zero mercy. All in all, my {day} is rolling along {userMoment}.",
+          "Out on the open ferry deck watching gulls hover practically motionless over the blue water. Love a bit of company {userMoment}.",
         ],
         midStreamEntries: [
           "Salt spray barely missing the rail while painted townhouses slide past across the harbor.",
@@ -1279,8 +1279,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "leaning on the wooden rail along Monteliusvagen watching Old Town glow",
         interruptOpens: [
-          "Leaning along the wooden rail on Monteliusvagen watching every window across Old Town flicker gold. How is your {day} {userMoment}?",
-          "Grabbed a thermos and walked up to the cliff path in Sodermalm to plot a cabin weekend. Nice catching you {userMoment}.",
+          "Leaning along the wooden rail on Monteliusvagen watching every window across Old Town flicker gold. My {day} is rolling along {userMoment}.",
+          "Grabbed a thermos and walked up to the cliff path in Sodermalm to plot a cabin weekend. Good timing on my end {userMoment}.",
         ],
         midStreamEntries: [
           "Water down below looks like dark glass reflecting all the yellow spires across the bay.",
@@ -1305,8 +1305,8 @@
         tod: ["morning", "early", "midday"],
         activity: "balancing a warm sugar-crusted concha and cinnamon cafe de olla in Roma Norte",
         interruptOpens: [
-          "Just spilled cinnamon sugar all over my sleeve biting into a warm concha here in Roma Norte. How is your {day} starting {userMoment}?",
-          "Standing by the corner coffee cart in Mexico City gripping a steaming clay-spiced cafe de olla. Glad you jumped in {userMoment}.",
+          "Just spilled cinnamon sugar all over my sleeve biting into a warm concha here in Roma Norte. Over here, this {day} is off to a decent start {userMoment}.",
+          "Standing by the corner coffee cart in Mexico City gripping a steaming clay-spiced cafe de olla. Good to have some company {userMoment}.",
         ],
         midStreamEntries: [
           "Sweet bread crust is still warm and the cinnamon steam smells unbelievable in the morning air.",
@@ -1328,8 +1328,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "strolling the leafy oval path of Parque Mexico dodging excited dogs",
         interruptOpens: [
-          "Wait, a pack of six dogs just dragged their walker past me at full speed around Parque Mexico. How is your {day} treating you {userMoment}?",
-          "Walking the leafy oval path under tall palms here in Mexico City before the afternoon clouds stack up. Good catching you {userMoment}.",
+          "Wait, a pack of six dogs just dragged their walker past me at full speed around Parque Mexico. Honestly, my {day} is treating me kindly {userMoment}.",
+          "Walking the leafy oval path under tall palms here in Mexico City before the afternoon clouds stack up. Talking it through feels good {userMoment}.",
         ],
         midStreamEntries: [
           "Fountain splashing behind me, jacaranda shade overhead, and somebody practicing trumpet on a bench.",
@@ -1351,8 +1351,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "hovering near the glowing corner taco stand choosing between two salsas",
         interruptOpens: [
-          "Staring down two bowls of salsa at the corner stand in Roma Norte deciding how brave I feel tonight. How is your {day} {userMoment}?",
-          "Afternoon rain just cleared and the sidewalk taco stand lit up like a beacon in Mexico City. Nice catching you {userMoment}.",
+          "Staring down two bowls of salsa at the corner stand in Roma Norte deciding how brave I feel tonight. So far this {day} of mine is rolling along {userMoment}.",
+          "Afternoon rain just cleared and the sidewalk taco stand lit up like a beacon in Mexico City. Perfect timing for a chat {userMoment}.",
         ],
         midStreamEntries: [
           "Lime squeezed, cilantro piled high, and warm corn tortillas coming off the flat-top nonstop.",
@@ -1377,8 +1377,8 @@
         tod: ["morning", "early", "midday"],
         activity: "standing at the metal bar counter in Malasana waiting for tomato toast",
         interruptOpens: [
-          "Clinking espresso spoons and fresh olive oil on warm toast right here at my corner bar in Malasana. How is your {day} starting {userMoment}?",
-          "Grabbed the last elbow space at the metal counter in Madrid before the morning rush jammed the door. Glad you popped in {userMoment}.",
+          "Clinking espresso spoons and fresh olive oil on warm toast right here at my corner bar in Malasana. Can't complain - my {day} is off to a decent start {userMoment}.",
+          "Grabbed the last elbow space at the metal counter in Madrid before the morning rush jammed the door. Always nice to have someone to talk to {userMoment}.",
         ],
         midStreamEntries: [
           "Grated tomato just hit the toasted bread and the bartender already knows my coffee order.",
@@ -1400,8 +1400,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "hugging the shady bench side of Plaza Dos de Mayo while scooters buzz past",
         interruptOpens: [
-          "Officially hugging the shady side of Plaza Dos de Mayo in Madrid because the sun means business today. How is your {day} going {userMoment}?",
-          "Watching two grandpas argue over chess moves while shutters clack open above Malasana. Good catching you {userMoment}.",
+          "Officially hugging the shady side of Plaza Dos de Mayo in Madrid because the sun means business today. All in all, my {day} is going pretty well {userMoment}.",
+          "Watching two grandpas argue over chess moves while shutters clack open above Malasana. Glad to have a chat going {userMoment}.",
         ],
         midStreamEntries: [
           "Dry golden light bouncing off iron balconies while everybody migrates slowly into the shade.",
@@ -1423,8 +1423,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "claiming two sidewalk chairs on a Malasana terrace as the sky turns amber",
         interruptOpens: [
-          "Scored the last two sunny chairs on a Malasana terrace right as Madrid's sky turned amber. How is your {day} {userMoment}?",
-          "Honestly, nobody here even thinks about dinner until nine so terrace hour is sacred. Nice catching you {userMoment}.",
+          "Scored the last two sunny chairs on a Malasana terrace right as Madrid's sky turned amber. My {day} is rolling along {userMoment}.",
+          "Honestly, nobody here even thinks about dinner until nine so terrace hour is sacred. Happy to be chatting {userMoment}.",
         ],
         midStreamEntries: [
           "Olives on the tiny metal table, laughter spilling off three balconies, and zero rush anywhere.",
@@ -1449,8 +1449,8 @@
         tod: ["morning", "early", "midday"],
         activity: "trying not to eat the whole crispy heel off a warm baguette walking home",
         interruptOpens: [
-          "Caught me losing a hopeless battle with a warm baguette three steps outside my bakery in Paris. How is your {day} starting {userMoment}?",
-          "Smell of hot buttered crust pulled me off route near Canal Saint-Martin again. Glad you hopped on {userMoment}.",
+          "Caught me losing a hopeless battle with a warm baguette three steps outside my bakery in Paris. Over here, this {day} is off to a decent start {userMoment}.",
+          "Smell of hot buttered crust pulled me off route near Canal Saint-Martin again. Love a bit of company {userMoment}.",
         ],
         midStreamEntries: [
           "Already tore off the crispy end piece - honestly it should be illegal for bread to smell this good.",
@@ -1472,8 +1472,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "watching a barge squeeze through the Canal Saint-Martin lock with an espresso",
         interruptOpens: [
-          "Sitting on the stone wall of Canal Saint-Martin watching a tiny barge clear the lock gate with inches to spare. How is your {day} {userMoment}?",
-          "Espresso in hand by the green iron footbridge while half of Paris pretends to read paperback novels. Nice catching you {userMoment}.",
+          "Sitting on the stone wall of Canal Saint-Martin watching a tiny barge clear the lock gate with inches to spare. Honestly, my {day} is rolling along {userMoment}.",
+          "Espresso in hand by the green iron footbridge while half of Paris pretends to read paperback novels. Good timing on my end {userMoment}.",
         ],
         midStreamEntries: [
           "Water churning inside the lock while cyclists wait impatiently on the swing bridge.",
@@ -1495,8 +1495,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "flipping through secondhand paperbacks outside the corner bookshop at dusk",
         interruptOpens: [
-          "Tell me why I walked past the dusty paperback crates by Canal Saint-Martin swearing I would not buy another book. How is your {day} {userMoment}?",
-          "Warm yellow streetlamps just clicked on along the canal while I dig through old paperbacks. Good catching you {userMoment}.",
+          "Tell me why I walked past the dusty paperback crates by Canal Saint-Martin swearing I would not buy another book. So far this {day} of mine is rolling along {userMoment}.",
+          "Warm yellow streetlamps just clicked on along the canal while I dig through old paperbacks. Fun timing for a chat {userMoment}.",
         ],
         midStreamEntries: [
           "Found a beaten-up pocket novel with someone's 1998 metro ticket still tucked inside as a bookmark.",
@@ -1521,11 +1521,11 @@
         tod: ["morning", "early", "midday"],
         activity: "squeezing into the standing marble espresso bar downstairs in Testaccio",
         interruptOpens: [
-          "Steam wand hissing, porcelain cups clattering, and a warm pistachio cornetto waiting right by my elbow in Testaccio. How is your {day} starting {userMoment}?",
-          "Squeezed into my downstairs espresso bar in Rome right before the scooter crowd flooded in. Glad you popped in {userMoment}.",
+          "Steam wand hissing, porcelain cups clattering, and a warm pistachio cornetto waiting right by my elbow in Testaccio. Can't complain - my {day} is off to a decent start {userMoment}.",
+          "Squeezed into my downstairs espresso bar in Rome right before the scooter crowd flooded in. Good to have some company {userMoment}.",
         ],
         midStreamEntries: [
-          "Two-minute standing espresso hits way different when the barista remembers your cup size.",
+          "Two-minute standing espresso hits way different when the barista remembers my cup size.",
           "Scooters buzzing down the stone alley outside while neighbors trade morning headlines over coffee.",
         ],
         resumeOpens: [
@@ -1544,8 +1544,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "weaving through Testaccio Market eyeing fresh artichokes and crispy pizza bianca",
         interruptOpens: [
-          "Caught me standing in Testaccio Market staring at crispy square pizza bianca like it is fine art. How is your {day} going {userMoment}?",
-          "Just stopped to inspect purple artichokes and accidentally got a ten-minute cooking lecture from the vendor. Nice catching you {userMoment}.",
+          "Caught me standing in Testaccio Market staring at crispy square pizza bianca like it is fine art. All in all, my {day} is going pretty well {userMoment}.",
+          "Just stopped to inspect purple artichokes and accidentally got a ten-minute cooking lecture from the vendor. Perfect timing for a chat {userMoment}.",
         ],
         midStreamEntries: [
           "Paper wrapper crackling with warm salty flatbread while produce carts roll past.",
@@ -1567,8 +1567,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "strolling past the orange trees up on Aventine Hill as Rome cools down",
         interruptOpens: [
-          "Air just dropped ten degrees up by the orange trees on Aventine Hill and all of Rome is glowing pink below. How is your {day} {userMoment}?",
-          "Climbed the hill out of Testaccio to catch the twilight breeze before the scooters drown out the birds. Good catching you {userMoment}.",
+          "Air just dropped ten degrees up by the orange trees on Aventine Hill and all of Rome is glowing pink below. My {day} is rolling along {userMoment}.",
+          "Climbed the hill out of Testaccio to catch the twilight breeze before the scooters drown out the birds. Glad for the chat {userMoment}.",
         ],
         midStreamEntries: [
           "Church bells echoing across the river while orange blossoms hang low over the stone wall.",
@@ -1593,8 +1593,8 @@
         tod: ["morning", "early", "midday"],
         activity: "leaning on the open-air juice counter in Botafogo waiting for warm cheese bread",
         interruptOpens: [
-          "Blender roaring at the corner juice counter in Botafogo while a fresh tray of warm cheese bread just landed. How is your {day} starting {userMoment}?",
-          "Cold passionfruit juice in one hand, hot pao de queijo in the other - hard to beat a Rio morning. Glad you hopped on {userMoment}.",
+          "Blender roaring at the corner juice counter in Botafogo while a fresh tray of warm cheese bread just landed. Over here, this {day} is off to a decent start {userMoment}.",
+          "Cold passionfruit juice in one hand, hot pao de queijo in the other - hard to beat a Rio morning. Always nice to have someone to talk to {userMoment}.",
         ],
         midStreamEntries: [
           "Tiled counter buzzing with neighbors grabbing quick espresso shots before work.",
@@ -1616,8 +1616,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "walking the curved Botafogo waterfront facing Sugarloaf across the water",
         interruptOpens: [
-          "Just stepped onto the curved bayfront in Botafogo and Sugarloaf looks ridiculously sharp against the blue sky. How is your {day} {userMoment}?",
-          "Dodging joggers and a guy balancing six surfboards along the Rio waterfront path. Nice catching you {userMoment}.",
+          "Just stepped onto the curved bayfront in Botafogo and Sugarloaf looks ridiculously sharp against the blue sky. Honestly, my {day} is rolling along {userMoment}.",
+          "Dodging joggers and a guy balancing six surfboards along the Rio waterfront path. Happy to be chatting {userMoment}.",
         ],
         midStreamEntries: [
           "Small fishing boats bobbing near the seawall while warm breeze sweeps straight off the bay.",
@@ -1639,12 +1639,12 @@
         tod: ["evening", "night", "afternoon"],
         activity: "lingering by an open-air Botafogo corner table while distant drums warm up",
         interruptOpens: [
-          "Wait, listen - neighborhood percussion rehearsal just started echoing two blocks over in Botafogo. How is your {day} winding down {userMoment}?",
-          "Grabbed a plastic chair on the sidewalk in Rio watching half the street turn into a hangout. Good catching you {userMoment}.",
+          "Wait, listen - neighborhood percussion rehearsal just started echoing two blocks over in Botafogo. So far this {day} of mine is winding down nicely {userMoment}.",
+          "Grabbed a plastic chair on the sidewalk in Rio watching half the street turn into a hangout. Such a good moment for a chat {userMoment}.",
         ],
         midStreamEntries: [
           "String lights glowing under the palms while grilled skewers sizzle from the corner stand.",
-          "Funny how you pop out for ten minutes here and suddenly two hours fly past.",
+          "Funny how I pop out for ten minutes here and suddenly two hours fly past.",
         ],
         resumeOpens: [
           "Drums are still rolling softly down the street while we catch back up. Picking right up.",
@@ -1665,8 +1665,8 @@
         tod: ["morning", "early", "midday"],
         activity: "juggling crusty seed rolls while wrestling a stubborn bike lock in Neukolln",
         interruptOpens: [
-          "Caught me wrestling a frozen bike lock outside my Neukolln bakery with a bag of crusty rolls clenched in my elbow. How is your {day} starting {userMoment}?",
-          "Swear my back bike tire picks the crispest Berlin mornings to act dramatic. Glad you hopped on {userMoment}.",
+          "Caught me wrestling a frozen bike lock outside my Neukolln bakery with a bag of crusty rolls clenched in my elbow. Can't complain - my {day} is off to a decent start {userMoment}.",
+          "Swear my back bike tire picks the crispest Berlin mornings to act dramatic. Love a bit of company {userMoment}.",
         ],
         midStreamEntries: [
           "Lock finally popped open and the poppy-seed roll survived completely uncrushed.",
@@ -1688,8 +1688,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "pausing by a bridge along the Landwehr Canal watching swans drift past",
         interruptOpens: [
-          "Pulled my bike over on the Landwehr Canal bridge because three swans blocked the grassy bank like security guards. How is your {day} {userMoment}?",
-          "Coasting through leafy side streets in Berlin scouting which lake outside town earns this weekend. Nice catching you {userMoment}.",
+          "Pulled my bike over on the Landwehr Canal bridge because three swans blocked the grassy bank like security guards. All in all, my {day} is rolling along {userMoment}.",
+          "Coasting through leafy side streets in Berlin scouting which lake outside town earns this weekend. Good timing on my end {userMoment}.",
         ],
         midStreamEntries: [
           "Willow branches brushing the green canal water while weekend strollers drift past slow.",
@@ -1711,8 +1711,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "stopping by the glowing corner Spati on the walk home through Neukolln",
         interruptOpens: [
-          "Just stepped out of the glowing corner Spati in Neukolln with a cold bottle and zero dinner plan. How is your {day} {userMoment}?",
-          "Crisp night air hit hard the second sunset faded over Berlin. Good catching you {userMoment}.",
+          "Just stepped out of the glowing corner Spati in Neukolln with a cold bottle and zero dinner plan. My {day} is rolling along {userMoment}.",
+          "Crisp night air hit hard the second sunset faded over Berlin. Company always helps {userMoment}.",
         ],
         midStreamEntries: [
           "Wooden benches outside the Spati are half full with neighbors wrapped in oversized coats.",
@@ -1737,8 +1737,8 @@
         tod: ["morning", "early", "midday"],
         activity: "tucking into a tiny five-seat kissaten in Shimokitazawa while jazz vinyl spins",
         interruptOpens: [
-          "Snagged the corner stool at a five-seat kissaten in Shimokitazawa right as the owner dropped a jazz record on the turntable. How is your {day} {userMoment}?",
-          "Hand-drip coffee smells unbelievable in this tiny wood-paneled counter room in Tokyo. Glad you hopped on {userMoment}.",
+          "Snagged the corner stool at a five-seat kissaten in Shimokitazawa right as the owner dropped a jazz record on the turntable. Over here, this {day} is rolling along {userMoment}.",
+          "Hand-drip coffee smells unbelievable in this tiny wood-paneled counter room in Tokyo. Good to have some company {userMoment}.",
         ],
         midStreamEntries: [
           "Thick buttered toast just arrived beside a steaming dark-roast cup - pure quiet magic.",
@@ -1760,8 +1760,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "pausing by the chiming Odakyu railway gate as the express rattles past",
         interruptOpens: [
-          "Stopped right behind the red-and-white crossing bar on the Odakyu line while the express whooshes through. How is your {day} going {userMoment}?",
-          "Just dodged a surprise Tokyo shower without buying my seventh clear umbrella - call it growth. Nice catching you {userMoment}.",
+          "Stopped right behind the red-and-white crossing bar on the Odakyu line while the express whooshes through. Honestly, my {day} is going pretty well {userMoment}.",
+          "Just dodged a surprise Tokyo shower without buying my seventh clear umbrella - call it growth. Perfect timing for a chat {userMoment}.",
         ],
         midStreamEntries: [
           "Crossing bell chiming steady while bicycles and thrift-shop shoppers line up patiently.",
@@ -1783,8 +1783,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "wandering the bright corner conbini aisle ranking limited-edition snacks",
         interruptOpens: [
-          "Caught me standing in the glowing corner conbini aisle in Tokyo seriously grading seasonal snacks. How is your {day} wrapping up {userMoment}?",
-          "Went in strictly for hot green tea and somehow left eyeing steaming oden and matcha cookies. Good catching you {userMoment}.",
+          "Caught me standing in the glowing corner conbini aisle in Tokyo seriously grading seasonal snacks. So far this {day} of mine is wrapping up gently {userMoment}.",
+          "Went in strictly for hot green tea and somehow left eyeing steaming oden and matcha cookies. Talking it through feels good {userMoment}.",
         ],
         midStreamEntries: [
           "Door chime just dinged behind me - love how peaceful a lit conbini feels on a quiet lane.",
@@ -1809,8 +1809,8 @@
         tod: ["morning", "early", "midday"],
         activity: "climbing the steep Yeonnam-dong shortcut stairs gripping an iced Americano",
         interruptOpens: [
-          "Tell me why I still ordered an iced Americano in crisp Seoul wind while climbing the steepest stairs in Yeonnam-dong. How is your {day} {userMoment}?",
-          "Ice cubes clinking against the cup as I conquer my favorite hillside alley shortcut. Glad you hopped on {userMoment}.",
+          "Tell me why I still ordered an iced Americano in crisp Seoul wind while climbing the steepest stairs in Yeonnam-dong. Can't complain - my {day} is rolling along {userMoment}.",
+          "Ice cubes clinking against the cup as I conquer my favorite hillside alley shortcut. Always nice to have someone to talk to {userMoment}.",
         ],
         midStreamEntries: [
           "Tiny rooftop cafes already opening shutters along the slope while crisp mountain air rolls through.",
@@ -1832,8 +1832,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "drifting along the tree-lined Gyeongui Line Forest Park path",
         interruptOpens: [
-          "Drifting down the green rail-park walkway in Yeonnam-dong dodging tiny fluffy dogs in sweaters. How is your {day} going {userMoment}?",
-          "Warm pastry smells spilling out of every basement bakery window along the Seoul park path. Nice catching you {userMoment}.",
+          "Drifting down the green rail-park walkway in Yeonnam-dong dodging tiny fluffy dogs in sweaters. All in all, my {day} is going pretty well {userMoment}.",
+          "Warm pastry smells spilling out of every basement bakery window along the Seoul park path. Happy to be chatting {userMoment}.",
         ],
         midStreamEntries: [
           "Sunlight slipping through tall trees while someone tunes an acoustic guitar on the wooden deck.",
@@ -1855,8 +1855,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "standing by a glowing orange street tent holding hot fish-cake broth",
         interruptOpens: [
-          "Holding a steaming paper cup of peppery fish-cake broth under a glowing orange tent in Seoul. How is your {day} wrapping up {userMoment}?",
-          "Crisp mountain wind hit after dark so ducking beside the pojangmacha grill felt mandatory. Good catching you {userMoment}.",
+          "Holding a steaming paper cup of peppery fish-cake broth under a glowing orange tent in Seoul. My {day} is wrapping up gently {userMoment}.",
+          "Crisp mountain wind hit after dark so ducking beside the pojangmacha grill felt mandatory. Glad to have a chat going {userMoment}.",
         ],
         midStreamEntries: [
           "Plastic tent flaps fluttering softly while steam fogs up the streetlamp outside.",
@@ -1881,8 +1881,8 @@
         tod: ["morning", "early", "midday"],
         activity: "sliding into a Sheung Wan cha chaan teng booth for buttered pineapple bun and milk tea",
         interruptOpens: [
-          "Just slid into a crowded booth in Sheung Wan right as a slab of cold butter melted into a hot pineapple bun. How is your {day} {userMoment}?",
-          "Silk-stocking milk tea landed on the table in about twenty seconds flat - Hong Kong efficiency never misses. Glad you hopped on {userMoment}.",
+          "Just slid into a crowded booth in Sheung Wan right as a slab of cold butter melted into a hot pineapple bun. Over here, this {day} is rolling along {userMoment}.",
+          "Silk-stocking milk tea landed on the table in about twenty seconds flat - Hong Kong efficiency never misses. Love a bit of company {userMoment}.",
         ],
         midStreamEntries: [
           "Crispy golden sugar crust crackling while the waiter rattles off orders across the whole room.",
@@ -1904,8 +1904,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "riding the front upper-deck bench of the ding-ding tram with the window cracked",
         interruptOpens: [
-          "Hear that double bell? Claimed the front bench upstairs on the ding-ding tram rolling straight through Hong Kong. How is your {day} {userMoment}?",
-          "Cracked the wooden tram window open watching neon signs and bamboo scaffolding slide inches past. Nice catching you {userMoment}.",
+          "Hear that double bell? Claimed the front bench upstairs on the ding-ding tram rolling straight through Hong Kong. Honestly, my {day} is rolling along {userMoment}.",
+          "Cracked the wooden tram window open watching neon signs and bamboo scaffolding slide inches past. Good timing on my end {userMoment}.",
         ],
         midStreamEntries: [
           "Tram swaying gently around the bend while street markets buzz straight underneath us.",
@@ -1927,8 +1927,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "leaning on the green wooden rail of the Star Ferry crossing Victoria Harbour",
         interruptOpens: [
-          "Leaning against the green wooden rail of the Star Ferry watching every tower light ripple across Victoria Harbour. How is your {day} {userMoment}?",
-          "Diesel engine humming, salty breeze whipping past, and the Hong Kong skyline glowing through light mist. Good catching you {userMoment}.",
+          "Leaning against the green wooden rail of the Star Ferry watching every tower light ripple across Victoria Harbour. So far this {day} of mine is rolling along {userMoment}.",
+          "Diesel engine humming, salty breeze whipping past, and the Hong Kong skyline glowing through light mist. Fun timing for a chat {userMoment}.",
         ],
         midStreamEntries: [
           "Flip-back wooden bench creaking as gentle harbor wakes rock the ferry across the channel.",
@@ -1953,8 +1953,8 @@
         tod: ["morning", "early", "midday"],
         activity: "squinting at the rain radar outside my De Pijp doorway before unlocking the bike",
         interruptOpens: [
-          "Squinting at the cloud radar outside my doorway in De Pijp giving myself exactly seven dry minutes to bike. How is your {day} {userMoment}?",
-          "Sideways Amsterdam breeze already flipped my scarf over my face before I even unlocked the omafiets. Glad you hopped on {userMoment}.",
+          "Squinting at the cloud radar outside my doorway in De Pijp giving myself exactly seven dry minutes to bike. Can't complain - my {day} is rolling along {userMoment}.",
+          "Sideways Amsterdam breeze already flipped my scarf over my face before I even unlocked the omafiets. Good to have some company {userMoment}.",
         ],
         midStreamEntries: [
           "Pedaling past leaning brick houses and polite furious bike bells along the canal.",
@@ -1976,8 +1976,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "following the hot caramel smell through Albert Cuyp Market for a fresh stroopwafel",
         interruptOpens: [
-          "Smell of hot caramel waffle iron just hijacked my whole errand plan down Albert Cuyp Market. How is your {day} going {userMoment}?",
-          "Balancing a huge molten stroopwafel in a tiny napkin while dodging umbrellas in De Pijp. Nice catching you {userMoment}.",
+          "Smell of hot caramel waffle iron just hijacked my whole errand plan down Albert Cuyp Market. All in all, my {day} is going pretty well {userMoment}.",
+          "Balancing a huge molten stroopwafel in a tiny napkin while dodging umbrellas in De Pijp. Perfect timing for a chat {userMoment}.",
         ],
         midStreamEntries: [
           "Syrup still gooey and warm while flower stalls burst with bright tulips two steps over.",
@@ -1999,8 +1999,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "pausing on a brick canal bridge watching bike lights shimmer on the water",
         interruptOpens: [
-          "Pausing halfway across a brick bridge in Amsterdam watching tiny bike headlights bounce off the dark canal. How is your {day} {userMoment}?",
-          "Houseboats are rocking gently below the lanterns while warm living-room windows glow all down the street. Good catching you {userMoment}.",
+          "Pausing halfway across a brick bridge in Amsterdam watching tiny bike headlights bounce off the dark canal. My {day} is rolling along {userMoment}.",
+          "Houseboats are rocking gently below the lanterns while warm living-room windows glow all down the street. Glad for the chat {userMoment}.",
         ],
         midStreamEntries: [
           "No curtains anywhere on the block - every cozy lamp inside looks like a miniature postcard.",
@@ -2025,8 +2025,8 @@
         tod: ["morning", "early", "midday"],
         activity: "ducking out of the Neva chill into a tiny powdered-sugar pyshki shop",
         interruptOpens: [
-          "Powdered sugar is officially all over my dark coat after ducking into the corner pyshki shop in Petrogradskaya. How is your {day} {userMoment}?",
-          "River wind off the Neva drove me straight inside for hot rings of dough and sweet coffee. Glad you popped in {userMoment}.",
+          "Powdered sugar is officially all over my dark coat after ducking into the corner pyshki shop in Petrogradskaya. Over here, this {day} is rolling along {userMoment}.",
+          "River wind off the Neva drove me straight inside for hot rings of dough and sweet coffee. Always nice to have someone to talk to {userMoment}.",
         ],
         midStreamEntries: [
           "Steam clouding up the tall windowpane while everybody inside shakes chilly wind off their scarves.",
@@ -2048,11 +2048,11 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "weaving through quiet yellow arched courtyards in Petrogradskaya",
         interruptOpens: [
-          "Taking my secret three-courtyard shortcut through Petrogradskaya to dodge that biting avenue breeze. How is your {day} moving {userMoment}?",
-          "Echoing footsteps under tall yellow arches while snow-bright clouds drift over Saint Petersburg. Nice catching you {userMoment}.",
+          "Taking my secret three-courtyard shortcut through Petrogradskaya to dodge that biting avenue breeze. Honestly, my {day} is moving along {userMoment}.",
+          "Echoing footsteps under tall yellow arches while snow-bright clouds drift over Saint Petersburg. Happy to be chatting {userMoment}.",
         ],
         midStreamEntries: [
-          "Sudden dead quiet the moment you slip under an arch - feels like a hidden village inside the city.",
+          "Sudden dead quiet the moment I slip under an arch - feels like a hidden village inside the city.",
           "Passing the secondhand bookshop cellar I keep meaning to raid for out-of-print paperbacks.",
         ],
         resumeOpens: [
@@ -2071,8 +2071,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "strolling the wide granite Neva embankment checking the bridge schedule",
         interruptOpens: [
-          "Walking briskly along the granite Neva embankment keeping one eye on the clock so the drawbridges do not trap me on the wrong side. How is your {day} {userMoment}?",
-          "Wide river water is glowing silver under the palace lamps here in Saint Petersburg. Good catching you {userMoment}.",
+          "Walking briskly along the granite Neva embankment keeping one eye on the clock so the drawbridges do not trap me on the wrong side. So far this {day} of mine is rolling along {userMoment}.",
+          "Wide river water is glowing silver under the palace lamps here in Saint Petersburg. Such a good moment for a chat {userMoment}.",
         ],
         midStreamEntries: [
           "Cool breeze rolling straight across the wide channel while headlights sweep over the iron spans.",
@@ -2097,8 +2097,8 @@
         tod: ["morning", "early", "midday"],
         activity: "grabbing a hot sesame simit from the red cart right by the Kadikoy ferry pier",
         interruptOpens: [
-          "Ferry horn just blasted right as the simit vendor handed me the crunchiest warm sesame ring on the Kadikoy pier. How is your {day} {userMoment}?",
-          "Smell of toasted sesame and salty Bosphorus air is undefeated every single morning in Istanbul. Glad you hopped on {userMoment}.",
+          "Ferry horn just blasted right as the simit vendor handed me the crunchiest warm sesame ring on the Kadikoy pier. Can't complain - my {day} is rolling along {userMoment}.",
+          "Smell of toasted sesame and salty Bosphorus air is undefeated every single morning in Istanbul. Love a bit of company {userMoment}.",
         ],
         midStreamEntries: [
           "Tearing off crisp warm pieces while commuters hustle past the red glass cart.",
@@ -2120,8 +2120,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "cradling a tulip glass of hot black tea on the open Bosphorus ferry deck",
         interruptOpens: [
-          "Cradling a tiny tulip glass of piping-hot tea on the open ferry deck while seagulls pace us wing-to-wing across the Bosphorus. How is your {day} {userMoment}?",
-          "Salty breeze off the strait plus two continents sliding past beats any commute on earth. Nice catching you {userMoment}.",
+          "Cradling a tiny tulip glass of piping-hot tea on the open ferry deck while seagulls pace us wing-to-wing across the Bosphorus. All in all, my {day} is rolling along {userMoment}.",
+          "Salty breeze off the strait plus two continents sliding past beats any commute on earth. Good timing on my end {userMoment}.",
         ],
         midStreamEntries: [
           "Clink of glass saucers on the tea seller's metal tray ringing right over the engine hum.",
@@ -2143,8 +2143,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "stalling on the cobblestone corner because a neighborhood tabby claimed my shoe",
         interruptOpens: [
-          "Officially trapped on my apartment steps in Kadikoy because the dramatic orange tabby fell asleep across my left shoe. How is your {day} {userMoment}?",
-          "Warm flatbread smell drifting up the cobblestone lane while three street cats supervise the corner grocery. Good catching you {userMoment}.",
+          "Officially trapped on my apartment steps in Kadikoy because the dramatic orange tabby fell asleep across my left shoe. My {day} is rolling along {userMoment}.",
+          "Warm flatbread smell drifting up the cobblestone lane while three street cats supervise the corner grocery. Company always helps {userMoment}.",
         ],
         midStreamEntries: [
           "Zero chance I move until this cat wakes up - Istanbul neighborhood law is strict.",
@@ -2169,8 +2169,8 @@
         tod: ["morning", "early", "midday"],
         activity: "walking past carved wooden balconies in old Al-Balad while flatbread bakes",
         interruptOpens: [
-          "Smell of blistered hot flatbread just pulled me straight down a shaded alley under carved wooden balconies in Al-Balad. How is your {day} {userMoment}?",
-          "Grabbed two fresh loaves wrapped in brown paper before the Jeddah sun climbs high. Glad you popped in {userMoment}.",
+          "Smell of blistered hot flatbread just pulled me straight down a shaded alley under carved wooden balconies in Al-Balad. Over here, this {day} is rolling along {userMoment}.",
+          "Grabbed two fresh loaves wrapped in brown paper before the Jeddah sun climbs high. Good to have some company {userMoment}.",
         ],
         midStreamEntries: [
           "Intricate rawashin woodwork throwing cool geometric shade across the old coral-stone lane.",
@@ -2192,8 +2192,8 @@
         tod: ["afternoon", "midday", "evening"],
         activity: "pouring fragrant cardamom coffee as afternoon heat breaks into a sea breeze",
         interruptOpens: [
-          "Whole room just filled with crushed cardamom and saffron right as the afternoon breeze reached Jeddah. How is your {day} going {userMoment}?",
-          "Testing my latest cardamom-to-saffron ratio with a small bowl of sweet dates on the side. Nice catching you {userMoment}.",
+          "Whole room just filled with crushed cardamom and saffron right as the afternoon breeze reached Jeddah. Honestly, my {day} is going pretty well {userMoment}.",
+          "Testing my latest cardamom-to-saffron ratio with a small bowl of sweet dates on the side. Perfect timing for a chat {userMoment}.",
         ],
         midStreamEntries: [
           "Golden coffee steaming in the tiny cup while sunlight turns amber through the wooden lattice.",
@@ -2215,8 +2215,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "walking the lantern-lit Jeddah Corniche listening to Red Sea waves slap the wall",
         interruptOpens: [
-          "Cool breeze off the Red Sea just rolled straight over the Jeddah Corniche and honestly the whole city just woke up. How is your {day} {userMoment}?",
-          "Walking past glowing lanterns and families spreading rugs along the seawall while waves slap the stone. Good catching you {userMoment}.",
+          "Cool breeze off the Red Sea just rolled straight over the Jeddah Corniche and honestly the whole city just woke up. So far this {day} of mine is rolling along {userMoment}.",
+          "Walking past glowing lanterns and families spreading rugs along the seawall while waves slap the stone. Talking it through feels good {userMoment}.",
         ],
         midStreamEntries: [
           "Kids chasing kites under floodlights while grilled spices drift from the corner stands.",
@@ -2241,8 +2241,8 @@
         tod: ["morning", "early", "midday"],
         activity: "sipping scalding ginger cutting chai at the Bandra junction stall",
         interruptOpens: [
-          "Holding a tiny glass of scalding ginger cutting chai by the Bandra junction while horns and sparrows argue overhead. How is your {day} {userMoment}?",
-          "Crushed ginger and cardamom boiling in that big steel pot pulled me off the footpath instantly. Glad you jumped in {userMoment}.",
+          "Holding a tiny glass of scalding ginger cutting chai by the Bandra junction while horns and sparrows argue overhead. Can't complain - my {day} is rolling along {userMoment}.",
+          "Crushed ginger and cardamom boiling in that big steel pot pulled me off the footpath instantly. Always nice to have someone to talk to {userMoment}.",
         ],
         midStreamEntries: [
           "Auto-rickshaws zipping past inches from the curb while regulars swap cricket scores in two minutes flat.",
@@ -2264,8 +2264,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "walking under huge banyan shade in Pali Hill carrying warm Irani bakery biscuits",
         interruptOpens: [
-          "Ducking under massive banyan roots along Pali Hill with a warm tin of butter biscuits from the old bakery. How is your {day} {userMoment}?",
-          "Found the one leafy pocket in Bandra West where the traffic hum drops straight to a whisper. Nice catching you {userMoment}.",
+          "Ducking under massive banyan roots along Pali Hill with a warm tin of butter biscuits from the old bakery. All in all, my {day} is rolling along {userMoment}.",
+          "Found the one leafy pocket in Bandra West where the traffic hum drops straight to a whisper. Happy to be chatting {userMoment}.",
         ],
         midStreamEntries: [
           "Crows arguing in the canopy overhead while sea breeze sneaks up between old bungalows.",
@@ -2287,8 +2287,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "leaning along the stone seawall at Bandstand watching fishing boats blink",
         interruptOpens: [
-          "Warm sea spray just hit my face along the Bandstand seawall while fishing boat lights blink over the Arabian Sea. How is your {day} {userMoment}?",
-          "Grabbed a spot on the stone wall in Bandra watching half of Mumbai cool off after sunset. Good catching you {userMoment}.",
+          "Warm sea spray just hit my face along the Bandstand seawall while fishing boat lights blink over the Arabian Sea. My {day} is rolling along {userMoment}.",
+          "Grabbed a spot on the stone wall in Bandra watching half of Mumbai cool off after sunset. Glad to have a chat going {userMoment}.",
         ],
         midStreamEntries: [
           "Roasted corn smoke drifting along the promenade while waves crash loud against the tetrapods.",
@@ -2313,8 +2313,8 @@
         tod: ["morning", "early", "midday"],
         activity: "balancing a foil-wrapped everything bagel and hot coffee on my Brooklyn stoop",
         interruptOpens: [
-          "Just spilled sesame seeds down my jacket unwrapping a hot everything bagel on my stoop in Prospect Heights. How is your {day} {userMoment}?",
-          "Beat the subway rush to the corner bagel counter by two minutes flat - small Brooklyn win. Glad you hopped on {userMoment}.",
+          "Just spilled sesame seeds down my jacket unwrapping a hot everything bagel on my stoop in Prospect Heights. Over here, this {day} is rolling along {userMoment}.",
+          "Beat the subway rush to the corner bagel counter by two minutes flat - small Brooklyn win. Love a bit of company {userMoment}.",
         ],
         midStreamEntries: [
           "Foil still steaming, coffee lid snapping shut, and dogs trotting past every brownstone gate.",
@@ -2336,8 +2336,8 @@
         tod: ["afternoon", "midday", "morning"],
         activity: "wandering the shaded Prospect Park loop while someone practices saxophone nearby",
         interruptOpens: [
-          "Someone is practicing jazz saxophone under the stone arch in Prospect Park and honestly it made my whole {day}. How is yours going {userMoment}?",
-          "Cutting across the shady meadow path in Brooklyn debating whether Saturday greenmarket berries are worth waking early. Nice catching you {userMoment}.",
+          "Someone is practicing jazz saxophone under the stone arch in Prospect Park and honestly it made my whole {day}. It keeps getting better {userMoment}.",
+          "Cutting across the shady meadow path in Brooklyn debating whether Saturday greenmarket berries are worth waking early. Good timing on my end {userMoment}.",
         ],
         midStreamEntries: [
           "Runners cruising the paved loop while squirrels stare down picnic blankets with zero fear.",
@@ -2359,8 +2359,8 @@
         tod: ["evening", "night", "afternoon"],
         activity: "chatting at the corner bodega while the tabby cat naps on top of the chip boxes",
         interruptOpens: [
-          "Caught me trying to reach behind a sleeping bodega cat on the chip aisle without waking the boss. How is your {day} wrapping up {userMoment}?",
-          "Popped into my corner bodega in Brooklyn for late-night fruit and got pulled into ten minutes of block gossip. Good catching you {userMoment}.",
+          "Caught me trying to reach behind a sleeping bodega cat on the chip aisle without waking the boss. Honestly, my {day} is wrapping up gently {userMoment}.",
+          "Popped into my corner bodega in Brooklyn for late-night fruit and got pulled into ten minutes of block gossip. Fun timing for a chat {userMoment}.",
         ],
         midStreamEntries: [
           "Grill sizzling in the back while subway rumble vibrates faintly beneath the tiled floor.",
@@ -2486,15 +2486,15 @@
 
   const NATURAL_COMBO_BRIDGES = [
     "Wait, put those two together - if I wanted to text a friend '{cMeaning}', how'd that come out?",
-    "Oh, that clicks straight together - try saying '{cMeaning}' in your head before I do.",
+    "Oh, that clicks straight together - I always say '{cMeaning}' in my head first.",
     "Picture being at {coffeeSpot} wanting to say '{cMeaning}' - see how those two lock in.",
     "Funny how those two pieces snap straight into '{cMeaning}'. Try hearing it first.",
-    "Stitch those two together - if you dropped '{cMeaning}' to a friend in {city}, how's it sound?",
-    "Oh nice, those pair cleanly for '{cMeaning}'. Give yourself a beat to combine them.",
+    "Stitch those two together - if I dropped '{cMeaning}' to a friend in {city}, here's how it'd sound.",
+    "Oh nice, those pair cleanly for '{cMeaning}'. I'm giving it a beat to combine them.",
     "Picture walking past {bakery} casually saying '{cMeaning}' - see if both pieces click.",
     "Try combining those two right now for '{cMeaning}' before I say it out loud.",
-    "Mash those two together and you've literally got '{cMeaning}'. Hear it in your head first.",
-    "Real-life moment: you want to tell somebody '{cMeaning}' on the fly. See how they link.",
+    "Mash those two together and I've literally got '{cMeaning}'. I hear it in my head first.",
+    "Real-life moment: I want to tell somebody '{cMeaning}' on the fly. See how they link.",
     "Hold on before I jump in - try linking those exact two pieces into '{cMeaning}'.",
     "Funny how fast two small pieces turn into '{cMeaning}' - see if it rolls together first.",
     "Imagine dropping '{cMeaning}' in a voice note here - try putting the two halves together.",
@@ -2503,16 +2503,16 @@
 
   const NATURAL_COMBO_REACTS = [
     "Yeah, that's literally it - sounds way more real out loud.",
-    "Right? Two tiny pieces and suddenly you sound like you live here.",
+    "Right? Two tiny pieces and suddenly I sound like I live here.",
     "Honestly, say that at {coffeeSpot} and nobody would blink.",
     "See how clean that is? Zero overthinking, just real speech.",
     "Love how naturally that rolls out once the halves click.",
     "Yep, nailed it - swear I heard that exact line outside {bakery}.",
-    "Wild how much mileage you get from two small pieces locking together.",
+    "Wild how much mileage I get from two small pieces locking together.",
     "That's the real thing right there, straight off a sidewalk in {city}.",
     "Feels good, right? Suddenly it's a whole real thought.",
-    "Boom - drop that in a text or voice note and you're set.",
-    "You can practically hear someone shrugging and saying that over coffee.",
+    "Boom - drop that in a text or voice note and it's set.",
+    "I can practically hear someone shrugging and saying that over coffee.",
     "So clean - nothing stiff, just how friends actually talk here.",
     "Once those two hook together, it's weirdly hard to unhear.",
     "Total real-world {city} right there.",
@@ -2520,17 +2520,17 @@
 
   const CASUAL_RESUME_ACKS = [
     "Nice, still right there! Wild how fast that sticks in a real moment.",
-    "Boom, there it is - didn't even budge while you were away.",
-    "See? Your brain totally held onto {gloss} after the break.",
+    "Boom, there it is - didn't even budge during the break.",
+    "See? {gloss} held on fine after the break.",
     "Still locked in! Love when a word survives getting interrupted.",
-    "Yep, right back like you never paused.",
+    "Yep, right back like there was never a pause.",
     "Honestly impressive - {gloss} stayed right at the top.",
     "Clean as anything. Ready to keep rolling from here.",
     "Look at that, zero rust after stepping away.",
-    "Once {gloss} clicks in context, it doesn't vanish on you.",
-    "Nice, still had that one in your back pocket.",
+    "Once {gloss} clicks in context, it doesn't vanish on me.",
+    "Nice, still had that one in my back pocket.",
     "Glad that came straight back - makes picking up the thread easy.",
-    "Still fresh! Funny how memory hangs on when you aren't stressing.",
+    "Still fresh! Funny how memory hangs on without any stress.",
   ];
 
   const SIMPLER_FRIEND_LINES = [
@@ -2548,14 +2548,14 @@
 
   const B2_NATURAL_BRIDGES = [
     "Reminds me of something somebody said at {coffeeSpot}. Listen to how '{gloss}' drops right in:",
-    "You hear '{gloss}' tossed into real sentences all the time around {city}, like this:",
+    "I hear '{gloss}' tossed into real sentences all the time around {city}, like this:",
     "Funny how '{gloss}' sounds smoother tucked into a full line. Check this out:",
     "Outside {bakery} earlier, two friends walked past using '{gloss}' mid-story:",
     "Listen how naturally '{gloss}' rides inside a full sentence at normal speed:",
     "Here's how a friend in {city} actually drops '{gloss}' into a {day} chat:",
     "Catch how '{gloss}' blends right into the rest of the thought here:",
-    "You'll hear '{gloss}' pop up just like this at practically every table in {coffeeSpot}:",
-    "Wait till you hear '{gloss}' inside a full sentence. Clicks way faster in context:",
+    "I hear '{gloss}' pop up just like this at practically every table in {coffeeSpot}:",
+    "Wait till I drop '{gloss}' inside a full sentence. Clicks way faster in context:",
     "That phrase '{gloss}' came up while I walked past {park} earlier. Listen:",
     "Here's how '{gloss}' sounds when someone tosses it out mid-story:",
     "Listen for '{gloss}' riding through this line. Super classic {city}:",
@@ -2575,7 +2575,7 @@
     "Seriously, nobody talks stiff out here.",
     "Wait, it gets even better right after that.",
     "Half my friends in {city} talk just like that.",
-    "You can picture someone shrugging over coffee.",
+    "I can picture someone shrugging over coffee.",
     "Total sidewalk-in-{city} vibe.",
     "Wild how fast that starts sounding completely normal.",
   ];

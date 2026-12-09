@@ -14,5 +14,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Run 39-point invariant verification gate
+      - name: Run 50-check invariant verification gate (1, 1b, 1c, 2-48)
         run: node verify.mjs

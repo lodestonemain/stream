@@ -66,29 +66,72 @@
       .trim();
   }
 
+  // v47 T1-S2: byte-for-byte mirror of skeleton-key.js sanitizeEnglish(toPureAscii(..)), used ONLY by
+  // fallbackFormatMomentPhrase so its customNote handling matches T1-S1 for every input (A3 parity).
+  function fallbackMomentSanitize(str) {
+    if (!str) return "";
+    return String(str)
+      .replace(/[—–−]/g, ", ")
+      .replace(/[‘’‚‛]/g, "'")
+      .replace(/[“”„‟]/g, '"')
+      .replace(/…/g, "...")
+      .replace(/·/g, " - ")
+      .replace(/ /g, " ")
+      .replace(/[^\x20-\x7E]/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim()
+      .replace(/\bto\s+to\b/gi, "to")
+      .replace(/\bfor\s+to\s+([a-z])/gi, "to $1")
+      .replace(/\bonto\s+to\s+([a-z])/gi, "onto $1")
+      .replace(/\bhearing\s+to\s+([a-z])/gi, "hearing how to $1")
+      .replace(/\s+([,.;:!?])/g, "$1")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
   function fallbackFormatMomentPhrase(world) {
     const w = world || {};
-    const custom = fallbackSanitizeEnglish(w.customNote || "").replace(/[.!?]+$/, "").trim();
+    const custom = fallbackMomentSanitize(w.customNote || "").replace(/[.!?]+$/, "").trim();
+    // v47 T1-S2 (spec r3): full mirror of skeleton-key.js formatMomentPhrase (T1-S1), same branches and
+    // strings for every input, including the activity switch, bare-place branch and all tod branches.
     if (custom) {
       const nonGerundIng = /^(morning|evening|thing|spring|something|nothing|everything|anything|building|meeting|wedding|ceiling|ring|king|wing|string|bring)\b/i;
-      if (!nonGerundIng.test(custom) && /^[a-z]{2,}ing\b/i.test(custom)) {
-        return `while you're ${custom}`;
-      }
-      if (/^(at|in|on|by|near|around|outside|inside)\s+/i.test(custom)) {
-        return `while you're ${custom}`;
-      }
+      const isGerund = (s) => !nonGerundIng.test(s) && /^[a-z]{2,}ing\b/i.test(s);
+      const isPrep = (s) => /^(at|in|on|by|near|around|outside|inside)\s+/i.test(s);
+      const quoted = () => `with the status update "${custom.replace(/"/g, "'").replace(/^i\b/, "I")}"`;
+      if (isGerund(custom)) return `with ${custom} underway`;
+      if (isPrep(custom)) return `with a nod to everyone ${custom}`;
       if (/^i'?m\s+/i.test(custom)) {
-        return `while you're ${custom.replace(/^i'?m\s+/i, "")}`;
+        const rest = custom.replace(/^i'?m\s+/i, "");
+        if (isGerund(rest)) return `with ${rest} underway`;
+        if (isPrep(rest)) return `with a nod to everyone ${rest}`;
+        return quoted();
       }
-      if (/^i\s+/i.test(custom)) {
-        return `now that you ${custom.replace(/^i\s+/i, "")}`;
+      if (/^i\s+/i.test(custom)) return quoted();
+      if (/^(coffee shop|cafe|park|gym|office|kitchen|beach|library|airport|subway|train|bus|desk|couch)$/i.test(custom)) {
+        return `around the ${custom}`;
       }
       return `with ${custom} going on`;
     }
-    const tod = String(w.timeOfDay || "morning").toLowerCase();
-    if (tod.includes("evening")) return "while you're settling into the evening";
-    if (tod.includes("afternoon")) return "while you're moving through the afternoon";
-    return "while you're getting your morning rolling";
+    const act = String(w.activity || "auto").toLowerCase();
+    switch (act) {
+      case "coffee": return "with a coffee easing things along";
+      case "walking": return "with a walk underway";
+      case "commuting": return "with the commute in full swing";
+      case "cooking": return "with something cooking in the kitchen";
+      case "working": return "with a quick breather from work";
+      case "winding":
+      case "winding_down": return "as the day winds down";
+      default: {
+        const tod = String(w.timeOfDay || "morning").toLowerCase();
+        if (tod.includes("early")) return "with the day just stirring";
+        if (tod.includes("morning")) return "with the day just getting rolling";
+        if (tod.includes("midday")) return "right in the middle of the day";
+        if (tod.includes("afternoon")) return "with the day rolling along";
+        if (tod.includes("evening")) return "with things slowly settling down";
+        return "with everything quiet late tonight";
+      }
+    }
   }
 
   function fallbackPickTheme(lang, sessionSeed) {
@@ -234,8 +277,9 @@
     const cfg = opts || {};
     const beat0 = compileCompanionBeat({ ...cfg, beatNum: 0 });
     if (beat0.requiresLiveAi) return beat0;
-    const beat1 = compileCompanionBeat({ ...cfg, beatNum: 1, excludePhrases: beat0.chunks.map((c) => c.p) });
-    const beat2 = compileCompanionBeat({ ...cfg, beatNum: 2, excludePhrases: [...beat0.chunks, ...beat1.chunks].map((c) => c.p) });
+    // rubric #13/#14: thread the carried scene/time state so beats 1-2 continue beat 0's scene (no teleport).
+    const beat1 = compileCompanionBeat({ ...cfg, beatNum: 1, excludePhrases: beat0.chunks.map((c) => c.p), ...(beat0.carryState ? { carryState: beat0.carryState } : {}) });
+    const beat2 = compileCompanionBeat({ ...cfg, beatNum: 2, excludePhrases: [...beat0.chunks, ...beat1.chunks].map((c) => c.p), ...(beat1.carryState ? { carryState: beat1.carryState } : {}) });
     return {
       id: beat0.id,
       num: Math.max(1, Number(cfg.chapterNum) || 1),
