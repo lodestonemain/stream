@@ -2291,19 +2291,19 @@ check("41i. v49-alive/v50 skip dead-air: a skipped Live beat (any base) retries 
   const delays = dm[1].split(",").map((s) => Number(s.trim()));
   assert(delays.length >= 1 && delays.length <= 5 && delays.every((d, i) => Number.isFinite(d) && d > 0 && (i === 0 || d > delays[i - 1])) && delays.reduce((a, b) => a + b, 0) <= 60000, `retry delays must be a short ascending bounded backoff: ${dm[1]}`);
   // (a) callers: beat 0 (generate catch), next slot (advanceNextTrackStep), ensureNextChapterExists never hands back an old beat
-  assert(/else liveSkipScheduleOrStop\("b0", 0\);/.test(inline), "beat-0 live-ai-skip must enter the bounded silent retry");
+  assert(/else liveSkipScheduleOrStop\("b0", 0, aiReasonOf\(err\)\);/.test(inline), "beat-0 live-ai-skip must enter the bounded silent retry with its reason");
   assert(/return null; \/\/ v51: AI missing\/off makes no next beat/.test(inline), "v51: ensureNextChapterExists must return null (not an old or stored beat) in every base");
-  assert(/liveSkipScheduleOrStop\("next", chIdx\); \/\/ not playing/.test(inline), "a missing next beat on a non-English base must enter the bounded silent retry");
+  assert(/liveSkipScheduleOrStop\("next", chIdx, nextReason\); \/\/ not playing/.test(inline), "a missing next beat on a non-English base must enter the bounded silent retry");
   // (b) Play on a stalled/aired slot continues FORWARD (advanceNextTrackStep), checked before any replay of the current beat
   const pc = inline.match(/async function playCurrent\([\s\S]*?\n      \}\n/);
   assert(pc && /const skipSt = liveSkipCurrent\("next"\);\s*\n\s*if \(skipSt && skipSt\.afterIdx === chIdx\) \{[\s\S]{0,400}?void advanceNextTrackStep\(\);\s*\n\s*return;/.test(pc[0]) && pc[0].indexOf("liveSkipCurrent(\"next\")") < pc[0].indexOf("cachedBefore"), "Play after a skipped next slot must continue forward, never re-air the aired beat");
   // (c) wedge exit: a guard-blocked slot is evicted (non-English base only), English base keeps its path
-  assert(/\/\^live-ai-air-guard-blocked\/\.test\(String\(err\?\.message \|\| ""\)\) && playing && token === activePlayToken && liveSkipEvictBlockedSlot\(chIdx\)\) return;/.test(inline), "a guard-blocked slot must be evicted, not re-guarded forever");
-  assert(/function liveSkipEvictBlockedSlot\(cIdx\) \{[\s\S]{0,400}?if \(!hasLiveAiConfigured\(\)\) return false;/.test(inline), "v50: slot eviction runs in any base with Live configured, and only then");
+  assert(/\/\^live-ai-air-guard-blocked\/\.test\(String\(err\?\.message \|\| ""\)\) && playing && token === activePlayToken && liveSkipEvictBlockedSlot\(chIdx, aiReasonOf\(err\)\)\) return;/.test(inline), "a guard-blocked slot must be evicted with its reason, not re-guarded forever");
+  assert(/function liveSkipEvictBlockedSlot\(cIdx, reason = ""\) \{[\s\S]{0,400}?if \(!hasLiveAiConfigured\(\)\) return false;/.test(inline), "v50: slot eviction runs in any base with Live configured, and only then");
   assert(!/bestFallback|considerFallback/.test(inline), "v50: no English-base guard fallback to a Standard beat");
   // (d) nothing spoken: the Retry text is only ever the on-screen lastPlayError
   const uses = inline.match(/LIVE_SKIP_RETRY_TEXT/g) || [];
-  assert(uses.length === 3 && /lastPlayError = LIVE_SKIP_RETRY_TEXT;/.test(inline) && /lastPlayError === LIVE_SKIP_RETRY_TEXT/.test(inline), `Retry text must be on-screen only (uses ${uses.length})`);
+  assert(/lastPlayError = aiReasonText\(st\.reason\);/.test(inline) && /lastPlayError === aiReasonText\(st\.reason\)/.test(inline) && uses.length <= 6, `Retry text must be on-screen only (uses ${uses.length})`);
   // (e) behaviour: run the real retry/stop functions with stub timers; a permanent failure is bounded, then a clean stop
   const blk = inline.match(/(function liveSkipClear\(\) \{[\s\S]*?function liveSkipStalledHere\(\) \{[\s\S]*?\n      \})/);
   assert(blk, "could not extract the skip retry block");
@@ -2319,6 +2319,7 @@ check("41i. v49-alive/v50 skip dead-air: a skipped Live beat (any base) retries 
     function setPlaying(on) { playing = on; stops++; } function renderDeck() { renders++; }
     async function generateLiveAiChapterNow() { gen++; liveSkipScheduleOrStop("b0", 0); }
     async function advanceNextTrackStep() { adv++; liveSkipScheduleOrStop("next", chIdx); }
+    ${["aiReasonSafe", "aiReasonFromStatus", "aiReasonOf", "aiReasonText", "aiReasonStopsRetry"].map((nm) => (inline.match(new RegExp(`\\n      function ${nm}\\([\\s\\S]*?\\n      \\}\\n`)) || [])[0] || "").join("\n")}
     ${blk[1]}
     this.run = (kind) => { liveSkip = null; timers.length = 0; gen = adv = renders = stops = 0; playing = kind === "next"; player.loop = true; player.paused = false; lastPlayError = "";
       liveSkipScheduleOrStop(kind, 0); for (let i = 0; i < timers.length && i < 50; i++) timers[i].f();
@@ -2374,6 +2375,8 @@ const G9P0 = await (async () => {
     function setPlaying(on) { if (on) plays++; }
     let aiGeneratingManual = false;
     let aiGeneratingManualEpoch = -1;
+    const LIVE_SKIP_RETRY_TEXT = "R";
+    ${["aiReasonSafe", "aiReasonFromStatus", "aiReasonOf", "aiReasonText", "aiReasonStopsRetry"].map(fn).join("\n")}
     ${refresh}
     ${gen}
     const tick = async () => { for (let i = 0; i < 20; i++) await null; };
@@ -2418,6 +2421,8 @@ const G9P0 = await (async () => {
     const startLiveEpisode = () => Date.now() + 80000, liveEpisodeDeadline = () => 0, endLiveEpisode = () => {};
     function playCurrent() { played++; }
     function setPlaying(on) { playing = on; if (!on) { waitingOnSilent = false; player.loop = false; player.pause(); } }
+    const LIVE_SKIP_RETRY_TEXT = "R";
+    ${["aiReasonSafe", "aiReasonFromStatus", "aiReasonOf", "aiReasonText", "aiReasonStopsRetry"].map(fn).join("\n")}
     ${adv}
     this.off = async (base, sounding) => {
       baseLang = base; playing = true; waitingOnSilent = !sounding; player.loop = !sounding; player.paused = false; chIdx = 0; calls = 0; skips = 0;
@@ -2792,10 +2797,10 @@ check("41p. v50 ear fixes: no stored prose in Live (gate, skip, guard origin, ca
   assert(!/compileScaffoldForBand/.test(guard) && /cls: "origin"/.test(guard), "the air guard must fault non-Live origin and install no scaffold");
   assert(/buildLiveAiGateChapter\(l, pIdx\)/.test(deckFn) && !/compileScaffoldForBand/.test(deckFn),
     "v51: the deck starts on a gate in every state; no stored beat 0");
-  assert(/if \(hasLiveAiConfigured\(\)\) return null;/.test(ensure) && !/compileScaffoldForBand/.test(ensure),
+  assert(/if \(hasLiveAiConfigured\(\)\) return \{ aiReason: failureReason \};/.test(ensure) && !/compileScaffoldForBand/.test(ensure),
     "v51: ensureNext makes a Live beat or none; stored prose is never next");
-  assert(/chIdx === fromIdx && hasLiveAiConfigured\(\)\) \{/.test(adv) && /liveSkipScheduleOrStop\("next", chIdx\)/.test(adv), "a missing next Live beat retries the slot in any base");
-  assert(/liveSkipEvictBlockedSlot\(chIdx\)\) liveSkipStop/.test(pc) && !/aiFallbackReason = "live-ai-unavailable"/.test(pc), "a failed upgrade must evict/stop, never air the queued beat");
+  assert(/chIdx === fromIdx && hasLiveAiConfigured\(\)\) \{/.test(adv) && /liveSkipScheduleOrStop\("next", chIdx, nextReason\)/.test(adv), "a missing next Live beat retries the slot in any base");
+  assert(/liveSkipEvictBlockedSlot\(chIdx, reason\)\) liveSkipStop/.test(pc) && !/aiFallbackReason = "live-ai-unavailable"/.test(pc), "a failed upgrade must evict/stop, never air the queued beat");
   assert(/\(!hasLiveAiConfigured\(\) \|\| nextCh\?\.isAi\) \? blobCache\.get\(ckNext\) : null/.test(inline), "cached audio must not bypass the Live origin rule");
   assert(/!hasLiveAiConfigured\(\) && !requiresLiveAiForCurrentMode\(\) && window\.LS_SCAFFOLD_ENGINE/.test(inline), "Simpler must not compile scaffold in a Live session");
   // (c) packet: no persisted thread/scene, heard-only continuity, whole record, complete-thought steering
@@ -2877,6 +2882,20 @@ const V55 = await (async () => {
 })();
 check("41u. v55 no ping-pong: intra-sentence packet + span contract, sentence-shape triad fault on draft and air (inline/short-reset/multi-sentence included), mixed/advanced/beginner/dialogue/zh/sv/non-English-base air, failed correction blocks, no percent, label v55", () => {
   assert(!V55, `v55 synthetic suite failed: ${V55}`);
+});
+
+// ── 41v. v56 AI error reason (Ryan's desktop v55 screenshot: generic "AI Error", no beat): the
+// safe cause computed at generation travels through beat 0 / next / upgrade / air guard into the
+// retry banner (plain words + numeric code only, never a key/body/stack); stale errors clear,
+// refused key/model stops promptly, 402/429 cooldown keeps its reason, unusable/truncated JSON
+// gets one shorter retry, corrections see the bounded rejected draft in memory only, empty
+// targets widen once then stop before a paid call, detector unchanged. Synthetic only.
+const V56 = await (async () => {
+  try { await import("./tools/v56-ai-error.test.mjs"); return null; }
+  catch (err) { return String(err && err.stack || err); }
+})();
+check("41v. v56 AI error reason: precise safe banner on every path (key/credits/rate/model/provider/network/timeout/unusable/draft/target), stale clear, prompt non-retryable stop, cooldown reason, one shorter-JSON retry, draft-aware correction, no-target preflight, triad still blocked", () => {
+  assert(!V56, `v56 synthetic suite failed: ${V56}`);
 });
 
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────

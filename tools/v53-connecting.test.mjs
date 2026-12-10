@@ -32,7 +32,7 @@ vm.runInContext(`
   let liveSkip = null, liveEpisodeAt = 0, liveEpisodeEpoch = -1;
   let aiGeneratingManual = false, aiGeneratingManualEpoch = -1;
   let simplerDepth = 0, simplerSourceBeat = null, simplerRateOverride = null;
-  let activeEntryKey = "", activeSpans = null, liveAiCooldownUntil = 0, deadline = 0;
+  let activeEntryKey = "", activeSpans = null, liveAiCooldownUntil = 0, liveAiCooldownReason = "", deadline = 0;
   let lastRenderedThoughtIdx, lastRenderedSpanIdx, lastRenderedSec, lastRenderedDur, lastRenderedPct10;
   let fetchMode = "ok", healthBody = {}, fetchCount = 0, llmCount = 0, drawers = 0, toggles = 0, scaffolds = 0;
   const LIVE_TIMEOUTS = { healthMs: 30, verifyMs: 30, llmCallMs: 40, episodeMs: 140 };
@@ -80,13 +80,13 @@ vm.runInContext(`
     if (fetchMode === "http401") return Promise.resolve({ ok: false, status: 401,
       text: async () => "provider body that must not render", json: async () => ({}) });
     if (fetchMode === "nonok") return Promise.resolve({ ok: false, status: 503, text: async () => "", json: async () => ({}) });
-    const body = isLlm ? { choices: [{ message: { content: '{"turns":[]}' } }], usage: {} }
+    const body = isLlm ? { choices: [{ message: { content: '{"turns":[{"lang":"en","say":"synthetic"}]}' } }], usage: {} }
       : u.includes("/auth/key") ? { data: {} } : healthBody;
     const res = { ok: true, status: 200, text: async () => "", json: async () => body };
     return fetchMode === "slow" && isLlm
       ? new Promise((r) => setTimeout(() => r(res), 30)) : Promise.resolve(res);
   };
-  ${["startLiveEpisode", "liveEpisodeDeadline", "endLiveEpisode", "liveConnecting", "boundedFetch",
+  ${["aiReasonSafe", "aiReasonFromStatus", "aiReasonOf", "aiReasonText", "aiReasonStopsRetry", "aiReasonFromFaults", "startLiveEpisode", "liveEpisodeDeadline", "endLiveEpisode", "liveConnecting", "boundedFetch",
      "showTransientStatus", "requiresLiveAiForCurrentMode", "aiAccessState", "aiGateCopy",
      "maybeAutoEnableLiveAi", "currentAiGateCopy", "buildThreeLangGateChapter", "buildNonEnBaseGateChapter",
      "buildLiveAiGateChapter", "checkCloudHealth", "hasLiveAiCredentials", "hasLiveAiConfigured",
@@ -100,7 +100,7 @@ vm.runInContext(`
   async function callLiveChapterLlm(args) {
     deadline = args.episodeDeadline;
     try { await postAiJson([{ role: "user", content: "synthetic" }]); }
-    catch (e) { const x = new Error("live-ai-skip"); x.aiFallbackReason = String(e && e.message); throw x; }
+    catch (e) { const x = new Error("live-ai-skip"); x.aiFallbackReason = String(e && e.message); x.aiReason = aiReasonOf(e); throw x; }
     return { id: "B-ai-b0-1", isAi: true, tracks: [{ chunks: [], levels: { 0: [["en", "synthetic beat"]] } }] };
   }
   this.reset = (o = {}) => {
@@ -199,9 +199,9 @@ const KEY = "sk-or-SYNTHETIC-TEST";
   await box.play();
   ok(await waitFor(() => box.state().stalled), "LLM error retries then stops");
   s = box.state();
-  ok(s.llmCount === 4 && !s.busy && />Retry</.test(s.deck) && !/Connecting|HTTP|401|provider body/.test(s.deck + s.banner)
-    && s.list[0].isLiveAiGate && s.scaffolds === 0 && /tap Retry/.test(s.banner),
-    "LLM error: 1 + 3 silent retries, clean Retry, no raw HTTP, no stored prose");
+  ok(s.llmCount === 1 && !s.busy && />Retry</.test(s.deck) && !/Connecting|HTTP|provider body/.test(s.deck + s.banner)
+    && s.list[0].isLiveAiGate && s.scaffolds === 0 && /AI key refused \(401\)/.test(s.banner),
+    "LLM error: refused key stops at once (v56), plain reason + code, no body, no stored prose");
 
   box.reset({ key: KEY, mode: "hang", delays: [70, 20, 30], timeouts: { llmCallMs: 30, episodeMs: 180 } });
   const t = Date.now();
@@ -239,7 +239,7 @@ const KEY = "sk-or-SYNTHETIC-TEST";
   vm.createContext(g);
   vm.runInContext(`
     let aiModeEnabled = true, live = true, genEpoch = 1, bridgeLang = "none", lang = "es-AR", bridgeMix = 0, profIdx = 2, calls = 0, checked = 0;
-    const profByLang = {}, LIVE_AIR_MAX_REGENS = 2;
+    const profByLang = {}, LIVE_AIR_MAX_REGENS = 2, LIVE_SKIP_RETRY_TEXT = "Couldn't continue yet — tap Retry";
     const liveAirCleared = new WeakMap(), liveAirInflight = new WeakMap();
     let list = [];
     const curChapters = () => list, hasLiveAiConfigured = () => live;
@@ -249,7 +249,7 @@ const KEY = "sk-or-SYNTHETIC-TEST";
     const isSecondTargetActive = () => false, liveEpisodeDeadline = () => 0;
     const collectRollingMemory = () => ({ lastThought: "", prevBeat: null, prevSpans: [], excludePhrases: [], recentTopics: [] });
     async function callLiveChapterLlm() { calls++; throw new Error("live-ai-skip"); }
-    ${["isLiveAiOriginBeat", "isLiveSessionStandardBeat", "liveAirGuarded", "guardLiveAiBeatBeforeSpeak"].map(fn).join("\n")}
+    ${["aiReasonSafe", "aiReasonFromStatus", "aiReasonOf", "aiReasonText", "aiReasonStopsRetry", "aiReasonFromFaults", "isLiveAiOriginBeat", "isLiveSessionStandardBeat", "liveAirGuarded", "guardLiveAiBeatBeforeSpeak"].map(fn).join("\n")}
     this.run = async (ch, isLive) => { live = isLive; aiModeEnabled = isLive; list = [ch]; calls = 0; checked = 0;
       const r = await guardLiveAiBeatBeforeSpeak(0); return { ...r, beat: undefined, calls, checked }; };
   `, g);

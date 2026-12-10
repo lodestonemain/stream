@@ -37,7 +37,7 @@ vm.runInContext(`
   const TTS_TIMEOUTS = { callMs: 80, jobMs: 140, vocabMs: 50 };
   const BLOB_CACHE_MAX = 8, AZURE_USD_PER_CHAR = 16 / 1e6, AZURE_HD_USD_PER_CHAR = 30 / 1e6;
   const blobCache = new Map(), inflight = new Map(), vocabAudioCache = new Map();
-  const userId = "primary";
+  const userId = "primary", LIVE_SKIP_RETRY_TEXT = "Couldn't continue yet — tap Retry";
   const VOICE_PAIRS = { "es-AR": { label: "Argentinian Spanish" } };
   const el = () => ({ value: "", textContent: "", className: "", innerHTML: "", title: "", style: {},
     classList: { add() {}, remove() {}, toggle() {} }, querySelectorAll: () => [] });
@@ -92,7 +92,7 @@ vm.runInContext(`
       }, step.delay || 0);
     });
   };
-  ${["boundedFetch", "voiceError", "cleanVoiceFailure", "ttsFetch", "showTransientStatus", "liveConnecting",
+  ${["aiReasonSafe", "aiReasonFromStatus", "aiReasonOf", "aiReasonText", "aiReasonStopsRetry", "aiReasonFromFaults", "boundedFetch", "voiceError", "cleanVoiceFailure", "ttsFetch", "showTransientStatus", "liveConnecting",
      "aiUiState", "renderAiBanner", "renderAiPill", "cacheBlobEntry", "fetchTrackAudio", "prefetchAhead",
      "renderOuterHeader", "renderDeck", "speakVocabPhrase", "playCurrent", "setPlaying"].map(fn).join("\n")}
   this.reset = (o = {}) => {
@@ -174,14 +174,15 @@ const errOf = async (p) => p.then(() => null, (e) => e);
   ok(Boolean(await box.audio(0, 0, 0)) && box.state().fetchCount === 3,
     "HD -> plain -> safe voice fallback still lands");
 
-  // each attempt would take 120 ms, the call bound is 200: unbounded sequencing is 360 ms of
-  // attempts (600 by call bounds alone); the 280 ms job deadline caps the third attempt.
-  box.reset({ timeouts: { callMs: 200, jobMs: 280 },
-    plan: [{ delay: 120, status: 500 }, { delay: 120, status: 500 }, { delay: 120, status: 500 }] });
+  // each attempt would take 360 ms, the call bound is 600: unbounded sequencing is 1080 ms of
+  // attempts (1800 by call bounds alone); the 840 ms job deadline caps the third attempt.
+  // (v56: same ratios at 3x, so timer jitter on a loaded VM cannot eat the third attempt.)
+  box.reset({ timeouts: { callMs: 600, jobMs: 840 },
+    plan: [{ delay: 360, status: 500 }, { delay: 360, status: 500 }, { delay: 360, status: 500 }] });
   let t = Date.now();
   let e = await errOf(box.audio(0, 0, 0));
   const took = Date.now() - t;
-  ok(box.state().fetchCount === 3 && took < 340 && /Voice timed out/.test(e.message) && box.state().inflight === 0,
+  ok(box.state().fetchCount === 3 && took < 1020 && /Voice timed out/.test(e.message) && box.state().inflight === 0,
     `3 slow fallback attempts settle inside the one job deadline (${took} ms synthetic, not 3 call bounds)`);
 
   box.reset({ batches: 3, plan: [{ hang: true }, { hang: true }, { hang: true }] });

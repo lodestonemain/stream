@@ -119,15 +119,15 @@ console.log("v50 ear fixes — synthetic\n");
     "deck starts on a gate, no precomposed scaffold beat 0 (v51: every state)");
   ok(!/compileScaffoldForBand/.test(ensure),
     "v51: AI missing/off composes no next beat either (supersedes Standard-with-Live-off)");
-  ok(/if \(hasLiveAiConfigured\(\)\) return null;/.test(ensure)
-    && /hasLiveAiConfigured\(\)\) \{[\s\S]*?liveSkipScheduleOrStop\("next", chIdx\)/.test(adv),
+  ok(/if \(hasLiveAiConfigured\(\)\) return \{ aiReason: failureReason \};/.test(ensure)
+    && /hasLiveAiConfigured\(\)\) \{[\s\S]*?liveSkipScheduleOrStop\("next", chIdx, nextReason\)/.test(adv),
     "next-beat Live failure: none, then bounded slot retry in any base");
-  ok(/else liveSkipScheduleOrStop\("b0", 0\);/.test(gen)
+  ok(/else liveSkipScheduleOrStop\("b0", 0, aiReasonOf\(err\)\);/.test(gen)
     && /!hasLiveAiConfigured\(\) && !requiresLiveAiForCurrentMode/.test(gen),
     "beat-0 Live failure retries/stops; scaffold branch unreachable (Live always required, v51)");
   ok(/cls: "origin"/.test(guard) && !/compileScaffoldForBand|bestFallback/.test(guard),
     "air guard: non-Live origin faults, no Standard fallback installed");
-  ok(/liveSkipEvictBlockedSlot\(chIdx\)\) liveSkipStop/.test(pc)
+  ok(/liveSkipEvictBlockedSlot\(chIdx, reason\)\) liveSkipStop/.test(pc)
     && /\(!hasLiveAiConfigured\(\) \|\| nextCh\?\.isAi\) \? blobCache\.get\(ckNext\) : null/.test(inline),
     "failed upgrade evicts/stops; cached audio cannot bypass origin");
   ok(/for \(let attempt = 0; fault && attempt < 2; attempt\+\+\)/.test(call)

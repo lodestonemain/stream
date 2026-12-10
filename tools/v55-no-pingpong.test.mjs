@@ -144,6 +144,8 @@ ok(box.liveAirFaults(BAD_BEAT, { baseTag: "en", targetLang: "es-AR", chunks: [{ 
     liveAirCheckBeat: (ch) => ({ ...box.liveAirFaults(ch.spans, { baseTag: "en", targetLang: "es-AR", chunks: [{ p: "sin preocupaciones", lang: "es-AR" }] }), levelRef: ch.tracks[0].levels[0] }),
     callLiveChapterLlm: async () => { calls++; return candidate(); },
   });
+  box.LIVE_SKIP_RETRY_TEXT = "Couldn't continue yet — tap Retry";
+  vm.runInContext(["aiReasonSafe", "aiReasonFromStatus", "aiReasonOf", "aiReasonText", "aiReasonStopsRetry", "aiReasonFromFaults"].map(fn).join("\n"), box);
   vm.runInContext(fn("guardLiveAiBeatBeforeSpeak"), box);
   const beat = (id, spans) => ({ id, isAi: true, num: 1, beatNum: 0, spans, tracks: [{ levels: [spans] }] });
   const bad = beat("bad-ai-b0-x", BAD_BEAT);
@@ -189,7 +191,7 @@ ok(/\$\{playing \? "" : "Press Play to start listening\."\}/.test(inline),
 
 const APP = Number((inline.match(/const APP_VERSION = (\d+);/) || [])[1]);
 const vj = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
-ok(APP === 55 && vj.v === 55 && (html.match(/\?v=55/g) || []).length >= 11 && !/\?v=54/.test(html),
-  "v55 = APP_VERSION = version.json = cache busters");
+ok(APP >= 55 && vj.v === APP && (html.match(new RegExp(`\\?v=${APP}`, "g")) || []).length >= 11 && !/\?v=54/.test(html),
+  "APP_VERSION = version.json = cache busters (v55 or later)");
 
 console.log(`\n${n}/${n} synthetic v55 tests passed`);
