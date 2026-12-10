@@ -29,7 +29,7 @@
 7. **True 0-to-Fluent Target-Language Immersion Scaling & Strict Comprehensible Input:**
    - **Band 0 across ALL 18 languages:** strictly 0 unexplained foreign words.
    - **Band 1 across ALL 18 languages:** every target utterance is strictly explained OR the introduced phrase's own verified authentic `.line` sentence in context.
-   - Strictly increasing target ratio: **Band 0 (10–34%) → Band 1 (20–48%) → Band 2 (42–66%) → Band 3+ (70–95%)**, with `< 15%` cross-beat English boilerplate across 6 beats.
+   - **No percent steps (v49, Ryan Dec 9 10:27 PM, supersedes the old band ratio envelopes):** the learner record governs the mix. Known words and phrases stay in the target language; English bridges the unknown or gives a brief in-flow gloss. No target-language floor, target, curve, band percentage or share-based rejection/regeneration exists on the Live AI writer, draft validator, air guard or Standard fallback; the measured share is a passive diagnostic only. `< 15%` cross-beat English boilerplate across 6 beats still holds.
 
 ## 2. Live AI Companion, Vocab Firewall & Dual-LLM Cloud Worker
 8. **Canonical Accent-Stripped Vocab Firewall & Accurate Live Counts:**
@@ -106,7 +106,7 @@
 | 18 | Zero committed API keys, Bearer tokens, or private secrets in repo |
 | 19 | Beat 0 opens in target language with rotating idiomatic openers |
 | 20 | Anti-ping-pong validator catches 3-word, comma-chained & flashcard echoes while passing all 4 bands |
-| 21 | Real 0→1→2→3+ target-language immersion curve & < 15% English boilerplate across 6 beats |
+| 21 | No percent steps: learner record governs the language mix, share is passive & < 15% English boilerplate across 6 beats |
 | 22 | Zero deleted buildSsml() calls & zero Google -Standard-A/B voices |
 | 23 | Pause/Resume preserves currentTime, hashSpans prevents stale blobCache & lastPlayError persists |
 | 24 | Real Simpler button replays same words/theme simpler without permanently overwriting startByLang |
