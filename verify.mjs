@@ -2076,7 +2076,7 @@ check("41d. v49-alive real-prose fixes: no pingpong on run-on 1P thoughts or spa
   // (1) pingpong: long first-person turns that open "Yeah, / Right now / Just" and say "is" later are not flashcards
   const ALIVE_PP = [
     [es("Uf, qué cola."), en("Yeah, I should have left earlier, because the line out the door is already past the pharmacy and my train is in ten minutes."), es("Bueno, espero."), en("Right now the man in front of me is paying in coins one by one, and my stomach is starting to complain."), es("Dale."), en("Just breathe, the coffee is worth it, it always is when the place is this full."), es("Ya casi.")],
-    [zh("说实话，有点饿。"), en("Just wondering if now is a good moment to grab noodles before the stall closes, since the queue is short."), zh("路上小心。"), en("Yeah, my phone is almost dead and the charger is back at the office, great."), zh("好吧。"), en("Right, the bus is coming, I can see it at the light."), zh("走吧。")],
+    [zh("说实话，有点饿。"), en("Just wondering if now is a good moment to grab noodles before the stall closes, since the queue is short."), zh("路上小心。"), en("Yeah, my phone is almost dead and the charger is back at the office, great."), zh("好吧。"), en("Right, the bus is coming, it is already at the light."), zh("走吧。")],
   ];
   const C1_LIKE = [es("Uf, el tren viene re lleno hoy."), en("Okay, I squeeze in by the door."), es("Miro por la ventanilla y me río."), es("Dale, me tomo un mate que está calentito."), es("En la vereda hay un perro durmiendo."), es("El kiosco de la esquina ya abrió."), en("A woman with a bag of lemons squeezes past me."), es("Qué lindo está el cielo ahora."), es("Bueno, sigo mirando afuera."), es("Ya está, ahora bajo.")];
   const DRILL_PP = [
