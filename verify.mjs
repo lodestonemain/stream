@@ -2815,7 +2815,7 @@ check("41p. v50 ear fixes: no stored prose in Live (gate, skip, guard origin, ca
   const en = (t) => ["en", t], es = (t, i) => (i ? ["es-AR", t, { inline: true }] : ["es-AR", t]);
   const alt = [en("I walk past the corner and check the time again."), es("El colectivo viene lleno y no para acá."), en("I decide to keep walking toward the next stop."), es("La vereda está mojada y camino con cuidado."), en("I think about the coffee I wanted this morning."), es("Ya casi llego y busco las llaves.")];
   assert(vBox.hasSustainedSentenceAlternation(alt, "en"), "six alternating full sentences must trip the alternation fault");
-  assert(!vBox.hasSustainedSentenceAlternation(alt.slice(0, 5), "en"), "five spans must not trip it");
+  assert(vBox.hasSustainedSentenceAlternation(alt.slice(0, 5), "en"), "v55: five finished sentences taking turns must trip it (the six-span bar aired Ryan\u2019s v54 triad)");
   const alive = [en("I am walking past the corner,"), es("la vereda mojada", true), en("and I keep thinking about coffee."), es("Dale."), en("I check the time and hurry a little."), es("Ya casi llego a la esquina."), es("Busco las llaves en el bolsillo."), en("There they are, finally, in the other pocket.")];
   assert(!vBox.hasSustainedSentenceAlternation(alive, "en"), "phrase-level switching must not trip the alternation fault");
   assert(/fault === "alternation"/.test(call) && /hasSustainedSentenceAlternation\(spans, bt\)\) return "alternation"/.test(inline), "the alternation fault must reach the correction loop");
@@ -2862,8 +2862,21 @@ const V54 = await (async () => {
   try { await import("./tools/v54-tts-timeout.test.mjs"); return null; }
   catch (err) { return String(err && err.stack || err); }
 })();
-check("41t. v54 TTS timeout: no indefinite Synthesizing (45 s call inside one 60 s beat job incl. fallbacks, 15 s vocab; Worker/Azure/OpenAI, body hang included), clean Retry with no raw HTTP or stored prose, cache/dedupe/prefetch/Pause intact, label v54", () => {
+check("41t. v54 TTS timeout: no indefinite Synthesizing (45 s call inside one 60 s beat job incl. fallbacks, 15 s vocab; Worker/Azure/OpenAI, body hang included), clean Retry with no raw HTTP or stored prose, cache/dedupe/prefetch/Pause intact, version label parity", () => {
   assert(!V54, `v54 synthetic suite failed: ${V54}`);
+});
+
+// ── 41u. v55 no ping-pong (Ryan's real v54 verdict, Dec 10 2026: "just alternating sentences"):
+// the packet/span contract no longer sorts thoughts by language, finished sentences are rebuilt
+// across spans (inline flag ignored) and a triad either way round faults on the draft AND at the
+// speak step, legitimate mixed/advanced/beginner/dialogue/zh/sv/non-English-base beats air, and a
+// failed correction blocks instead of airing the bad draft. Synthetic only, fixture shape only.
+const V55 = await (async () => {
+  try { await import("./tools/v55-no-pingpong.test.mjs"); return null; }
+  catch (err) { return String(err && err.stack || err); }
+})();
+check("41u. v55 no ping-pong: intra-sentence packet + span contract, sentence-shape triad fault on draft and air (inline/short-reset/multi-sentence included), mixed/advanced/beginner/dialogue/zh/sv/non-English-base air, failed correction blocks, no percent, label v55", () => {
+  assert(!V55, `v55 synthetic suite failed: ${V55}`);
 });
 
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────

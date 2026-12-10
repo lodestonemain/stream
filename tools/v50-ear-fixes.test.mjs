@@ -79,7 +79,7 @@ console.log("v50 ear fixes — synthetic\n");
     en("I think about the coffee I wanted this morning."), es("Ya casi llego y busco las llaves."),
   ];
   ok(box.hasSustainedSentenceAlternation(alt, "en"), "6 alternating full sentences trip the fault");
-  ok(!box.hasSustainedSentenceAlternation(alt.slice(0, 5), "en"), "5 do not");
+  ok(box.hasSustainedSentenceAlternation(alt.slice(0, 5), "en"), "5 do too (v55: Ryan\u2019s v54 triad aired under the six-span bar)");
   ok(box.hasSustainedSentenceAlternation([
     en("Good start,"), es("dale, vamos", true), en("I am out the door."), ...alt,
   ], "en"), "alternation that starts mid-beat still trips it (Ryan's v49 shape)");
@@ -137,7 +137,7 @@ console.log("v50 ear fixes — synthetic\n");
   for (const phrase of ["complete, grammatical first-person thought",
     "never drop in a bare noun, a fragment or a scene label",
     "ordinary connectives, verbs and everyday phrases",
-    "Do not alternate a full", "only when its words and grammar are within",
+    "Do not alternate a full", "never sort your thoughts by language",
     "A turn is one language span, not a sentence", "This holds from the first thought to the last"]) {
     ok(call.includes(phrase), `brief: "${phrase.slice(0, 52)}…"`);
   }

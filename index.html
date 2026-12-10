@@ -1178,15 +1178,15 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=54"></script>
-  <script src="themes-db.js?v=54"></script>
-  <script src="phrase-moments.js?v=54"></script>
-  <script src="narrator-world.js?v=54"></script>
-  <script src="meander-scenes.js?v=54"></script>
-  <script src="skeleton-key.js?v=54"></script>
-  <script src="scaffold-engine.js?v=54"></script>
-  <script src="curriculum.js?v=54"></script>
-  <script src="speak-feed-es-ar.js?v=54"></script>
+  <script src="lexicon-db.js?v=55"></script>
+  <script src="themes-db.js?v=55"></script>
+  <script src="phrase-moments.js?v=55"></script>
+  <script src="narrator-world.js?v=55"></script>
+  <script src="meander-scenes.js?v=55"></script>
+  <script src="skeleton-key.js?v=55"></script>
+  <script src="scaffold-engine.js?v=55"></script>
+  <script src="curriculum.js?v=55"></script>
+  <script src="speak-feed-es-ar.js?v=55"></script>
   <script type="module">
     // app-anchor-port: story-anchor-a1.2 engine (ES module) for the Live AI
     // beat path. Exposed as window.LS_STORY_ANCHOR_APP; `ready` resolves once
@@ -1198,16 +1198,16 @@
     // changed bytes, so every edge into it (app, narrator, a1) and into story-anchor-a1.js (app, narrator)
     // carries the same ?v= too: each module keeps one URL, so one instance. Only voice16 -> closed-class-glue.js
     // stays bare, allowlisted while the glue stays byte-pinned. verify Check #41(a)/(g) pins this.
-    import * as anchorApp from "./story-anchor-app.js?v=54";
+    import * as anchorApp from "./story-anchor-app.js?v=55";
     window.LS_STORY_ANCHOR_APP = Object.assign({}, anchorApp, {
-      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=54", document.baseURI).href).catch(() => null),
+      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=55", document.baseURI).href).catch(() => null),
     });
   </script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 54;
+      const APP_VERSION = 55;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -2607,26 +2607,54 @@
         return LIVE_ESSAY_OPEN_RX.test(liveOpeningSentence(spans));
       }
       // v50 (Ryan v49: "after a few good back-and-forths it went full English / full Spanish sentence
-      // alternation"): a sustained run of complete sentences that simply take turns by language is not one
-      // mind code-switching. Structural only, no share or mix number: at least six consecutive non-inline
-      // spans, each a finished sentence of real length, alternating base / non-base every span. A short
-      // reaction, an inline phrase, a clause that runs on across the switch, or two spans in one language
-      // all break the run, so ordinary phrase-level switching never trips it.
+      // alternation"); v55 (Ryan v54, Dec 10 2026: "just alternating sentences"): the v50 bar counted
+      // SPANS and needed six consecutive non-inline ones, so a finished-sentence triad, five in a row,
+      // target sentences the writer tagged inline, or a short reaction resetting the run all aired.
+      // Now sentences are rebuilt across spans (the inline flag is the writer's claim, never structure;
+      // a span may hold several sentences and a sentence several spans) and classified by shape only:
+      // mixed when both sides carry at least two spoken word units inside the one sentence, otherwise
+      // base or non-base. Short reactions (under five units), a standalone quoted line and the
+      // unfinished tail are skipped, never a reset. It faults when finished sentences take turns by
+      // language (a base/non-base/base triad either way round, or three such flips) and those flips
+      // outnumber same-language adjacencies by at least two, or when the taking-turns is sustained
+      // even with a short side — so a beat that lives in one language with occasional bridge
+      // sentences, and ordinary phrase-level switching, still air. Counts of sentence shapes
+      // only: no share, mix number, floor or curve.
       function hasSustainedSentenceAlternation(spans, baseTag = "en") {
         if (!Array.isArray(spans)) return false;
-        let run = 0;
-        let prevBase = null;
+        const seq = [], seqShort = [];
+        let cur = { base: 0, non: 0, text: "" };
+        const flush = () => {
+          const total = cur.base + cur.non;
+          if (total >= 3 && !/^[\u201c"\u00ab]/.test(cur.text.trim())) {
+            const shape = cur.base >= 2 && cur.non >= 2 ? "M" : cur.base > cur.non ? "B" : "T";
+            seqShort.push(shape);
+            if (total >= 5) seq.push(shape);
+          }
+          cur = { base: 0, non: 0, text: "" };
+        };
         for (const sp of spans) {
-          const txt = String(sp?.[1] || "").trim();
-          const full = Boolean(txt) && !(sp?.[2] && sp[2].inline)
-            && /[.?!。？！।؟…]["'”’»)\]]*$/.test(txt) && spokenWordUnits(txt) >= 4;
-          if (!full) { run = 0; prevBase = null; continue; }
+          if (!Array.isArray(sp) || sp.length < 2) continue;
           const isBase = lgIsBaseLoc(sp[0], baseTag);
-          run = prevBase === null || isBase !== prevBase ? run + 1 : 1;
-          prevBase = isBase;
-          if (run >= 6) return true;
+          const parts = String(sp[1] || "").match(/[^.?!。？！।؟…]+(?:[.?!。？！।？…]+["'”’»)\]]*)?/g) || [];
+          for (const part of parts) {
+            const units = spokenWordUnits(part);
+            if (isBase) cur.base += units; else cur.non += units;
+            cur.text += ` ${part}`;
+            if (/[.?!。？！।؟…]["'”’»)\]]*$/.test(part.trim())) flush();
+          }
         }
-        return false;
+        const count = (list) => {
+          let flips = 0, same = 0, triad = false;
+          for (let i = 0; i + 1 < list.length; i++) {
+            if (list[i] === "M" || list[i + 1] === "M") continue;
+            if (list[i] === list[i + 1]) same++; else flips++;
+            if (i + 2 < list.length && list[i + 2] !== "M" && list[i] !== list[i + 1] && list[i + 1] !== list[i + 2]) triad = true;
+          }
+          return { flips, same, triad };
+        };
+        const a = count(seq), b = count(seqShort);
+        return (a.flips >= a.same + 2 && (a.triad || a.flips >= 3)) || (b.flips >= 5 && b.flips >= b.same + 2);
       }
       function isValidAiPartSpans(spans, otherParts = [], opts = {}) {
         if (!Array.isArray(spans) || spans.length < 6) return false;
@@ -3010,6 +3038,9 @@
         }
         const sy = liveAirSyllabusHit(spans, bt);
         if (sy) faults.push({ cls: "syllabus", detail: sy });
+        // v55: finished sentences taking turns by language fault AS IT AIRS too, not only on the
+        // draft (prefetched, upgraded and restored Live beats included); same bar, no mix number.
+        if (ctx.alive !== false && hasSustainedSentenceAlternation(spans, bt)) faults.push({ cls: "alternation", detail: "sentence-alternation" });
         const share = measureTargetShare(spans, bt).share;
         const leads = (Array.isArray(ctx.chunks) ? ctx.chunks : []).filter((c) => c && c.p && (!c.lang || c.lang === tl));
         const eng = typeof window !== "undefined" ? window.LS_SCAFFOLD_ENGINE : null;
@@ -5831,7 +5862,7 @@
               seen.add(nk);
               familiar.push(r.m ? `"${String(r.p).trim()}" (${String(r.m).trim()})` : `"${String(r.p).trim()}"`);
             });
-          // a wide record (qualitative, from the record's own size): whole familiar thoughts come out in the target
+          // a wide record (qualitative, from the record's own size): familiar clauses and long stretches come out in the target (v55: inside sentences)
           return { known, familiar, wide: candidates.length >= LIVE_KNOWN_WIDE };
         })();
         const knownToOpenWith = liveRecord.known;
@@ -5849,12 +5880,12 @@
         const liveWant = liveScene.want;
         const sysPrompt = [
           `You are thinking out loud: one continuous first-person stream of consciousness, spoken for the ear. You are a person already in the middle of your own moment, not a teacher, host, narrator or storyteller. Present tense: what you notice, what you want, what you do next. Curiosity carries you from one moment to the next, and you remember what you already saw. Small repetitions, fillers and self-corrections are fine when they sound like real thinking. The listener is along with you and you can talk to them lightly as company, but you never instruct, quiz or test them. Stay physically inside one coherent place: where you are, what is in front of you and what your hands are doing must agree, and movement follows from the last thing you did. Never announce the day or the time, never open with a greeting or a stock phrase, and never speak a label or a fragment as if it were a thought.`,
-          `You think in a natural mix of ${baseLabel} and ${langLabel}. Every thought is a complete, grammatical first-person thought: switch languages at phrase or clause boundaries inside it, keeping its syntax whole, and never drop in a bare noun, a fragment or a scene label. Default to ${langLabel} for everything the listener's record supports: the words and phrases they know or have met, and the ordinary connectives, verbs and everyday phrases that carry them. ${baseLabel} carries what they don't know yet, as a bridge or a brief in-flow echo of something newer, and then the thought keeps moving. Do not alternate a full ${baseLabel} sentence with a full ${langLabel} sentence. A whole sentence comes out in ${langLabel} only when its words and grammar are within what they know or have met plus the new phrases for this moment; when part of a thought is beyond that, that part goes in ${baseLabel} and the known parts stay in ${langLabel}, so unknown ${langLabel} words never pile up. This holds from the first thought to the last. You never stop to talk about words, meanings or learning.`,
+          `You think in a natural mix of ${baseLabel} and ${langLabel}. Every thought is a complete, grammatical first-person thought: switch languages at phrase or clause boundaries inside it, keeping its syntax whole, and never drop in a bare noun, a fragment or a scene label. Default to ${langLabel} for everything the listener's record supports: the words and phrases they know or have met, and the ordinary connectives, verbs and everyday phrases that carry them. ${baseLabel} carries what they don't know yet, as a bridge or a brief in-flow echo of something newer, and then the thought keeps moving. Do not alternate a full ${baseLabel} sentence with a full ${langLabel} sentence, and never sort your thoughts by language — one thought in ${langLabel} because it is easy, the next in ${baseLabel} because it is harder. The switch happens inside the sentence: wherever the record gives you something to say in ${langLabel}, that part stays in ${langLabel} in that same sentence, with its connectives and verbs, and only the part beyond what they know or have met plus the new phrases for this moment is bridged in ${baseLabel}, so unknown ${langLabel} words never pile up. A sentence is all in one language only when the record honestly leaves nothing to switch for — everything in it already familiar, or nothing in it yet — and the next sentence picks the mix back up inside itself. This holds from the first thought to the last. You never stop to talk about words, meanings or learning.`,
           forLang === "es-AR" ? `Your Spanish is Buenos Aires Spanish: voseo (vos tenés, mirá, fijate), never tú or vosotros forms.` : "",
           // v49-alive: the listener's own bridge-mix setting, said as a plain lean between the two target languages
           // (no number, nothing measured or gated on it)
-          isThreeLang ? `Some of your thoughts drift into ${bLabel} (${bMix === 2 ? `about as often as ${langLabel}` : bMix === 1 ? `a little less often than ${langLabel}` : `now and then; ${langLabel} leads`}), where these ${bLabel} phrases fit: ${chunk2SpecText}. Never say the same sentence in two languages.` : "",
-          `Reply with JSON only: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what I am doing right now","openThread":"the thought I am in the middle of when this stops"},"threadSummary":"one sentence: what happened","turns":[{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","inline":true},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"..."}]} with 16 to 30 turns (two to three minutes of speech). A turn is one language span, not a sentence: a single sentence often runs through several turns as it switches. Each turn is exactly one language: ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words go only in "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turns, never inside a "${baseTag}" turn; a short ${langLabel} phrase sitting inside a sentence in ${baseLabel} gets "inline": true; keep each whole ${langLabel} phrase in one turn. Plain spoken words only: no stage directions, no "--".`,
+          isThreeLang ? `Your thoughts also drift into ${bLabel} inside their sentences, never as whole sentences taking turns (${bMix === 2 ? `about as often as ${langLabel}` : bMix === 1 ? `a little less often than ${langLabel}` : `now and then; ${langLabel} leads`}), where these ${bLabel} phrases fit: ${chunk2SpecText}. Never say the same sentence in two languages.` : "",
+          `Reply with JSON only: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what I am doing right now","openThread":"the thought I am in the middle of when this stops"},"threadSummary":"one sentence: what happened","turns":[{"lang":"${forLang}","say":"<a sentence starts, unfinished>","inline":true},{"lang":"${baseTag}","say":"<the same sentence bridges what is new>","inline":true},{"lang":"${forLang}","say":"<the same sentence ends.>","inline":true},{"lang":"${baseTag}","say":"<the next sentence starts>","inline":true},{"lang":"${forLang}","say":"<and switches inside itself.>","inline":true}]} with 16 to 30 turns (two to three minutes of speech); the angle brackets show the shape only, never speak them. A turn is one language span, not a sentence: when both languages are in play a sentence normally runs through two or three turns as it switches, and a turn that ends a sentence usually began inside it. Each turn is exactly one language: ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words go only in "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turns, never inside a "${baseTag}" turn; every turn that is not a whole sentence by itself gets "inline": true, whichever language it is in; keep each whole ${langLabel} phrase in one turn. Plain spoken words only: no stage directions, no "--".`,
         ].filter(Boolean).join("\n\n");
 
         const liveContinue = String(lastThought || "").slice(0, 220); // v50: only a thought heard this session, never a persisted thread
@@ -5871,8 +5902,8 @@
           knownToOpenWith.length
             ? `${langLabel} the listener already knows; whenever one fits, say it in ${langLabel}, with the ordinary words around it in ${langLabel} too: ${knownToOpenWith.join(", ")}.`
             : `The listener knows almost no ${langLabel} yet, so ${langLabel} comes in as short phrases for the things right in front of you, carried by the ${baseLabel} around them.`,
-          liveRecord.wide ? `The listener already knows a wide stretch of everyday ${langLabel}, so let whole familiar thoughts, reactions and clauses come out in ${langLabel}, not just single words dropped into ${baseLabel}; ${baseLabel} is only for what is still new to them.` : "",
-          liveRecord.familiar.length ? `${langLabel} they have met but may not have down yet; say it in ${langLabel}, with a quick ${baseLabel} echo if the thought needs it: ${liveRecord.familiar.join(", ")}.` : "",
+          liveRecord.wide ? `The listener already knows a wide stretch of everyday ${langLabel}, so let familiar clauses, reactions and long stretches of a thought come out in ${langLabel}, not just single words dropped into ${baseLabel}; when something still new needs ${baseLabel}, bridge just that part inside the same sentence and keep going in ${langLabel}.` : "",
+          liveRecord.familiar.length ? `${langLabel} they have met but may not have down yet; say it in ${langLabel}, with a brief ${baseLabel} echo inside the same sentence if the thought needs it, then keep moving: ${liveRecord.familiar.join(", ")}.` : "",
           chunkSpecText ? `New ${langLabel} for this moment; let each come up where it fits, said out loud in ${langLabel}: ${chunkSpecText}.` : "",
           `Stop mid-thought, still in the moment.`,
         ].filter(Boolean).join("\n");
@@ -5969,7 +6000,7 @@
           if (fault === "essay") return `CORRECTION: your last draft opened like written prose. Rewrite it so the first words are a live thought in the moment.`;
           if (fault === "pov") return `CORRECTION: your last draft told someone else's moment or walked the listener through theirs. Rewrite it as your own thoughts, in the first person, in the moment you are in.`;
           if (fault === "syllabus") return `CORRECTION: your last draft talked about words, lessons or levels. Rewrite it so the ${langLabel} simply lives inside your thoughts and nothing is explained or taught.`;
-          if (fault === "alternation") return `CORRECTION: your last draft fell into alternating full ${baseLabel} and full ${langLabel} sentences. Rewrite it as one mind switching at phrase and clause boundaries inside complete thoughts: known and met ${langLabel} (with the ordinary words around it) stays in ${langLabel}, anything beyond the listener's record is bridged in ${baseLabel}, and no whole sentence is in ${langLabel} unless its words and grammar are within what they know or have met plus the new phrases.`;
+          if (fault === "alternation") return `CORRECTION: your last draft fell into alternating full ${baseLabel} and full ${langLabel} sentences. Rewrite the same moment as one mind whose sentences switch at phrase and clause boundaries inside themselves: never sort a thought into one language because it is easy or hard, known and met ${langLabel} (with the ordinary words around it) stays in ${langLabel} in the sentence it belongs to, and only the part beyond the listener's record is bridged in ${baseLabel} before the sentence moves on.`;
           if (fault === "pingpong") return `CORRECTION: your last draft was ping-pong translation (the same sentence in both languages). Rewrite it as one stream of thought that switches at phrase boundaries and never repeats a whole sentence across languages, 16 to 30 turns.`;
           return `CORRECTION: your last draft was too short or repeated earlier thoughts. Rewrite it as 16 to 30 turns of fresh thinking in the same moment, stopping mid-thought.`;
         };
@@ -6957,7 +6988,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v54|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v55|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.
@@ -7856,7 +7887,7 @@
             <article class="ch-card active-card" data-ch-index="${chIdx}">
               <div class="stage">
                 ${statusHtml}
-                <div class="spoken" data-slot="spoken">Press Play to start listening.</div>
+                <div class="spoken" data-slot="spoken">${playing ? "" : "Press Play to start listening."}</div>
                 ${barHtml}
               </div>
               <div id="whats-new-line" class="sr-only" aria-live="polite"></div>

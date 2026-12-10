@@ -273,8 +273,8 @@ const errOf = async (p) => p.then(() => null, (e) => e);
     `prod bounds: TTS call ${t.callMs}, one beat job ${t.jobMs} (worst case, fallbacks included), vocab ${t.vocabMs}; v53 Connecting bounds unchanged`);
   box.reset();
   const vj = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
-  ok(APP === 54 && box.state().ver === "v54" && vj.v === 54,
-    "main-screen label rendered as v54 = APP_VERSION = version.json");
+  ok(box.state().ver === `v${APP}` && vj.v === APP,
+    `main-screen label rendered as v${APP} = APP_VERSION = version.json`);
   const refs = ["index.html", "story-anchor-a1.js", "story-anchor-app.js", "story-anchor-narrator.js"]
     .flatMap((f) => [...fs.readFileSync(path.join(root, f), "utf8").matchAll(/\?v=(\d+)/g)].map((m) => Number(m[1])));
   ok(refs.length >= 17 && refs.every((v) => v === APP), `all ${refs.length} cache refs are ?v=${APP}`);
