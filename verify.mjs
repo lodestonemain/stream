@@ -2537,13 +2537,16 @@ check("41m. v49-alive F2: CJK-base beats are not short by raw length; non-Englis
   if (raw(longJa) >= 480 || !box.__valid(longJa, [], { baseTag: "ja-JP" })) bad.push(`normal ja-base beat (${raw(longJa)} raw chars) not valid`);
   if (box.__valid(shortZh, [], { baseTag: "zh-CN" })) bad.push("short zh-base beat valid");
   // point of view: [baseTag, targetLang, spans]
+  // F2b: air #0 / #1 (G5 / NEB4), #3 / #4 (G3 pro-drop / subject-drop) and #5 (G4 / C3 zh openers) are minds the
+  // pre-F2 guard blocked (four target-language lines with two casual she / he; one impersonal English "They…" beside
+  // four English lines; three 老实说-style openers), so each one fails if its fix is reverted. #6 is the G6 air control.
   const AIR = [
-    ["zh-CN", "sv-SE", [zh("我在车站等朋友，顺便看看旁边的小书店。"), sv("Hon säljer tidningar vid dörren."), zh("我想找一本轻松一点的小说路上看。"), sv("Han bär in en låda med böcker."), zh("我觉得今天的风有点大。"), sv("Det luktar kaffe härinne.")]],
-    ["es-AR", "zh-CN", [es("Estoy buscando un regalo para mi hermana en la feria del domingo."), zh("她在摊位后面包东西。"), es("Quiero algo chiquito que entre en la mochila."), zh("他在旁边吆喝着卖糖葫芦。"), es("Creo que me llevo los aros de plata.")]],
+    ["zh-CN", "sv-SE", [zh("我在车站等朋友，顺便看看旁边的小书店。"), sv("Hon säljer tidningar vid dörren."), zh("我想找一本轻松一点的小说路上看。"), sv("Han bär in en låda med böcker."), zh("我觉得今天的风有点大。"), sv("Det luktar kaffe härinne."), sv("Bussen är sen igen.")]],
+    ["es-AR", "zh-CN", [es("Estoy buscando un regalo para mi hermana en la feria del domingo."), zh("她在摊位后面包东西。"), es("Quiero algo chiquito que entre en la mochila."), zh("他在旁边吆喝着卖糖葫芦。"), zh("人越来越多了。"), es("Creo que me llevo los aros de plata."), zh("天气真好。")]],
     ["en", "es-AR", [es("Quiero cortarme el pelo antes del viernes."), en("Lucía is sweeping by the mirror."), es("Estoy sentado esperando mi turno con una revista."), en("Lucía hummed along to the radio."), es("Me encanta este olor a champú."), es("Tengo ganas de algo bien corto."), es("Voy a pedir que no me toque el flequillo.")]],
-    ["en", "es-AR", [es("Abro la ventana del balcón temprano."), en("Quiet street down there."), es("Riego las plantas con la jarra vieja."), en("They finally fixed the streetlight."), es("Preparo un mate y me siento al sol."), en("Lovely start to Sunday.")]],
-    ["en", "sv-SE", [sv("Tar en sväng förbi loppisen innan lunch."), en("Busy little market today."), sv("Undrar om de har några gamla skivor kvar."), en("She is haggling over a lamp."), sv("Hittar en låda med vinyl längst in."), en("Good find already.")]],
-    ["en", "zh-CN", [zh("说实在的，我最喜欢下雨天在家看书。"), zh("老实说，我今天一页都没看。"), zh("换句话说，我又在发呆了。"), en("Rain on the window all afternoon."), zh("我还是先泡杯茶吧。")]],
+    ["en", "es-AR", [es("Cruzo la plaza con las bolsas pesadas."), en("Morning air is crisp on the corner."), es("Encuentro la parada enseguida."), en("They repaved this whole street last month."), es("Dejo las bolsas en el banco un segundo."), en("Nice shade under the trees."), es("Saco la tarjeta y espero tranquilo."), en("Should be here any minute.")]],
+    ["en", "sv-SE", [sv("Tar en omväg förbi parken på vägen hem."), en("Leaves are piling up on the path."), sv("Undrar om kiosken fortfarande är öppen."), en("They painted the benches green."), sv("Hittar en ledig bänk i solen."), en("Quiet evening so far."), en("Getting dark already.")]],
+    ["en", "zh-CN", [zh("老实说，我今天一页都没看。"), zh("换句话说，我又在发呆了。"), zh("话说，我的茶早就凉了。"), en("Rain on the window all afternoon."), zh("我还是先泡杯新茶吧。")]],
     ["zh-CN", "en-US", [zh("我在机场排队安检，前面的人好多。"), us("So many people today."), zh("我把电脑和水杯都拿出来放好。"), us("She is checking boarding passes."), zh("希望不要错过登机。")]],
   ];
   const BLOCK = [
@@ -2553,6 +2556,12 @@ check("41m. v49-alive F2: CJK-base beats are not short by raw length; non-Englis
     ["en", "sv-SE", [sv("Jag har glömt nyckeln igen."), en("Hugo leans on the doorbell twice."), en("Maja opens the door in her socks."), sv("Jag trodde du hade den."), en("Hugo shrugs and steps inside."), sv("Jag sätter på kaffe.")]],
     ["en", "zh-CN", [en("The tea house was almost empty that afternoon."), zh("老板娘笑着说，今天的龙井刚到。"), zh("她说：我要一壶，再来一碟瓜子。"), zh("他问，你们还有包间吗？"), en("The kettle kept whistling.")]],
     ["en", "es-AR", [es("El kiosco de la esquina abría a las siete."), es("Gonzalo entró con el perro y el diario."), es("Él compró cigarrillos y un alfajor."), es("Dijo algo del partido y se fue."), es("Ella cerró la caja y suspiró.")]],
+    // F2b precision locks: third-person stories whose subject-dropped sentences are third person (sv sig, sv "-r"
+    // names, es 3sg preterites, es "-o del" nouns) are not read as a dropped-subject mind
+    ["en", "sv-SE", [sv("Hon klev in från regnet med en blöt kasse."), sv("Vände sig om vid dörren."), sv("Satte sig närmast fönstret."), sv("Han ställde två koppar på bordet."), sv("Lutade sig mot disken och väntade."), en("The cafe was quiet that evening.")]],
+    ["en", "sv-SE", [sv("Det blåste hårt över torget."), sv("Gunnar en bit bort vid bryggan."), sv("Han bar en låda mot bilen."), sv("Walter inte långt efter."), sv("Hon vinkade från bron."), sv("Viktor om hörnet med cykeln.")]],
+    ["en", "es-AR", [es("El andén estaba casi vacío."), es("Hubo un silencio largo antes del tren."), es("Detuvo el paso frente al cartel."), es("Mantuvo la mirada en el reloj."), es("Obtuvo un boleto en la ventanilla."), es("Él la miró desde el banco."), es("Ella guardó el boleto y subió.")]],
+    ["en", "es-AR", [es("Viento del sur toda la tarde."), es("Ruido del tráfico detrás del vidrio."), es("Humo del puerto sobre los techos."), es("Ella cerró la persiana del negocio."), es("Él contó la plata de la caja."), en("Nobody else came in.")]],
   ];
   AIR.forEach(([b, t, s], i) => { const p = box.__pov(s, b, t); if (p) bad.push(`air #${i} (${b}->${t}) got ${p}`); });
   BLOCK.forEach(([b, t, s], i) => { if (!box.__pov(s, b, t)) bad.push(`block #${i} (${b}->${t}) aired`); });
@@ -2562,6 +2571,12 @@ check("41m. v49-alive F2: CJK-base beats are not short by raw length; non-Englis
     .forEach(([p, t], i) => { if (!said(p, t)) bad.push(`en target hit #${i} missed`); });
   [["I do not mind", "I mind the noise."], ["two tickets", "One ticket, please."], ["a window seat", "Can I sit here?"]]
     .forEach(([p, t], i) => { if (said(p, t)) bad.push(`en target miss #${i} counted as said`); });
+  // F2b: the spokenCharUnits CJK class is written in printable-ASCII escapes, so an editor or sanitizer cannot drop
+  // its two unassigned endpoints (U+3040, U+D7AF); the ranges stay hiragana..katakana, CJK Ext-A..Unified, hangul
+  const scu = html.match(/function spokenCharUnits\(txt\) \{\n([\s\S]*?)\n      \}/);
+  const cjkLine = scu ? scu[1].split("\n").find((l) => l.includes("const cjk")) : null;
+  const cps = cjkLine ? [...cjkLine.matchAll(/\\u([0-9a-fA-F]{4})/g)].map((m) => m[1].toLowerCase()).join(" ") : "";
+  if (!cjkLine || !/^[\x20-\x7e]+$/.test(cjkLine) || cps !== "3040 30ff 3400 9fff ac00 d7af") bad.push(`spokenCharUnits CJK line not printable-ASCII escapes (${cjkLine ? "got " + cps : "not found"})`);
   assert(bad.length === 0, bad.join(" | "));
 });
 
