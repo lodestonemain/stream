@@ -2107,8 +2107,60 @@ check("41d. v49-alive real-prose fixes: no pingpong on run-on 1P thoughts or spa
   // (4) silent syllabus: the mind's own errand ("signed up for this lesson", a climbing lesson) airs; host framing blocks
   const errand = run("sv-SE", [en("Focus, I signed up for this lesson two weeks ago and my shoes are already on."), sv("Okej, nu kör jag."), en("I chalk up and look at the first hold.")], "nu kör jag");
   assert(errand.ok, `own-errand lesson mention must air (got ${errand.faults.map((f) => f.cls + ":" + f.detail).join(",")})`);
+  // the mind saying something to a clerk is not a drill; telling the listener to say it is
+  const toClerk = run("es-AR", [en("The receipt prints and I don't need it. So I just say it out loud,"), es("No hace falta el ticket, gracias.", true), en("and I slide my card back into my pocket and head out.")], "gracias");
+  assert(toClerk.ok, `first-person "I just say it out loud" must air (got ${toClerk.faults.map((f) => f.cls + ":" + f.detail).join(",")})`);
+  const drill = run("es-AR", [en("Okay, say it out loud with me."), es("Gracias."), en("Good.")], "gracias");
+  assert(!drill.ok && drill.faults.some((f) => f.cls === "quiz"), "listener-directed 'say it out loud with me' must still block on quiz");
   const host = run("sv-SE", [en("Hi. For this lesson, we stay in the kitchen."), sv("Nu kör vi."), en("I open the fridge.")], "nu kör vi");
   assert(!host.ok && host.faults.some((f) => f.cls === "syllabus"), "a host-style 'For this lesson' opener must still block on syllabus");
+});
+
+// ── 41e. v49-alive learner record steers the writer (G2 7% plateau, G1 needsReview): the whole known record is
+// gathered, scene-fitting phrases first, enough of it shown; known+needsReview is MET; a wide record gets a plain
+// qualitative line. List sizes and wording only: no share, ratio, floor or gate (Check 21 still pins that).
+check("41e. v49-alive learner record: scene-first known list sized for rich records, known+needsReview is MET (index + skeleton-key), qualitative wide-record line, no numbers", () => {
+  const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
+  const mx = inline.match(/const LIVE_KNOWN_MAX = (\d+);/);
+  assert(mx && Number(mx[1]) >= 48, "LIVE_KNOWN_MAX must show a rich record (>= 48), not 24 pack-0/1 phrases");
+  const rec = inline.match(/const liveRecord = \(\(\) => \{[\s\S]*?\n        \}\)\(\);/);
+  assert(rec, "liveRecord block not found");
+  assert(/reviewKeys\.has\(nk\)/.test(rec[0]) && /r\.state === "known" && r\.needsReview/.test(rec[0]), "known+needsReview must be excluded from KNOWN and listed as MET");
+  assert(/sceneTermHit\(p, sceneTerms\)/.test(rec[0]) && /scenePack\.has\(/.test(rec[0]) && /\.slice\(0, LIVE_KNOWN_MAX\)/.test(rec[0]), "known phrases must be ordered scene-first and capped only after the whole record is gathered");
+  assert(!/known\.length >= LIVE_KNOWN_MAX/.test(rec[0]), "the record must not be truncated in arrival order before scene ordering");
+  const wide = inline.match(/liveRecord\.wide \? `([^`]*)`/);
+  assert(wide && /wide stretch of everyday/.test(wide[1]) && !/\d|%|percent|ratio|share/i.test(wide[1]), "the wide-record line must be qualitative (no digits, percent, ratio or share)");
+  const sk = read("skeleton-key.js").match(/const knownAll = \[\];[\s\S]*?knownAll\.sort/);
+  assert(sk && /rec\.state !== "known" \|\| rec\.needsReview\) continue;/.test(sk[0]), "skeleton-key knownSample must skip known+needsReview (G1)");
+  // dynamic: skeleton-key's own prompt slice never offers a needsReview phrase as known
+  const SK = sandbox.LS_SKELETON_KEY;
+  assert(SK && typeof SK.createEmptyUserFile === "function" && typeof SK.ensureLangProfile === "function" && typeof SK.buildAiPromptSlice === "function", "skeleton-key API missing");
+  {
+    const uf = SK.createEmptyUserFile();
+    const prof = SK.ensureLangProfile(uf, "es-AR");
+    for (const [p, nr] of [["el mate", false], ["la vereda", true], ["el colectivo", false], ["la esquina", true]]) prof.vocab[p] = { p, m: p, state: "known", needsReview: nr, confidence: 0.9, exposures: 6 };
+    const slice = SK.buildAiPromptSlice(uf, "es-AR", {});
+    const ks = (slice && slice.knownSample) || [];
+    assert(!ks.includes("la vereda") && !ks.includes("la esquina"), `knownSample offered a needsReview phrase as known: ${JSON.stringify(ks)}`);
+  }
+});
+
+// ── 41f. v49-alive Live fallback rule: what airs when a Live AI beat fails is either an engine beat that passes the
+// SAME first-person bars, or nothing. No word-then-gloss recital, no English templates voiced in a non-English base.
+check("41f. v49-alive Live fallback: no word recital, non-English base skips, Live-session Standard beats pass the first-person bars at the speak step, thread picked up only from Live AI beats", () => {
+  const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
+  for (const [rx, what] of [
+    [/<t>\$\{c\.p\}\.<\/t> \$\{c\.m\}, yeah\./, "word-then-gloss recital line"],
+    [/And <t>\$\{c\.p\},<\/t> \$\{c\.m\}\./, "word-then-gloss recital line"],
+    [/What I want right now is \$\{liveWant\}/, "English template thought in the non-English-base fallback"],
+    [/const fbThoughts = \[/, "stored fallback thought template"],
+  ]) assert(!rx.test(inline), `Live fallback residue present: ${what}`);
+  const call = inline.match(/async function callLiveChapterLlm\([\s\S]*?\n      \}\n/);
+  assert(call && /else \{[\s\S]{0,900}?rollbackAnchorOpening\(forLang, anchorOpen\);[\s\S]{0,80}?new Error\("live-ai-skip"\)/.test(call[0]), "a non-English-base Live beat that fails must be skipped (live-ai-skip), not recited");
+  assert(/function isLiveSessionStandardBeat\(ch\) \{[\s\S]*?Boolean\(aiModeEnabled\) && hasLiveAiConfigured\(\);/.test(inline), "Live-session Standard beats must be recognised (AI mode + configured writer only)");
+  assert(/if \(!liveAirGuarded\(chNow\)\) break;/.test(inline) && /if \(!liveAirGuarded\(ch\)\) return \{ cleared: true, beat: ch \};/.test(inline), "the speak-step guard must also run for Live-session Standard beats");
+  assert(/const v0 = liveAirCheckBeat\(ch, \{ liveSession: true \}\);/.test(inline) && /const fv = liveAirCheckBeat\(beat, \{ liveSession: true \}\);/.test(inline) && /alive: alive \|\| Boolean\(opts\.liveSession\)/.test(inline), "Live-session beats and fallbacks must be judged with the first-person (point-of-view) bars");
+  assert((inline.match(/continueThread: !mem\.prevBeat \|\| isLiveAiOriginBeat\(mem\.prevBeat\),/g) || []).length >= 4 && /beatNum > 0 && liveContinue && continueThread/.test(inline), "the writer picks up a thread only from a Live AI beat (gog6 §4.4)");
 });
 
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
@@ -2175,8 +2227,11 @@ check("42. Fallback body: 0 listener-as-actor 2P in companion beat-opening sente
   for (const sc of sandbox.LS_MEANDER_SCENES.SCENES) for (const k of ["beat0Opens", "continueOpens", "resumeOpens"]) (sc[k] || []).forEach((t, i) => { if (hasSecondPerson(t)) op2.push(`${sc.id}/${k}[${i}]`); });
   assert(op2.length === 0, `T1-S4: opener template line(s) with 2P: ${op2.join(", ")}`);
   // T1-S3 static (R1: unconditional, no allow marker): fbThoughts template literals carry 0 P2.
+  // v49-alive: the non-English-base Live fallback composes NO template thoughts any more (the beat is skipped), so
+  // either the block is absent and the skip path is present, or (on an older tree) its literals carry 0 2P.
   const fbt = FA.staticFbThoughtsP2(html, hasSecondPerson);
-  assert(fbt.found && fbt.hits.length === 0, `T1-S3: fbThoughts ${fbt.found ? `${fbt.hits.length} 2P literal(s) at line(s) ${fbt.hits.map((h) => h.line).join(",")}` : "block not found"}`);
+  if (fbt.found) assert(fbt.hits.length === 0, `T1-S3: fbThoughts ${fbt.hits.length} 2P literal(s) at line(s) ${fbt.hits.map((h) => h.line).join(",")}`);
+  else assert(/new Error\("live-ai-skip"\)/.test(html), "T1-S3: fbThoughts block not found and no live-ai-skip path");
 });
 
 // ── 44. v47 T3a-C2 / T3a-A2 static tod lint (spec r3 §6, R7) ────────────────────────────────────

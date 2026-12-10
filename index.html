@@ -2347,7 +2347,7 @@
         return true;
       }
       // Defect 1: lesson mode / quizzing / madlib endings in a Live-AI draft (language-directed forms only).
-      const LIVE_QUIZ_V48_RX = new RegExp(`\\b(how (would|do|could) you say (it|that|this)\\b[^.!?]{0,40}\\?|how (would|do|could|did) you say [^.!?]{0,40}\\bin (${LIVE_LANG_NAMES})\\b|can you (guess|repeat|remember|fill in)\\b|can you say (it|that|this) (back|again|out loud|with me|in (${LIVE_LANG_NAMES}))\\b|what('s| is| was) the (word|phrase|term) for\\b|what('s| is| was) the (${LIVE_LANG_NAMES}) (word|phrase|term|for)\\b|try (saying|to say)\\b|repeat after me|say it (with me|out loud|back to me)|fill in the (blank|gap|missing)|your turn to (say|try|repeat)|now you try|guess which (word|phrase|one)|do you remember (the word|how to say|what [^.!?]{1,30} means)|pop quiz|quick quiz|quiz (time|you)|which word\\b[^.!?]{0,40}\\?|what does [^.!?]{1,40} mean in (${LIVE_LANG_NAMES}))`, "i");
+      const LIVE_QUIZ_V48_RX = new RegExp(`\\b(how (would|do|could) you say (it|that|this)\\b[^.!?]{0,40}\\?|how (would|do|could|did) you say [^.!?]{0,40}\\bin (${LIVE_LANG_NAMES})\\b|can you (guess|repeat|remember|fill in)\\b|can you say (it|that|this) (back|again|out loud|with me|in (${LIVE_LANG_NAMES}))\\b|what('s| is| was) the (word|phrase|term) for\\b|what('s| is| was) the (${LIVE_LANG_NAMES}) (word|phrase|term|for)\\b|try (saying|to say)\\b|repeat after me|(?<!\\b(?:i|i just|i'll|i'll just|let me|let me just)\\s)say it (with me|out loud|back to me)|fill in the (blank|gap|missing)|your turn to (say|try|repeat)|now you try|guess which (word|phrase|one)|do you remember (the word|how to say|what [^.!?]{1,30} means)|pop quiz|quick quiz|quiz (time|you)|which word\\b[^.!?]{0,40}\\?|what does [^.!?]{1,40} mean in (${LIVE_LANG_NAMES}))`, "i");
       function hasLiveAiQuizOrMadlib(spans, baseTag = "en") {
         if (!Array.isArray(spans) || !spans.length) return false;
         for (let i = 0; i < spans.length; i++) {
@@ -2421,7 +2421,7 @@
         /\bwhat do you think\b[^.!?]{0,40}\b(means?|stands? for)\b/i,
         /\bwhat (does|did|might|could) (the word|that word|this word|the phrase|that phrase|["“«'‘])[^.!?]{0,40}\b(mean|stand for)\b/i,
         // drills; "your turn, what looks good?", "you try it while it's warm" and "guess what that means, a sunny spot" are company
-        /\b(guess what (it|that|this) means\?|any guesses\b[^.!?]{0,30}\?|take a guess|have a guess|think you know (what|how)|now you try|you try (it|that|saying)[^.!?]{0,25}\b(slow|slowly|out loud|with me|again|yourself)\b|say it with me|say it out loud|repeat after|try to say|try saying|your turn to (say|try|repeat))/i,
+        /\b(guess what (it|that|this) means\?|any guesses\b[^.!?]{0,30}\?|take a guess|have a guess|think you know (what|how)|now you try|you try (it|that|saying)[^.!?]{0,25}\b(slow|slowly|out loud|with me|again|yourself)\b|say it with me|(?<!\b(?:i|i just|i'll|i'll just|let me|let me just)\s)say it out loud|repeat after|try to say|try saying|your turn to (say|try|repeat))/i,
         // "oh, that's right!" is a self-correction, not an answer key
         /\b(the answer is|answer:|that's correct\b|that’s correct\b)/i,
         /\b(fill in the (blank|gap|missing)|fill the (gap|blank)|in the blank|the missing word)\b/i,
@@ -5023,9 +5023,12 @@
       }
 
       // v49 no percent steps: how much of the learner record the Live AI writer sees (list sizes, not a mix).
-      const LIVE_KNOWN_MAX = 24;
+      // v49-alive (G2): 24 hid most of a rich record; 64 shows it (scene-fitting phrases first). LIVE_KNOWN_WIDE is the
+      // record size at which the writer is told, in words, that whole everyday thoughts are familiar ground.
+      const LIVE_KNOWN_MAX = 64;
+      const LIVE_KNOWN_WIDE = 30;
       const LIVE_FAMILIAR_MAX = 8;
-      async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum, beatNum = 0, lastThought = "", prevSpans = null, excludePhrases = [], recentTopics = [], holdOnFailure = false }) {
+      async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum, beatNum = 0, lastThought = "", prevSpans = null, excludePhrases = [], recentTopics = [], holdOnFailure = false, continueThread = true }) {
         const llmKey = $("llm-key").value.trim();
         const srv = activeBackendUrl();
         const tok = activeSessionToken();
@@ -5323,28 +5326,38 @@
         // v49 no percent steps (Ryan, Dec 9 10:27 PM): the learner record governs the language mix. The writer
         // gets what the listener KNOWS (stays in the target language) and what they have MET (target language,
         // with a brief in-flow gloss if needed); everything else is bridged in English. No share number.
+        // v49-alive (G2 learner-record steering): the whole known record is gathered first, then phrases that fit THIS
+        // scene (its ground terms, then its theme pack) go first, so an indoor errand is not handed beach words; the
+        // list is long enough that a rich record is actually visible. A known phrase flagged needsReview is MET, not
+        // KNOWN. Ordering and list sizes only: no share, no floor, no gate.
         const liveRecord = (() => {
-          const known = [];
+          const candidates = [];
           const familiar = [];
           const seen = new Set();
           for (const c of verifiedChunks) { const nk = normVocabKey(c.p); if (nk) seen.add(nk); } // new words are listed separately
+          let vocab = {};
+          try { vocab = ensureUserLangProfile(userFile, forLang)?.vocab || {}; } catch {}
+          const recs = Object.values(vocab).filter((r) => r && r.p);
+          const reviewKeys = new Set(recs.filter((r) => r.state === "known" && r.needsReview).map((r) => normVocabKey(r.p)).filter(Boolean));
           const addKnown = (p) => {
             const nk = normVocabKey(p);
-            if (!nk || seen.has(nk) || known.length >= LIVE_KNOWN_MAX) return;
+            if (!nk || seen.has(nk) || reviewKeys.has(nk)) return;
             seen.add(nk);
-            known.push(String(p).trim());
+            candidates.push(String(p).trim());
           };
           if (Array.isArray(promptSlice?.knownSample)) promptSlice.knownSample.forEach(addKnown); // session-rotated first
           Object.values(heardConcepts)
             .filter((c) => c && c.lang === forLang && (c.status === "known" || (c.count || 0) >= 3) && c.phrase)
             .sort((a, b) => (b.count || 0) - (a.count || 0))
             .forEach((c) => addKnown(c.phrase));
-          let vocab = {};
-          try { vocab = ensureUserLangProfile(userFile, forLang)?.vocab || {}; } catch {}
-          const recs = Object.values(vocab).filter((r) => r && r.p);
           recs.filter((r) => r.state === "known" && !r.needsReview)
             .sort((a, b) => (Number(b.confidence) || 0) - (Number(a.confidence) || 0) || String(a.p).localeCompare(String(b.p)))
             .forEach((r) => addKnown(r.p));
+          const sceneTerms = Array.isArray(anchorScene?.terms) ? anchorScene.terms : [];
+          const scenePackId = anchorScene?.themeId || pick1.themeId || "";
+          const scenePack = new Set(((window.LS_THEMES_DB?.PACKS?.[forLang]?.[scenePackId]?.chunks) || []).map((c) => normVocabKey(c && c.p)).filter(Boolean));
+          const fit = (p) => (sceneTermHit(p, sceneTerms) ? 2 : 0) + (scenePack.has(normVocabKey(p)) ? 1 : 0);
+          const known = candidates.map((p, i) => ({ p, i, f: fit(p) })).sort((a, b) => (b.f - a.f) || (a.i - b.i)).slice(0, LIVE_KNOWN_MAX).map((x) => x.p);
           recs.filter((r) => r.state === "active" || (r.state === "known" && r.needsReview))
             .sort((a, b) => (Number(b.exposures) || 0) - (Number(a.exposures) || 0) || String(a.p).localeCompare(String(b.p)))
             .forEach((r) => {
@@ -5353,7 +5366,8 @@
               seen.add(nk);
               familiar.push(r.m ? `"${String(r.p).trim()}" (${String(r.m).trim()})` : `"${String(r.p).trim()}"`);
             });
-          return { known, familiar };
+          // a wide record (qualitative, from the record's own size): whole familiar thoughts come out in the target
+          return { known, familiar, wide: candidates.length >= LIVE_KNOWN_WIDE };
         })();
         const knownToOpenWith = liveRecord.known;
 
@@ -5386,14 +5400,18 @@
           `Right now: ${world.dayName} ${world.timeOfDay}, ${liveWhere}${livePlace ? `, ${livePlace}` : ""}.`,
           liveWant ? `What you want: ${liveWant}.` : "",
           momentTopic ? `The listener asked for this, so your moment goes there: "${momentTopic}".` : "",
-          beatNum > 0 && liveContinue
+          // v49-alive (gog6 §4.4): the thread is only picked up from a Live AI beat. A Standard beat heard just before
+          // sits in its own scene and time, so quoting its thought next to "Right now: <another place>" would hand the
+          // writer two places at once; after one, the mind starts mid-moment in the engine's present place instead.
+          beatNum > 0 && liveContinue && continueThread
             ? `Pick up exactly where your last thought stopped: "${liveContinue}". No greeting, no recap.`
-            : hasResume
+            : hasResume && continueThread
             ? `You were here before (${String(promptSlice?.resumeContext?.threadSummary || narratorOpenThread || "").slice(0, 170)}). Pick it back up mid-thought, no greeting.`
             : `You are already mid-moment: no greeting, no introduction, no scene-setting. Start with a thought you are having right now.`,
           knownToOpenWith.length
             ? `${langLabel} the listener already knows; whenever one fits, say it in ${langLabel}: ${knownToOpenWith.join(", ")}.`
             : `The listener knows almost no ${langLabel} yet, so ${langLabel} comes in as short phrases for the things right in front of you, carried by the ${baseLabel} around them.`,
+          liveRecord.wide ? `The listener already knows a wide stretch of everyday ${langLabel}, so let whole familiar thoughts, reactions and clauses come out in ${langLabel}, not just single words dropped into ${baseLabel}; ${baseLabel} is only for what is still new to them.` : "",
           liveRecord.familiar.length ? `${langLabel} they have met but may not have down yet; say it in ${langLabel}, with a quick ${baseLabel} echo if the thought needs it: ${liveRecord.familiar.join(", ")}.` : "",
           chunkSpecText ? `New ${langLabel} for this moment; let each come up where it fits, said out loud in ${langLabel}: ${chunkSpecText}.` : "",
           `Stop mid-thought, still in the moment.`,
@@ -5612,25 +5630,14 @@
             targetGuard = fb.targetGuard || null;
             fbMeta = fb;
           } else {
-            // v49-alive: the same first-person mind in the same place and want (engine state only): no host opener,
-            // no talk about how people use words, no stock street / corner-shop walk.
-            const fbPlace = livePlace || narratorWhere;
-            const fbThoughts = [
-              beatNum === 0 ? `Okay, so, ${fbPlace}.` : `Still here, ${fbPlace}.`,
-              liveWant ? `What I want right now is ${liveWant}.` : `Let me just take this in for a second.`,
-              ...finalChunks1.slice(0, 3).map((c, idx) =>
-                idx === 0 ? `<t>${c.p}.</t> ${c.m}, yeah.` : idx === 1 ? `And <t>${c.p},</t> ${c.m}.` : `<t>${c.p}.</t> Okay, ${c.m}.`
-              ),
-              `Alright, what's next here.`,
-            ];
-            finalSpans = normSpans(parseTaggedThoughtsToSpans(fbThoughts, baseTag, forLang, ""));
-            finalChunks1 = finalChunks1.slice(0, 3);
-            if (twEngine) {
-              const g = twEngine.enforceTargetWords(finalSpans, finalChunks1, forLang);
-              finalSpans = g.spans;
-              finalChunks1 = g.chunks;
-              targetGuard = g.report;
-            }
+            // v49-alive (Live fallback rule): a non-English-base session has no offline engine that can continue the
+            // same first-person thought in the base language without stored script, and a word-then-gloss list
+            // ("<t>X.</t> meaning, yeah." ×3) is the lesson form the alive core retires. So nothing is composed: this
+            // beat is skipped (the caller's existing failure path), never aired as a recital.
+            if (anchorOpen) rollbackAnchorOpening(forLang, anchorOpen);
+            const e = new Error("live-ai-skip");
+            e.aiFallbackReason = fallbackReason;
+            throw e;
           }
         }
         // The standard path is single-language (the primary target), so it never advertises bridge words.
@@ -5922,6 +5929,7 @@
             nextNum: mem.beatNum + 1,
             beatNum: mem.beatNum,
             lastThought: mem.lastThought,
+            continueThread: !mem.prevBeat || isLiveAiOriginBeat(mem.prevBeat),
             prevSpans: mem.prevSpans,
             excludePhrases: mem.excludePhrases,
             recentTopics: mem.recentTopics,
@@ -6040,6 +6048,7 @@
             nextNum: mem.beatNum + 1,
             beatNum: mem.beatNum,
             lastThought: mem.lastThought,
+            continueThread: !mem.prevBeat || isLiveAiOriginBeat(mem.prevBeat),
             prevSpans: mem.prevSpans,
             excludePhrases: mem.excludePhrases,
             recentTopics: mem.recentTopics,
@@ -6141,6 +6150,7 @@
                 nextNum: mem.beatNum + 1,
                 beatNum: mem.beatNum,
                 lastThought: mem.lastThought,
+                continueThread: !mem.prevBeat || isLiveAiOriginBeat(mem.prevBeat),
                 prevSpans: mem.prevSpans,
                 excludePhrases: mem.excludePhrases,
                 recentTopics: mem.recentTopics,
@@ -6973,14 +6983,25 @@
         if (!ch || ch.isSimplerReplay || ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate) return false;
         return Boolean(ch.isAi) || /-ai-b\d+-/.test(String(ch.id || ""));
       }
-      function liveAirCheckBeat(ch) {
+      // v49-alive (Live fallback rule): on a Live AI session (AI mode on + a writer configured) every beat that airs,
+      // including a Standard-engine fallback beat, is held to the same first-person bars as a Live AI beat. Standard-
+      // only sessions (no Live AI) never enter the guard, so their spoken output is unchanged.
+      function isLiveSessionStandardBeat(ch) {
+        if (!ch || isLiveAiOriginBeat(ch) || ch.isSimplerReplay || ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate) return false;
+        if (!Array.isArray(ch.tracks) || !ch.tracks.length) return false;
+        return Boolean(aiModeEnabled) && hasLiveAiConfigured();
+      }
+      function liveAirGuarded(ch) {
+        return isLiveAiOriginBeat(ch) || isLiveSessionStandardBeat(ch);
+      }
+      function liveAirCheckBeat(ch, opts = {}) {
         const tr = ch?.tracks?.[0];
         const baseTag = baseLang === "en-US" ? "en" : baseLang;
         if (!tr) return { ok: false, faults: [{ cls: "target", detail: "no-track" }], share: 0, spans: [] };
         const alive = isLiveAiOriginBeat(ch);
         const spans = buildSpansForTrack(tr, 0, alive);
         const pre = targetPreRepair.get(tr.levels?.[0]);
-        const v = liveAirFaults(spans, { baseTag, targetLang: lang, chunks: tr.chunks, preRepairSpans: Array.isArray(pre) ? pre : undefined, alive });
+        const v = liveAirFaults(spans, { baseTag, targetLang: lang, chunks: tr.chunks, preRepairSpans: Array.isArray(pre) ? pre : undefined, alive: alive || Boolean(opts.liveSession) });
         return { ...v, spans, levelRef: tr.levels?.[0] || null };
       }
       function liveAirNote(entry) {
@@ -7004,13 +7025,13 @@
       async function guardLiveAiBeatBeforeSpeak(cIdx) {
         const list = curChapters();
         const ch = list[cIdx];
-        if (!isLiveAiOriginBeat(ch)) return { cleared: true, beat: ch };
+        if (!liveAirGuarded(ch)) return { cleared: true, beat: ch };
         const levelRef = ch.tracks?.[0]?.levels?.[0] || null;
         if (levelRef && liveAirCleared.get(ch) === levelRef) return { cleared: true, beat: ch };
         if (liveAirInflight.has(ch)) return liveAirInflight.get(ch);
         const myEpoch = genEpoch;
         const run = (async () => {
-          const v0 = liveAirCheckBeat(ch);
+          const v0 = liveAirCheckBeat(ch, { liveSession: true });
           if (v0.ok) {
             liveAirCleared.set(ch, v0.levelRef);
             return { cleared: true, beat: ch };
@@ -7034,7 +7055,7 @@
           let bestFallback = null;
           const considerFallback = (beat) => {
             if (!beat || isLiveAiOriginBeat(beat) || !beat.tracks?.length) return;
-            const fv = liveAirCheckBeat(beat);
+            const fv = liveAirCheckBeat(beat, { liveSession: true });
             if (!bestFallback || fv.faults.length < bestFallback.v.faults.length) bestFallback = { beat, v: fv };
           };
           // 1) regenerate: fresh Live-AI beats for this slot, each checked by the same bars.
@@ -7057,6 +7078,7 @@
                 nextNum: cIdx + 1,
                 beatNum: cIdx,
                 lastThought: mem.lastThought,
+                continueThread: !mem.prevBeat || isLiveAiOriginBeat(mem.prevBeat),
                 prevSpans: mem.prevSpans,
                 excludePhrases: mem.excludePhrases,
                 recentTopics: mem.recentTopics,
@@ -7101,7 +7123,7 @@
         // v49: the Live-AI air guard runs before ANY synthesis of a Live-AI-origin beat.
         for (let pass = 0; ; pass++) {
           const chNow = curChapters()[cIdx];
-          if (!isLiveAiOriginBeat(chNow)) break;
+          if (!liveAirGuarded(chNow)) break;
           const lr = chNow.tracks?.[0]?.levels?.[0] || null;
           if (lr && liveAirCleared.get(chNow) === lr) break;
           if (pass >= 3) throw new Error("live-ai-air-guard-blocked");
@@ -8517,6 +8539,7 @@
               nextNum: chIdx + 1,
               beatNum: chIdx,
               lastThought: mem.lastThought,
+              continueThread: !mem.prevBeat || isLiveAiOriginBeat(mem.prevBeat),
               prevSpans: mem.prevSpans,
               excludePhrases: mem.excludePhrases,
               recentTopics: mem.recentTopics,

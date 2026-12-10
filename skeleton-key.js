@@ -2589,7 +2589,7 @@
     // Known sample: up to 6 rotated conversational known phrases (NEVER sorted by highest exposure!)
     const knownAll = [];
     for (const [nk, rec] of Object.entries(prof.vocab)) {
-      if (!rec || rec.state !== "known") continue;
+      if (!rec || rec.state !== "known" || rec.needsReview) continue; // v49-alive (G1): known+needsReview is MET, not KNOWN
       knownAll.push({
         key: nk,
         p: rec.p,
