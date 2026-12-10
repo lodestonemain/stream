@@ -2473,6 +2473,65 @@ check("41j. v49-alive guard FP polish: literal 'I'm right here in/by…', a 'no 
   assert(bad.length === 0, bad.join(" | "));
 });
 
+// ── 41m. v49-alive F2 (G9 red-team): CJK-base length and non-English-base / target-heavy point of view. A normal
+// CJK-base beat is long enough (CJK weighed by the same spoken weight as isPingPongTranslation) while a short one is
+// still short; a zh / sv / es-base mind, a target-language mind beside two named English asides, a Spanish pro-drop /
+// Swedish subject-drop mind and Mandarin discourse openers (老实说，我…) air; non-English-base stories, es -> en-US
+// stories, a three-sentence English cast narration and Mandarin character lines still block; an English target is
+// heard in its contracted form and a different target is still missing. Fixtures are worker-written test data.
+check("41m. v49-alive F2: CJK-base beats are not short by raw length; non-English-base, pro-drop, named-aside and 老实说 first-person minds air; non-English-base, es->en-US, cast-narration and 她说 stories block; English targets match contractions", () => {
+  const vb = html.match(/(function normVocabKey[\s\S]*?function isValidAiPartSpans[\s\S]*?\n      \})/);
+  const gb = html.match(/(const LIVE_AIR_QUIZ_BASE_RX = \[[\s\S]*?function liveAirFaults\([\s\S]*?\n      \})/);
+  assert(vb && gb, "could not extract the Live AI guard (validator block + air-guard block)");
+  const win = { LS_SCAFFOLD_ENGINE: sandbox.LS_SCAFFOLD_ENGINE, LS_LEXICON_DB: sandbox.LS_LEXICON_DB, LS_THEMES_DB: sandbox.LS_THEMES_DB, LS_MEANDER_SCENES: sandbox.LS_MEANDER_SCENES };
+  const box = { Set, Map, WeakMap, WeakSet, Array, Object, String, Number, Boolean, RegExp, Math, JSON, Error, console, window: win };
+  vm.createContext(box);
+  vm.runInContext(`${vb[1]}\n${gb[1]}\nthis.__valid = isValidAiPartSpans; this.__pov = liveAirPovHit; this.__said = liveAirTargetSpoken;`, box);
+  const tl = (l) => (t) => [l, t];
+  const en = tl("en"), us = tl("en-US"), es = tl("es-AR"), sv = tl("sv-SE"), zh = tl("zh-CN"), ja = tl("ja-JP");
+  const bad = [];
+  // length: a normal CJK-base beat (well under 480 raw characters) is valid; a short one is not
+  const longZh = [zh("下班以后我先去菜市场转了一圈，想买点新鲜的青菜和豆腐回家做晚饭。"), es("qué rico"), zh("卖菜的阿姨今天特别热情，还多送了我两根葱和一小把香菜。"), es("gracias"),
+    zh("走到小区门口的时候天已经黑了，路灯一盏一盏亮起来，风也凉快了不少。"), es("tranqui"), zh("我打算先把米饭煮上，再慢慢切菜，今天不着急，可以做得精致一点。"), es("bueno"),
+    zh("吃完饭以后想下楼散散步，顺便去便利店买瓶酸奶，明天早上当早饭。"), es("dale"),
+    zh("回来的路上碰到楼下的邻居，聊了几句天气，邻居说周末可能要下雨。"), es("ojalá que no")];
+  const longJa = [ja("仕事帰りに駅前の本屋に寄って、前から気になっていた料理の本をゆっくり探してみた。"), sv("hej"), ja("棚の奥に思っていたよりずっと分厚い本があって、写真がとてもきれいだった。"), sv("tack"),
+    ja("少し高いけど、週末に何か新しいものを作ってみたいから、思い切って買うことにした。"), sv("bra"), ja("帰りの電車の中で何ページか読んでいたら、もうお腹が空いてきてしまった。"), sv("nu"),
+    ja("家に着いたら、まず本を開いて、今夜作れそうな簡単な料理を一つ選んでみよう。"), sv("okej")];
+  const shortZh = [zh("我到家了。"), es("hola"), zh("有点累。"), es("bueno"), zh("先吃饭。"), es("chau")];
+  const raw = (s) => s.reduce((a, x) => a + x[1].length, 0);
+  if (raw(longZh) >= 480 || !box.__valid(longZh, [], { baseTag: "zh-CN" })) bad.push(`normal zh-base beat (${raw(longZh)} raw chars) not valid`);
+  if (raw(longJa) >= 480 || !box.__valid(longJa, [], { baseTag: "ja-JP" })) bad.push(`normal ja-base beat (${raw(longJa)} raw chars) not valid`);
+  if (box.__valid(shortZh, [], { baseTag: "zh-CN" })) bad.push("short zh-base beat valid");
+  // point of view: [baseTag, targetLang, spans]
+  const AIR = [
+    ["zh-CN", "sv-SE", [zh("我在车站等朋友，顺便看看旁边的小书店。"), sv("Hon säljer tidningar vid dörren."), zh("我想找一本轻松一点的小说路上看。"), sv("Han bär in en låda med böcker."), zh("我觉得今天的风有点大。"), sv("Det luktar kaffe härinne.")]],
+    ["es-AR", "zh-CN", [es("Estoy buscando un regalo para mi hermana en la feria del domingo."), zh("她在摊位后面包东西。"), es("Quiero algo chiquito que entre en la mochila."), zh("他在旁边吆喝着卖糖葫芦。"), es("Creo que me llevo los aros de plata.")]],
+    ["en", "es-AR", [es("Quiero cortarme el pelo antes del viernes."), en("Lucía is sweeping by the mirror."), es("Estoy sentado esperando mi turno con una revista."), en("Lucía hummed along to the radio."), es("Me encanta este olor a champú."), es("Tengo ganas de algo bien corto."), es("Voy a pedir que no me toque el flequillo.")]],
+    ["en", "es-AR", [es("Abro la ventana del balcón temprano."), en("Quiet street down there."), es("Riego las plantas con la jarra vieja."), en("They finally fixed the streetlight."), es("Preparo un mate y me siento al sol."), en("Lovely start to Sunday.")]],
+    ["en", "sv-SE", [sv("Tar en sväng förbi loppisen innan lunch."), en("Busy little market today."), sv("Undrar om de har några gamla skivor kvar."), en("She is haggling over a lamp."), sv("Hittar en låda med vinyl längst in."), en("Good find already.")]],
+    ["en", "zh-CN", [zh("说实在的，我最喜欢下雨天在家看书。"), zh("老实说，我今天一页都没看。"), zh("换句话说，我又在发呆了。"), en("Rain on the window all afternoon."), zh("我还是先泡杯茶吧。")]],
+    ["zh-CN", "en-US", [zh("我在机场排队安检，前面的人好多。"), us("So many people today."), zh("我把电脑和水杯都拿出来放好。"), us("She is checking boarding passes."), zh("希望不要错过登机。")]],
+  ];
+  const BLOCK = [
+    ["sv-SE", "es-AR", [sv("Kvällen var mild och torget fullt av folk."), es("La música sonaba fuerte."), sv("Hon dansade med sin bror nära fontänen."), sv("Han snurrade henne två gånger och skrattade."), es("Ella aplaudió al final."), sv("Sedan gick de hem längs ån.")]],
+    ["es-AR", "en-US", [es("El andén estaba casi vacío a esa hora."), us("She sat on the bench with a paper cup."), es("El tren se demoraba otra vez."), us("He paced up and down the platform."), es("Las luces del túnel parpadeaban."), us("She finally stood up and walked away.")]],
+    ["zh-CN", "en-US", [zh("小镇的集市一大早就热闹起来了。"), us("They set up the fruit stall by six."), zh("街上飘着炸油条的香味。"), us("They sold out of peaches before noon."), zh("中午太阳很大。"), us("They packed up and drove home.")]],
+    ["en", "sv-SE", [sv("Jag har glömt nyckeln igen."), en("Hugo leans on the doorbell twice."), en("Maja opens the door in her socks."), sv("Jag trodde du hade den."), en("Hugo shrugs and steps inside."), sv("Jag sätter på kaffe.")]],
+    ["en", "zh-CN", [en("The tea house was almost empty that afternoon."), zh("老板娘笑着说，今天的龙井刚到。"), zh("她说：我要一壶，再来一碟瓜子。"), zh("他问，你们还有包间吗？"), en("The kettle kept whistling.")]],
+    ["en", "es-AR", [es("El kiosco de la esquina abría a las siete."), es("Gonzalo entró con el perro y el diario."), es("Él compró cigarrillos y un alfajor."), es("Dijo algo del partido y se fue."), es("Ella cerró la caja y suspiró.")]],
+  ];
+  AIR.forEach(([b, t, s], i) => { const p = box.__pov(s, b, t); if (p) bad.push(`air #${i} (${b}->${t}) got ${p}`); });
+  BLOCK.forEach(([b, t, s], i) => { if (!box.__pov(s, b, t)) bad.push(`block #${i} (${b}->${t}) aired`); });
+  // English target heard in natural form; a different or missing target is not
+  const said = (p, t) => box.__said([es("Estoy en la fila."), us(t)], p, "en-US", null);
+  [["I will be there soon", "I'll be there soon."], ["they are closed today", "They're closed today."], ["a window seat", "The window seat, please."], ["I do not mind", "I don't mind at all."]]
+    .forEach(([p, t], i) => { if (!said(p, t)) bad.push(`en target hit #${i} missed`); });
+  [["I do not mind", "I mind the noise."], ["two tickets", "One ticket, please."], ["a window seat", "Can I sit here?"]]
+    .forEach(([p, t], i) => { if (said(p, t)) bad.push(`en target miss #${i} counted as said`); });
+  assert(bad.length === 0, bad.join(" | "));
+});
+
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
 // Numbered 43 per spec r2 H-1 (42/44/45 land with T1/T3a). Static only: zero app behaviour change.
 const SFL = await import("./tools/slot-fill-lint.mjs");
