@@ -2577,6 +2577,9 @@
       // One sentence outside quotation marks in a language with a narration rule (es / sv / zh): "1p", "3p" or "".
       // Order as before: a character's reported line, then the mind's first person, then a she / he subject.
       function liveNarrTlSentence(s, l) {
+        // F2 (G9 G6): an English target on a non-English base is read like English base sentences (I / we first,
+        // then she / he / they), so a "She ordered… He waited…" story in the en-US lines no longer counts nothing
+        if (l === "en") return LIVE_1P_RX.test(s) ? "1p" : (LIVE_NARR_3P_EN_RX.test(s) ? "3p" : "");
         const speech = LIVE_NARR_TL_SPEECH[l];
         if (speech && speech.test(l === "zh" ? s.replace(LIVE_ZH_DISCOURSE_RX, "") : s)) return "3p";
         if (LIVE_3P_TL[l] && LIVE_3P_TL[l].first.test(s)) return "1p";
