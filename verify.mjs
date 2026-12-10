@@ -1743,9 +1743,10 @@ check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), third-person p
     const pool = v45Narr.LEADS_BY_LANG[m[1]] || v45Narr.LEADS_BY_LANG.default;
     assert(!pool.some((l) => l.name === m[2]), `${m[1]}: lead pool contains the narrator persona name "${m[2]}"`);
   }
-  // (d) prompt seam (AG-G21 P0-1): one third-person story about the engine lead
-  assert(/const anchorLead = anchorOpen && anchorOpen\.state && anchorOpen\.state\.lead/.test(inlineScript), "anchorLead helper missing");
-  assert(/anchorLead\s*\?\s*`PERSONA: [\s\S]{0,300}?storyteller[\s\S]{0,300}?ONE POINT OF VIEW \(THIRD PERSON\)[\s\S]{0,600}?The listener is your audience, NEVER a character inside the scene/.test(inlineScript), "anchored persona must be the third-person storyteller");
+  // (d) prompt seam. v49 alive improv (CEO direction Dec 9 2026 overrides the v45 third-person storyteller seam):
+  // the Live AI writer is ONE first-person mind; the listener is company, never the actor, never instructed.
+  assert(/`You are thinking out loud: one continuous first-person stream of consciousness[^`]{0,400}?not a teacher, host, narrator or storyteller[^`]{0,500}?you never instruct, quiz or test them\.`/.test(inlineScript), "Live AI writer must be one first-person mind that never instructs, quizzes or tests the listener");
+  assert(!/ONE POINT OF VIEW \(THIRD PERSON\)|anchorPromptNote\(anchorOpen\)|Skeleton Key v2 Context JSON/.test(inlineScript), "Live AI writer must not carry the third-person frame, the engine-line note, or the syllabus JSON slice");
   for (const rx of [/the listener is the person inside this scene/, /"you" = the listener/, /In that line "you" is the listener/, /3rd-person stories/, /talking the listener through their own moment/]) {
     assert(!rx.test(inlineScript) && !rx.test(read("story-anchor-app.js")), `listener-as-actor instruction must be gone: ${rx}`);
   }
@@ -1753,7 +1754,7 @@ check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), third-person p
   const wc = inlineScript.match(/function applyWorldContextChange\(pivotImmediately = false\) \{[\s\S]*?\n      \}/);
   assert(wc && /if \(!pivotImmediately \|\| !worldNote\) resetAnchorSceneFor\(lang\);/.test(wc[0]), "applyWorldContextChange must reset the anchor scene except on a typed-topic pivot (G19 P1-A, AG-G21 P1-2)");
   assert(/function resetAnchorSceneFor\(forLang\) \{[\s\S]*?lead: null[\s\S]*?\n      \}/.test(inlineScript) && !/function resetAnchorSceneFor[\s\S]{0,400}openingHistory: \[\]/.test(inlineScript), "resetAnchorSceneFor must clear the scene + lead and keep openingHistory");
-  assert(/const anchorSpoken = usedFallback \? null : anchorOpen;\s*\n\s*if \(usedFallback && anchorOpen\) rollbackAnchorOpening\(forLang, anchorOpen\);/.test(inlineScript), "fallback beat must roll back the anchor commit (G19 P1-B)");
+  assert(/const anchorSpoken = null;\s*\n\s*if \(usedFallback && anchorOpen\) rollbackAnchorOpening\(forLang, anchorOpen\);/.test(inlineScript), "Live AI beats never speak the engine line; a fallback beat still rolls back the anchor commit (G19 P1-B, v49 alive improv)");
   assert(/levels: \{ 0: withAnchorLine\(finalSpans, anchorSpoken, baseTag\) \}/.test(inlineScript) && !/withAnchorLine\(finalSpans, anchorOpen,/.test(inlineScript), "fallback beat must never be prefixed with the engine line (G19 P1-B)");
   assert(/const narratorArea = anchorPlace \?/.test(inlineScript) && /pickedFreshSetting && !anchorPlace\)/.test(inlineScript) && typeof v45App.anchorPlaceOf === "function", "Beat-0 persona/FRESH ANCHOR must follow the engine scene (G19 P1-C)");
   // (f) SPEAK feed: applied once per build at the TTS step, display untouched, zh/sv SSML unchanged, loud when missing

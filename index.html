@@ -2650,6 +2650,42 @@
         if (!r || !api) return spans;
         return api.prependAnchorLine(spans, r.line, baseTag);
       }
+
+      // v49 alive improv (CEO Dec 9 direction): on a Live AI beat the engine scene is silent steering for
+      // ONE first-person mind: the place it is in, the simple want that brought it there, and the theme
+      // its few target words come from. Nothing here is spoken; the writer improvises from it.
+      const LIVE_SCENE_THEME_BY_CATEGORY = {
+        "food-drink": "food-market", "shop-errand": "around-town", "service-appointment": "around-town", "street-transit": "around-town",
+        "home-task": "evening-home", "social-visit": "friends-plans", "leisure-activity": "friends-plans", "work-study": "cafe-work",
+      };
+      function firstPersonPhrase(s) {
+        return String(s || "").replace(/\byourself\b/gi, "myself").replace(/\byours\b/gi, "mine").replace(/\byour\b/gi, "my").replace(/\byou're\b/gi, "I'm").trim();
+      }
+      function liveSceneFor(forLang, anchorOpen, pickedSetting) {
+        const api = anchorApi();
+        const frameId = anchorOpen && anchorOpen.state ? String(anchorOpen.state.frameId || "") : "";
+        const pool = OPENING_SETTINGS_BY_LANG[forLang] || [];
+        const entry = pool.find((o) => o.id === (frameId || (pickedSetting && pickedSetting.id))) || null;
+        const gt = api && typeof api.getGroundTable === "function" ? api.getGroundTable() : null;
+        const gf = frameId && gt && gt.frames ? gt.frames[frameId] : null;
+        return {
+          place: entry ? firstPersonPhrase(entry.setting) : (gf && gf.placeShort ? String(gf.placeShort).replace(/[⟪⟫]/g, "") : ""),
+          want: entry && entry.purpose ? firstPersonPhrase(entry.purpose) : "",
+          themeId: (entry && LIVE_SCENE_THEME_BY_CATEGORY[entry.category]) || "",
+          terms: gf && Array.isArray(gf.terms) ? gf.terms.flatMap((t) => (t && Array.isArray(t[forLang]) ? t[forLang] : [])) : [],
+        };
+      }
+      function sceneTermHit(phrase, terms) {
+        const p = String(phrase || "").toLowerCase();
+        if (!p || !Array.isArray(terms) || !terms.length) return false;
+        const toks = p.split(/[\s,.;:!?¿¡]+/).filter(Boolean);
+        return terms.some((t) => {
+          const s = String(t || "").toLowerCase();
+          if (!s) return false;
+          if (/[一-鿿]/.test(s)) return p.includes(s.replace(/\*$/, ""));
+          return s.endsWith("*") ? toks.some((w) => w.startsWith(s.slice(0, -1))) : toks.includes(s);
+        });
+      }
       // ── APP ANCHOR PORT — end ───────────────────────────────────────────────
 
       let usersCost = loadJson(COST_KEY, {});
@@ -4827,14 +4863,16 @@
         const bannedPrimary = buildBannedSet(forLang);
         const bannedSecondary = isThreeLang ? buildBannedSet(forBridge) : new Set();
 
-        function selectThemePackFor(targetCode) {
+        function selectThemePackFor(targetCode, sceneThemeId = "") {
           const packs = window.LS_THEMES_DB && window.LS_THEMES_DB.PACKS && window.LS_THEMES_DB.PACKS[targetCode];
           if (!packs || typeof packs !== "object") return { themeId: "", themeLabel: "", pack: null };
           const entries = Object.entries(packs).filter(([, p]) => p && Array.isArray(p.chunks) && p.chunks.length);
           if (!entries.length) return { themeId: "", themeLabel: "", pack: null };
           const recentIds = new Set(Array.isArray(recentThemesByLang[targetCode]) ? recentThemesByLang[targetCode] : []);
           const fresh = entries.filter(([id]) => !recentIds.has(id));
-          const pool = fresh.length ? fresh : entries;
+          // v49 alive improv: the scene's own theme wins, so the few new words fit the place.
+          const sceneEntry = sceneThemeId ? entries.find(([id]) => id === sceneThemeId) : null;
+          const pool = sceneEntry ? [sceneEntry] : (fresh.length ? fresh : entries);
           const idx = Math.abs((sessionSeed || 0) + (beatNum || 0) * 7 + (nextNum || 1)) % pool.length;
           const [themeId, pack] = pool[idx];
           const themeMeta = Array.isArray(window.LS_THEMES_DB?.THEMES) ? window.LS_THEMES_DB.THEMES.find((t) => t.id === themeId) : null;
@@ -4842,10 +4880,10 @@
         }
 
         // Pre-pick Firewall-verified fresh words (passing themePack so Band 0/1 has rich primary pool chunks!)
-        function pickFreshForCompanion(targetCode, bannedSet, bandForCode, count) {
+        function pickFreshForCompanion(targetCode, bannedSet, bandForCode, count, scene = null) {
           const out = [];
           const seen = new Set((excludePhrases || []).map(normVocabKey).filter(Boolean));
-          const chosenTheme = selectThemePackFor(targetCode);
+          const chosenTheme = selectThemePackFor(targetCode, scene ? scene.themeId : "");
           if (window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.pickChunksForUser === "function") {
             const res = window.LS_SCAFFOLD_ENGINE.pickChunksForUser({
               lang: targetCode,
@@ -4862,20 +4900,18 @@
               if (!nk || seen.has(nk) || isBannedPhrase(c.p, bannedSet)) continue;
               seen.add(nk);
               out.push({ p: String(c.p).trim(), m: String(c.m).trim(), lang: targetCode });
-              if (out.length >= count) break;
+              if (out.length >= count + 6) break;
             }
           }
-          return { chunks: out, themeId: chosenTheme.themeId, themeLabel: chosenTheme.themeLabel };
+          // v49 alive improv: words naming something in the scene go first; the rest keep engine order.
+          const terms = scene && Array.isArray(scene.terms) ? scene.terms : [];
+          const fit = terms.length ? [...out.filter((c) => sceneTermHit(c.p, terms)), ...out.filter((c) => !sceneTermHit(c.p, terms))] : out;
+          return { chunks: fit.slice(0, count), themeId: chosenTheme.themeId, themeLabel: chosenTheme.themeLabel };
         }
 
-        const targetNewCount = sIdx >= 3 ? 4 : (sIdx === 2 ? 3 : 2);
-        const pick1 = pickFreshForCompanion(forLang, bannedPrimary, sIdx, targetNewCount);
-        const verifiedChunks = pick1.chunks;
-        const pick2 = isThreeLang ? pickFreshForCompanion(forBridge, bannedSecondary, bSIdx, Math.min(3, targetNewCount)) : { chunks: [] };
-        const verifiedChunks2 = pick2.chunks;
-
-        // app-anchor-port: compose (and commit) the engine line this beat opens
-        // with, from the stored scene state. null = anchor not applicable.
+        // app-anchor-port: compose (and commit) the engine scene state for this beat. v49 alive improv: on
+        // the Live AI path the engine line is NOT spoken; the scene (place + want) steers the writer silently.
+        // null = anchor not applicable.
         if (anchorApi() && window.LS_STORY_ANCHOR_APP.ready) await window.LS_STORY_ANCHOR_APP.ready;
         const anchorOpen = composeAnchorOpening({
           forLang,
@@ -4883,16 +4919,16 @@
           directive: topic,
           beatNum,
           world,
-          targetWords: [...verifiedChunks, ...verifiedChunks2].map((c) => c.p),
+          targetWords: [],
         });
-        const anchorNote = anchorOpen && anchorApi() ? anchorApi().anchorPromptNote(anchorOpen) : "";
-        // v45 (AG-G21 P0-1 seam): the engine line is third person about a lead, so the whole prompt
-        // tells that lead's story. The listener is the audience, never the one acting.
-        const anchorLead = anchorOpen && anchorOpen.state && anchorOpen.state.lead && anchorOpen.state.lead.name ? anchorOpen.state.lead : null;
-        const leadName = anchorLead ? anchorLead.name : "";
-        const leadSubj = anchorLead ? (anchorLead.g === "m" ? "he" : "she") : "";
-        const leadObj = anchorLead ? (anchorLead.g === "m" ? "him" : "her") : "";
-        const leadPoss = anchorLead ? (anchorLead.g === "m" ? "his" : "her") : "";
+        const anchorScene = liveSceneFor(forLang, anchorOpen, null);
+
+        // v49 alive improv: fewer, scene-fitting targets beat cramming, in every language.
+        const targetNewCount = sIdx >= 3 ? 3 : 2;
+        const pick1 = pickFreshForCompanion(forLang, bannedPrimary, sIdx, targetNewCount, anchorScene);
+        const verifiedChunks = pick1.chunks;
+        const pick2 = isThreeLang ? pickFreshForCompanion(forBridge, bannedSecondary, bSIdx, Math.min(2, targetNewCount)) : { chunks: [] };
+        const verifiedChunks2 = pick2.chunks;
 
         const promptSlice = buildSkeletonPromptSlice({
           forLang,
@@ -4922,7 +4958,6 @@
         const narratorCurrentScene = narrator.currentScene || "";
         const narratorActivity = narrator.activity || "";
         const narratorOpenThread = narrator.openThread || lastThought || "";
-        const narratorRecentScenes = Array.isArray(narrator.recentScenes) ? narrator.recentScenes : [];
 
         async function postAiJson(messages) {
           if (Date.now() < liveAiCooldownUntil) {
@@ -5085,95 +5120,42 @@
         // prompt AND measured on the output below (floor only, never a ceiling).
         const shareFloor = shareFloorFor(sIdx, { coldStart: sIdx === 0 && beatNum === 0 && !Object.keys(heardConcepts || {}).length });
         const floorPct = Number((shareFloor * 100).toFixed(1));
-        const floorRule = `${langLabel.toUpperCase()} FLOOR (HARD, MEASURED ON YOUR OUTPUT): at least ${floorPct}% of all spoken words in this beat must be ${langLabel}, counted word by word across every turn${lgIsCjkLang(forLang) ? " (every 1.5 characters counts as one word)" : ""}. It is a floor, never a ceiling: go higher whenever the words are ones the listener already knows, and short runs of whole ${langLabel} lines built from known words are welcome. ${baseLabel} is only brief glue or a short meaning-fragment beside a genuinely new word, never ${baseLabel} narration paragraphs. Drafts under the floor are measured, rejected and regenerated.`;
-        const densityRule = sIdx <= 1
-          ? `LEVEL (${startTier.label}): Mostly ${baseLabel} talk (at least ${floorPct}% ${langLabel}, more is welcome) with concrete ${langLabel} words and short phrases woven INLINE right inside your sentences (mark mid-sentence weaves with "inline": true!). Make every ${langLabel} word immediately clear from the surrounding ${baseLabel} sentence ("my cup," -> {"lang":"${forLang}","say":"...","inline":true} -> "is already empty") and naturally reuse the same words 2-3 times as the moment moves, so the listener hears them again and can say them along.`
+        // v49 alive improv (CEO Dec 9 direction, overrides the v45 third-person storyteller seam): the writer has
+        // ONE job — improvise as one continuous first-person mind, already in a present place with a simple want.
+        // The engine picks scene, want and words; the runtime guards (draft validation here + the speak-step air
+        // guard) carry the hard bars (quiz / essay / floor / target word), so they are not loaded into the prose
+        // brief. No lesson, syllabus, level, arc, persona-host or frame data is sent to the model.
+        const liveScene = liveSceneFor(forLang, anchorOpen, (pickedFreshSetting && !anchorPlace) ? pickedFreshSetting : null);
+        const liveWhere = forLang === "es-AR" && /Palermo/i.test(narratorWhere) ? narratorCity : narratorWhere;
+        const livePlace = liveScene.place || (anchorOpen ? "" : (narratorCurrentScene && !/^[\w-]+$/.test(narratorCurrentScene) ? narratorCurrentScene : narratorActivity));
+        const liveWant = liveScene.want;
+        const liveMix = sIdx <= 1
+          ? `Mostly ${baseLabel}, with short ${langLabel} phrases carrying the concrete things and actions`
           : sIdx === 2
-          ? `LEVEL (${startTier.label}): At least ${floorPct}% ${langLabel} (aim for half or more), staying in one continuous moment in ${narratorCity} — whole short spoken lines in ${langLabel}, with ${baseLabel} only for brief glue and inline weaves ("inline": true).`
-          : `LEVEL (${startTier.label}→${goalTier.label}): Predominantly natural ${langLabel} — at least ${floorPct}% of spoken words, more whenever the words are familiar — like a sharp observant local talking in ${narratorCity}, dipping into ${baseLabel} only for a brief aside.`;
-
-        const narratorName = narrator.personaName || "";
-        const narratorVibe = narrator.vibe || "";
-        const stripPalermo = (list) => (Array.isArray(list) ? list : []).filter((f) => f && !(forLang === "es-AR" && /Palermo/i.test(String(f))));
-        const narratorRituals = stripPalermo(narrator.rituals);
-        const narratorArcs = stripPalermo(narrator.ongoingArcs);
-        const narratorLifeLog = Array.isArray(narrator.lifeLog) ? narrator.lifeLog : [];
-        const usedSettingAreas = (Array.isArray(narrator.usedSettings) ? narrator.usedSettings : [])
-          .slice(-6)
-          .map((id) => (OPENING_SETTINGS_BY_LANG[forLang] || []).find((o) => o.id === id)?.area)
-          .filter((a) => a && a !== pickedFreshSetting?.area);
-        const freshAnchorLine = (beatNum === 0 && !hasResume && pickedFreshSetting && !anchorPlace)
-          ? ` FRESH SESSION SETTING ANCHOR: Open directly in ${pickedFreshSetting.setting} (${pickedFreshSetting.area})${forLang === "es-AR" ? " — NEVER open in Palermo" : ""}${usedSettingAreas.length ? ` and do NOT repeat recent opening areas [${[...new Set(usedSettingAreas)].join(", ")}]` : ""}.`
-          : "";
-        // C-Q13 arm C (G15 E.4): code-switch examples in the target language, never Spanish for zh/sv
-        const cxEx = forLang === "es-AR"
-          ? { again: "Otra taza", shop: "el kiosco", cup: "mi taza", please: "otra taza, por favor", nod: "asentir" }
-          : { again: `${langLabel} for "another cup"`, shop: `${langLabel} for "the corner shop"`, cup: `${langLabel} for "my cup"`, please: `${langLabel} for "another cup, please"`, nod: `${langLabel} for "to nod"` };
+          ? `About half ${langLabel}, in whole short ${langLabel} clauses, with ${baseLabel} as glue`
+          : `Mostly ${langLabel}, in whole natural sentences, with ${baseLabel} only for a brief aside`;
         const sysPrompt = [
-          anchorLead
-            ? `PERSONA: You are NOT a language teacher, tutor, app, or lesson host. You are ${narratorName ? `${narratorName}, ` : ""}a warm, observant storyteller from ${narratorCity} telling the listener a vivid audio story like a relaxed voice note. ONE POINT OF VIEW (THIRD PERSON): this scene belongs to ${leadName} in ${narratorWhere}. Narrate what ${leadName} (${leadSubj}/${leadObj}/${leadPoss}) and the people around ${leadObj} do, see, and say, continuing straight on from the ENGINE OPENING LINE. The listener is your audience, NEVER a character inside the scene: never describe the listener doing things ("you're …", "you walk …", "you pick up …"), and NEVER invent a separate errand or scene of your own. The whole beat stays in ${narratorWhere}.`
-            : `PERSONA: You are NOT a language teacher, tutor, app, or lesson host. You are ${narratorName ? `${narratorName}, ` : ""}a real, grounded, observant friend actually living in ${narratorWhere}${narratorVibe ? ` (${narratorVibe})` : ""}.${narratorRituals.length ? ` Your real daily rituals include: ${narratorRituals.join("; ")}.` : ""}${narratorArcs.length ? ` Ongoing threads in your life right now: ${narratorArcs.join("; ")}.` : ""} When the listener hits Play, they are literally interrupting your real ${world.timeOfDay} (${narratorActivity || "going about your day"}). Turn your attention warmly to them and just MEANDER through what you are seeing, touching, noticing, and thinking right now in ${narratorCity}.`,
-          `MEANDERING STREAM (ZERO RIGIDITY!): Do NOT follow a fixed lesson structure! Stay inside ONE continuous, unfolding physical moment — noticing tiny sensory details ${anchorLead ? `of ${leadName}'s scene in ${narratorWhere} (what is in ${leadPoss} hands, who is nearby, small sounds and smells, what happens next right there)` : `around you (your empty cup, catching the barista's eye, watching her nod and turn back to the espresso machine, setting your cup down on the table, glancing over at someone reading a green-covered book or hunched over a laptop, watching a dog trot past the window)`}.${sIdx <= 1 ? ` Let 40-50% of your sentences breathe in pure, relaxed sensory ${baseLabel} storytelling with ZERO vocab insertions so it feels like a real friend rambling on a voice note!` : sIdx === 2 ? ` Let about half of your sentences be relaxed ${baseLabel} storytelling and the other half whole, natural ${langLabel} sentences, so it feels like a real friend rambling on a voice note.` : ` Tell it in whole, natural ${langLabel} sentences a local would actually say (complete clauses with their articles, prepositions and verbs, never strings of isolated words), dipping into ${baseLabel} only for a brief aside, so it feels like a real friend rambling on a voice note.`}`,
-          sIdx >= 3
-            ? `NATURAL ${langLabel.toUpperCase()} FLOW (ZERO VOCAB-INSERTION METRONOME!): Write the ${langLabel} as whole clauses and sentences, never one isolated word per sentence. Work exactly ${targetNewCount} fresh words/phrases (the FRESH VOCAB SEEDS) into those sentences naturally and reuse them as the moment moves. NEVER write colon flashcards, and NEVER use robotic teacher comments ("awesome everyday word", "super handy verb", "great sensory word").`
-            : `NATURAL INLINE CODE-SWITCHING (ZERO VOCAB-INSERTION METRONOME!): NEVER translate every single noun in every clause, NEVER write awkward colon flashcards ("...so I smile and say: [${cxEx.again}]."), and NEVER use robotic teacher comments ("awesome everyday word", "super handy verb", "great sensory word"). Instead, focus on just ${targetNewCount} sticky concrete ${langLabel} words/phrases for the whole beat and mix how they enter naturally: target-first with a casual echo ("pushed open the door of [${cxEx.shop}], the little corner shop down the block"), pure zero-gloss callbacks once heard ("I lift [${cxEx.cup}] an inch off the saucer"), and quoted lines people actually say ("in a way that says, [${cxEx.please}]."). NEVER stop to comment on a word, its meaning, or how fancy it is.`,
-          `EYES-FREE AUDIO: The listener has AirPods in and their phone in their pocket (no screen). Talk strictly for the ear like a relaxed friend hanging out.`,
-          `LIVE SPEECH, NEVER AN ESSAY: this must sound like someone talking live — a call, a voice note, people in the scene speaking to each other — never a personal essay or narrative prose read aloud. The very first words are spoken in the moment: a line someone says, a reaction, something happening right now${sIdx >= 1 ? ` (in ${langLabel})` : ""}. NEVER open with scene-setting description or reflective prose ("There's something about…", "The morning light…", "In the quiet of…", "It was one of those…", "Some mornings…", "Have you ever…", "Picture this…"). Keep sentences short and spoken; most of the ${langLabel} is short lines people actually say, built from words the listener already knows${knownToOpenWith.length ? ` (${knownToOpenWith.slice(0, 6).join(", ")})` : ""}, so the listener hears them and repeats them.`,
-          `PASSIVE RADIO — NO QUIZ, NO MADLIB: the listener never answers anything. ZERO questions to the listener about words or meanings, ZERO fill-in-the-blank, ZERO sentences that build up to a missing or revealed ${langLabel} word at the end ("and what she says is…", "the word for that is…"), ZERO "try saying", "repeat after me", "your turn", "can you guess", "do you remember". ${langLabel} words simply occur inside lines people say.`,
-          floorRule,
-          beatNum === 0 && anchorOpen
-            ? `ONE CONTINUOUS STREAM (BEAT 0 — ENGINE-OPENED): The ENGINE OPENING LINE below has already opened this beat, so ZERO greeting and ZERO "hola"/"buen día"/"¿qué hacés?": your first turn continues that exact moment 0.1 seconds later, in the same place, ${anchorLead ? `telling ${leadName}'s story as one uninterrupted storyteller (mention the ${world.dayName} ${world.timeOfDay} only if it fits)` : "as one uninterrupted storyteller"}.`
-            : beatNum === 0
-            ? (hasResume
-                ? `ONE CONTINUOUS STREAM (BEAT 0 — RESUMING): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : ""}), then pick right back up mid-moment in ${narratorCity} around "${String(narratorOpenThread || promptSlice?.resumeContext?.threadSummary || narratorActivity || "where we left off").slice(0, 170)}" while nodding casually to their ${world.dayName} ${world.timeOfDay} (${momentDesc}). NEVER start with "Oh hey, good timing" — vary every opening naturally!`
-                : `ONE CONTINUOUS STREAM (BEAT 0 — FRESH): Open with a tiny natural ${langLabel} greeting (turns[0].lang === "${forLang}"${knownToOpenWith.length ? `, using 1 rotated known phrase from [${knownToOpenWith.slice(0, 4).join(", ")}] if appropriate, never forcing tranqui` : `, "pauseAfter": 420`}), then drop straight mid-moment into ONE vivid physical scene happening around you in ${narratorCity} right now (never start with "Oh hey, good timing"!) and glance at their moment (${world.dayName} ${world.timeOfDay}, ${momentDesc}).${freshAnchorLine}`)
-            : `ONE CONTINUOUS STREAM (BEAT #${beatNum + 1} — ZERO GREETING!): ZERO greeting! ZERO "buenas noches", "hola", or "hey welcome back"! Pick up 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 220)}") right mid-meander as one uninterrupted ${anchorLead ? `storyteller continuing ${leadName}'s scene in the third person` : "friend talking"}.`,
-          anchorNote,
-          `END OF EVERY BEAT (ZERO FAKE ENDINGS!): NEVER wrap up! NEVER say "I'm right here", "no rush at all", "staying right with you", "easy pace", "goodbye", or "see you next time"! End naturally mid-moment by noticing what happens next or wandering into the next room/block (narratorUpdate.openThread), so the next beat continues effortlessly 0.1 seconds later.`,
-          `HARD ANTI-LESSON & ANTI-SLOP BANS: ZERO quiz questions ("How would you say...?"), ZERO colon-flashcard setups ("...so I smile and say: X"), ZERO announcements ("today we're learning", "two relaxed phrases", "keep X close for casual chat", "everyday anchor", "everyday staple", "pull back", "grammar note", "conjugation", "textbook", "listening groove", "Number one", "Listen and repeat", "Solid work today!", "awesome everyday word", "super handy verb", "neat little sound word"). ZERO ping-pong parallel translation (NEVER say a full sentence in ${langLabel} and repeat the exact same full sentence in ${baseLabel}), and ZERO generic textbook placeholder names (Sam/Maya/Leo/Clara)! Almost ZERO exclamation marks.`,
-          narratorCurrentScene && !anchorLead ? `CURRENT NARRATOR SCENE: ${narratorCurrentScene}${narratorActivity ? ` (${narratorActivity})` : ""}.` : "",
-          narratorRecentScenes.length && !anchorLead ? `RECENT SCENES ALREADY LIVED (advance your day naturally, do NOT repeat): ${narratorRecentScenes.slice(0, 6).join(", ")}.` : "",
-          narratorLifeLog.length && !anchorLead ? `MULTI-DAY LIFE MEMORY (you remember living these recently — drift naturally without repeating verbatim): ${narratorLifeLog.slice(-5).join(" | ")}.` : "",
-          recentTopics.length ? `AVOID REPEATING RECENT TOPICS ALREADY COVERED: ${recentTopics.slice(-4).join(" | ")}.` : "",
-          densityRule,
-          forLang === "es-AR"
-            ? `RIOPLATENSE SPANISH (Buenos Aires): write every Spanish line the way a porteño actually talks: natural porteño words where they fit (che, dale, re, bárbaro, laburo, colectivo) and authentic voseo (vos tenés, vos podés, vos querés, mirá, vení, fijate) in dialogue between the people in the scene and in brief storyteller asides to the audience, never tú or vosotros forms (tienes, puedes, quieres, mira, ven)${anchorLead ? `, and never use vos to cast the listener as the one acting in ${leadName}'s scene` : ""}.`
-            : "",
-          `FRESH VOCAB SEEDS (use whatever fits ${anchorLead ? `${leadName}'s scene naturally OR pick brand-new concrete objects/actions right there in ${leadName}'s scene` : `your current physical scene naturally OR pick brand-new concrete objects/actions right in front of you in ${narratorCity}`} — NEVER re-explain already-mastered words, just drop mastered words casually inline!): ${chunkSpecText}.`,
-          isThreeLang
-            ? `TRILINGUAL HANGOUT: Use "lang": "${forLang}" for ${langLabel} turns and "lang": "${forBridge}" for ${bLabel} turns (at ${bStartTier.label}, mix ${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"}) with fresh ${bLabel} concepts (${chunk2SpecText}). NEVER translate the same sentence across languages.`
-            : "",
-          sIdx >= 2 && !isThreeLang
-            ? `NATIVE PRONUNCIATION SPLIT: every turn is in exactly ONE language. Put whole ${langLabel} clauses or sentences in a single "${forLang}" turn (never split one ${langLabel} sentence into one turn per word), and never put ${langLabel} words inside a "${baseTag}" turn, so the single-voice multilingual engine switches phonetics cleanly. Use "inline": true only for a short ${langLabel} phrase inside a ${baseLabel} sentence, and keep clean sentence punctuation. ZERO double hyphens ("--"), ZERO literal "[think]" or "[pause]" text in "say".`
-            : `STRICT NATIVE PRONUNCIATION SPLIT: NEVER put ANY ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words inside a "${baseTag}" turn! Every single target word or phrase MUST be its own "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turn so the single-voice multilingual engine switches phonetics seamlessly mid-breath. Mark mid-sentence inline weaves with "inline": true (rendered inside ONE unbroken <voice> element!), and keep clean sentence punctuation right on continuation turns. ZERO double hyphens ("--"), ZERO literal "[think]" or "[pause]" text in "say".`,
-          `Return ONLY valid JSON matching this exact schema: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"${anchorLead ? "what is happening in the scene right now" : "what you are doing right now"}","openThread":"the open conversational thread the next beat picks up 0.1s later"},"threadSummary":"1-sentence memory of what happened","stepInArc":"anchor|deepen|combine|advance","focus":[{"p":"target phrase","m":"short ${baseLabel} meaning","role":"new|reinforce"}],"turns":[${anchorOpen && beatNum === 0 ? `{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","inline":true},` : `{"lang":"${forLang}","say":"...","pauseAfter":420},`}{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","inline":true},{"lang":"${baseTag}","say":"..."}]} with 16 to 30 flowing meandering turns (~2-3 minutes of relaxed eyes-free audio).`,
-        ].filter(Boolean).join(" ");
+          `You are thinking out loud: one continuous first-person stream of consciousness, spoken for the ear. You are a person already in the middle of your own moment, not a teacher, host, narrator or storyteller. Present tense: what you notice, what you want, what you do next. Curiosity carries you from one moment to the next, and you remember what you already saw. Small repetitions, fillers and self-corrections are fine when they sound like real thinking. The listener is along with you and you can talk to them lightly as company, but you never instruct, quiz or test them.`,
+          `You think in a natural mix of ${baseLabel} and ${langLabel}, switching at phrase and clause boundaries. ${liveMix}: at least ${floorPct}% of your spoken words are ${langLabel}. ${langLabel} you already know stays in ${langLabel}. A newer ${langLabel} phrase can be echoed once in ${baseLabel} right inside the thought, and then the thought keeps moving. You never stop to talk about words, meanings or learning.`,
+          forLang === "es-AR" ? `Your Spanish is Buenos Aires Spanish: voseo (vos tenés, mirá, fijate), never tú or vosotros forms.` : "",
+          isThreeLang ? `Some of your thoughts drift into ${bLabel} (${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"} with ${langLabel}), where these ${bLabel} phrases fit: ${chunk2SpecText}. Never say the same sentence in two languages.` : "",
+          `Reply with JSON only: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what I am doing right now","openThread":"the thought I am in the middle of when this stops"},"threadSummary":"one sentence: what happened","turns":[{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","inline":true},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"..."}]} with 16 to 30 turns (two to three minutes of speech). Each turn is exactly one language: ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words go only in "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turns, never inside a "${baseTag}" turn; a short ${langLabel} phrase sitting inside a sentence in ${baseLabel} gets "inline": true; keep each whole ${langLabel} phrase in one turn. Plain spoken words only: no stage directions, no "--".`,
+        ].filter(Boolean).join("\n\n");
 
-        // C-Q13 arm B (G15 B.2, C.1): the slice sent to the model must not contradict the system
-        // prompt: es-AR Palermo rituals/arcs/memories stripped, and the narrator place = engine scene.
-        const promptSliceForModel = (() => {
-          const s = JSON.parse(JSON.stringify(promptSlice || {}));
-          const n = s.narrator && typeof s.narrator === "object" ? s.narrator : null;
-          if (n) {
-            for (const k of ["rituals", "ongoingArcs", "recentScenes", "lifeLog"]) if (Array.isArray(n[k])) n[k] = stripPalermo(n[k]);
-            if (forLang === "es-AR" && /Palermo/i.test(String(n.area || ""))) n.area = narratorArea;
-            if (anchorPlace) { n.city = narratorCity; n.area = narratorArea; }
-          }
-          return s;
-        })();
-        const flowHint = sIdx >= 3 ? `in mostly whole, natural ${langLabel} sentences with organic reuse of the fresh words` : `with inline "inline": true target weaves and organic reuse of the same ${langLabel} words`;
+        const liveContinue = String(narratorOpenThread || lastThought || "").slice(0, 220);
         const userPrompt = [
-          `Skeleton Key v2 Context JSON: ${JSON.stringify(promptSliceForModel)}`,
-          momentTopic ? (anchorLead ? `Listener's topic request: "${momentTopic}". Weave it into ${leadName}'s scene naturally (third person; never cast the listener as the actor).` : `Listener note right now: "${momentTopic}". React naturally to what they're up to!`) : "",
-          `Target: ${langLabel} (${startTier.code}→${goalTier.code})${isThreeLang ? ` + ${bLabel}` : ""} · ${anchorLead ? "Scene" : "Your location"}: ${narratorWhere}.`,
-          beatNum > 0
-            ? (anchorLead
-                ? `Continue 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 180)}") with ZERO greeting — stay in the third person with ${leadName} in ${narratorWhere} (never cast the listener as the actor), ${flowHint}, and leave the end open mid-moment.`
-                : `Continue 0.1 seconds after openThread ("${String(narratorOpenThread || lastThought).slice(0, 180)}") with ZERO greeting — just keep meandering naturally through what you see and notice, and leave the end open mid-moment.`)
-            : anchorOpen
-            ? `Continue straight on from the engine opening line, inside ${anchorLead ? `${leadName}'s scene in ${narratorWhere} (third person about ${leadName}; never cast the listener as the actor)` : `the scene in ${narratorWhere}`}, let the moment meander naturally ${flowHint}, NEVER do rigid flashcards or quiz slots, NEVER ping-pong translate full sentences, and leave the end open mid-moment.`
-            : `Drop straight into ONE vivid real moment of your ${world.timeOfDay} in ${narratorCity}, let your thoughts meander naturally ${flowHint}, NEVER do rigid flashcards or quiz slots, NEVER ping-pong translate full sentences, and leave the end open mid-moment.`,
-        ].filter(Boolean).join(" ");
+          `Right now: ${world.dayName} ${world.timeOfDay}, ${liveWhere}${livePlace ? `, ${livePlace}` : ""}.`,
+          liveWant ? `What you want: ${liveWant}.` : "",
+          momentTopic ? `The listener asked for this, so your moment goes there: "${momentTopic}".` : "",
+          beatNum > 0 && liveContinue
+            ? `Pick up exactly where your last thought stopped: "${liveContinue}". No greeting, no recap.`
+            : hasResume
+            ? `You were here before (${String(promptSlice?.resumeContext?.threadSummary || narratorOpenThread || "").slice(0, 170)}). Pick it back up mid-thought, no greeting.`
+            : `You are already mid-moment: no greeting, no introduction, no scene-setting. Start with a thought you are having right now.`,
+          knownToOpenWith.length ? `${langLabel} you already know (use whatever fits): ${knownToOpenWith.slice(0, 6).join(", ")}.` : "",
+          chunkSpecText ? `New ${langLabel} for this moment; let each come up where it fits, said out loud in ${langLabel}: ${chunkSpecText}.` : "",
+          `Stop mid-thought, still in the moment.`,
+        ].filter(Boolean).join("\n");
 
         async function runBeatCall(extraNote = "") {
           const parsed = await postAiJson([
@@ -5238,9 +5220,9 @@
           minBaseRatio: sIdx <= 1 ? 0.25 : 0,
           liveSpeech: true, // v48 defects 1+2: no quiz / madlib / essay opening
           minTargetShare: shareFloor, // v48 defect 3: RUBRIC item 29 floor, measured on output
-          // v48 integrate: the floor is measured on the beat as it airs, i.e. with the engine anchor line
-          // (English) prepended — not on the bare draft.
-          shareView: (s) => withAnchorLine(s, anchorOpen, baseTag),
+          // v49 alive improv: a Live AI beat airs without the engine line, so the floor is measured on the
+          // beat exactly as it airs (the draft itself).
+          shareView: (s) => s,
         };
         const comparePrev = Array.isArray(prevSpans) && prevSpans.length ? [prevSpans] : [];
 
@@ -5261,16 +5243,17 @@
         let lastFault = "";
         const draftShares = [];
         const noteDraft = (spans) => { if (Array.isArray(spans) && spans.length) draftShares.push(Number(measureTargetShare(valOpts.shareView(spans), baseTag).share.toFixed(3))); };
+        // v49 alive improv: one short note naming the measured fault, in the same first-person frame.
         const correctionFor = (fault, spans) => {
-          if (fault === "lesson") return `CORRECTION: Your previous draft sounded like a weird teacher/meditation lesson (e.g. 'keep X close for casual chat', 'I'm right here', 'no rush at all'). Drop ALL teacher phrasing and weird sign-offs — ${anchorLead ? `just keep telling ${leadName}'s scene in ${narratorCity} in the third person` : `just talk like a real friend living your ${world.timeOfDay || "afternoon"} in ${narratorCity}`} and leave the end naturally open mid-hangout!`;
-          if (fault === "quiz") return `CORRECTION: Your previous draft quizzed the listener (a question about a word, a fill-in, or a sentence building up to a missing or revealed word). This is a passive radio: nobody answers. Rewrite with ZERO questions to the listener and ZERO build-up-to-a-word reveals; ${langLabel} words simply occur inside lines people say.`;
-          if (fault === "essay") return `CORRECTION: Your previous draft opened like a personal essay read aloud. Rewrite so the very first words are live speech in the moment — a line someone says, a reaction, a call — never scene-setting or reflective prose.`;
-          if (fault === "pingpong") return `CORRECTION: Your previous draft sounded like ping-pong parallel translation. DO NOT translate sentences back and forth! Return 12-18 flowing Skeleton Key turns[] (strictly pure "${baseTag}" turns and native "${forLang}" turns) letting just ${targetNewCount} connected concepts drift naturally into ${anchorLead ? `${leadName}'s scene` : "your day"} in ${narratorCity}.`;
+          if (fault === "lesson") return `CORRECTION: your last draft slipped into teacher or host talk. Rewrite it as your own thoughts in the moment: no lesson phrasing, no sign-off.`;
+          if (fault === "quiz") return `CORRECTION: your last draft asked about words or built up to a word reveal. Rewrite it with the ${langLabel} simply inside your thoughts; nobody is being asked anything.`;
+          if (fault === "essay") return `CORRECTION: your last draft opened like written prose. Rewrite it so the first words are a live thought in the moment.`;
+          if (fault === "pingpong") return `CORRECTION: your last draft was ping-pong translation (the same sentence in both languages). Rewrite it as one stream of thought that switches at phrase boundaries and never repeats a whole sentence across languages, 16 to 30 turns.`;
           if (fault === "share") {
             const got = Number((measureTargetShare(valOpts.shareView(spans), baseTag).share * 100).toFixed(1));
-            return `CORRECTION: Your previous draft measured only ${got}% ${langLabel} by spoken words; this listener's floor is at least ${floorPct}% (a floor, never a ceiling). Rewrite the beat so ${langLabel} carries the talk: whole short ${langLabel} lines people actually say, built from words the listener already knows${knownToOpenWith.length ? ` (${knownToOpenWith.slice(0, 6).join(", ")})` : ""}, with ${baseLabel} only as brief glue or a short meaning-fragment beside a genuinely new word. Every ${langLabel} word goes in a "${forLang}" turn, never inside a "${baseTag}" turn.`;
+            return `CORRECTION: your last draft was only ${got}% ${langLabel} by spoken words; the floor is ${floorPct}%. Rewrite it with more of your thinking in ${langLabel}${knownToOpenWith.length ? `, leaning on what you already know (${knownToOpenWith.slice(0, 6).join(", ")})` : ""}, every ${langLabel} word in a "${forLang}" turn.`;
           }
-          return `CORRECTION: Your previous draft was too short or too similar to what you already said. Return 12-18 rich eyes-free turns[] ${anchorLead ? `continuing ${leadName}'s scene` : "living your moment"} in ${narratorCity} with natural pauses and an open mid-hangout ending.`;
+          return `CORRECTION: your last draft was too short or repeated earlier thoughts. Rewrite it as 16 to 30 turns of fresh thinking in the same moment, stopping mid-thought.`;
         };
         noteDraft(result.spans);
         // v48 integrate: a failed call (defect 5c) skips validation and the correction loop entirely —
@@ -5409,7 +5392,9 @@
 
         // C-Q13 arm B (G15 C.3): a scaffold fallback beat never speaks the engine line, so it is not
         // prefixed with it and its commit is undone (same rule as a beat-0 hard failure).
-        const anchorSpoken = usedFallback ? null : anchorOpen;
+        // v49 alive improv: a Live AI beat never speaks it either: the first-person mind opens the beat itself,
+        // and the committed scene state only carries place continuity into the next beat.
+        const anchorSpoken = null;
         if (usedFallback && anchorOpen) rollbackAnchorOpening(forLang, anchorOpen);
         if (pick1.themeId) recordRecentTheme(forLang, pick1.themeId);
         const vocabStr = allChunks.map((c) => c.p).join(" · ");
