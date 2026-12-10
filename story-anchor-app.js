@@ -126,7 +126,7 @@ function pushHistory(history, id, forLang) {
 export function composeBeatOpening({
   prev = null, forLang = "es-AR", baseTag = "en", directive = "", openingSeed = 0,
   world = null, targetWords = [], groundTable = groundTableCache, nowMs = Date.now(),
-  form = DEFAULT_LINE_FORM,
+  form = DEFAULT_LINE_FORM, silent = false,
 } = {}) {
   if (!anchorApplies({ forLang, baseTag, directive })) return null;
   let mode = resolveMode({ prev, forLang, directive, nowMs });
@@ -159,6 +159,13 @@ export function composeBeatOpening({
     const carried = mode === "mid_story_pivot" && prev && prev.lead && prev.lead.name ? prev.lead : null;
     const need = carried ? N.leadGenderNeed(frame, groundTable) : null;
     rec.lead = carried && (!need || need === carried.g) ? carried : null;
+  }
+  // v49 alive (CEO Dec 9; G9 #15): the Live AI path speaks no engine line. With silent the engine keeps only
+  // the scene record (frame, opening rotation, continuity) that steers the writer, and builds no narrator lead
+  // or third-person sentence; lastLine is stored empty. Frame/mode/history resolve exactly as above.
+  if (silent) {
+    const state = { ...rec, beatCount: (rec.beatCount || 0) + 1, updatedAt: new Date(nowMs).toISOString(), lastLine: "", form: "silent", lead: null };
+    return { line: "", anchor: null, mode, state, prev };
   }
   const narrator = form !== "second-person";
   // The lead is engine state like the frame: picked once per scene, carried

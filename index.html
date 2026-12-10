@@ -2961,8 +2961,9 @@
             world,
             targetWords,
             nowMs: Date.now(),
+            silent: true, // v49 alive (G9 #15): scene record only; no unspoken narrator sentence is built or stored
           });
-          if (!r || !r.line) return null;
+          if (!r || !r.state) return null;
           anchorSceneByLang[forLang] = r.state;
           saveJson(ANCHOR_SCENE_KEY, anchorSceneByLang);
           return r;
