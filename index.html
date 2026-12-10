@@ -1178,15 +1178,15 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=56"></script>
-  <script src="themes-db.js?v=56"></script>
-  <script src="phrase-moments.js?v=56"></script>
-  <script src="narrator-world.js?v=56"></script>
-  <script src="meander-scenes.js?v=56"></script>
-  <script src="skeleton-key.js?v=56"></script>
-  <script src="scaffold-engine.js?v=56"></script>
-  <script src="curriculum.js?v=56"></script>
-  <script src="speak-feed-es-ar.js?v=56"></script>
+  <script src="lexicon-db.js?v=57"></script>
+  <script src="themes-db.js?v=57"></script>
+  <script src="phrase-moments.js?v=57"></script>
+  <script src="narrator-world.js?v=57"></script>
+  <script src="meander-scenes.js?v=57"></script>
+  <script src="skeleton-key.js?v=57"></script>
+  <script src="scaffold-engine.js?v=57"></script>
+  <script src="curriculum.js?v=57"></script>
+  <script src="speak-feed-es-ar.js?v=57"></script>
   <script type="module">
     // app-anchor-port: story-anchor-a1.2 engine (ES module) for the Live AI
     // beat path. Exposed as window.LS_STORY_ANCHOR_APP; `ready` resolves once
@@ -1198,16 +1198,16 @@
     // changed bytes, so every edge into it (app, narrator, a1) and into story-anchor-a1.js (app, narrator)
     // carries the same ?v= too: each module keeps one URL, so one instance. Only voice16 -> closed-class-glue.js
     // stays bare, allowlisted while the glue stays byte-pinned. verify Check #41(a)/(g) pins this.
-    import * as anchorApp from "./story-anchor-app.js?v=56";
+    import * as anchorApp from "./story-anchor-app.js?v=57";
     window.LS_STORY_ANCHOR_APP = Object.assign({}, anchorApp, {
-      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=56", document.baseURI).href).catch(() => null),
+      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=57", document.baseURI).href).catch(() => null),
     });
   </script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 56;
+      const APP_VERSION = 57;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -5669,7 +5669,7 @@
           const out = [];
           const seen = new Set((excludePhrases || []).map(normVocabKey).filter(Boolean));
           const chosenTheme = selectThemePackFor(targetCode, scene ? scene.themeId : "");
-          if (window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFF_ENGINE.pickChunksForUser === "function") {
+          if (window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.pickChunksForUser === "function") {
             // v56: the first page can be all known/excluded; ask the same picker for a wider page
             // before giving up (same order, no selection rewrite).
             for (const page of [count + 10, count + 70]) {
@@ -7152,7 +7152,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v56|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v57|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.

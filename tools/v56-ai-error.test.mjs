@@ -331,7 +331,7 @@ const APP = Number((inline.match(/const APP_VERSION = (\d+);/) || [])[1]);
 const vj = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
 const refs = ["index.html", "story-anchor-a1.js", "story-anchor-app.js", "story-anchor-narrator.js"]
   .flatMap((f) => [...fs.readFileSync(path.join(root, f), "utf8").matchAll(/\?v=(\d+)/g)].map((m) => Number(m[1])));
-ok(APP === 56 && vj.v === 56 && refs.length >= 17 && refs.every((v) => v === 56) && /return `v56\|/.test(inline),
-  `v56 = APP_VERSION = version.json = cache prefix = all ${refs.length} ?v refs`);
+ok(APP >= 56 && vj.v === APP && refs.length >= 17 && refs.every((v) => v === APP) && inline.includes("return `v" + APP + "|"),
+  `APP_VERSION = version.json = cache prefix = all ${refs.length} ?v refs (v56 or later)`);
 
 console.log(`\n${n}/${n} synthetic v56 tests passed`);

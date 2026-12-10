@@ -40,7 +40,7 @@ import {
   pickFreshOpeningSetting,
   OPENING_CITY_BY_LANG,
   TIME_CUE_RE,
-} from "./voice16-prompt-v169.js?v=56";
+} from "./voice16-prompt-v169.js?v=57";
 
 // a1.2 (anchor-v3): anti-rewind. sceneState.completedActions records every
 // action the engine line has already spoken in this thread (the opening

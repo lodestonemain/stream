@@ -2898,6 +2898,19 @@ check("41v. v56 AI error reason: precise safe banner on every path (key/credits/
   assert(!V56, `v56 synthetic suite failed: ${V56}`);
 });
 
+// ── 41w. v57 scaffold hotfix (GV56 audit, Dec 10 2026): v56's widen-once edit typo'd the
+// picker guard to window.LS_SCAFF_ENGINE, throwing TypeError on every Live generation before
+// any AI call. The real scaffold scripts load and the real pickFreshForCompanion executes
+// (red on v56), widen-once runs, and neither ensureNextChapterExists caller treats the
+// truthy {aiReason} failure as success. Synthetic only.
+const V57 = await (async () => {
+  try { await import("./tools/v57-scaffold-hotfix.test.mjs"); return null; }
+  catch (err) { return String(err && err.stack || err); }
+})();
+check("41w. v57 scaffold hotfix: real engine + real picker execute without throw, widen-once bounded, no typo'd global, {aiReason} callers re-check queue, version parity", () => {
+  assert(!V57, `v57 synthetic suite failed: ${V57}`);
+});
+
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
 // Numbered 43 per spec r2 H-1 (42/44/45 land with T1/T3a). Static only: zero app behaviour change.
 const SFL = await import("./tools/slot-fill-lint.mjs");
