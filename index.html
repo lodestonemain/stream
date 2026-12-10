@@ -1069,7 +1069,7 @@
           <span id="ai-modal-title" class="ai-modal-title">✦ Switch to Live AI Companion</span>
           <button id="ai-modal-close" class="micro" type="button" aria-label="Close">✕</button>
         </div>
-        <div class="ai-modal-sub">Live AI speaks directly to your day, time of day, and what you're doing right now (and unlocks 3-language mode) for ~$0.001/beat.</div>
+        <div class="ai-modal-sub">Live AI thinks out loud in the first person, in one place and moment, with the words you already know (and unlocks 3-language mode) for ~$0.001/beat.</div>
         <label class="field">
           <span class="label">
             <span>OpenRouter or OpenAI Key</span>
@@ -1155,7 +1155,6 @@
       // openings. verify.mjs Check #40 guards both copies against drift.
       const OPENING_SETTINGS_BY_LANG = {
         "es-AR": [
-          { id: "almagro-bookshop", area: "Almagro", category: "shop-errand", purpose: "a cheap dictionary for your Spanish", setting: "hunting for a cheap secondhand dictionary at a bookshop on Avenida Corrientes" },
           { id: "caballito-verduleria", area: "Caballito", category: "shop-errand", purpose: "fruit for a fruit salad", setting: "buying peaches for a fruit salad at a stall near Parque Rivadavia" },
           { id: "san-telmo-hardware", area: "San Telmo", category: "shop-errand", purpose: "a washer to fix the leaking sink", setting: "searching for a sink washer at a tiny hardware shop in San Telmo" },
           { id: "abasto-pharmacy", area: "Abasto", category: "shop-errand", purpose: "collect your prescription", setting: "picking up your prescription at a corner pharmacy in Abasto" },
@@ -1202,7 +1201,6 @@
           { id: "midsommarkransen-kitchen", area: "Midsommarkransen", category: "home-task", purpose: "dinner for friends", setting: "cooking pea soup for friends in your kitchen in Midsommarkransen" },
           { id: "birkastan-cafe", area: "Birkastan", category: "social-visit", purpose: "catch up with an old friend", setting: "meeting an old friend for coffee at a small café in Birkastan" },
           { id: "gamla-stan-move", area: "Gamla Stan", category: "social-visit", purpose: "help a friend move in", setting: "helping a friend carry boxes up to her new flat in Gamla Stan" },
-          { id: "tensta-language-school", area: "Tensta", category: "work-study", purpose: "enroll in a language class", setting: "signing up for a language class at the adult school in Tensta" },
           { id: "liljeholmen-climbing", area: "Liljeholmen", category: "leisure-activity", purpose: "your first climbing lesson", setting: "renting climbing shoes for your first lesson at a gym in Liljeholmen" },
           { id: "ostermalm-tram", area: "Östermalm", category: "street-transit", purpose: "get to a job interview", setting: "waiting for the tram to a job interview in Östermalm" },
         ],
@@ -2284,33 +2282,61 @@
         }
         return out;
       }
-      // Defect 1: lesson mode / quizzing / madlib endings in a Live-AI draft.
+      // v49-alive (CEO Dec 9 alive improv): the live-speech detectors are tuned to ONE first-person mind thinking
+      // out loud. Fillers, self-corrections ("oh, that's right!"), wondering what a sign says, light company ("your
+      // turn, what looks good?"), "that means" logic and phrase-level code-switching are live speech, not lesson
+      // mode. What blocks is language-directed: quizzing the listener, word reveals, drills, reflective-essay openers.
+      const LIVE_LANG_NAMES = "english|spanish|castellano|swedish|chinese|mandarin|putonghua|french|german|italian|portuguese|japanese|korean|arabic|hindi";
+      // a short filler / hedge in front of the opening thought ("Well,", "Okay so", "Alright.", "Bueno,", "嗯，")
+      const LIVE_LEAD_FILLER_RX = /^(?:(?:well|so|okay|ok|alright|all right|oh|ah|hmm+|um+|uh+|anyway|wait|yeah|yes|man|look|honestly|actually|and|but|bueno|dale|che|eh|o sea|tja|alltså|okej|嗯|啊|哎|那个|好吧)(?=[\s,.…!—–-]|$)[\s,.…!—–-]*)+/iu;
+      // The beat's opening sentence (any language), CJK-aware, with leading filler-only sentences skipped.
+      function liveOpeningSentence(spans) {
+        const joined = (Array.isArray(spans) ? spans : []).slice(0, 5).map((sp) => String((sp && sp[1]) || "").trim()).filter(Boolean).join(" ");
+        const parts = joined.split(/(?<=[.!?…。！？])\s*/u).map((s) => s.trim()).filter(Boolean);
+        for (const p of parts) {
+          const body = p.replace(LIVE_LEAD_FILLER_RX, "").trim();
+          if (body && /\p{L}/u.test(body)) return body;
+        }
+        return "";
+      }
+      // A base span that trails off into a short target-language word reveal ("…and the word for that is" | "X").
+      const LIVE_REVEAL_END_RX = new RegExp(`(\\bword for\\b[^.!?]{0,50}|\\bphrase for\\b[^.!?]{0,50}|\\bthe word( is| was)?|\\b(it's|it’s|it is|that's|that’s|that is|this is|which is|is|are|was) called|\\bknown as|\\btranslat\\w*( as| to)?|\\bin (${LIVE_LANG_NAMES})( is| it's| it’s| that's| you say| we say)?|_{2,})\\s*[:,—–-]?\\s*$`, "i");
+      function liveRevealAt(spans, i, baseTag = "en") {
+        const sp = spans[i];
+        const next = spans[i + 1];
+        if (!Array.isArray(sp) || !lgIsBaseLoc(sp[0], baseTag) || !Array.isArray(next) || lgIsBaseLoc(next[0], baseTag)) return false;
+        const s = String(sp[1] || "").trim();
+        const m = s.match(LIVE_REVEAL_END_RX);
+        if (!m || spokenWordUnits(next[1]) > 5) return false;
+        // "a café that's called" + "La Esquina" / "老茶馆" is a name, not a reveal (non-cased scripts have no capitals)
+        const nx = String(next[1] || "").trim();
+        if (/called|known as/i.test(m[1]) && !new RegExp(`\\b(word|phrase|${LIVE_LANG_NAMES})\\b`, "i").test(s) &&
+          (/^[¿¡"“«]?\p{Lu}/u.test(nx) || /^[¿¡"“«]?[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Arabic}\p{Script=Devanagari}\p{Script=Thai}]/u.test(nx))) return false;
+        return true;
+      }
+      // Defect 1: lesson mode / quizzing / madlib endings in a Live-AI draft (language-directed forms only).
+      const LIVE_QUIZ_V48_RX = new RegExp(`\\b(how (would|do|could) you say (it|that|this)\\b[^.!?]{0,40}\\?|how (would|do|could|did) you say [^.!?]{0,40}\\bin (${LIVE_LANG_NAMES})\\b|can you (guess|repeat|remember|fill in)\\b|can you say (it|that|this) (back|again|out loud|with me|in (${LIVE_LANG_NAMES}))\\b|what('s| is| was) the (word|phrase|term) for\\b|what('s| is| was) the (${LIVE_LANG_NAMES}) (word|phrase|term|for)\\b|try (saying|to say)\\b|repeat after me|say it (with me|out loud|back to me)|fill in the (blank|gap|missing)|your turn to (say|try|repeat)|now you try|guess which (word|phrase|one)|do you remember (the word|how to say|what [^.!?]{1,30} means)|pop quiz|quick quiz|quiz (time|you)|which word\\b[^.!?]{0,40}\\?|what does [^.!?]{1,40} mean in (${LIVE_LANG_NAMES}))`, "i");
       function hasLiveAiQuizOrMadlib(spans, baseTag = "en") {
         if (!Array.isArray(spans) || !spans.length) return false;
-        const quizRx = /\b(how (would|do|could) you say|can you (guess|say|remember|fill|repeat)|what('s| is| was) the (word|spanish|phrase|term)|try (saying|it out|it yourself)|repeat after me|say it (with me|out loud|back)|fill in the|your turn|guess which|do you remember (the word|how to say)|quiz|which word|what does .{1,40} mean in (english|spanish))\b/i;
-        let reveals = 0;
         for (let i = 0; i < spans.length; i++) {
           const [loc, txt] = spans[i] || [];
           const s = String(txt || "");
           if (/_{2,}|\[\s*(blank|\.\.\.|…)\s*\]/i.test(s)) return true;
           if (!lgIsBaseLoc(loc, baseTag)) continue;
-          if (quizRx.test(s)) return true;
-          // madlib build-up: an English sentence trails off into a short target-language reveal
-          const next = spans[i + 1];
-          if (next && !lgIsBaseLoc(next[0], baseTag) && /(\.\.\.|…|—|:|\bis|\bwas|\bcalled|\bword for)\s*$/i.test(s.trim()) && spokenWordUnits(next[1]) <= 3) reveals++;
-        }
-        return reveals >= 2;
-      }
-      // Defect 2: essay / narrative-prose openings instead of live speech.
-      function hasEssayOpening(spans, baseTag = "en") {
-        if (!Array.isArray(spans) || !spans.length) return false;
-        const essayRx = /^(there('s| is) (something|a certain|this)|in the (quiet|stillness|soft|early|gentle|golden|hush|heart)|it was one of those|it's one of those|some (mornings|days|evenings|nights|afternoons)|i('ve| have) always|life in |the (city|morning|evening|afternoon|night|air|light|sun|streets?|day) (is|was|feels|felt|hums|wakes|stirs|spills|drifts|settles|unfolds|carries)|as the (sun|morning|evening|day|city|light)|(the )?(morning|evening|afternoon|golden|soft) light|have you ever|picture (this|yourself|it)|imagine )/i;
-        for (const sp of spans.slice(0, 2)) {
-          if (!Array.isArray(sp) || !lgIsBaseLoc(sp[0], baseTag)) continue;
-          const first = String(sp[1] || "").trim().split(/(?<=[.!?])\s/)[0];
-          if (essayRx.test(first)) return true;
+          if (LIVE_QUIZ_V48_RX.test(s)) return true;
+          // madlib build-up: an English sentence trails off into a short target-language word reveal.
+          // (Pauses "…", self-correction dashes and plain "is"/"was" before a carved target phrase are live speech.)
+          if (liveRevealAt(spans, i, baseTag)) return true;
         }
         return false;
+      }
+      // Defect 2: reflective essay / narrative-prose openings instead of a live thought. Concrete present noticing
+      // ("There's this…", "The rain is really coming down…", "There was a line here a minute ago…") and simple wants
+      // ("Today I want…", "I've always wanted…") are the alive core, not essay.
+      const LIVE_ESSAY_OPEN_RX = /^(there('s|’s| is) (something|a certain)\b|in the (quiet|stillness|soft|gentle|golden|hush|heart) of\b|it('s|’s| is| was) one of those\b|some (mornings|days|evenings|nights|afternoons),? (the|in|when|you|it|there|everything)\b|life in\b|the (city|morning|evening|afternoon|night|air|light|sun|day) (hums|wakes|stirs|spills|drifts|settles|unfolds|carries|breathes|whispers)\b|as the (sun|morning|evening|day|city|light) (rises|sets|fades|wakes|settles|spills|stretches|unfolds)\b|(the )?(morning|evening|afternoon|golden|soft) light (spills|falls|filters|pours|drifts|settles|slants)\b|have you ever\b|picture (this|yourself)\b|imagine (yourself|being|a|this)\b|i keep (coming back to|returning to|thinking about) the (idea|thought|notion|feeling)\b|i('ve|’ve| have) (always|often) (believed|thought|felt|found) that\b)/i;
+      function hasEssayOpening(spans, baseTag = "en") {
+        if (!Array.isArray(spans) || !spans.length) return false;
+        return LIVE_ESSAY_OPEN_RX.test(liveOpeningSentence(spans));
       }
       function isValidAiPartSpans(spans, otherParts = [], opts = {}) {
         if (!Array.isArray(spans) || spans.length < 6) return false;
@@ -2330,6 +2356,8 @@
         // v49 no percent steps: no language-share gate in either direction (the old English-span-ratio
         // minimum and the item-29 target floor are both gone); a draft is never rejected for its mix.
         if (opts.liveSpeech && (liveAirQuizHit(spans, opts.baseTag || "en") || liveAirEssayHit(spans, opts.baseTag || "en"))) return false;
+        // v49-alive: one first-person mind with a silent syllabus (same bars as the speak-step guard)
+        if (opts.liveSpeech && (liveAirPovHit(spans, opts.baseTag || "en", opts.targetLang || "") || liveAirSyllabusHit(spans, opts.baseTag || "en"))) return false;
         return true;
       }
       // v48: name the first reason a Live-AI draft fails, so the regeneration note can correct it.
@@ -2339,6 +2367,8 @@
         if (hasLessonCliche(spans, bt)) return "lesson";
         if (opts.liveSpeech && liveAirQuizHit(spans, bt)) return "quiz";
         if (opts.liveSpeech && liveAirEssayHit(spans, bt)) return "essay";
+        if (opts.liveSpeech && liveAirPovHit(spans, bt, opts.targetLang || "")) return "pov";
+        if (opts.liveSpeech && liveAirSyllabusHit(spans, bt)) return "syllabus";
         if (isPingPongTranslation(spans, bt)) return "pingpong";
         return isValidAiPartSpans(spans, otherParts, opts) ? "" : "short";
       }
@@ -2349,24 +2379,37 @@
       // Live-AI-origin beat however it reached the deck (fresh, prefetched, upgraded, queued topic, restored
       // history). These detectors are a superset of the v48 draft detectors and are also used on drafts.
       const LIVE_AIR_QUIZ_BASE_RX = [
-        /\b(what|which|how)\b[^.!?]{0,40}\b(word|phrase|expression)\b[^.!?]{0,60}\?/i,
-        /\bhow (do|would|could|might|did|does) (you|we|they|people|locals|folks|one) (say|call)\b/i,
+        /\b(what|which|how)\b[^.!?]{0,40}\b(word|phrase)\b[^.!?]{0,60}\?/i,
+        // v49-alive: "how do you say no to warm bread" is speech; only a language-directed "how do you say …" quizzes
+        new RegExp(`\\bhow (do|would|could|might|did|does) (you|we|they|people|locals|folks|one) (say|call) [^.!?]{0,40}\\bin (${LIVE_LANG_NAMES})\\b`, "i"),
+        /\bhow (do|would|could) you say (it|that|this)\b[^.!?]{0,40}\?/i,
         // language-directed only: "Do you know what time the bus comes?" between characters is not a quiz
         /\b(do|did|can|could|would|will) you (know|remember|recall|guess|catch|hear|spot|work out|figure out) (the word|which word|that word|this word|the phrase|what [^.!?]{0,30}\b(means?|meant|is called|in (spanish|swedish|chinese|mandarin|english))\b|how (to say|you say|we say|they say|to call)\b|how [^.!?]{0,20}\b(says?|said|calls?|called)\b)/i,
-        /\bwhat (do you think|does|did|might) [^.!?]{1,40}\b(mean|means|stand for)\b/i,
-        /\b(guess what (it|that|this) means|any guesses|take a guess|have a guess|think you know|now you try|you try it|your turn|say it with|say it again|say it out loud|repeat after|can you say|try to say|try saying)\b/i,
-        /\b(the answer is|answer:|correct!|that's right!|exactly right!)/i,
-        /\b(fill in|fill the (gap|blank)|in the blank|the missing word)\b/i,
+        // asking the LISTENER what a word means; wondering what a sign or a gesture means stays speech
+        /\bwhat do you think\b[^.!?]{0,40}\b(means?|stands? for)\b/i,
+        /\bwhat (does|did|might|could) (the word|that word|this word|the phrase|that phrase|["“«'‘])[^.!?]{0,40}\b(mean|stand for)\b/i,
+        // drills; "your turn, what looks good?", "you try it while it's warm" and "guess what that means, a sunny spot" are company
+        /\b(guess what (it|that|this) means\?|any guesses\b[^.!?]{0,30}\?|take a guess|have a guess|think you know (what|how)|now you try|you try (it|that|saying)[^.!?]{0,25}\b(slow|slowly|out loud|with me|again|yourself)\b|say it with me|say it out loud|repeat after|try to say|try saying|your turn to (say|try|repeat))/i,
+        // "oh, that's right!" is a self-correction, not an answer key
+        /\b(the answer is|answer:|that's correct\b|that’s correct\b)/i,
+        /\b(fill in the (blank|gap|missing)|fill the (gap|blank)|in the blank|the missing word)\b/i,
       ];
       const LIVE_AIR_QUIZ_ANY_RX = [
         /_{2,}|\[\s*(blank|\?+|\.\.\.|…)\s*\]|\(\s*(\?+|\.\.\.|…)\s*\)/i,
-        /¿\s*(cómo se dice|como se dice|qué significa|que significa|qué quiere decir|te acord[aá]s (cómo|como|de la palabra|qué significa)|sab[eé]s cómo se dice|recordás cómo|recuerdas cómo)/i,
-        /\b(hur säger man|vad betyder|kommer du ihåg (hur|vad|ordet))\b/i,
-        /(怎么说|是什么意思|你还记得这个词|猜猜这个词)/,
+        // es: asking how to say / what a WORD means (a bare "¿cómo se dice…?" is a thinking filler), drills, lesson talk
+        /\b(c[oó]mo se dice|qu[eé] significa|qu[eé] quiere decir)\s+["“«'‘]?[\p{L}\s]{1,30}["”»'’]?\s+en (ingl[eé]s|espa[nñ]ol|castellano|sueco|chino)\b/iu,
+        /\b(qu[eé] significa|qu[eé] quiere decir) (la palabra|la frase|["“«'‘])/iu,
+        /\b(te acord[aá]s|recuerdas|record[aá]s|sab[eé]s) (c[oó]mo se dice|de la palabra|qu[eé] significa)/iu,
+        /\b(repet[ií] conmigo|repite conmigo|repet[ií] despu[eé]s de m[ií]|dec[ií]lo conmigo|ahora dec[ií]lo vos|tu turno (de|para) (decir|repetir)|te toca (decir|repetir)|la palabra (de hoy|del d[ií]a)|hoy (aprendemos|vamos a aprender|practicamos)|vamos a (aprender|practicar) (unas|dos|tres|palabras|frases))/iu,
+        // sv: "hur säger man…" / "vad betyder den skylten?" are thinking; asking about a WORD, drills and lesson talk block
+        /\b(hur säger man|vad betyder) (ordet|frasen|["“«'‘])/iu,
+        /\bhur säger man [\p{L}\s"“”']{1,30} på (svenska|engelska|spanska)\b/iu,
+        /\bkommer du ihåg (hur man säger|vad [\p{L}\s]{1,20} betyder|ordet)/iu,
+        /\b(upprepa efter mig|säg efter mig|säg det med mig|din tur att (säga|upprepa)|nu får du (säga|prova)|dagens ord|i dag (lär vi oss|övar vi))/iu,
+        // zh: 怎么说呢 / 招牌上写的是什么意思 are thinking; word quizzes, drills and lesson talk block
+        /(用(中文|汉语|英文|英语)怎么说|这个(词|字)(是什么意思|怎么说)|["“「][^"”」]{1,8}["”」]是什么意思|你还记得这个词|你还记得怎么说|猜猜这个词|跟我(读|说|念)|轮到你(说|读|念)|今天我们(学|练习)|今天的(生词|单词|词))/u,
         /\b(comment dit-on|wie sagt man|was bedeutet|como se diz|o que significa)\b/i,
       ];
-      // A build-up sentence that ends on a word-reveal marker followed by a short target reveal.
-      const LIVE_AIR_REVEAL_RX = /(\bword for\b[^.!?]{0,50}|\bthe word( is| was)?|\bcalled|\bknown as|\bmeans|\bmeaning|\btranslat\w*|\bin (spanish|swedish|chinese|mandarin|french|german|italian|portuguese|japanese|korean)( is| it's)?|_{2,})\s*[:,—–-]?\s*$/i;
       function liveAirQuizHit(spans, baseTag = "en") {
         if (!Array.isArray(spans) || !spans.length) return "";
         if (hasLiveAiQuizOrMadlib(spans, baseTag)) return "quiz-v48";
@@ -2380,40 +2423,137 @@
           if (LIVE_AIR_QUIZ_ANY_RX.some((rx) => rx.test(s))) return "fill-in";
           if (!lgIsBaseLoc(loc, baseTag)) continue;
           if (LIVE_AIR_QUIZ_BASE_RX.some((rx) => rx.test(s))) return "quiz";
+          if (liveRevealAt(spans, i, baseTag)) return "madlib";
+          // "What does" | "tranqui" | "mean?": a meaning question built around a carved target word
           const next = spans[i + 1];
-          if (next && !lgIsBaseLoc(next[0], baseTag) && LIVE_AIR_REVEAL_RX.test(s.trim()) && spokenWordUnits(next[1]) <= 3) {
-            const m = s.trim().match(LIVE_AIR_REVEAL_RX);
-            // "a café called" + "La Esquina" is a name, not a reveal
-            if (/called|known as/i.test(m[1]) && /^[¿¡"“«]?\p{Lu}/u.test(String(next[1] || "").trim())) continue;
-            return "madlib";
-          }
+          const after = spans[i + 2];
+          if (/\bwhat (does|did|might|could)\s*$/i.test(s.trim()) && Array.isArray(next) && !lgIsBaseLoc(next[0], baseTag) && spokenWordUnits(next[1]) <= 3 &&
+            Array.isArray(after) && /^(mean|means|stand for)\b/i.test(String(after[1] || "").trim())) return "quiz";
         }
         return "";
       }
-      const LIVE_AIR_ESSAY_RX = /^(there was|there's always|there are (days|mornings|evenings|moments|times)|it was (a|an|the|one)\b|it is (a|an|the)\b|somewhere in\b|tonight in\b|on (this|that|a|one) (quiet|grey|gray|rainy|sunny|cold|warm|lazy|slow|crisp|bright|chilly|humid)|every (morning|evening|day|weekend|sunday|saturday|night)|sometimes,? (the|in|when|you)|the thing about|what (i|people|everyone) (love|loves) about|few things|nothing (quite )?(beats|compares)|(today|this morning|this evening|tonight),? (i|we) (want|wanted|thought|'d like|would like)|let me tell you|welcome (back )?to|the (rain|wind|sky|smell|scent|sound|hum|buzz|world|neighborhood|neighbourhood|market|kitchen|room|square|plaza|platform|station)( of [^.,!?]{1,40})? (is|was|had|has|hangs|hung|drifts|drifted|fills|filled|settles|settled|lingers|lingered|feels|felt|seems|seemed)\b|(the )?(late|early) (morning|afternoon|evening) (sun|light|air)|once upon)/i;
+      // v49-alive: the beat's opening thought (any language, filler skipped), never "span 1 after any period": the
+      // engine line is no longer spoken on Live AI beats, so there is nothing to skip past.
+      const LIVE_AIR_ESSAY_RX = /^(there are (days|mornings|evenings|moments|times|nights) (when|in|like)\b|there's always (something|a moment)\b|it (was|is) (a|an) (quiet|grey|gray|rainy|sunny|cold|warm|lazy|slow|crisp|bright|chilly|humid|soft|still) (morning|afternoon|evening|night|day)\b|somewhere in\b|on (this|that|a|an|one) (?:(?:quiet|grey|gray|rainy|sunny|cold|warm|lazy|slow|crisp|bright|chilly|humid|soft|still|sleepy) ){1,3}(morning|afternoon|evening|night|day)s?\b|every (morning|evening|day|weekend|sunday|monday|tuesday|wednesday|thursday|friday|saturday|night),? (the|this|in|a|an|people|everyone|everybody|families|locals)\b|sometimes,? in (the|this|a) (city|world|life)\b|the thing about [^.!?]{0,30}\b(afternoons|mornings|evenings|nights|cities|life|places like)\b|what (people|everyone) loves? about\b|few things (are|in life)\b|nothing (quite )?(beats|compares to)\b|let me tell you\b|welcome (back )?to\b|the (wind|sky|smell|scent|sound|hum|buzz|world|neighborhood|neighbourhood)( of [^.,!?]{1,40})? (hangs|hung|drifts|drifted|fills|filled|settles|settled|lingers|lingered|carries|carried|spills|spilled|wraps|wrapped)\b|the (rain|market|kitchen|room|square|plaza|platform|station|street|city)( of [^.,!?]{1,40})? (hangs|drifts|settles|lingers|hums|breathes|wakes|stirs|unfolds)\b|(the )?(late|early) (morning|afternoon|evening) (sun|light|air) (spills|falls|filters|pours|drifts|settles|slants|hangs|lingers)\b|once upon)/i;
       function liveAirEssayHit(spans, baseTag = "en") {
         if (!Array.isArray(spans) || !spans.length) return "";
         if (hasEssayOpening(spans, baseTag)) return "essay-v48";
-        // the opening sentence of the beat, and of the beat after its first sentence (an engine anchor line
-        // is aired first), rebuilt across spans because the re-tagger can carve a word out of the middle
-        // ("I keep coming back to the" | "idea" | "that a city is ...").
-        const firstSentenceFrom = (k) => {
-          if (!Array.isArray(spans[k]) || !lgIsBaseLoc(spans[k][0], baseTag)) return "";
-          return spans.slice(k, k + 5).map((sp) => String((sp && sp[1]) || "").trim()).join(" ").split(/(?<=[.!?])\s/)[0];
-        };
-        const starts = [0];
-        if (Array.isArray(spans[0]) && /[.!?]["”»]?$/.test(String(spans[0][1] || "").trim())) starts.push(1);
-        for (const k of starts) {
-          const first = firstSentenceFrom(k);
-          if (!first) continue;
-          if (LIVE_AIR_ESSAY_RX.test(first)) return "essay";
-          // a long reflective prose sentence with no speech in it is an essay paragraph, not a live moment
-          if (spokenWordUnits(first) >= 40 && !/["“”«»]/.test(first)) return "essay-long";
+        // No length-only rule: a long, comma-chained first-person thought with no quotation marks is live speech.
+        const first = liveOpeningSentence(spans);
+        if (first && LIVE_AIR_ESSAY_RX.test(first)) return "essay";
+        return "";
+      }
+      // v49-alive point of view: one first-person mind. Blocks a third-person lead opener (English or target
+      // language: she/he, a named lead or a definite role doing something, the engine anchor line) and second-person
+      // guided narration ("You step out of the subway…"). Light company ("you're coming with", "you see that?") stays.
+      const LIVE_1P_RX = /\b(i|i'm|i’m|i've|i’ve|i'd|i’d|i'll|i’ll|me|my|mine|myself|we|we're|we’re|we've|we’ve|let's|let’s|us|our)\b/i;
+      const LIVE_3P_VERB = "(walks|wanders|strolls|steps|opens|closes|wipes|leans|orders|smiles|laughs|sighs|waits|buys|grabs|picks|looks (at|up|around|over|out|for)|pulls|pushes|takes|holds|sits|stands|nods|shrugs|asks|says|tells|wants|needs|decides|checks|digs|reaches|hands|pays|sips|drinks|eats|hurries|rushes|heads|ducks|squeezes|stares|watches|glances|whispers|counts|carries|drops|slips|hops|climbs|knocks|texts|pauses|wonders|thinks|remembers|notices|spots|finds|arrives|enters|leaves|puts|stirs|pours|tries|(is|was) (buying|ordering|sitting|standing|waiting|walking|holding|reading|looking|talking|wiping|leaning|counting|drinking|eating|carrying|heading|hurrying|smiling|laughing|trying|getting|making|cooking|fixing|choosing|picking|sipping|stirring|pouring|chatting|staring|watching|humming|stacking|sorting|packing|running|checking))";
+      const LIVE_3P_EN_RX = [
+        new RegExp(`^(she|he)('s|’s|'d|’d| is| was| has| had| \\w+s\\b| \\w+ed\\b)`, "i"),
+        new RegExp(`^[A-Z][\\p{Ll}]+(?: [A-Z][\\p{Ll}]+)? ${LIVE_3P_VERB}\\b`, "u"),
+        new RegExp(`^([Rr]ight now|[Nn]ow|[Mm]eanwhile|[Oo]ver|[Bb]ack|[Oo]ut|[Dd]own|[Uu]p)( (at|in|on|by) [^,]{2,60})?,\\s+([A-Z][\\p{Ll}]+|she|he) (${LIVE_3P_VERB}|(is|was) (at|in|on|by)\\b)`, "u"),
+        new RegExp(`^(the|a|an|this|that) (old |young |little |tall |other )?(barista|waiter|waitress|cashier|man|woman|girl|boy|guy|lady|vendor|driver|clerk|baker|kid|child|owner|shopkeeper|bartender|neighbou?r|stranger|couple|grandmother|grandfather|teacher|seller|bookseller|pharmacist|mechanic|server|florist|butcher|librarian)( (behind|at|by|in|on) [^,.!?]{1,30})? ${LIVE_3P_VERB}\\b`, "iu"),
+      ];
+      const LIVE_2P_GUIDE_RX = /^(?:(?:and|then|now|so|next|here),? )?you('re|’re| are)? (step|walk|stroll|wander|head|open|push|pull|turn|feel|see|hear|notice|find|reach|make your way|pick|take|sit|stand|wake|get off|climb|cross|enter|follow|smell|spot|grab|order|pay|look around|look up|look down|slip|squeeze|duck|walking|standing|sitting|stepping|heading|strolling|waiting|wandering|holding|looking|making your way|squeezing|pushing|crossing|climbing|getting)\b(?![,!?])/i;
+      const LIVE_3P_TL = {
+        es: { pro: /^(ella|él|ellos|ellas) \p{L}+/iu, verb: /^(mira|abre|camina|entra|pide|toma|busca|compra|sale|espera|agarra|saluda|sonríe|piensa|se ríe|se sienta|se acerca|se para|se levanta|lleva|quiere|cruza|paga)\b/iu, first: /\b(yo|me|mi|mis|nosotros|nos|vamos|estoy|quiero|tengo|voy|puedo|creo|necesito|conmigo|miro|busco|pido)\b/iu },
+        sv: { pro: /^(hon|han|de) \p{L}+(r|de|te)\b/iu, verb: /^(tittar|går|köper|ler|står|sitter|tar|öppnar|väntar|springer|skrattar|letar|säger|frågar|ser|kliver|plockar|betalar|beställer)\b/iu, first: /\b(jag|mig|min|mitt|mina|vi|oss|vår|vårt)\b/iu },
+        zh: { pro: /^(她|他|她们|他们)/u, first: /(我|咱)/u },
+      };
+      function liveAirPovHit(spans, baseTag = "en", targetLang = "") {
+        if (!Array.isArray(spans) || !spans.length) return "";
+        const first = liveOpeningSentence(spans);
+        if (first) {
+          const isQ = /[?？]\s*$/.test(first);
+          if (!LIVE_1P_RX.test(first) && LIVE_3P_EN_RX.some((rx) => rx.test(first))) return "third-person";
+          if (!isQ && !LIVE_1P_RX.test(first) && LIVE_2P_GUIDE_RX.test(first)) return "second-person";
+          const tl = String(targetLang || "").slice(0, 2).toLowerCase();
+          const rule = LIVE_3P_TL[tl];
+          if (rule && !rule.first.test(first)) {
+            if (rule.pro.test(first)) return "third-person";
+            const nm = rule.verb ? first.match(/^(\p{Lu}[\p{Ll}]+) (.*)$/u) : null;
+            if (nm && rule.verb.test(nm[2])) {
+              // a capitalised word that is not a known word of the language, followed by a person's action: a lead name
+              let known = false;
+              try { const bags = lgLangBags(targetLang); known = Boolean(bags.tgt.get(nm[1].toLowerCase()) || bags.base.get(nm[1].toLowerCase())); } catch { known = false; }
+              if (!known) return "third-person";
+            }
+          }
+        }
+        // guided narration later in the beat: two or more "You <move>…" sentences (questions excluded)
+        let guided = 0;
+        for (const sp of spans) {
+          if (!Array.isArray(sp) || !lgIsBaseLoc(sp[0], baseTag)) continue;
+          for (const sent of String(sp[1] || "").split(/(?<=[.!?…])\s+/)) {
+            const t = sent.trim().replace(LIVE_LEAD_FILLER_RX, "");
+            if (t && !/\?\s*$/.test(t) && !LIVE_1P_RX.test(t) && LIVE_2P_GUIDE_RX.test(t)) guided++;
+          }
+        }
+        return guided >= 2 ? "second-person" : "";
+      }
+      // v49-alive: the syllabus is silent. Spoken lesson / level / grammar / coaching talk and dictionary glosses
+      // block; a newer phrase echoed once inside the thought ("la vereda, the sidewalk") does not.
+      const LIVE_AIR_SYLLABUS_RX = [
+        /\b(today's|today’s|todays|tonight's) (word|phrase|expression|vocab\w*|lesson|topic)s?\b|\b(word|phrase|expression) of the day\b/i,
+        /\b(we're|we’re|we are|we'll be|let's|let’s|today we|today we're|today we’re|today i'll|today i’ll)\s+(going to\s+|gonna\s+)?(practic\w+|learn\w*|stud(y|ying)|review\w*|work(ing)? on|go(ing)? over|teach\w*)\s+(?:[\w'’-]+\s+){0,3}?(words?|phrases?|vocab\w*|expressions?|spanish|swedish|mandarin|chinese|grammar|pronunciation|verbs?|numbers|colou?rs|tones?)\b/i,
+        /\b(in|for|from) (today's|today’s|our|our last|our next|this) (language )?(lesson|session)\b/i,
+        /\b(useful|handy|key|important|essential|common|great) (little )?(phrase|word|expression)s? (you'll|you’ll|you will|to know|for you|you can use|to remember)\b|\bhere's a (useful|handy|good|great|new) (little )?(phrase|word|expression)\b/i,
+        /\b(your|our|the) (target|new|vocab|vocabulary) (word|phrase|list)s?\b|\bvocabulary\b|\bnew words? for you\b/i,
+        /\b(cefr|hsk) ?[1-9]\b|\blevel [abc][12]\b|\b[abc][12] (level|learner|target|word|words)\b|\bat your level\b|\b(since|now that|because) you('re|’re| are) (at|now at|on) (level|[abc][12]\b)/i,
+        /\b(grammar|pronunciation) (note|tip|point|lesson|rule)s?\b|\bnotice how (the|this|that|it)\b[^.!?]{0,60}\b(sound|sounds|pronounced|conjugat\w*|ending|tone|stress)\b|\b(is|are) pronounced\b|\b(verb|noun) (form|ending|conjugation)s?\b|\bconjugat(e|es|ed|ing|ion)\b|\bsubjunctive\b|\b(masculine|feminine) (noun|form|article|word)\b|\bthe (double l|ll|rr|third tone|second tone|tones?) (sound|sounds|is|are)\b/i,
+        /\blisten (closely|carefully)\b|\b(see|try) if you can (translate|catch|understand|hear|figure|guess|spot)\b|\btranslate (it |that |this )?in(side)? your head\b|\bdon't worry if you don't (catch|understand|get|follow)\b|\bdon’t worry if you don’t (catch|understand|get|follow)\b|\blet the (spanish|swedish|mandarin|chinese|language|words) wash over\b|\b(say|repeat) it (along|to yourself|in your head)\b|\byou('ll|’ll| will) (pick (it|them) up|get the hang)\b/i,
+        new RegExp(`\\bin (${LIVE_LANG_NAMES}),? [^.!?]{1,40}\\b(means|is how you say|is the word for|is what you call)\\b|\\bthe (${LIVE_LANG_NAMES}) (word|phrase|expression|term) (for|is|means)\\b`, "i"),
+      ];
+      function liveAirSyllabusHit(spans, baseTag = "en") {
+        if (!Array.isArray(spans) || !spans.length) return "";
+        if (hasLessonCliche(spans, baseTag)) return "lesson-cliche";
+        const joined = spans.map((sp) => String((sp && sp[1]) || "")).join(" ");
+        if (LIVE_AIR_SYLLABUS_RX.some((rx) => rx.test(joined))) return "spoken-syllabus";
+        for (let i = 1; i < spans.length; i++) {
+          // "la vereda" | "means the sidewalk": a dictionary gloss, not a thought
+          const prev = spans[i - 1];
+          const sp = spans[i];
+          if (Array.isArray(prev) && Array.isArray(sp) && !lgIsBaseLoc(prev[0], baseTag) && lgIsBaseLoc(sp[0], baseTag) &&
+            spokenWordUnits(prev[1]) <= 4 && /^(means|meaning|is the word for|is how you say)\b/i.test(String(sp[1] || "").trim())) return "gloss";
         }
         return "";
       }
-      // ctx: { baseTag, targetLang, chunks, preRepairSpans }
-      // Returns { ok, faults: [{cls, detail}], share }. cls ∈ quiz | essay | target.
+      // v49-alive: a lead target counts as said when the learner hears it in a natural form: conjugated
+      // ("preparar" → "estoy preparando"), with another article ("la esquina" → "una esquina") or definite/indefinite
+      // ("bussen" → "en buss"). Only target-language text counts, every content word of the phrase must be heard in
+      // one target span, and a target never said at all is still missing.
+      const LIVE_TW_ARTICLES = {
+        es: new Set(["el", "la", "los", "las", "un", "una", "unos", "unas", "lo", "al", "del", "de", "a", "y", "que", "se", "me", "te", "mi", "tu", "su"]),
+        sv: new Set(["en", "ett", "den", "det", "de", "att", "och", "på", "i", "min", "mitt", "din", "ditt"]),
+      };
+      function liveStemOf(w, tl) {
+        let s = w;
+        if (tl === "sv") s = s.replace(/(arna|erna|orna|na|en|et)$/u, "") || s;
+        const keep = Math.max(4, s.length - 3);
+        return s.length <= 4 ? s : s.slice(0, keep);
+      }
+      function liveAirTargetSpoken(spans, phrase, targetLang, eng) {
+        if (eng && typeof eng.isTargetSpoken === "function" && eng.isTargetSpoken(spans, phrase, targetLang)) return true;
+        const tl = String(targetLang || "").slice(0, 2).toLowerCase();
+        if (lgIsCjkLang(targetLang)) return false;
+        const norm = (s) => String(s || "").normalize("NFC").toLowerCase().replace(/[\p{P}\p{S}]+/gu, " ").replace(/\s+/g, " ").trim();
+        const stop = LIVE_TW_ARTICLES[tl] || new Set();
+        const words = norm(phrase).split(" ").filter((w) => w && !stop.has(w));
+        if (!words.length) return false;
+        const lowTl = String(targetLang || "").toLowerCase();
+        for (const sp of Array.isArray(spans) ? spans : []) {
+          if (!Array.isArray(sp) || String(sp[0] || "").toLowerCase() !== lowTl) continue;
+          const toks = norm(sp[1]).split(" ").filter(Boolean);
+          if (words.every((w) => {
+            const st = liveStemOf(w, tl);
+            return toks.some((t) => t === w || (t.startsWith(st) && t.length - st.length <= 6 && (w.length > 4 || t.length - w.length <= 2)));
+          })) return true;
+        }
+        return false;
+      }
+      // ctx: { baseTag, targetLang, chunks, preRepairSpans, alive }
+      // Returns { ok, faults: [{cls, detail}], share }. cls ∈ quiz | essay | pov | syllabus | target.
+      // `alive` (default true): the beat is Live-AI origin, so the first-person point-of-view bar applies.
       // v49 no percent steps: `share` is a passive diagnostic for the guard log; it is never a fault.
       function liveAirFaults(spans, ctx = {}) {
         const bt = ctx.baseTag || "en";
@@ -2422,15 +2562,21 @@
         if (q) faults.push({ cls: "quiz", detail: q });
         const e = liveAirEssayHit(spans, bt);
         if (e) faults.push({ cls: "essay", detail: e });
-        const share = measureTargetShare(spans, bt).share;
         const tl = ctx.targetLang || "";
+        if (ctx.alive !== false) {
+          const pv = liveAirPovHit(spans, bt, tl);
+          if (pv) faults.push({ cls: "pov", detail: pv });
+        }
+        const sy = liveAirSyllabusHit(spans, bt);
+        if (sy) faults.push({ cls: "syllabus", detail: sy });
+        const share = measureTargetShare(spans, bt).share;
         const leads = (Array.isArray(ctx.chunks) ? ctx.chunks : []).filter((c) => c && c.p && (!c.lang || c.lang === tl));
         const eng = typeof window !== "undefined" ? window.LS_SCAFFOLD_ENGINE : null;
         if (!leads.length) faults.push({ cls: "target", detail: "no-target-word" });
         else if (eng && typeof eng.isTargetSpoken === "function") {
           // measured on the spans BEFORE any pre-air repair, so a spliced bare noun never counts as "said"
           const view = Array.isArray(ctx.preRepairSpans) ? ctx.preRepairSpans : spans;
-          if (!eng.isTargetSpoken(view, leads[0].p, tl)) faults.push({ cls: "target", detail: `lead-unspoken:${leads[0].p}` });
+          if (!liveAirTargetSpoken(view, leads[0].p, tl, eng)) faults.push({ cls: "target", detail: `lead-unspoken:${leads[0].p}` });
         }
         return { ok: faults.length === 0, faults, share: Number(share.toFixed(3)) };
       }
@@ -2654,7 +2800,8 @@
         const gt = api && typeof api.getGroundTable === "function" ? api.getGroundTable() : null;
         const gf = frameId && gt && gt.frames ? gt.frames[frameId] : null;
         return {
-          place: entry ? firstPersonPhrase(entry.setting) : (gf && gf.placeShort ? String(gf.placeShort).replace(/[⟪⟫]/g, "") : ""),
+          // v49-alive: typed-topic frames ("the small park by your building") read in the first person too
+          place: entry ? firstPersonPhrase(entry.setting) : (gf && gf.placeShort ? firstPersonPhrase(String(gf.placeShort).replace(/[⟪⟫]/g, "")) : ""),
           want: entry && entry.purpose ? firstPersonPhrase(entry.purpose) : "",
           themeId: (entry && LIVE_SCENE_THEME_BY_CATEGORY[entry.category]) || "",
           terms: gf && Array.isArray(gf.terms) ? gf.terms.flatMap((t) => (t && Array.isArray(t[forLang]) ? t[forLang] : [])) : [],
@@ -4784,6 +4931,8 @@
         return s.slice(start);
       }
 
+      // v49-alive: beats whose audio actually started (startEntrySync), so continuity never inherits an unheard beat.
+      const liveHeardBeats = new WeakSet();
       function collectRollingMemory(list) {
         const realBeats = (Array.isArray(list) ? list : []).filter((c) => c && !c.isLiveAiGate && !c.isThreeLangGate && !c.isNonEnBaseGate);
         const prevBeat = realBeats[realBeats.length - 1] || null;
@@ -5147,7 +5296,9 @@
           `You are thinking out loud: one continuous first-person stream of consciousness, spoken for the ear. You are a person already in the middle of your own moment, not a teacher, host, narrator or storyteller. Present tense: what you notice, what you want, what you do next. Curiosity carries you from one moment to the next, and you remember what you already saw. Small repetitions, fillers and self-corrections are fine when they sound like real thinking. The listener is along with you and you can talk to them lightly as company, but you never instruct, quiz or test them.`,
           `You think in a natural mix of ${baseLabel} and ${langLabel}, switching at phrase and clause boundaries. Say as much as you naturally can in ${langLabel} with what the listener already knows: whenever a word or phrase they know fits the thought, it comes out in ${langLabel}, and so do the simple sentences you can build from it. ${baseLabel} carries what they don't know yet. A newer ${langLabel} phrase can be echoed once in ${baseLabel} right inside the thought, and then the thought keeps moving. You never stop to talk about words, meanings or learning.`,
           forLang === "es-AR" ? `Your Spanish is Buenos Aires Spanish: voseo (vos tenés, mirá, fijate), never tú or vosotros forms.` : "",
-          isThreeLang ? `Some of your thoughts drift into ${bLabel} (${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"} with ${langLabel}), where these ${bLabel} phrases fit: ${chunk2SpecText}. Never say the same sentence in two languages.` : "",
+          // v49-alive: the listener's own bridge-mix setting, said as a plain lean between the two target languages
+          // (no number, nothing measured or gated on it)
+          isThreeLang ? `Some of your thoughts drift into ${bLabel} (${bMix === 2 ? `about as often as ${langLabel}` : bMix === 1 ? `a little less often than ${langLabel}` : `now and then; ${langLabel} leads`}), where these ${bLabel} phrases fit: ${chunk2SpecText}. Never say the same sentence in two languages.` : "",
           `Reply with JSON only: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what I am doing right now","openThread":"the thought I am in the middle of when this stops"},"threadSummary":"one sentence: what happened","turns":[{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","inline":true},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"..."}]} with 16 to 30 turns (two to three minutes of speech). Each turn is exactly one language: ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words go only in "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turns, never inside a "${baseTag}" turn; a short ${langLabel} phrase sitting inside a sentence in ${baseLabel} gets "inline": true; keep each whole ${langLabel} phrase in one turn. Plain spoken words only: no stage directions, no "--".`,
         ].filter(Boolean).join("\n\n");
 
@@ -5229,7 +5380,8 @@
         const valOpts = {
           baseTag,
           requireBaseStart: false,
-          liveSpeech: true, // v48 defects 1+2: no quiz / madlib / essay opening
+          liveSpeech: true, // v48 defects 1+2: no quiz / madlib / essay opening; v49-alive: first person, silent syllabus
+          targetLang: forLang,
           // v49 no percent steps: no English-ratio or target-share option; a draft is never rejected or regenerated
           // for its language mix.
         };
@@ -5258,6 +5410,8 @@
           if (fault === "lesson") return `CORRECTION: your last draft slipped into teacher or host talk. Rewrite it as your own thoughts in the moment: no lesson phrasing, no sign-off.`;
           if (fault === "quiz") return `CORRECTION: your last draft asked about words or built up to a word reveal. Rewrite it with the ${langLabel} simply inside your thoughts; nobody is being asked anything.`;
           if (fault === "essay") return `CORRECTION: your last draft opened like written prose. Rewrite it so the first words are a live thought in the moment.`;
+          if (fault === "pov") return `CORRECTION: your last draft told someone else's moment or walked the listener through theirs. Rewrite it as your own thoughts, in the first person, in the moment you are in.`;
+          if (fault === "syllabus") return `CORRECTION: your last draft talked about words, lessons or levels. Rewrite it so the ${langLabel} simply lives inside your thoughts and nothing is explained or taught.`;
           if (fault === "pingpong") return `CORRECTION: your last draft was ping-pong translation (the same sentence in both languages). Rewrite it as one stream of thought that switches at phrase boundaries and never repeats a whole sentence across languages, 16 to 30 turns.`;
           return `CORRECTION: your last draft was too short or repeated earlier thoughts. Rewrite it as 16 to 30 turns of fresh thinking in the same moment, stopping mid-thought.`;
         };
@@ -5272,7 +5426,7 @@
         // One regeneration for any fault (as before); a second only for the v48 live-path faults
         // (quiz / essay), each with a note naming the measured defect. v49: no language-share regeneration.
         for (let attempt = 0; fault && attempt < 2; attempt++) {
-          if (attempt === 1 && !["quiz", "essay"].includes(fault)) break;
+          if (attempt === 1 && !["quiz", "essay", "pov", "syllabus"].includes(fault)) break;
           lastFault = fault;
           try {
             result = await runBeatCall(correctionFor(fault, result.spans));
@@ -5301,13 +5455,17 @@
         // noun ("el paraguas.", "regnrocken.") — it goes to the Standard beat, silently, same language.
         let targetMissing = false;
         if (twEngine && !aiCallFailed && finalChunks1.length && isValidAiPartSpans(finalSpans, comparePrev, valOpts)) {
-          const missing0 = twEngine.findMissingTargets(finalSpans, finalChunks1, forLang);
+          // v49-alive: a target counts as said in a natural form too ("estoy preparando" for "preparar"); the same
+          // matcher as the speak-step guard, so draft and air agree.
+          const unsaid = (spans, chunks) => chunks.filter((c) => !liveAirTargetSpoken(spans, c.p, forLang, twEngine));
+          const missing0 = unsaid(finalSpans, finalChunks1);
           if (missing0.some((c) => c.p === finalChunks1[0].p)) {
             try {
-              const must = missing0.slice(0, 4).map((c) => `"${c.p}"`).join(", ");
-              const retry = await runBeatCall(`CORRECTION: your previous draft never actually said its ${langLabel} target words out loud. Keep the same scene and the same people, and say each of these exactly as written inside a "${forLang}" turn: ${must}.`);
+              // one short first-person note for the one or two scene words that never came up (no cast, no verbatim list)
+              const must = missing0.slice(0, 2).map((c) => `"${c.p}"`).join(" and ");
+              const retry = await runBeatCall(`CORRECTION: in your last draft ${must} never came up out loud. Rewrite the same moment, same place, still your own thoughts, and let ${missing0.length > 1 ? "them" : "it"} come up in ${langLabel} where the thought needs ${missing0.length > 1 ? "them" : "it"}.`);
               const retryChunks = sanitizeChunksWithFirewall(retry.rawChunks, forLang, bannedPrimary, verifiedChunks);
-              if (retryChunks.length && isValidAiPartSpans(retry.spans, comparePrev, valOpts) && twEngine.isTargetSpoken(retry.spans, retryChunks[0].p, forLang)) {
+              if (retryChunks.length && isValidAiPartSpans(retry.spans, comparePrev, valOpts) && liveAirTargetSpoken(retry.spans, retryChunks[0].p, forLang, twEngine)) {
                 result = retry;
                 finalSpans = retry.spans;
                 finalChunks1 = retryChunks;
@@ -5316,13 +5474,18 @@
               console.warn("[live-ai] target-word correction call failed; repairing in place", err?.message || err);
             }
           }
-          const g = twEngine.enforceTargetWords(finalSpans, finalChunks1, forLang, { allowInsert: false });
-          if (!g.report.ok) {
+          // never splice a bare noun into a Live AI beat: the first target actually said leads, unsaid ones are dropped
+          const missingNow = unsaid(finalSpans, finalChunks1);
+          const said = finalChunks1.filter((c) => !missingNow.includes(c));
+          if (!said.length) {
             targetMissing = true;
           } else {
-            finalSpans = g.spans;
-            finalChunks1 = g.chunks;
-            targetGuard = g.report;
+            targetGuard = {
+              lang: forLang, targets: finalChunks1.length, missingBefore: missingNow.map((c) => c.p),
+              leadMissingBefore: missingNow.includes(finalChunks1[0]), promoted: missingNow.includes(finalChunks1[0]) ? said[0].p : "",
+              pruned: missingNow.map((c) => c.p), inserted: [], ok: true,
+            };
+            finalChunks1 = said;
           }
         }
 
@@ -5333,7 +5496,7 @@
             ? `live-ai-unavailable (${lastErrMsg})`
             : targetMissing
               ? "live-ai-draft-target-missing"
-              : lastFault === "quiz" || lastFault === "essay"
+              : ["quiz", "essay", "pov", "syllabus"].includes(lastFault)
                 ? `live-ai-draft-${lastFault}`
                 : wasLessonCliche
               ? "live-ai-draft-scripted"
@@ -5370,16 +5533,16 @@
             targetGuard = fb.targetGuard || null;
             fbMeta = fb;
           } else {
+            // v49-alive: the same first-person mind in the same place and want (engine state only): no host opener,
+            // no talk about how people use words, no stock street / corner-shop walk.
+            const fbPlace = livePlace || narratorWhere;
             const fbThoughts = [
-              beatNum === 0
-                ? `Oh hey, good timing — I was literally just making a quick pit stop here in ${narratorCity}, and this ${world.dayName} ${world.timeOfDay} is already flying by.`
-                : `Anyway, still walking around ${narratorCity} this ${world.dayName} ${world.timeOfDay} — funny what just popped into my head.`,
+              beatNum === 0 ? `Okay, so, ${fbPlace}.` : `Still here, ${fbPlace}.`,
+              liveWant ? `What I want right now is ${liveWant}.` : `Let me just take this in for a second.`,
               ...finalChunks1.slice(0, 3).map((c, idx) =>
-                idx === 0
-                  ? `People around here drop <t>${c.p}.</t> all the time when they mean ${c.m}. It just rolls off the tongue once the rhythm clicks.`
-                  : `And right after that, folks usually toss in <t>${c.p}.</t> whenever they mean ${c.m}.`
+                idx === 0 ? `<t>${c.p}.</t> ${c.m}, yeah.` : idx === 1 ? `And <t>${c.p},</t> ${c.m}.` : `<t>${c.p}.</t> Okay, ${c.m}.`
               ),
-              `Hold on, I just passed the corner shop down the block and remembered I forgot to grab something — hang on a second while I duck inside.`,
+              `Alright, what's next here.`,
             ];
             finalSpans = normSpans(parseTaggedThoughtsToSpans(fbThoughts, baseTag, forLang, ""));
             finalChunks1 = finalChunks1.slice(0, 3);
@@ -5662,7 +5825,12 @@
           : `Connecting to Live AI companion (${sCode}→${gCode})…`;
         try {
           const list = chaptersForBand(targetLang, targetStart, targetBridge);
-          const mem = collectRollingMemory(list);
+          // v49-alive (one present place): the deck can hold scaffold beats the listener never heard (chaptersForBand
+          // composes beat 0 up front). Their openThread is a different place and time, so the Live AI beat continues
+          // only from what actually aired; a fresh session starts mid-moment exactly like playCurrent's beat 0.
+          let lastHeardIdx = -1;
+          list.forEach((c, i) => { if (liveHeardBeats.has(c)) lastHeardIdx = i; });
+          const mem = collectRollingMemory(list.slice(0, lastHeardIdx + 1));
           const ch = await callLiveChapterLlm({
             forLang: targetLang,
             forBridge: targetBridge,
@@ -5950,6 +6118,7 @@
       // language; the lead is repaired in if missing, unspoken extras are dropped from the beat's targets.
       // Idempotent per spans array, so the cache key / script view stay consistent.
       const targetGuardDone = new WeakSet();
+      const targetPreRepair = new WeakMap(); // repaired spans array -> the spans as written, before the splice
       function guardTrackTargetsBeforeAir(tr, lv, liveAiOrigin = false) {
         const eng = window.LS_SCAFFOLD_ENGINE;
         if (!tr || !eng || typeof eng.enforceTargetWords !== "function") return;
@@ -5969,8 +6138,8 @@
             }
             const keptAi = new Set();
             for (const [cl, listAi] of byLangAi) {
-              const g = eng.enforceTargetWords(spans, listAi, cl, { allowInsert: false });
-              for (const c of g.chunks) keptAi.add(c);
+              // v49-alive: same natural-form matcher as the air guard (no splice either way)
+              for (const c of listAi) if (liveAirTargetSpoken(spans, c.p, cl, eng)) keptAi.add(c);
             }
             if (keptAi.size !== chunksAi.length) {
               tr.chunks = chunksAi.filter((c) => keptAi.has(c));
@@ -6001,6 +6170,8 @@
         }
         if (changed) {
           console.warn("[target-guard] repaired before air", tr.id || "", chunks.filter((c) => !kept.has(c)).map((c) => c.p));
+          // v49-alive: the air guard judges a repaired beat on what it said BEFORE the splice (no bare-noun pass)
+          targetPreRepair.set(outSpans, spans);
           tr.levels[key] = outSpans;
           tr.chunks = chunks.filter((c) => kept.has(c));
           const v = tr.chunks.map((c) => c.p).join(" · ");
@@ -6579,11 +6750,12 @@
 
       function openAiTtsInstructions(forLang = lang, forBridge = bridgeLang) {
         const parts = [
-          "Speak like a warm, unhurried, completely natural real human friend sitting beside the listener, designed 100% for eyes-free listening with AirPods in and no screen. No announcer, infomercial, or teacher cadence.",
+          "Speak like a warm, unhurried, completely natural real person thinking out loud with the listener along, designed 100% for eyes-free listening with AirPods in and no screen. No announcer, infomercial, or teacher cadence.",
         ];
         if (OPENAI_TTS_DIALECTS[forLang]) parts.push(OPENAI_TTS_DIALECTS[forLang]);
         if (forBridge && forBridge !== "none" && OPENAI_TTS_DIALECTS[forBridge]) parts.push(OPENAI_TTS_DIALECTS[forBridge]);
-        parts.push("Keep an unhurried eyes-free pace with clear native pronunciation on new foreign phrases, gentle breathing space after new expressions, and natural thinking pauses whenever inviting the listener to recall a phrase in their head.");
+        // v49-alive: one person thinking out loud; no recall pauses or teacher spacing around new words
+        parts.push("Keep it one continuous first-person train of thought at an unhurried eyes-free pace, with clear native pronunciation on foreign phrases and the natural rhythm of someone thinking out loud.");
         return parts.join(" ");
       }
 
@@ -6607,8 +6779,10 @@
         const tr = ch?.tracks?.[0];
         const baseTag = baseLang === "en-US" ? "en" : baseLang;
         if (!tr) return { ok: false, faults: [{ cls: "target", detail: "no-track" }], share: 0, spans: [] };
-        const spans = buildSpansForTrack(tr, 0, isLiveAiOriginBeat(ch));
-        const v = liveAirFaults(spans, { baseTag, targetLang: lang, chunks: tr.chunks });
+        const alive = isLiveAiOriginBeat(ch);
+        const spans = buildSpansForTrack(tr, 0, alive);
+        const pre = targetPreRepair.get(tr.levels?.[0]);
+        const v = liveAirFaults(spans, { baseTag, targetLang: lang, chunks: tr.chunks, preRepairSpans: Array.isArray(pre) ? pre : undefined, alive });
         return { ...v, spans, levelRef: tr.levels?.[0] || null };
       }
       function liveAirNote(entry) {
@@ -6712,11 +6886,11 @@
             }
           }
           if (stale()) return { cleared: false, stale: true };
-          if (bestFallback) {
-            if (!bestFallback.v.ok) liveAirNote({ action: "fallback-best-effort", id: bestFallback.beat.id, faults: bestFallback.v.faults });
-            return install(bestFallback.beat, bestFallback.v.ok ? "fallback" : "fallback-best-effort");
-          }
-          // 3) nothing compliant to air (non-English base, no key): this beat is skipped, never aired as-is.
+          // v49-alive: only a fallback that passes the same bars airs; a failing one is never installed "best effort".
+          if (bestFallback && bestFallback.v.ok) return install(bestFallback.beat, "fallback");
+          // 3) nothing compliant to air (non-English base, no key, or every fallback failed): this beat is skipped,
+          // never aired as-is.
+          if (bestFallback) history.push({ id: bestFallback.beat.id, faults: bestFallback.v.faults });
           liveAirNote({ action: "blocked", id: ch.id, faults: v0.faults });
           return { cleared: false, blocked: true };
         })();
@@ -7079,8 +7253,8 @@
           const narrIdle = getNarratorStateFor(lang);
           const idleCity = narrIdle.city ? ` in ${narrIdle.city}` : "";
           const idlePrompt = world.customNote
-            ? `Just hit Play — drop in on your friend${idleCity} while you're ${world.customNote}.`
-            : `Just hit Play — drop in on your friend${idleCity} for ${langName} this ${world.dayName} ${world.timeOfDay}.`;
+            ? `Just hit Play — a stream of thought${idleCity} about ${world.customNote}.`
+            : `Just hit Play — a stream of thought${idleCity} in ${langName} this ${world.dayName} ${world.timeOfDay}.`;
           const isAiStyled = Boolean(ch.isAi || (hasLiveAiConfigured() && !ch.aiFallbackReason && !ch.isSimplerReplay));
           deck.innerHTML = `
             <article class="ch-card active-card ${isAiStyled ? "ai-card" : ""}" data-ch-index="${chIdx}">
@@ -7983,6 +8157,8 @@
       });
 
       function startEntrySync(entry, cIdx, tIdx, lv, entryKey = "") {
+        const heardCh = curChapters()[cIdx];
+        if (heardCh && typeof heardCh === "object") liveHeardBeats.add(heardCh);
         waitingOnSilent = false;
         prefetchedMidForKey = "";
         countedSpanKeys = new Set();

@@ -1715,7 +1715,7 @@ const v45Narr = await import("./story-anchor-narrator.js");
 const v45A1Src = read("story-anchor-a1.js");
 const v45GT = JSON.parse(read("scene-ground-terms-a1.json"));
 v45App.setGroundTable(v45GT);
-check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), third-person prompt seam, C.2/C.3/Beat-0 parity, SPEAK feed at the TTS step only, ?v= module graph", () => {
+check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), first-person Live AI prompt seam, C.2/C.3/Beat-0 parity, SPEAK feed at the TTS step only, ?v= module graph", () => {
   const inlineScript = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
   // (a) pinned engine + narrator default
   const blob = (src) => { const b = Buffer.from(src, "utf8"); return crypto.createHash("sha1").update(Buffer.concat([Buffer.from(`blob ${b.length}\0`), b])).digest("hex"); };

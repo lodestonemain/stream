@@ -296,7 +296,6 @@ export const OPENING_CATEGORIES = Object.freeze([
 export const STREET_TRANSIT_RE = /\b(walk\w*|stroll\w*|wander\w*|dodg\w*|street|sidewalks?|cross(es|ing)?|bridges?|stations?|subway|metro|bus|buses|tram|trains?|platforms?|kiosk|path|puddles?|waterfront|on the way|transit|commut\w*|avenues?|roads?|lanes?|plazas?|squares?|parks?|along|outside|block)\b/i;
 export const OPENING_SETTINGS_BY_LANG = {
   "es-AR": [
-    { id: "almagro-bookshop", area: "Almagro", category: "shop-errand", purpose: "a cheap dictionary for your Spanish", setting: "hunting for a cheap secondhand dictionary at a bookshop on Avenida Corrientes" },
     { id: "caballito-verduleria", area: "Caballito", category: "shop-errand", purpose: "fruit for a fruit salad", setting: "buying peaches for a fruit salad at a stall near Parque Rivadavia" },
     { id: "san-telmo-hardware", area: "San Telmo", category: "shop-errand", purpose: "a washer to fix the leaking sink", setting: "searching for a sink washer at a tiny hardware shop in San Telmo" },
     { id: "abasto-pharmacy", area: "Abasto", category: "shop-errand", purpose: "collect your prescription", setting: "picking up your prescription at a corner pharmacy in Abasto" },
@@ -343,7 +342,6 @@ export const OPENING_SETTINGS_BY_LANG = {
     { id: "midsommarkransen-kitchen", area: "Midsommarkransen", category: "home-task", purpose: "dinner for friends", setting: "cooking pea soup for friends in your kitchen in Midsommarkransen" },
     { id: "birkastan-cafe", area: "Birkastan", category: "social-visit", purpose: "catch up with an old friend", setting: "meeting an old friend for coffee at a small café in Birkastan" },
     { id: "gamla-stan-move", area: "Gamla Stan", category: "social-visit", purpose: "help a friend move in", setting: "helping a friend carry boxes up to her new flat in Gamla Stan" },
-    { id: "tensta-language-school", area: "Tensta", category: "work-study", purpose: "enroll in a language class", setting: "signing up for a language class at the adult school in Tensta" },
     { id: "liljeholmen-climbing", area: "Liljeholmen", category: "leisure-activity", purpose: "your first climbing lesson", setting: "renting climbing shoes for your first lesson at a gym in Liljeholmen" },
     { id: "ostermalm-tram", area: "Östermalm", category: "street-transit", purpose: "get to a job interview", setting: "waiting for the tram to a job interview in Östermalm" },
   ],
@@ -750,7 +748,7 @@ export function buildV38Voice16Prompts({
     // anchored to the L2 floor — v16.7's "more L1 than a moment ago"
     // flipped batch-1's sIdx 5 P6 rows to 85–93% English. The l2Marked
     // text below is verbatim v16.7.
-    eventLine = `Your listener has just lost the thread. Stay with the same moment you were walking them through and say it an easier way: shorter, simpler ${L2} sentences using familiar words, keeping at least ${Math.round(Math.max(0.60, band.share - 0.12) * 100)}% ${L2} (only slightly more brief ⟦${L1}⟧ support — never flip into mostly ${L1}), and mostly ${L2} words they have already heard from you. Use simpler, shorter ${L2} sentences — still name ordinary scene objects in plain ${L2} rather than escaping into ⟦${L1}⟧ noun stubs. Do not translate phrase by phrase and do not comment on doing this. Then keep going.`;
+    eventLine = `Your listener has just lost the thread. Stay with the same moment you were walking them through and say it an easier way: shorter, simpler ${L2} sentences using familiar words, keeping the ${L2} they already know in ${L2} (only slightly more brief ⟦${L1}⟧ support), and mostly ${L2} words they have already heard from you. Use simpler, shorter ${L2} sentences — still name ordinary scene objects in plain ${L2} rather than escaping into ⟦${L1}⟧ noun stubs. Do not translate phrase by phrase and do not comment on doing this. Then keep going.`;
   } else if (isSimpler) {
     eventLine = `Your listener has just lost the thread. Stay with the same moment you were walking them through and say it an easier way: shorter sentences, more ${L1} than a moment ago, and only ${L2} words they have already heard from you. Do not translate phrase by phrase and do not comment on doing this. Then keep going.`;
   } else if (hasResume && resumeGap && !pivoting) {
