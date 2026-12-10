@@ -775,6 +775,8 @@
       background: transparent; border: 0; padding: 6px 4px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
     }
     #rate { font-variant-numeric: tabular-nums; }
+    #app-ver-main { font-family: var(--mono); font-size: 11px; color: var(--muted); flex-shrink: 0; white-space: nowrap; }
+    .btn-play:disabled { opacity: 0.65; cursor: default; }
     #ai-state-banner {
       display: none; align-items: center; justify-content: space-between; gap: 10px;
       min-height: 48px; padding: 7px 10px 7px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
@@ -825,7 +827,7 @@
     <!-- Setup overlay (v52): everything that is not listening lives here, behind one button -->
     <div id="setup-top" class="setup-stack" aria-label="Setup">
       <div class="setup-head">
-        <span class="setup-title">Setup <span id="app-ver-tag" class="ver-tag">v52</span></span>
+        <span class="setup-title">Setup <span id="app-ver-tag" class="ver-tag"></span></span>
         <button id="jump-player" class="micro" type="button">Done</button>
       </div>
       <section class="topic-card" aria-label="Topic and situation">
@@ -1131,6 +1133,7 @@
         <div class="top-bar-right">
           <button id="update-pill" class="update-pill" type="button" style="display:none;"></button>
           <button id="rate" type="button" aria-label="Playback speed">1×</button>
+          <span id="app-ver-main" aria-label="App version"></span>
           <button id="scroll-up-cue" type="button">Setup</button>
         </div>
       </div>
@@ -1175,15 +1178,15 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=52"></script>
-  <script src="themes-db.js?v=52"></script>
-  <script src="phrase-moments.js?v=52"></script>
-  <script src="narrator-world.js?v=52"></script>
-  <script src="meander-scenes.js?v=52"></script>
-  <script src="skeleton-key.js?v=52"></script>
-  <script src="scaffold-engine.js?v=52"></script>
-  <script src="curriculum.js?v=52"></script>
-  <script src="speak-feed-es-ar.js?v=52"></script>
+  <script src="lexicon-db.js?v=53"></script>
+  <script src="themes-db.js?v=53"></script>
+  <script src="phrase-moments.js?v=53"></script>
+  <script src="narrator-world.js?v=53"></script>
+  <script src="meander-scenes.js?v=53"></script>
+  <script src="skeleton-key.js?v=53"></script>
+  <script src="scaffold-engine.js?v=53"></script>
+  <script src="curriculum.js?v=53"></script>
+  <script src="speak-feed-es-ar.js?v=53"></script>
   <script type="module">
     // app-anchor-port: story-anchor-a1.2 engine (ES module) for the Live AI
     // beat path. Exposed as window.LS_STORY_ANCHOR_APP; `ready` resolves once
@@ -1195,16 +1198,16 @@
     // changed bytes, so every edge into it (app, narrator, a1) and into story-anchor-a1.js (app, narrator)
     // carries the same ?v= too: each module keeps one URL, so one instance. Only voice16 -> closed-class-glue.js
     // stays bare, allowlisted while the glue stays byte-pinned. verify Check #41(a)/(g) pins this.
-    import * as anchorApp from "./story-anchor-app.js?v=52";
+    import * as anchorApp from "./story-anchor-app.js?v=53";
     window.LS_STORY_ANCHOR_APP = Object.assign({}, anchorApp, {
-      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=52", document.baseURI).href).catch(() => null),
+      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=53", document.baseURI).href).catch(() => null),
     });
   </script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 52;
+      const APP_VERSION = 53;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -1624,11 +1627,54 @@
       const LIVE_SKIP_RETRY_DELAYS_MS = [2000, 6000, 18000];
       const LIVE_SKIP_RETRY_TEXT = "Couldn't continue yet — tap Retry";
       let liveSkip = null; // { epoch, kind: "b0" | "next", afterIdx, attempt, timer, stalled }
+      // v53 (Ryan Dec 10: stuck on "Connecting…"): no network wait is unbounded. Health is a small
+      // Worker JSON (6 s); key verify likewise (8 s). One LLM call gets 40 s, so a normal slow
+      // OpenRouter beat (10-30 s) still lands; one Play episode (draft + corrections + silent
+      // retries, all sharing one deadline) gets 80 s, then a clean Retry. Engineering bounds only.
+      const LIVE_TIMEOUTS = { healthMs: 6000, verifyMs: 8000, llmCallMs: 40000, episodeMs: 80000 };
+      let liveEpisodeAt = 0;
+      let liveEpisodeEpoch = -1;
+      function startLiveEpisode() {
+        liveEpisodeEpoch = genEpoch;
+        liveEpisodeAt = Date.now() + LIVE_TIMEOUTS.episodeMs;
+        return liveEpisodeAt;
+      }
+      function liveEpisodeDeadline() {
+        return liveEpisodeEpoch === genEpoch ? liveEpisodeAt : 0;
+      }
+      function endLiveEpisode() {
+        liveEpisodeAt = 0;
+        liveEpisodeEpoch = -1;
+      }
+      // The one in-progress truth the deck renders: a manual generation, or the silent-retry wait
+      // between its attempts. Derived at render time, so it can never outlive the work.
+      function liveConnecting() {
+        return Boolean((aiGeneratingManual && aiGeneratingManualEpoch === genEpoch)
+          || (liveSkip && liveSkip.epoch === genEpoch && liveSkip.timer));
+      }
+      async function boundedFetch(url, opts, timeoutMs) {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), Math.max(1, Number(timeoutMs) || 0));
+        if (timer && timer.unref) timer.unref();
+        try {
+          // timer stays armed after headers, so reading the body is bounded too
+          return await fetch(url, { ...(opts || {}), signal: ctl.signal });
+        } catch (err) {
+          clearTimeout(timer);
+          if (ctl.signal.aborted) {
+            const e = new Error("request-timeout");
+            e.name = "TimeoutError";
+            throw e;
+          }
+          throw err;
+        }
+      }
       let simplerDepth = 0;
       let simplerSourceBeat = null;
       let simplerRateOverride = null;
       let statusToastUntil = 0;
       let statusToastText = "";
+      let statusToastTimer = null;
       let lastHeardScanIdx = -1;
       let lastRenderedThoughtIdx = -1;
       let lastRenderedSpanIdx = -1;
@@ -1663,6 +1709,15 @@
           st.classList.toggle("status-err", Boolean(isErr));
           st.textContent = statusToastText;
         }
+        // v53: a toast actually clears itself (before, nothing ever removed it until a rerender)
+        if (statusToastTimer) clearTimeout(statusToastTimer);
+        statusToastTimer = setTimeout(() => {
+          statusToastTimer = null;
+          if (Date.now() < statusToastUntil) return;
+          statusToastText = "";
+          const el = activeCardEl()?.querySelector('[data-slot="status"]');
+          if (el) el.textContent = liveConnecting() ? "Connecting…" : "";
+        }, durationMs);
       }
 
       // es-AR SPEAK feed load guard (v45; SCRUTINY-19 F2-3, as merged into lab integration @4a309db4).
@@ -3977,22 +4032,24 @@
       }
       async function checkCloudHealth() {
         const srv = activeBackendUrl();
-        if (!srv) { cloudHasLlm = false; return; }
-        try {
-          const res = await fetch(`${srv}/health`, { cache: "no-store" });
-          if (res.ok) {
-            const h = await res.json().catch(() => ({}));
-            cloudHasLlm = Boolean(h.hasLlm || h.hasOpenRouter || h.hasOpenAi);
-            maybeAutoEnableLiveAi(); // v51: health lands after boot render; credentials turn AI on unless explicitly off
-            renderAiPill();
-            refreshThreeLangGateIfLive();
-            const statusEl = $("llm-status");
-            if (statusEl && !$("llm-key").value.trim() && isSignedInCloud() && !cloudHasLlm) {
-              statusEl.textContent = "Cloud TTS active · Cloud AI needs OPENROUTER_API_KEY or OPENAI_API_KEY on Worker (or paste your key above)";
-              statusEl.classList.remove("err");
+        if (!srv) cloudHasLlm = false;
+        else {
+          try {
+            const res = await boundedFetch(`${srv}/health`, { cache: "no-store" }, LIVE_TIMEOUTS.healthMs);
+            if (res.ok) {
+              const h = await res.json().catch(() => ({}));
+              cloudHasLlm = Boolean(h.hasLlm || h.hasOpenRouter || h.hasOpenAi);
+              const statusEl = $("llm-status");
+              if (statusEl && !$("llm-key").value.trim() && isSignedInCloud() && !cloudHasLlm) {
+                statusEl.textContent = "Cloud TTS active · Cloud AI needs OPENROUTER_API_KEY or OPENAI_API_KEY on Worker (or paste your key above)";
+                statusEl.classList.remove("err");
+              }
             }
-          }
-        } catch {}
+          } catch {} // v53: a hung/failed health check never blocks a saved key or traps the UI
+        }
+        maybeAutoEnableLiveAi(); // v51: health lands after boot render; credentials turn AI on unless explicitly off
+        renderAiPill(); // pill + banner, on success, failure and timeout alike
+        refreshThreeLangGateIfLive();
       }
 
       function setAcctMsg(text, isErr = false) {
@@ -5374,7 +5431,9 @@
       const LIVE_KNOWN_MAX = 128;
       const LIVE_KNOWN_WIDE = 30;
       const LIVE_FAMILIAR_MAX = 24;
-      async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum, beatNum = 0, lastThought = "", prevSpans = null, excludePhrases = [], recentTopics = [], holdOnFailure = false, continueThread = true }) {
+      async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum, beatNum = 0, lastThought = "", prevSpans = null, excludePhrases = [], recentTopics = [], holdOnFailure = false, continueThread = true, episodeDeadline = 0 }) {
+        // v53: draft, corrections and the target-word call all draw on this one deadline
+        const deadline = Number(episodeDeadline) > 0 ? Number(episodeDeadline) : Date.now() + LIVE_TIMEOUTS.episodeMs;
         const llmKey = $("llm-key").value.trim();
         const srv = activeBackendUrl();
         const tok = activeSessionToken();
@@ -5477,7 +5536,10 @@
         // app-anchor-port: compose (and commit) the engine scene state for this beat. v49 alive improv: on
         // the Live AI path the engine line is NOT spoken; the scene (place + want) steers the writer silently.
         // null = anchor not applicable.
-        if (anchorApi() && window.LS_STORY_ANCHOR_APP.ready) await window.LS_STORY_ANCHOR_APP.ready;
+        if (anchorApi() && window.LS_STORY_ANCHOR_APP.ready) {
+          await Promise.race([window.LS_STORY_ANCHOR_APP.ready,
+            new Promise((r) => setTimeout(r, Math.max(0, Math.min(LIVE_TIMEOUTS.healthMs, deadline - Date.now()))))]);
+        }
         const anchorOpen = composeAnchorOpening({
           forLang,
           baseTag,
@@ -5568,19 +5630,39 @@
               messages,
             };
           }
-          let res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(bodyObj) });
+          // v53: per-call cap, never past the episode deadline; no time left = no call at all
+          const postOnce = async () => {
+            const left = deadline - Date.now();
+            if (left <= 0) {
+              const e = new Error("live-ai-timeout");
+              e.aiFailure = { status: 0, timeout: true };
+              throw e;
+            }
+            try {
+              return await boundedFetch(endpoint, { method: "POST", headers, body: JSON.stringify(bodyObj) },
+                Math.min(LIVE_TIMEOUTS.llmCallMs, left));
+            } catch (err) {
+              if (err && err.name === "TimeoutError") {
+                const e = new Error("live-ai-timeout");
+                e.aiFailure = { status: 0, timeout: true };
+                throw e;
+              }
+              throw err;
+            }
+          };
+          let res = await postOnce();
           if (!res.ok) {
             const errText = await res.text().catch(() => "");
             let fail = classifyAiFailure(res.status, errText);
             // 402 with an explicit affordable size: retry ONCE at that size (still >= a beat's floor).
             if (fail.credits && fail.affordableTokens && Math.floor(fail.affordableTokens * 0.9) >= LIVE_AI_MIN_OUTPUT_TOKENS && bodyObj.max_tokens > Math.floor(fail.affordableTokens * 0.9)) {
               bodyObj.max_tokens = liveAiRequestBudget(model, promptChars, fail.affordableTokens).maxTokens;
-              res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(bodyObj) });
+              res = await postOnce();
               if (!res.ok) fail = classifyAiFailure(res.status, await res.text().catch(() => ""));
             }
             if (!res.ok) {
               if (fail.cooldown) liveAiCooldownUntil = Date.now() + LIVE_AI_COOLDOWN_MS;
-              console.warn(`[live-ai] request failed (HTTP ${fail.status}); continuing silently on the standard path`, errText.slice(0, 200));
+              console.warn(`[live-ai] request failed (HTTP ${fail.status}); no stored prose aired`, errText.slice(0, 200));
               const e = new Error(`live-ai-http-${fail.status}`);
               e.aiFailure = fail;
               throw e;
@@ -6194,11 +6276,11 @@
         }
         if (statusEl) { statusEl.textContent = "Verifying OpenRouter key…"; statusEl.classList.remove("err"); }
         try {
-          const res = await fetch("https://openrouter.ai/api/v1/auth/key", {
+          const res = await boundedFetch("https://openrouter.ai/api/v1/auth/key", {
             headers: { Authorization: `Bearer ${key}` },
-          });
+          }, LIVE_TIMEOUTS.verifyMs);
           if (!res.ok) {
-            if (statusEl) { statusEl.textContent = `OpenRouter key rejected (HTTP ${res.status})`; statusEl.classList.add("err"); }
+            if (statusEl) { statusEl.textContent = "OpenRouter didn't accept that key — check it and try again."; statusEl.classList.add("err"); }
             return;
           }
           const info = await res.json().catch(() => ({}));
@@ -6212,7 +6294,7 @@
           refreshThreeLangGateIfLive();
           retryPendingQueue();
         } catch {
-          if (statusEl) { statusEl.textContent = "OpenRouter key saved (offline check skipped)"; statusEl.classList.remove("err"); }
+          if (statusEl) { statusEl.textContent = "OpenRouter key saved (check skipped — Play will use it)"; statusEl.classList.remove("err"); }
         }
       }
 
@@ -6257,6 +6339,8 @@
           return;
         }
         if (busyThisEpoch) return;
+        // v53: a listener's Play starts the 80 s episode; its silent retries share the deadline
+        const episodeDeadline = (fromSkipRetry && liveEpisodeDeadline()) || startLiveEpisode();
         aiGeneratingManual = true;
         aiGeneratingManualEpoch = genEpoch;
         renderAiPill();
@@ -6268,7 +6352,7 @@
         const sCode = profTier(targetLang, targetStart).code;
         const gCode = profTier(targetLang, targetGoal).code;
         if (autoScrollToStream) $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" });
-        showTransientStatus("Connecting…", 4000);
+        renderDeck(); // v53: disabled "Connecting…" transport, derived from the work itself
         try {
           const list = chaptersForBand(targetLang, targetStart, targetBridge);
           // v49-alive (one present place): the deck can hold scaffold beats the listener never heard (chaptersForBand
@@ -6293,8 +6377,10 @@
             prevSpans: mem.prevSpans,
             excludePhrases: mem.excludePhrases,
             recentTopics: mem.recentTopics,
+            episodeDeadline,
           });
           if (myEpoch !== genEpoch) return;
+          endLiveEpisode();
           // v49-alive G9 P0 #1: commit into the array the deck shows NOW, never a detached one
           const deck = chaptersForBand(targetLang, targetStart, targetBridge);
           for (let i = deck.length - 1; i >= 0; i--) {
@@ -6329,6 +6415,7 @@
           if (aiGeneratingManualEpoch === myEpoch) {
             aiGeneratingManual = false;
             aiGeneratingManualEpoch = -1;
+            if (myEpoch === genEpoch) renderDeck(); // v53: Connecting -> Retry/playing, always
           }
           renderAiPill();
         }
@@ -6497,7 +6584,7 @@
       }
 
       // ── Continuous Infinite Companion Beat Generator (Live AI → Companion Compiler) ──
-      async function ensureNextChapterExists(forLang = lang, forBandIdx = effectiveStartIdx(lang), forBridge = bridgeLang) {
+      async function ensureNextChapterExists(forLang = lang, forBandIdx = effectiveStartIdx(lang), forBridge = bridgeLang, episodeDeadline = 0) {
         const myEpoch = genEpoch;
         if (genInFlight && genInFlightEpoch === myEpoch) return genInFlight;
         const sIdx = Math.max(0, Math.min(6, Number(forBandIdx ?? effectiveStartIdx(forLang))));
@@ -6531,6 +6618,7 @@
                 prevSpans: mem.prevSpans,
                 excludePhrases: mem.excludePhrases,
                 recentTopics: mem.recentTopics,
+                episodeDeadline,
               });
               if (myEpoch !== genEpoch) return null;
               for (let i = list.length - 1; i >= 0; i--) {
@@ -6838,7 +6926,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v52|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v53|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.
@@ -7356,19 +7444,24 @@
       const liveAirInflight = new WeakMap(); // beat -> guard promise (playCurrent + prefetch share one)
       const liveAirLog = []; // diagnostic ring (console / harness only; never rendered)
       function isLiveAiOriginBeat(ch) {
-        if (!ch || ch.isSimplerReplay || ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate) return false;
+        // v53: a Simpler replay keeps its origin — an AI beat is re-checked by the same bars it
+        // already passed, a stored one faults on origin. The flag alone clears nothing.
+        if (!ch || ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate) return false;
         return Boolean(ch.isAi) || /-ai-b\d+-/.test(String(ch.id || ""));
       }
       // v49-alive (Live fallback rule): on a Live AI session (AI mode on + a writer configured) every beat that airs,
       // including a Standard-engine fallback beat, is held to the same first-person bars as a Live AI beat. Standard-
       // only sessions (no Live AI) never enter the guard, so their spoken output is unchanged.
       function isLiveSessionStandardBeat(ch) {
-        if (!ch || isLiveAiOriginBeat(ch) || ch.isSimplerReplay || ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate) return false;
+        if (!ch || isLiveAiOriginBeat(ch) || ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate) return false;
         if (!Array.isArray(ch.tracks) || !ch.tracks.length) return false;
         return Boolean(aiModeEnabled) && hasLiveAiConfigured();
       }
       function liveAirGuarded(ch) {
-        return isLiveAiOriginBeat(ch) || isLiveSessionStandardBeat(ch);
+        if (!ch || ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate || !Array.isArray(ch.tracks) || !ch.tracks.length) return false;
+        // v53 defense in depth: with AI off / no key a non-AI beat is guarded too (origin fault,
+        // no regeneration possible, blocked) instead of clearing at the speak step.
+        return isLiveAiOriginBeat(ch) || isLiveSessionStandardBeat(ch) || !hasLiveAiConfigured();
       }
       function liveAirCheckBeat(ch, opts = {}) {
         const tr = ch?.tracks?.[0];
@@ -7456,6 +7549,7 @@
                 prevSpans: mem.prevSpans,
                 excludePhrases: mem.excludePhrases,
                 recentTopics: mem.recentTopics,
+                episodeDeadline: liveEpisodeDeadline(),
               });
             } catch (err) {
               liveAirNote({ action: "regen-error", id: ch.id, faults: [{ cls: "call", detail: err?.message || "failed" }] });
@@ -7673,6 +7767,7 @@
         const name = VOICE_PAIRS[lang]?.label || lang;
         $("mix-badge").textContent = isSecondTargetActive(bridgeLang, lang)
           ? `${name} + ${VOICE_PAIRS[bridgeLang]?.label || bridgeLang}` : name;
+        if ($("app-ver-main")) $("app-ver-main").textContent = `v${APP_VERSION}`; // v53: screenshots name the build
         renderAiPill(); // pill + banner, one state
       }
 
@@ -7703,7 +7798,8 @@
         // route text is gone. The status line only exists while something is actually happening
         // (connecting, synthesizing, a toast); errors go to the AI banner.
         renderVocabPanel(); // before the transcript, so live highlighting lands on these rows
-        const toast = Date.now() < statusToastUntil ? statusToastText : "";
+        const connecting = liveConnecting();
+        const toast = (Date.now() < statusToastUntil ? statusToastText : "") || (connecting ? "Connecting…" : "");
         const statusHtml = `<div class="stage-status" data-slot="status">${htmlEsc(toast)}</div>`;
         const barHtml = `<div class="bar-wrap"><div class="bar-track"><div class="bar-fill" data-slot="bar"></div></div></div>`;
         if (ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate) {
@@ -7717,9 +7813,11 @@
                 ${barHtml}
               </div>
               <div class="controls">
-                ${liveReady
-                  ? `<button class="btn-play" type="button" data-action="gen-3lang">${liveSkipStalledHere() ? "Retry" : "Play"}</button>`
-                  : `<button class="btn-play" type="button" data-action="connect-ai">${htmlEsc(gate.button)}</button>`}
+                ${liveReady && connecting
+                  ? `<button class="btn-play" type="button" disabled>Connecting…</button>`
+                  : liveReady
+                    ? `<button class="btn-play" type="button" data-action="gen-3lang">${liveSkipStalledHere() ? "Retry" : "Play"}</button>`
+                    : `<button class="btn-play" type="button" data-action="connect-ai">${htmlEsc(gate.button)}</button>`}
                 <button class="btn-sec" type="button" disabled>Simpler</button>
               </div>
             </article>
@@ -7737,7 +7835,9 @@
               </div>
               <div id="whats-new-line" class="sr-only" aria-live="polite"></div>
               <div class="controls">
-                <button class="btn-play ${playing ? "playing" : ""}" type="button" data-action="play">${playing ? "Pause" : (liveSkipStalledHere() ? "Retry" : (isPausedMidBeat ? "Resume" : "Play"))}</button>
+                ${connecting && !playing
+                  ? `<button class="btn-play" type="button" disabled>Connecting…</button>`
+                  : `<button class="btn-play ${playing ? "playing" : ""}" type="button" data-action="play">${playing ? "Pause" : (liveSkipStalledHere() ? "Retry" : (isPausedMidBeat ? "Resume" : "Play"))}</button>`}
                 <button class="btn-sec" type="button" data-action="simpler" title="Replay these exact words simpler & clearer">Simpler</button>
               </div>
             </article>
@@ -8725,6 +8825,11 @@
           return;
         }
         const delay = LIVE_SKIP_RETRY_DELAYS_MS[st.attempt];
+        // v53: a retry that could only start at/after the episode deadline is a clean stop now
+        if (liveEpisodeDeadline() && Date.now() + delay >= liveEpisodeDeadline()) {
+          liveSkipStop(kind, afterIdx);
+          return;
+        }
         st.attempt += 1;
         console.warn(`[live-ai] ${kind} slot skipped; silent retry ${st.attempt}/${LIVE_SKIP_RETRY_DELAYS_MS.length} in ${delay} ms`);
         st.timer = setTimeout(() => {
@@ -8741,6 +8846,7 @@
         if (!st) st = liveSkip = { epoch: genEpoch, kind, afterIdx, attempt: 0, timer: null, stalled: false };
         if (st.timer) { clearTimeout(st.timer); st.timer = null; }
         st.stalled = true;
+        endLiveEpisode();
         console.warn(`[live-ai] ${kind} slot still skipped after ${st.attempt} silent retr${st.attempt === 1 ? "y" : "ies"}; stopped, waiting for Retry`);
         lastPlayError = LIVE_SKIP_RETRY_TEXT;
         if (playing) setPlaying(false);
@@ -8875,6 +8981,7 @@
           const card0 = activeCardEl();
           const st0 = card0 && card0.querySelector('[data-slot="status"]');
           if (st0) { st0.classList.remove("status-err"); st0.textContent = "Connecting…"; }
+          const episodeDeadline = startLiveEpisode(); // v53: this Play, its corrections and retries
           try {
             const sIdx = effectiveStartIdx(lang);
             const gIdx = Math.max(sIdx, Number(profByLang[lang] ?? profIdx ?? sIdx));
@@ -8898,9 +9005,11 @@
               excludePhrases: mem.excludePhrases,
               recentTopics: mem.recentTopics,
               holdOnFailure: true,
+              episodeDeadline,
             });
             if (!playing || token !== activePlayToken) return;
             if (aiBeat && aiBeat.isAi) {
+              endLiveEpisode();
               list[chIdx] = aiBeat;
               curCh = aiBeat;
             } else {
@@ -8987,9 +9096,10 @@
         }
         const myEpoch = genEpoch;
         const fromIdx = chIdx;
+        const episodeDeadline = (fromSkipRetry && liveEpisodeDeadline()) || startLiveEpisode();
         let nxt = nextQueueStep(chIdx, 0, 0);
         if (!nxt) {
-          await ensureNextChapterExists(lang, effectiveStartIdx(lang));
+          await ensureNextChapterExists(lang, effectiveStartIdx(lang), bridgeLang, episodeDeadline);
           nxt = nextQueueStep(chIdx, 0, 0);
         }
         if (!nxt) {
@@ -9013,6 +9123,7 @@
           }
           return;
         }
+        endLiveEpisode();
         chIdx = nxt.cIdx;
         trIdx = 0;
         level = 0;

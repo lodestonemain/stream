@@ -15,7 +15,7 @@ const fn = (name) => (inline.match(new RegExp(`\\n      (?:async )?function ${na
 
 console.log("v51 AI gate + packet — synthetic\n");
 
-const box = { console };
+const box = { console, AbortController, setTimeout, clearTimeout };
 vm.createContext(box);
 vm.runInContext(`
   let lang = "es-AR", bridgeLang = "none", baseLang = "en-US";
@@ -38,10 +38,11 @@ vm.runInContext(`
   const isSignedInCloud = () => signed;
   const $ = () => ({ value: "", textContent: "", classList: { remove() {} } });
   const fetch = async () => ({ ok: true, json: async () => health });
+  const LIVE_TIMEOUTS = { healthMs: 6000, verifyMs: 8000, llmCallMs: 40000, episodeMs: 80000 };
   ${["coherentLiveSituation", "liveSituationLines", "requiresLiveAiForCurrentMode", "aiAccessState",
      "aiGateCopy", "maybeAutoEnableLiveAi", "currentAiGateCopy", "buildThreeLangGateChapter",
      "buildNonEnBaseGateChapter", "buildLiveAiGateChapter", "chaptersForBand", "checkCloudHealth",
-     "refreshThreeLangGateIfLive", "activateAiGate"].map(fn).join("\n")}
+     "refreshThreeLangGateIfLive", "activateAiGate", "boundedFetch"].map(fn).join("\n")}
   this.reset = (o = {}) => {
     lang = "es-AR"; bridgeLang = o.bridge || "none"; baseLang = o.base || "en-US";
     aiModeEnabled = o.enabled !== false; aiExplicitOff = Boolean(o.explicitOff);

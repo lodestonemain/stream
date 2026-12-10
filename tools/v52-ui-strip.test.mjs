@@ -21,7 +21,7 @@ console.log("v52 UI strip — synthetic\n");
   const main = html.slice(html.indexOf('id="player-anchor"'), html.indexOf('id="ai-quick-modal"'));
   const ids = [...main.matchAll(/id="([\w-]+)"/g)].map((m) => m[1]);
   ok(JSON.stringify(ids) === JSON.stringify(["player-anchor", "mix-badge", "ai-mode-btn", "update-pill",
-    "rate", "scroll-up-cue", "ai-state-banner", "vocab-panel", "deck", "player"]),
+    "rate", "app-ver-main", "scroll-up-cue", "ai-state-banner", "vocab-panel", "deck", "player"]),
     `main ids are exactly the strip: ${ids.join(", ")}`);
   ok(!/ch-outer|ch-title|ch-sub|live-dot|fluency|cost-|history|clock|reload-app|sync|world|topic|feed-tabs|Companion</.test(main),
     "no day/time header, levels, costs, history, topic, tabs, clock or reload on main");
@@ -59,7 +59,7 @@ vm.runInContext(`
   const htmlEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const curChapters = () => [chapter];
   const hasLiveAiConfigured = () => live, hasLiveAiCredentials = () => creds;
-  const liveSkipStalledHere = () => false, cacheKeyFor = () => "k";
+  const liveSkipStalledHere = () => false, cacheKeyFor = () => "k", liveConnecting = () => false;
   const renderOuterHeader = () => {}, renderWhatsNewLine = () => {};
   const currentFocusChunks = () => chunks;
   const lookupChunkMeaning = () => "";

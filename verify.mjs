@@ -2315,6 +2315,7 @@ check("41i. v49-alive/v50 skip dead-air: a skipped Live beat (any base) retries 
     const timers = []; const setTimeout = (f, ms) => { timers.push({ f, ms }); return timers.length; }; const clearTimeout = () => {};
     const player = { loop: true, paused: false, pause() { this.paused = true; } };
     let gen = 0, adv = 0, renders = 0, stops = 0;
+    const liveEpisodeDeadline = () => 0, endLiveEpisode = () => {};
     function setPlaying(on) { playing = on; stops++; } function renderDeck() { renders++; }
     async function generateLiveAiChapterNow() { gen++; liveSkipScheduleOrStop("b0", 0); }
     async function advanceNextTrackStep() { adv++; liveSkipScheduleOrStop("next", chIdx); }
@@ -2367,6 +2368,7 @@ const G9P0 = await (async () => {
     const renderSecondAiNotice = () => {}, renderAiPill = () => {}, renderDeck = () => { curChapters(); }, triggerHaptic = () => {};
     const openAiKeyDrawer = () => {}, liveSkipClear = () => {}, persistCustomChapter = () => {}, isLiveAiOriginBeat = () => true, showTransientStatus = () => {};
     const compileFreshScaffoldChapterNow = () => { scaffold++; }; const liveSkipScheduleOrStop = () => { skips++; };
+    const startLiveEpisode = () => Date.now() + 80000, liveEpisodeDeadline = () => 0, endLiveEpisode = () => {};
     const collectRollingMemory = () => ({ beatNum: 0, lastThought: "", prevBeat: null, prevSpans: [], excludePhrases: [], recentTopics: [] });
     function callLiveChapterLlm(args) { let res; const p = new Promise((r) => { res = r; }); calls.push({ lang: args.forLang, res }); return p; }
     function setPlaying(on) { if (on) plays++; }
@@ -2413,6 +2415,7 @@ const G9P0 = await (async () => {
     const nextQueueStep = () => null; const isNonEnglishBase = () => baseLang !== "en-US"; const hasLiveAiConfigured = () => aiOn;
     async function ensureNextChapterExists() { if (aiOn) calls++; return null; }
     function liveSkipScheduleOrStop() { skips++; } function bumpGenEpoch() { genEpoch += 1; }
+    const startLiveEpisode = () => Date.now() + 80000, liveEpisodeDeadline = () => 0, endLiveEpisode = () => {};
     function playCurrent() { played++; }
     function setPlaying(on) { playing = on; if (!on) { waitingOnSilent = false; player.loop = false; player.pause(); } }
     ${adv}
@@ -2838,6 +2841,18 @@ const V52 = await (async () => {
 })();
 check("41r. v52 UI strip: one phone screen, honest AI banner (off/missing plays nothing), vocab top capped 6 just-heard first, Setup overlay keeps topic/queue/history/costs/account", () => {
   assert(!V52, `v52 synthetic suite failed: ${V52}`);
+});
+
+// ── 41s. v53 Connecting fix (Ryan Dec 10 screenshot: v52 sat on "Connecting…" over a live Play
+// button): every network wait bounded (health, key verify, LLM call, one 80 s Play episode incl.
+// corrections and silent retries), in-progress derived at render, clean Retry, main-screen version
+// label, speak-step guard holes closed. Real functions in VMs with short injected timeouts.
+const V53 = await (async () => {
+  try { await import("./tools/v53-connecting.test.mjs"); return null; }
+  catch (err) { return String(err && err.stack || err); }
+})();
+check("41s. v53 Connecting fix: no indefinite Connecting (bounded health/verify/LLM/Play episode, disabled in-progress, clean Retry, no raw HTTP or stored prose), main-screen version label from APP_VERSION, Simpler/AI-off speak-step guard holes closed", () => {
+  assert(!V53, `v53 synthetic suite failed: ${V53}`);
 });
 
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────

@@ -29,9 +29,9 @@
 // beat is committed with groundStatus "UNCHECKED": carryTermId never
 // updates and the S4 "The <carried object> is still there" shape is
 // therefore never used in the app. Everything else is the a1.2 engine.
-import * as A from "./story-anchor-a1.js?v=52"; // v49 C-1: every app module edge carries the release ?v= (verify Check #41(g))
-import * as N from "./story-anchor-narrator.js?v=52"; // v45 G19 P2-5: changed-bytes edge carries the release ?v= (verify Check #41)
-import { OPENING_CITY_BY_LANG, OPENING_SETTINGS_BY_LANG, pickFreshOpeningSetting } from "./voice16-prompt-v169.js?v=52"; // v49 C-1
+import * as A from "./story-anchor-a1.js?v=53"; // v49 C-1: every app module edge carries the release ?v= (verify Check #41(g))
+import * as N from "./story-anchor-narrator.js?v=53"; // v45 G19 P2-5: changed-bytes edge carries the release ?v= (verify Check #41)
+import { OPENING_CITY_BY_LANG, OPENING_SETTINGS_BY_LANG, pickFreshOpeningSetting } from "./voice16-prompt-v169.js?v=53"; // v49 C-1
 
 export const APP_ANCHOR_VERSION = "app-anchor-port-2-narrator";
 export const ENGINE_VERSION = A.ANCHOR_VERSION;
