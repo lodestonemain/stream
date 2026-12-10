@@ -2221,7 +2221,7 @@ check("41h. v49-alive narration POV: target-language first-person minds and capi
     ["es-AR", [es("Estoy en la fila del banco y quiero pagar la luz antes del mediodía."), en("The number screen chimes. A teller stacks forms beside her keyboard. She tapes a sign to the glass. The air conditioner rattles overhead."), es("Me siento en la silla del rincón y espero mi turno."), es("Creo que faltan como seis números.")], "mi turno"],
     ["zh-CN", [zh("我在超市门口等朋友，想顺便买点水果。"), en("The sliding doors hiss open and shut. A delivery rider props his scooter by the bins. He checks his phone. The fruit stand glows under white lights."), zh("我先拿了一袋橘子。"), zh("我们等会儿一起去吃面吧。")], "橘子"],
     // scenery only: capitalised nouns / adjectives that start English sentences are not people
-    ["sv-SE", [en("I'm sitting on the jetty with my shoes off and my feet in the water."), en("Reeds whisper along the shore. Birch trunks shine pale in the dusk. Wooden boathouses lean over the bay. Mosquitoes hover above the reeds."), sv("Så skönt."), en("I'm not moving until it gets dark.")], "så skönt"],
+    ["sv-SE", [en("I'm sitting on the jetty with my shoes off and my feet in the water."), en("Reeds whisper along the shore. Birch trunks shine pale in the dusk. Wooden boathouses lean over the bay. Pine needles carpet the path."), sv("Så skönt."), en("I'm not moving until it gets dark.")], "så skönt"],
     // one casual target-language she / he sentence inside a first-person target-language mind
     ["sv-SE", [sv("Jag köper blommor på torget till min mamma."), en("The buckets are full of tulips. Rain drips off the canvas roof. A dog sleeps under the table. The church bell rings for noon."), sv("Hon slår in buketten i brunt papper."), sv("Jag tackar och går vidare mot bussen.")], "blommor"],
     // one English first-person sentence, three casual English he / she sentences, the mind in the target language
@@ -2240,9 +2240,8 @@ check("41h. v49-alive narration POV: target-language first-person minds and capi
     ["zh-CN", [zh("早上的菜市场人来人往，非常热闹。"), zh("老王提着篮子走到鱼摊前面。"), zh("他挑了一条大鲤鱼，又买了两块豆腐。"), zh("她把鱼装进袋子里递给他。")], "菜市场"],
   ];
   const fp = ALIVE.map(([l, s, p], i) => ({ i, v: run(l, s, p) })).filter((r) => !r.v.ok);
-  assert(fp.length === 0, `first-person beats rejected ${fp.length}/${ALIVE.length}: ${fp.map((r) => `#${r.i} ${r.v.faults.map((f) => `${f.cls}:${f.detail}`).join(",")}`).join(" | ")}`);
   const miss = STORY.map(([l, s, p], i) => ({ i, v: run(l, s, p) })).filter((r) => r.v.ok || !r.v.faults.some((f) => f.cls === "pov"));
-  assert(miss.length === 0, `third-person stories not blocked on pov ${miss.length}/${STORY.length}: ${miss.map((r) => `#${r.i} got ${r.v.faults.map((f) => `${f.cls}:${f.detail}`).join(",") || "ok"}`).join(" | ")}`);
+  assert(fp.length === 0 && miss.length === 0, `first-person beats rejected ${fp.length}/${ALIVE.length}: ${fp.map((r) => `#${r.i} ${r.v.faults.map((f) => `${f.cls}:${f.detail}`).join(",")}`).join(" | ") || "-"} ; third-person stories not blocked on pov ${miss.length}/${STORY.length}: ${miss.map((r) => `#${r.i} got ${r.v.faults.map((f) => `${f.cls}:${f.detail}`).join(",") || "ok"}`).join(" | ") || "-"}`);
 });
 
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
