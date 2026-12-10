@@ -2089,7 +2089,6 @@ check("41c. v49-alive writer residues: fresh session continues only from heard b
   for (const src of [lit[1], read("voice16-prompt-v169.js")]) {
     assert(!/almagro-bookshop|tensta-language-school|dictionary for your Spanish|language class/.test(src), "language-learning scene rows must be gone from both opening pools");
   }
-  assert(!/keeping at least \$\{Math\.round/.test(read("voice16-prompt-v169.js")), "no percent instruction may remain in voice16-prompt-v169.js");
 });
 
 // ── 41d. v49-alive G2 real-prose defects (blind PROXY writer, v49-alive-proxy-writer-g1): the draft validator's
@@ -2619,6 +2618,43 @@ check("41k. Stored bookshop meander scene retired (no book(store|shop) scene id,
   assert(um.length === 0, `unreachable ground frame(s) not marked retired: ${um.join(", ")}`);
   const missing = [...reach].filter((id) => !groundTerms.frames[id]);
   assert(missing.length === 0, `reachable frame id(s) with no ground frame: ${missing.slice(0, 8).join(", ")}`);
+});
+
+// ── 41n. v49-alive (CEO Dec 9 "no percent steps"): no percent, share-table, share-gate, floor, band->share or curve
+// literal in any runtime-loaded JS (every index.html <script> + the ES-module graph it reaches). Comments are not
+// literals: only comments that START a line are blanked, so code is never hidden. Replaces 41c's single pattern.
+const v41nPatterns = [
+  ["percent-of-mix", /~?\d+(?:\.\d+)?(?:\s?[–-]\s?\d+(?:\.\d+)?)?\s?%\s*(?:of\s+(?:the\s+)?(?:passage|stretch|beat|words?)\b|\(?\$\{L[12]\}|\bL[12]\b|target|English|share|floor)/],
+  ["mix-percent", /(?:\$\{L[12]\}|\bL[12]\b|\bshare|\bfloor|\btarget)\W{0,3}(?:of|at|above|below|>=?|<=?)?\s*~?\d+(?:\.\d+)?\s?%/i],
+  ["percent-math", /\b(?:\w*[Ss]hare|percent\w*|\w*[Pp]ercent)\s*\*\s*100\b|keeping at least \$\{Math\.round/],
+  ["share-table", /\b(?:want|target|min|max)?[Ss]hare\s*:\s*(?:[^,;}\n]*\?\s*)?0?\.\d+/],
+  ["share-gate", /\b(?:want|target|min|max)?[Ss]hare\s*(?:[<>]=?|===?)\s*0?\.\d+|\b0?\.\d+\s*[<>]=?\s*(?:want|target|min|max)?[Ss]hare\b/],
+  ["floor", /\b(?:share|percent\w*|pct|L2|target[- ]language)\s+floor\b|\bfloor\s+(?:of|at)\s+~?\d+\s?%|\d+\s?%\s+floor\b/i],
+  ["band-share", /\bv38BandToVoice16Mode\b|\bwantShare\b|\bband\w*To\w*(?:Share|Pct|Percent)\b/],
+  ["curve", /\b0?\.0?4\s*,\s*0?\.12\s*,\s*0?\.32\b|\b4\s*[,/]\s*12\s*[,/]\s*32\s*[,/]\s*48\b|\b0?\.08\b[^\n]{0,40}\b0?\.22\b[\s\S]{0,120}?\b0?\.42\b[^\n]{0,40}\b0?\.58\b/],
+];
+const v41nCode = (src) => src.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, (m) => m.replace(/[^\n]/g, " ")).replace(/^[ \t]*\/\/.*$/gm, "");
+const v41nHits = (name, src) => { const code = v41nCode(src); const out = [];
+  for (const [id, rx] of v41nPatterns) { const g = new RegExp(rx.source, rx.flags + "g"); let m;
+    while ((m = g.exec(code))) out.push(`${name}:${code.slice(0, m.index).split("\n").length} ${id} «${m[0].slice(0, 40)}»`); }
+  return out; };
+check("41n. No percent, share-table, share-gate, floor, band->share or curve literal in any runtime-loaded JS (index.html scripts + the ES-module graph they import)", () => {
+  const seen = [], q = [], imp = /(?:\bfrom|\bimport)\s*\(?\s*["']\.\/([^"'?]+\.m?js)/g;
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc=["'](?:\.\/)?([^"'?]+\.m?js)/g)) q.push(m[1]);
+  const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter((m) => !/\bsrc=/.test(m[1])).map((m, i) => [`${htmlFile}#inline${i + 1}`, m[2]]);
+  for (const [, s] of inline) for (const i of s.matchAll(imp)) q.push(i[1]);
+  while (q.length) { const f = q.shift(); if (seen.includes(f)) continue; seen.push(f); for (const i of read(f).matchAll(imp)) q.push(i[1]); }
+  for (const f of [...REQUIRED_SCRIPTS.map((s) => s.split("?")[0]), "story-anchor-app.js", "story-anchor-a1.js", "story-anchor-narrator.js", "voice16-prompt-v169.js"])
+    assert(seen.includes(f), `vacuous 41n: runtime file ${f} not reached from ${htmlFile}`);
+  assert(inline.length >= 2, `vacuous 41n: expected the inline module + inline app script, got ${inline.length}`);
+  console.log(`    41n covered ${inline.length} inline scripts + ${seen.length} JS files: ${seen.join(", ")}; patterns: ${v41nPatterns.map((p) => p[0]).join(", ")}`);
+  for (const [id, fx] of [["percent-of-mix", "`write ~40% of the stretch`"], ["mix-percent", "`keep L2 at 30%`"], ["percent-math", "Math.round(wantShare * 100)"],
+    ["share-table", "({ share: n ? 0.3 : 0.5 })"], ["share-gate", "if (share >= 0.25) x();"], ["floor", "`the share floor`"], ["band-share", "o.wantShare"], ["curve", "[0.04, 0.12, 0.32]"]])
+    assert(v41nHits("fx", fx).some((h) => h.includes(` ${id} `)), `vacuous 41n pattern ${id}: fixture not caught`);
+  assert(v41nHits("fx", "// share >= 0.25 is gone\n  /* 40% of the stretch */").length === 0, "41n must not read line-start comments as literals");
+  assert(v41nHits("fx", 'bar.style.width = `${(pct * 100).toFixed(1)}%`; `<prosody rate="-5%">`').length === 0, "41n must not flag playback-progress or prosody percents");
+  const hits = [...inline.flatMap(([n, s]) => v41nHits(n, s)), ...seen.flatMap((f) => v41nHits(f, read(f)))];
+  assert(hits.length === 0, `${hits.length} percent/share/floor/band/curve literal(s) in runtime JS: ${hits.slice(0, 8).join("; ")}`);
 });
 
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────

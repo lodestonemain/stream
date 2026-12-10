@@ -1,6 +1,6 @@
 # Language Stream — Non-Negotiable Product & Engineering Invariants (v47)
 
-> **Why this file exists:** Every rule below was earned from direct user feedback. Before ANY change is committed or pushed to `main`, `node verify.mjs` (**64 checks: 1, 1b, 1c, 1d, 2–49, 41b, 41c, 41d, 41e, 41f, 41g, 41h, 41i, 41j, 41k, 41l, 41m**; full list in §6) **MUST** pass with exit code `0`. Never undo or weaken any invariant below without explicit user approval.
+> **Why this file exists:** Every rule below was earned from direct user feedback. Before ANY change is committed or pushed to `main`, `node verify.mjs` (**64 checks: 1, 1b, 1c, 1d, 2–49, 41b, 41c, 41d, 41e, 41f, 41g, 41h, 41i, 41j, 41k, 41l, 41m, 41n**; full list in §6) **MUST** pass with exit code `0`. Never undo or weaken any invariant below without explicit user approval.
 
 ---
 
@@ -141,6 +141,7 @@
 | 41j | v49-alive guard FP polish (C2): literal "I'm right here in/by …", a "no rush at all" gloss right after the target line, "阿姨跟我说…" and English "résumé"/"ticket" air or stay English; host sign-offs, clause-initial "跟我说：…" drills and light/colour essay leads ("In the soft amber of …") still block |
 | 41m | v49-alive F2: CJK-base beats are not short by raw length; non-English-base, pro-drop, named-aside and 老实说 first-person minds air; non-English-base, es->en-US, cast-narration and 她说 stories block; English targets match contractions |
 | 41k | Stored bookshop meander scene retired (no book(store\|shop) scene id, pack key, next[], drift target or skeleton-key map key); every unreachable ground frame is marked retired |
+| 41n | v49-alive no percent steps: no percent, share-table, share-gate, floor, band->share or curve literal in any runtime-loaded JS (every index.html script + the ES-module graph it imports; line-start comments are not literals); replaces 41c's single voice16 pattern |
 | 43 | Slot-fill agreement lint: classes A/B/C/D at or under baseline, no new hits (T2a/T2b) |
 | 42 | Fallback body: 0 listener-as-actor 2P in companion beat-opening sentences (T1) |
 | 44 | scene.tods ⊆ allowedTods(timeWord) for every English time word (T3a lint) |
@@ -166,4 +167,4 @@
 ```bash
 node verify.mjs
 ```
-All **64 checks** (1, 1b, 1c, 1d, 2–49, 41b, 41c, 41d, 41e, 41f, 41g, 41h, 41i, 41j, 41k, 41l, 41m; §6) must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.
+All **64 checks** (1, 1b, 1c, 1d, 2–49, 41b, 41c, 41d, 41e, 41f, 41g, 41h, 41i, 41j, 41k, 41l, 41m, 41n; §6) must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.
