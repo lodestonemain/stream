@@ -2657,6 +2657,102 @@ check("41n. No percent, share-table, share-gate, floor, band->share or curve lit
   assert(hits.length === 0, `${hits.length} percent/share/floor/band/curve literal(s) in runtime JS: ${hits.slice(0, 8).join("; ")}`);
 });
 
+// ── 41o. v49 G9 P2 #12-13 non-English-base runtime fixes (audit NEB6 / NEB7 on d7798b3a). Runs the real extracted
+// code: normLoc keeps a regional base's own turns; the boot prune judges each saved bucket against its own base;
+// an English ⟦aside⟧ is spoken under English, never under a non-English base; a queued topic records its base and
+// restores only under it. Fixtures are worker-written test data (never runtime text, never the CEO specimen).
+check("41o. v49 non-English base: regional base spans survive normLoc, boot prune uses each bucket's base, English asides speak English, queue items keep their base", () => {
+  // (a) normLoc — extracted from callLiveChapterLlm, closed over a test VOICE_PAIRS and the beat's tags
+  const nl = html.match(/\n(        function normLoc\(raw\) \{[\s\S]*?\n        \})\n/);
+  assert(nl, "could not extract normLoc");
+  const nlBox = { String, Object };
+  vm.createContext(nlBox);
+  vm.runInContext(`this.__mk = (VOICE_PAIRS, baseTag, forLang, isThreeLang, forBridge) => { ${nl[1]}\n return normLoc; };`, nlBox);
+  const VP = { "es-AR": 1, "es-MX": 1, "es-ES": 1, "en-US": 1, "sv-SE": 1, "zh-CN": 1 };
+  const NL = [
+    // [baseTag, forLang, raw, expected]
+    ["es-MX", "en-US", "es", "es-MX"], ["es-MX", "en-US", "es-MX", "es-MX"], ["es-MX", "en-US", "es-ES", "es-MX"], ["es-MX", "en-US", "en", "en-US"],
+    ["es-MX", "es-AR", "es-MX", "es-MX"], ["es-MX", "es-AR", "es-AR", "es-AR"], ["es-MX", "es-AR", "es", "es-AR"],
+    ["es-AR", "zh-CN", "es", "es-AR"], ["es-AR", "zh-CN", "zh", "zh-CN"],
+    ["en", "es-AR", "es", "es-AR"], ["en", "es-AR", "en-GB", "en"], ["en", "zh-CN", "sv", "sv-SE"],
+  ];
+  const nlBad = NL.filter(([b, t, r, x]) => nlBox.__mk(VP, b, t, false, "none")(r) !== x)
+    .map(([b, t, r, x]) => `${b}->${t} "${r}" gave ${nlBox.__mk(VP, b, t, false, "none")(r)} (want ${x})`);
+
+  // (b) pruneTinySavedChapters — the real boot IIFE over two buckets; records the base each check is given
+  const pr = html.match(/(\(function pruneTinySavedChapters\(\) \{[\s\S]*?\n      \}\)\(\);)/);
+  assert(pr, "could not extract pruneTinySavedChapters");
+  const seen = {};
+  const track = (lv, b) => { seen[lv.__bk] = seen[lv.__bk] || new Set(); seen[lv.__bk].add(b); return false; };
+  const mkCh = (bk) => { const lv0 = Array.from({ length: 6 }, () => ["x", "y"]); lv0.__bk = bk; return { tracks: [{ levels: { 0: lv0 } }] }; };
+  const prBox = {
+    Object, Array, Set,
+    savedCustomChapters: { "es-AR>en-US|0": [mkCh("es-AR>en-US|0")], "zh-CN>es-AR+sv-SE|2": [mkCh("zh-CN>es-AR+sv-SE|2")], "es-AR|1": [mkCh("es-AR|1")] },
+    totalSpanChars: () => 999, isPingPongTranslation: track, hasLessonCliche: track, partsTooSimilar: () => false,
+    saveJson: () => {}, CUSTOM_CH_KEY: "k",
+  };
+  vm.createContext(prBox);
+  vm.runInContext(pr[1], prBox);
+  const want = { "es-AR>en-US|0": "es-AR", "zh-CN>es-AR+sv-SE|2": "zh-CN", "es-AR|1": "en" };
+  const prBad = Object.entries(want).filter(([bk, b]) => !seen[bk] || seen[bk].size !== 1 || !seen[bk].has(b))
+    .map(([bk, b]) => `${bk} judged with ${seen[bk] ? [...seen[bk]].join("/") : "nothing"} (want ${b})`);
+  const keptAll = Object.values(prBox.savedCustomChapters).every((a) => a.length === 1);
+
+  // (c) buildSingleVoiceSsml — where an English ⟦aside⟧ inside a target span is spoken
+  const voiceConsts = html.match(/(const COMPANION_OMNI_VOICES[\s\S]*?const COMPANION_SAFE_FALLBACK_VOICES[\s\S]*?;)/);
+  const ssmlBlock = html.match(/(const NATIVE_CHAT_VOICES[\s\S]*?function samePersonBaseVoice[\s\S]*?\n      \})/);
+  const buildBlock = html.match(/(function buildSingleVoiceSsml[\s\S]*?\n      \})/);
+  assert(voiceConsts && ssmlBlock && buildBlock, "could not extract buildSingleVoiceSsml + voice tables");
+  const sBox = { Set, Map, Array, Object, String, Number, Boolean, RegExp, Math, JSON };
+  sBox.window = sBox; sBox.globalThis = sBox;
+  vm.createContext(sBox);
+  vm.runInContext(read("speak-feed-es-ar.js"), sBox, { filename: "speak-feed-es-ar.js" });
+  Object.assign(sBox, {
+    voicePair: "pair-f",
+    voiceSpecFor: () => ({ f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" }),
+    xmlEsc: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+  });
+  vm.runInContext(voiceConsts[1] + "\n" + ssmlBlock[1] + "\n" + buildBlock[1], sBox);
+  const asideLang = (base, tgt, spans) => {
+    sBox.baseLang = base; sBox.lang = tgt;
+    const ssml = sBox.buildSingleVoiceSsml(spans, true, false);
+    const m = ssml.match(/<lang xml:lang="([^"]+)">[^<]*\bthat suits me\b/);
+    return m ? m[1] : `none:${ssml.slice(0, 160)}`;
+  };
+  const SS = [
+    // [base, target, spans, expected xml:lang of the aside]
+    ["es-AR", "en-US", [["es-AR", "Pido algo para tomar."], ["en-US", "A tea ⟦that suits me⟧ please."]], "en-US"],
+    ["es-AR", "zh-CN", [["es-AR", "Pido algo para tomar."], ["zh-CN", "一杯茶 ⟦that suits me⟧ 谢谢。"]], "en-US"],
+    ["en-US", "es-AR", [["en", "I order something."], ["es-AR", "Un té ⟦that suits me⟧ por favor."]], "en-US"],
+  ];
+  const ssBad = SS.map(([b, t, s, x]) => [b, t, asideLang(b, t, s), x]).filter((r) => r[2] !== r[3])
+    .map(([b, t, got, x]) => `${b}->${t} aside under ${got} (want ${x})`);
+
+  // (d) queue — enqueueCustomTopic records the base; processQueueItem stamps the base it generated under;
+  //     the ready-item restore is keyed and guarded by that base
+  const eq = html.match(/(function enqueueCustomTopic\(topicText\) \{[\s\S]*?\n      \})/);
+  assert(eq, "could not extract enqueueCustomTopic");
+  const qBox = {
+    Math, Date, String, Number, upcomingQueue: [], baseLang: "es-AR", lang: "en-US", bridgeLang: "none", profIdx: 1, bridgeMix: 0, profByLang: {},
+    effectiveStartIdx: () => 1, profTier: () => ({ code: "A2" }), isSecondTargetActive: () => false,
+    saveQueue: () => {}, renderHistory: () => {}, processQueueItem: () => {}, $: () => ({ value: "" }),
+  };
+  vm.createContext(qBox);
+  vm.runInContext(eq[1] + "\nenqueueCustomTopic('a walk');", qBox);
+  const qi = qBox.upcomingQueue[0];
+  const pq = html.match(/(async function processQueueItem\(qId\) \{[\s\S]*?\n      \})/);
+  const qStamp = Boolean(pq && /const genBase = baseLang;/.test(pq[1]) && /item\.baseLang = genBase;/.test(pq[1]));
+  const qGuard = /const qBaseOk = !q\.baseLang \|\| q\.baseLang === baseLang;\s*\n\s*if \(idx < 0 && qBaseOk\) \{\s*\n\s*const targetBk = bandKey\(q\.lang, [^\n]*, q\.baseLang \|\| baseLang\);/.test(html);
+  const qBad = [
+    !(qi && qi.baseLang === "es-AR") && `queue item baseLang=${qi && qi.baseLang}`,
+    !qStamp && "processQueueItem does not stamp the generated base",
+    !qGuard && "ready-item restore is not keyed/guarded by q.baseLang",
+  ].filter(Boolean);
+
+  assert(nlBad.length === 0 && prBad.length === 0 && keptAll && ssBad.length === 0 && qBad.length === 0,
+    `normLoc ${nlBad.length}/${NL.length}: ${nlBad.join(" | ") || "-"} ; prune ${prBad.length}/3: ${prBad.join(" | ") || "-"}${keptAll ? "" : " (a stubbed-valid chapter was purged)"} ; SSML aside ${ssBad.length}/${SS.length}: ${ssBad.join(" | ") || "-"} ; queue ${qBad.length}/3: ${qBad.join(" | ") || "-"}`);
+});
+
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
 // Numbered 43 per spec r2 H-1 (42/44/45 land with T1/T3a). Static only: zero app behaviour change.
 const SFL = await import("./tools/slot-fill-lint.mjs");

@@ -2813,19 +2813,24 @@
         let dirty = false;
         for (const [bk, arr] of Object.entries(savedCustomChapters)) {
           if (!Array.isArray(arr)) { delete savedCustomChapters[bk]; dirty = true; continue; }
+          // v49 G9 #13b: judge each bucket against its OWN base (bandKey prefix "es-AR>en-US|0" → "es-AR";
+          // no prefix → English base). A hardcoded "en" inverted base/target on non-English-base buckets and
+          // purged valid saved chapters on boot.
+          const bkBase = /^([^>|+]+)>/.exec(bk);
+          const B = bkBase ? bkBase[1] : "en";
           const kept = arr.filter((ch) => {
             if (!ch || !Array.isArray(ch.tracks) || !ch.tracks.length) return false;
             return ch.tracks.every((t) => {
               const lv0 = t?.levels?.[0] || t?.levels?.["0"] || [];
               if (lv0.length < 6 || totalSpanChars(lv0) < 480) return false;
-              if (isPingPongTranslation(lv0, "en") || hasLessonCliche(lv0, "en")) return false;
+              if (isPingPongTranslation(lv0, B) || hasLessonCliche(lv0, B)) return false;
               const lv1 = t?.levels?.[1] || t?.levels?.["1"];
               const lv2 = t?.levels?.[2] || t?.levels?.["2"];
               if (Array.isArray(lv1) && lv1.length) {
-                if (lv1.length < 6 || totalSpanChars(lv1) < 480 || partsTooSimilar(lv0, lv1) || isPingPongTranslation(lv1, "en") || hasLessonCliche(lv1, "en")) return false;
+                if (lv1.length < 6 || totalSpanChars(lv1) < 480 || partsTooSimilar(lv0, lv1) || isPingPongTranslation(lv1, B) || hasLessonCliche(lv1, B)) return false;
               }
               if (Array.isArray(lv2) && lv2.length) {
-                if (lv2.length < 6 || totalSpanChars(lv2) < 480 || partsTooSimilar(lv0, lv2) || isPingPongTranslation(lv2, "en") || hasLessonCliche(lv2, "en")) return false;
+                if (lv2.length < 6 || totalSpanChars(lv2) < 480 || partsTooSimilar(lv0, lv2) || isPingPongTranslation(lv2, B) || hasLessonCliche(lv2, B)) return false;
               }
               return true;
             });
@@ -5419,7 +5424,14 @@
           // target language. Mapping it to another VOICE_PAIRS code made normSpans drop the turn, so the
           // passage lost its target word before it ever aired.
           if (isThreeLang && forBridge.toLowerCase() === s) return forBridge;
+          // v49 G9 #12: a regional non-English base (es-MX) keeps its own turns. Its exact tag is the base even
+          // when the target shares the family (es-MX→es-AR), and a short or other-region family tag ("es",
+          // "es-ES") on a different-family target is the base too, not the first VOICE_PAIRS code of that
+          // family (which normSpans then dropped).
+          const bLow = String(baseTag || "en").toLowerCase();
+          if (bLow !== "en" && s === bLow) return baseTag;
           if (s.split("-")[0] === forLang.toLowerCase().split("-")[0] && !(isThreeLang && forBridge.toLowerCase().split("-")[0] === s.split("-")[0])) return forLang;
+          if (bLow !== "en" && s.split("-")[0] === bLow.split("-")[0] && !(isThreeLang && forBridge.toLowerCase().split("-")[0] === s.split("-")[0])) return baseTag;
           if (VOICE_PAIRS[r]) return r;
           for (const code of Object.keys(VOICE_PAIRS)) {
             if (code.toLowerCase() === s) return code;
@@ -6209,6 +6221,7 @@
           const itemStart = Math.max(0, Math.min(6, Number(item.startIdx ?? effectiveStartIdx(item.lang))));
           const itemGoal = Math.max(itemStart, Math.min(6, Number(item.profIdx ?? itemStart)));
           const itemBridge = item.bridgeLang || "none";
+          const genBase = baseLang; // the base this beat is actually generated and persisted under
           const list = chaptersForBand(item.lang, itemStart, itemBridge);
           const mem = collectRollingMemory(list);
           const ch = await callLiveChapterLlm({
@@ -6236,6 +6249,7 @@
           list.push(ch);
           persistCustomChapter(item.lang, itemStart, ch, itemBridge);
           item.status = "ready";
+          item.baseLang = genBase;
           item.startIdx = itemStart;
           item.chapterId = ch.id;
           item.chapterNum = ch.num;
@@ -6266,6 +6280,9 @@
         const qItem = {
           id: `q-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
           topic: clean,
+          // v49 G9 #13c: the default language the beat is made for, so a ready item never restores into
+          // another base's stream (bandKey carries the base; the chapter lives in that base's bucket).
+          baseLang,
           lang,
           bridgeLang,
           bridgeStartIdx: bStartIdx,
@@ -6788,7 +6805,12 @@
             const inner = m[2].trim();
             let moveTo = "";
             if (toTarget && fitsScript(inner, tgtXmlLang) && (m[1] === "⟪" || !asideIsEnglish(inner, tgtXmlLang))) moveTo = lang;
-            else if (!hostIsBase && m[1] === "⟦" && asideIsEnglish(inner, hostXml)) moveTo = baseLang === "en" ? "en-US" : (baseLang || "en-US");
+            // v49 G9 #13a: an English aside goes to English — the base only when the base IS English. Inside an
+            // English target span it is already in its own language and stays in the host.
+            else if (!hostIsBase && m[1] === "⟦" && !/^en(-|$)/i.test(hostXml) && asideIsEnglish(inner, hostXml)) {
+              const enLoc = isBaseEn ? baseXmlLang : "en-US";
+              if (multilingualLangFor(enLoc)) moveTo = enLoc;
+            }
             if (moveTo && inner) out.push([moveTo, inner, { inline: true }]);
             else pushHost(part);
           }
@@ -9297,8 +9319,11 @@
             }
             const list = curChapters();
             let idx = list.findIndex((c) => c.id === q.chapterId);
-            if (idx < 0) {
-              const targetBk = bandKey(q.lang, q.startIdx ?? effectiveStartIdx(q.lang), q.bridgeLang || "none");
+            // v49 G9 #13c: a ready item restores only under the base it was made for (legacy items without
+            // baseLang keep the old lookup); a beat from another base is never pulled into this base's stream.
+            const qBaseOk = !q.baseLang || q.baseLang === baseLang;
+            if (idx < 0 && qBaseOk) {
+              const targetBk = bandKey(q.lang, q.startIdx ?? effectiveStartIdx(q.lang), q.bridgeLang || "none", q.baseLang || baseLang);
               const restored = findSavedCustomChapterById(q.chapterId, targetBk);
               if (restored) {
                 list.push(restored);

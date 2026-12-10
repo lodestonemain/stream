@@ -1,6 +1,6 @@
 # Language Stream — Non-Negotiable Product & Engineering Invariants (v47)
 
-> **Why this file exists:** Every rule below was earned from direct user feedback. Before ANY change is committed or pushed to `main`, `node verify.mjs` (**64 checks: 1, 1b, 1c, 1d, 2–49, 41b, 41c, 41d, 41e, 41f, 41g, 41h, 41i, 41j, 41k, 41l, 41m, 41n**; full list in §6) **MUST** pass with exit code `0`. Never undo or weaken any invariant below without explicit user approval.
+> **Why this file exists:** Every rule below was earned from direct user feedback. Before ANY change is committed or pushed to `main`, `node verify.mjs` (**65 checks: 1, 1b, 1c, 1d, 2–49, 41b, 41c, 41d, 41e, 41f, 41g, 41h, 41i, 41j, 41k, 41l, 41m, 41n, 41o**; full list in §6) **MUST** pass with exit code `0`. Never undo or weaken any invariant below without explicit user approval.
 
 ---
 
@@ -75,13 +75,13 @@
 - **Module load failure is loud, never silent (F2-3, check 1c).** If `speak-feed-es-ar.js` 404s, throws or is CSP-blocked, the builder keeps the soft fallback (raw spans still play), but the app warns: `console.warn` once per page load, `globalThis.LS_SPEAK_FEED_STATUS = "missing"` (`"ok"` when loaded), and a red status toast ("Rioplatense pronunciation module failed to load …") whenever es-AR audio is built without the feed, throttled to once a minute. Non-es-AR streams raise no toast. Check 1c runs the real load guard and the real builder with the module absent and present.
 - Regression proof: `node v45-build/g24-p1-mutations.mjs` applies each SCRUTINY-19 escape (S-a, S-b, 3× F2-3, plus extras) to a scratch copy and requires verify to fail on the named check.
 
-## 6. v47 Fallback Body Invariants & the Full `verify.mjs` Check List (64 checks)
+## 6. v47 Fallback Body Invariants & the Full `verify.mjs` Check List (65 checks)
 - **No listener-as-actor second person in the offline fallback body.** Beat-opening sentences (Check 42), the T1b opening span before the first taught target span (fallback opens and `midStreamEntries`, quoted fallbacks, `phrase-moments.js` intros and recalls; Check 48 S-1..S-6) carry 0 second-person hits. The only allowed exceptions are the R19b exact 6 lines (S-5). Recall frames and `resumeOpens` frames rotate within their caps (S-7, S-8).
 - **Slot-fill agreement** stays at or under the committed baseline, with no new hits (Check 43). **Scene time of day** never contradicts the English time words (Check 44), and tod is a hard filter on the scene pick (Check 45).
 - **No repeated ≥4-word English frame** across beats 0–2 of one session (Check 46). **At most one closing move per beat**, counted per English span (Check 47).
 - Dynamic acceptance runs outside verify with `tools/fallback-acceptance.mjs` (`HARNESS_VERSION fallback-acceptance-8`: the T1–T4b matrix plus the T1b F0–F4 opening-span fixtures, `--t1b-part` / `--t1b-combine`).
 
-`node verify.mjs` runs these 64 checks, in this file order (Check 43 runs before 42; labels are append-only):
+`node verify.mjs` runs these 65 checks, in this file order (Check 43 runs before 42; labels are append-only):
 
 | # | Check |
 |---|---|
@@ -142,6 +142,7 @@
 | 41m | v49-alive F2: CJK-base beats are not short by raw length; non-English-base, pro-drop, named-aside and 老实说 first-person minds air; non-English-base, es->en-US, cast-narration and 她说 stories block; English targets match contractions |
 | 41k | Stored bookshop meander scene retired (no book(store\|shop) scene id, pack key, next[], drift target or skeleton-key map key); every unreachable ground frame is marked retired |
 | 41n | v49-alive no percent steps: no percent, share-table, share-gate, floor, band->share or curve literal in any runtime-loaded JS (every index.html script + the ES-module graph it imports; line-start comments are not literals); replaces 41c's single voice16 pattern |
+| 41o | v49 non-English base: regional base spans survive normLoc, boot prune uses each bucket's base, English asides speak English, queue items keep their base |
 | 43 | Slot-fill agreement lint: classes A/B/C/D at or under baseline, no new hits (T2a/T2b) |
 | 42 | Fallback body: 0 listener-as-actor 2P in companion beat-opening sentences (T1) |
 | 44 | scene.tods ⊆ allowedTods(timeWord) for every English time word (T3a lint) |
@@ -167,4 +168,4 @@
 ```bash
 node verify.mjs
 ```
-All **64 checks** (1, 1b, 1c, 1d, 2–49, 41b, 41c, 41d, 41e, 41f, 41g, 41h, 41i, 41j, 41k, 41l, 41m, 41n; §6) must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.
+All **65 checks** (1, 1b, 1c, 1d, 2–49, 41b, 41c, 41d, 41e, 41f, 41g, 41h, 41i, 41j, 41k, 41l, 41m, 41n, 41o; §6) must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.
