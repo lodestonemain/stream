@@ -228,7 +228,7 @@ check("1b. es-AR TTS input passes through LS_SPEAK_FEED_ES_AR.speakFeedSpans exa
   // raw text + Rioplatense instructions, no feed. If someone wires them, update
   // SPEAK_FEED_BYPASS_SITES and INVARIANTS.md together with this assertion.
   assert(SPEAK_FEED_BYPASS_SITES.map((s) => s.id).join(",") === "4,5,6,7", "SPEAK_FEED_BYPASS_SITES must name sites #4–#7");
-  const oaiCalls = (html.match(/fetch\("https:\/\/api\.openai\.com\/v1\/audio\/speech"/g) || []).length;
+  const oaiCalls = (html.match(/ttsFetch\("https:\/\/api\.openai\.com\/v1\/audio\/speech"/g) || []).length; // v54: the named sites, now bounded
   assert(oaiCalls === 2, `Expected 2 named OpenAI TTS bypass sites (#4 synthBatch, #5 speakVocabPhrase), found ${oaiCalls}; update SPEAK_FEED_BYPASS_SITES`);
   // Any other mention of the endpoint (a URL constant, a template, a comment) is a 3rd
   // un-fed TTS sink until proven otherwise (CODE-REVIEW S-a: `const URL3 = "…/audio/speech"`
@@ -2853,6 +2853,17 @@ const V53 = await (async () => {
 })();
 check("41s. v53 Connecting fix: no indefinite Connecting (bounded health/verify/LLM/Play episode, disabled in-progress, clean Retry, no raw HTTP or stored prose), main-screen version label from APP_VERSION, Simpler/AI-off speak-step guard holes closed", () => {
   assert(!V53, `v53 synthetic suite failed: ${V53}`);
+});
+
+// ── 41t. v54 TTS timeout (the v53 caveat): voice synthesis bounded — one call 45 s, one beat
+// (all batches + voice fallbacks) 60 s, a vocab phrase 15 s — clean Retry in plain words, silent
+// prefetch failure, Pause wins. Real functions in a VM with short injected timeouts.
+const V54 = await (async () => {
+  try { await import("./tools/v54-tts-timeout.test.mjs"); return null; }
+  catch (err) { return String(err && err.stack || err); }
+})();
+check("41t. v54 TTS timeout: no indefinite Synthesizing (45 s call inside one 60 s beat job incl. fallbacks, 15 s vocab; Worker/Azure/OpenAI, body hang included), clean Retry with no raw HTTP or stored prose, cache/dedupe/prefetch/Pause intact, label v54", () => {
+  assert(!V54, `v54 synthetic suite failed: ${V54}`);
 });
 
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────

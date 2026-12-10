@@ -24,8 +24,8 @@
 //     nouns are kept verbatim, so the same terms are echoed.
 // The lead character is new engine state: chosen deterministically from
 // (language, frame, seed) and stored in the app record, like the frame.
-import * as A from "./story-anchor-a1.js?v=53"; // v49 C-1: same URL as story-anchor-app.js, so one module instance (verify Check #41(g))
-import { OPENING_CITY_BY_LANG, TIME_CUE_RE } from "./voice16-prompt-v169.js?v=53"; // v49 C-1
+import * as A from "./story-anchor-a1.js?v=54"; // v49 C-1: same URL as story-anchor-app.js, so one module instance (verify Check #41(g))
+import { OPENING_CITY_BY_LANG, TIME_CUE_RE } from "./voice16-prompt-v169.js?v=54"; // v49 C-1
 
 export const NARRATOR_VERSION = "anchor-narrator-n1";
 

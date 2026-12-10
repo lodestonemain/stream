@@ -1178,15 +1178,15 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=53"></script>
-  <script src="themes-db.js?v=53"></script>
-  <script src="phrase-moments.js?v=53"></script>
-  <script src="narrator-world.js?v=53"></script>
-  <script src="meander-scenes.js?v=53"></script>
-  <script src="skeleton-key.js?v=53"></script>
-  <script src="scaffold-engine.js?v=53"></script>
-  <script src="curriculum.js?v=53"></script>
-  <script src="speak-feed-es-ar.js?v=53"></script>
+  <script src="lexicon-db.js?v=54"></script>
+  <script src="themes-db.js?v=54"></script>
+  <script src="phrase-moments.js?v=54"></script>
+  <script src="narrator-world.js?v=54"></script>
+  <script src="meander-scenes.js?v=54"></script>
+  <script src="skeleton-key.js?v=54"></script>
+  <script src="scaffold-engine.js?v=54"></script>
+  <script src="curriculum.js?v=54"></script>
+  <script src="speak-feed-es-ar.js?v=54"></script>
   <script type="module">
     // app-anchor-port: story-anchor-a1.2 engine (ES module) for the Live AI
     // beat path. Exposed as window.LS_STORY_ANCHOR_APP; `ready` resolves once
@@ -1198,16 +1198,16 @@
     // changed bytes, so every edge into it (app, narrator, a1) and into story-anchor-a1.js (app, narrator)
     // carries the same ?v= too: each module keeps one URL, so one instance. Only voice16 -> closed-class-glue.js
     // stays bare, allowlisted while the glue stays byte-pinned. verify Check #41(a)/(g) pins this.
-    import * as anchorApp from "./story-anchor-app.js?v=53";
+    import * as anchorApp from "./story-anchor-app.js?v=54";
     window.LS_STORY_ANCHOR_APP = Object.assign({}, anchorApp, {
-      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=53", document.baseURI).href).catch(() => null),
+      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=54", document.baseURI).href).catch(() => null),
     });
   </script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 53;
+      const APP_VERSION = 54;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -1668,6 +1668,37 @@
           }
           throw err;
         }
+      }
+      // v54: voice synthesis gets the same treatment v53 gave Connecting. One main-beat TTS call
+      // gets 45 s — a normal Azure HD batch (up to 2400 chars) or a whole-beat OpenAI call lands in
+      // seconds, so 45 s leaves room for a genuinely slow synthesis on a bad network. But the call
+      // bound alone is not the bound: a batch can make up to 3 sequential voice-fallback attempts,
+      // so every batch and fallback of one beat shares ONE 60 s job deadline and each call is
+      // capped at min(45 s, time left). Worst case for "Synthesizing voice…" is therefore 60 s,
+      // never 3 x 45 s and never forever. A vocab phrase is a word or two: 15 s flat.
+      // Engineering bounds only, not product numbers.
+      const TTS_TIMEOUTS = { callMs: 45000, jobMs: 60000, vocabMs: 15000 };
+      function voiceError(message) {
+        const e = new Error(message);
+        e.voiceClean = true; // already plain words; safe to show as-is
+        return e;
+      }
+      // The listener never sees a status, a provider body or an abort: detail goes to the console.
+      function cleanVoiceFailure(err, retry) {
+        if (err && err.voiceClean) return err;
+        console.warn("[voice] synthesis failed", (err && err.message) || err);
+        const timedOut = Boolean(err && (err.name === "TimeoutError" || err.name === "AbortError"
+          || err.message === "request-timeout"));
+        return voiceError(timedOut ? `Voice timed out — ${retry}` : `Couldn't make the voice — ${retry}`);
+      }
+      async function ttsFetch(url, opts, deadline, callMs) {
+        const left = deadline - Date.now();
+        if (left <= 0) {
+          const e = new Error("request-timeout");
+          e.name = "TimeoutError";
+          throw e; // no job time left: a fallback attempt is never even made
+        }
+        return boundedFetch(url, opts, Math.min(callMs, left));
       }
       let simplerDepth = 0;
       let simplerSourceBeat = null;
@@ -6926,7 +6957,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v53|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v54|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.
@@ -7593,10 +7624,10 @@
         const useLocalTts = ttsMode === "local-kokoro";
         const useOpenAiTts = ttsMode === "openai-tts";
         if (useOpenAiTts && (!llmKey || !llmKey.startsWith("sk-") || llmKey.startsWith("sk-or-"))) {
-          throw new Error("Add a direct OpenAI key (sk-…) in Advanced for OpenAI Voice");
+          throw voiceError("Add a direct OpenAI key (sk-…) in Advanced for OpenAI Voice");
         }
-        if (useLocalTts && !srv) throw new Error("Set Local Server URL in Advanced for Kokoro/Piper");
-        if (!useLocalTts && !useOpenAiTts && !key && !(srv && tok)) throw new Error("Sign in above (or add Azure key in Advanced)");
+        if (useLocalTts && !srv) throw voiceError("Set Local Server URL in Advanced for Kokoro/Piper");
+        if (!useLocalTts && !useOpenAiTts && !key && !(srv && tok)) throw voiceError("Sign in above (or add Azure key in Advanced)");
         const region = ($("az-region").value.trim() || "eastus").toLowerCase();
         const spans = buildTrackSpans(cIdx, tIdx, lv);
         if (!spans.length) throw new Error("No playable spans in track");
@@ -7609,6 +7640,7 @@
         }
         if (inflight.has(ck)) return inflight.get(ck);
 
+        const ttsDeadline = Date.now() + TTS_TIMEOUTS.jobMs; // v54: one beat, all batches + fallbacks
         const job = (async () => {
           const spokenChars = spans.reduce((acc, [, txt]) => acc + String(txt || "").length, 0);
 
@@ -7622,7 +7654,7 @@
               if (!txt) return "";
               return Number(sp?.[2]?.thinkBefore || 0) >= 800 ? `... ${txt}` : txt;
             }).filter(Boolean).join(" ");
-            const res = await fetch("https://api.openai.com/v1/audio/speech", {
+            const res = await ttsFetch("https://api.openai.com/v1/audio/speech", {
               method: "POST",
               headers: {
                 Authorization: `Bearer ${llmKey}`,
@@ -7635,11 +7667,8 @@
                 instructions: openAiTtsInstructions(lang, bridgeLang),
                 input: plainText,
               }),
-            });
-            if (!res.ok) {
-              const errBody = await res.text().catch(() => "");
-              throw new Error(`OpenAI Voice HTTP ${res.status}${errBody ? ": " + errBody.slice(0, 90) : ""}`);
-            }
+            }, ttsDeadline, TTS_TIMEOUTS.callMs);
+            if (!res.ok) throw new Error(`tts-http-${res.status}`); // internal; cleanVoiceFailure renders it
             const buf = await res.arrayBuffer();
             const cleanU8 = stripMp3MetaFrames(new Uint8Array(buf));
             const info = countMp3Frames(cleanU8);
@@ -7659,9 +7688,9 @@
               const headers = { "Content-Type": "application/ssml+xml", "X-User-Id": userId };
               if (tok) headers.Authorization = `Bearer ${tok}`;
               if (useLocalTts) headers["X-TTS-Engine"] = "local-kokoro";
-              return fetch(`${srv}/v1/tts`, { method: "POST", headers, body: ssml });
+              return ttsFetch(`${srv}/v1/tts`, { method: "POST", headers, body: ssml }, ttsDeadline, TTS_TIMEOUTS.callMs);
             }
-            return fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+            return ttsFetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
               method: "POST",
               headers: {
                 "Ocp-Apim-Subscription-Key": key,
@@ -7669,7 +7698,7 @@
                 "X-Microsoft-OutputFormat": "audio-24khz-96kbitrate-mono-mp3",
               },
               body: ssml,
-            });
+            }, ttsDeadline, TTS_TIMEOUTS.callMs);
           }
 
           async function synthBatch(batchSpans) {
@@ -7685,10 +7714,7 @@
               ssmlUsed = buildSingleVoiceSsml(batchSpans, false, true);
               res = await postSsml(ssmlUsed);
             }
-            if (!res.ok) {
-              const errBody = await res.text().catch(() => "");
-              throw new Error(`Audio HTTP ${res.status}${errBody ? ": " + errBody.slice(0, 100) : ""}`);
-            }
+            if (!res.ok) throw new Error(`tts-http-${res.status}`); // internal; cleanVoiceFailure renders it
             const srvTrackUsd = Number(res.headers.get("X-Track-Tts-Usd"));
             const buf = await res.arrayBuffer();
             const usedHd = /:DragonHD/i.test(ssmlUsed);
@@ -7733,7 +7759,7 @@
           };
           cacheBlobEntry(ck, entry);
           return entry;
-        })();
+        })().catch((err) => { throw cleanVoiceFailure(err, "tap Play to retry"); });
 
         inflight.set(ck, job);
         try { return await job; }
@@ -8150,12 +8176,13 @@
           const tok = activeSessionToken();
           const useOpenAiTts = ttsMode === "openai-tts";
           const useLocalTts = ttsMode === "local-kokoro";
+          const ttsDeadline = Date.now() + TTS_TIMEOUTS.vocabMs; // v54: a phrase never hangs
           let res;
           if (useOpenAiTts) {
             if (!llmKey || !llmKey.startsWith("sk-") || llmKey.startsWith("sk-or-")) {
-              throw new Error("Add a direct OpenAI key (sk-…) in Advanced to hear phrase");
+              throw voiceError("Add a direct OpenAI key (sk-…) in Advanced to hear phrase");
             }
-            res = await fetch("https://api.openai.com/v1/audio/speech", {
+            res = await ttsFetch("https://api.openai.com/v1/audio/speech", {
               method: "POST",
               headers: { Authorization: `Bearer ${llmKey}`, "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -8165,20 +8192,20 @@
                 instructions: openAiTtsInstructions(loc, "none"),
                 input: cleanPhrase,
               }),
-            });
+            }, ttsDeadline, TTS_TIMEOUTS.vocabMs);
           } else {
             if (!useLocalTts && !key && !(srv && tok)) {
-              throw new Error("Sign in above or add Azure key in Advanced to hear phrase");
+              throw voiceError("Sign in above or add Azure key in Advanced to hear phrase");
             }
             const ssml = buildSingleVoiceSsml([[loc, cleanPhrase]], !useLocalTts);
             if (useLocalTts || (!key && srv && tok)) {
               const headers = { "Content-Type": "application/ssml+xml", "X-User-Id": userId };
               if (tok) headers.Authorization = `Bearer ${tok}`;
               if (useLocalTts) headers["X-TTS-Engine"] = "local-kokoro";
-              res = await fetch(`${srv}/v1/tts`, { method: "POST", headers, body: ssml });
+              res = await ttsFetch(`${srv}/v1/tts`, { method: "POST", headers, body: ssml }, ttsDeadline, TTS_TIMEOUTS.vocabMs);
             } else {
               const region = ($("az-region").value.trim() || "eastus").toLowerCase();
-              res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+              res = await ttsFetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
                 method: "POST",
                 headers: {
                   "Ocp-Apim-Subscription-Key": key,
@@ -8186,19 +8213,16 @@
                   "X-Microsoft-OutputFormat": "audio-24khz-96kbitrate-mono-mp3",
                 },
                 body: ssml,
-              });
+              }, ttsDeadline, TTS_TIMEOUTS.vocabMs);
             }
           }
-          if (!res.ok) {
-            const errTxt = await res.text().catch(() => "");
-            throw new Error(`Voice HTTP ${res.status}${errTxt ? ": " + errTxt.slice(0, 60) : ""}`);
-          }
+          if (!res.ok) throw new Error(`tts-http-${res.status}`); // internal; cleanVoiceFailure renders it
           const url = URL.createObjectURL(await res.blob());
           vocabAudioCache.set(ck, url);
           vocabAudioPlayer.src = url;
           await vocabAudioPlayer.play();
         } catch (err) {
-          showTransientStatus(`Hear failed: ${err?.message || "audio error"}`, 4000, true);
+          showTransientStatus(cleanVoiceFailure(err, "try again").message, 4000, true);
         }
       }
 
@@ -9038,13 +9062,15 @@
           if (!playing || token !== activePlayToken) return;
           startEntrySync(entry, chIdx, 0, 0, entry.cacheKey);
         } catch (err) {
+          if (token !== activePlayToken) return; // v54: Pause (or a newer Play) already moved on; a late voice failure changes nothing
           // v49-alive skip-deadair: a blocked slot is never re-guarded forever; it is evicted and retried (bounded).
           if (/^live-ai-air-guard-blocked/.test(String(err?.message || "")) && playing && token === activePlayToken && liveSkipEvictBlockedSlot(chIdx)) return;
           waitingOnSilent = false;
           player.loop = false;
           player.pause();
           // v49: an air-guard refusal is internal (defect 5b); the listener just taps Play again.
-          lastPlayError = /^live-ai-air-guard/.test(String(err?.message || "")) ? "Tap Play to continue" : `Error: ${err.message}`;
+          lastPlayError = /^live-ai-air-guard/.test(String(err?.message || "")) ? "Tap Play to continue"
+            : (err && err.voiceClean) ? err.message : `Error: ${err.message}`;
           setPlaying(false);
         }
       }
