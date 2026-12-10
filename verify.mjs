@@ -2,7 +2,7 @@
 /**
  * Language Stream — Automated Regression Guard & Release Gate (verify.mjs v45)
  *
- * Enforces ALL 43 non-negotiable checks (1, 1b, 1c, 2–41): runtime, Zero-Mad-Lib Phrase Moments,
+ * Enforces ALL 44 non-negotiable checks (1, 1b, 1c, 1d, 2–41): runtime, Zero-Mad-Lib Phrase Moments,
  * 18 Per-Language Cultural Worlds, Skeleton Key v2 User-File + lifeLog,
  * eyes-free pacing, native-host audio, vocab, AI, UX & dual-LLM worker invariants
  * before ANY push to `main`.
@@ -311,6 +311,134 @@ check("1c. speak-feed module missing → visible warning (red toast + console.wa
   assert(JSON.stringify(esDisplay) === before, "display spans were mutated");
 });
 
+// ── 1d. rubric #1 / #10 SSML boundary isolation & payload hygiene (rubric1-10) ──
+// Deterministic engine fixtures (rubric1-10g spec §4 F1–F6, F9, F10) + a real-beat sweep through the REAL
+// builder + speak-feed module. Text/SSML structure only — says nothing about rendered Azure audio.
+check("1d. rubric #1/#10 SSML boundaries: 0 same-<lang> seams, 0 <lang> opening on punctuation, names/asides in their own language, Conflict 24 feed, non-EN default language ONE <voice>, payload hygiene", () => {
+  const voiceConsts = html.match(/(const COMPANION_OMNI_VOICES[\s\S]*?const COMPANION_SAFE_FALLBACK_VOICES[\s\S]*?;)/);
+  const ssmlBlock = html.match(/(const NATIVE_CHAT_VOICES[\s\S]*?function samePersonBaseVoice[\s\S]*?\n      \})/);
+  const splitBlock = html.match(/(function splitSpanBatches[\s\S]*?\n      \})/);
+  const buildBlock = html.match(/(function buildSingleVoiceSsml[\s\S]*?\n      \})/);
+  assert(voiceConsts && ssmlBlock && splitBlock && buildBlock, "Could not extract the SSML pipeline from HTML");
+  const feedSrc = read("speak-feed-es-ar.js");
+  const mk = (target, base = "en-US", withFeed = true) => {
+    const box = {
+      lang: target, baseLang: base, voicePair: "pair-f", bridgeLang: "none",
+      voiceSpecFor: (loc) => ({ "es-AR": { f: "es-AR-ElenaNeural", m: "es-AR-TomasNeural" }, "zh-CN": { f: "zh-CN-XiaoxiaoNeural", m: "zh-CN-YunxiNeural" }, "sv-SE": { f: "sv-SE-SofieNeural", m: "sv-SE-MattiasNeural" }, "fr-FR": { f: "fr-FR-DeniseNeural", m: "fr-FR-HenriNeural" } })[loc] || { f: "en-US-EmmaMultilingualNeural", m: "en-US-BrianMultilingualNeural" },
+      xmlEsc: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"),
+      Set, Map, Array, Object, String, Number, Boolean, Math, RegExp, JSON,
+    };
+    box.window = box; box.globalThis = box;
+    vm.createContext(box);
+    if (withFeed) vm.runInContext(feedSrc, box, { filename: "speak-feed-es-ar.js" });
+    vm.runInContext(voiceConsts[1] + "\n" + ssmlBlock[1] + "\n" + splitBlock[1] + "\n" + buildBlock[1], box);
+    return box;
+  };
+  const voices = (s) => (s.match(/<voice\b/g) || []).length;
+  const adjSame = (s) => {
+    let n = 0;
+    for (const v of s.matchAll(/<voice\s+name="[^"]+">([\s\S]*?)<\/voice>/g)) {
+      const els = [...v[1].matchAll(/<lang xml:lang="([^"]+)">([\s\S]*?)<\/lang>/g)];
+      for (let i = 1; i < els.length; i++) {
+        const gap = v[1].slice(els[i - 1].index + els[i - 1][0].length, els[i].index);
+        if (els[i][1] === els[i - 1][1] && /^[\s,.;:!?…)\]”’»。？！，、；：—–-]*$/.test(gap)) n++;
+      }
+    }
+    return n;
+  };
+  const LEAD = /<lang[^>]*>(?:<prosody[^>]*>)?[,.;:!?…)\]”’»。？！，、；：]/;
+  const hygiene = (s, ctx) => {
+    assert(voices(s) === 1, `${ctx}: expected ONE <voice>, got ${voices(s)}: ${s}`);
+    assert(!/mstts:silence|<break\b|pitch="/.test(s), `${ctx}: forced silence / break / pitch emitted: ${s}`);
+    assert(adjSame(s) === 0, `${ctx}: adjacent same-language <lang> seam: ${s}`);
+    assert(!LEAD.test(s), `${ctx}: a <lang> element opens on closing punctuation: ${s}`);
+    assert(!/[⟦⟧⟪⟫]/.test(s), `${ctx}: bracket marker leaked into SSML: ${s}`);
+    assert(!/xml:lang="es-AR"/.test(s), `${ctx}: raw xml:lang="es-AR": ${s}`);
+    assert(!/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u200B-\u200D\u2060\uFEFF\u00AD]/.test(s), `${ctx}: XML-illegal / zero-width char in SSML`);
+    assert(!/ {2}/.test(s), `${ctx}: double space: ${s}`);
+  };
+  const build = (box, spans, ctx) => {
+    const before = JSON.stringify(spans);
+    const batches = box.splitSpanBatches(spans, 2400);
+    assert(batches.length === 1, `${ctx}: expected 1 TTS batch, got ${batches.length}`);
+    const s = box.buildSingleVoiceSsml(batches[0], true, false);
+    assert(JSON.stringify(spans) === before, `${ctx}: display spans were mutated`);
+    hygiene(s, ctx);
+    return s;
+  };
+  const has = (s, frag, ctx) => assert(s.includes(frag), `${ctx}: missing ${frag}\n      in: ${s}`);
+  const NFD = (s) => s.normalize("NFD");
+
+  // F1 — es-AR names (marked inline spans AND ⟪⟫ inside English), letter-name H, Spanish ⟦pocket⟧ (Conflict 24).
+  const f1 = build(mk("es-AR"), [["en", "Standing in"], ["es-AR", "⟪Villa Crespo⟫", { inline: true, isName: true }], ["en", "near ⟪Caballito⟫ by"], ["es-AR", "subte línea H", { inline: true }], ["en", ", where"], ["es-AR", "⟪Horacio⟫", { inline: true }], ["en", "and"], ["es-AR", "⟪Yrigoyen⟫", { inline: true }], ["en", "say"], ["es-AR", "⟦allí hay hielo y ella habla ahora⟧", { inline: true }], ["en", "."]], "F1");
+  for (const frag of ['<lang xml:lang="es-MX">Visha Crespo</lang>', '<lang xml:lang="en-US">near</lang> <lang xml:lang="es-MX">Cabashito</lang> <lang xml:lang="en-US">by</lang>', '<lang xml:lang="es-MX">subte línea H</lang>, <lang xml:lang="en-US">where</lang>', '>Orasio<', '>Yrigoshen<', '<lang xml:lang="es-MX">ashí ai ielo y esha abla aora</lang>.']) has(f1, frag, "F1");
+  // F2 — NFD accents, sc+e/i, loanwords; two pauseAfter:420 sentences share ONE <lang>.
+  const f2 = build(mk("es-AR"), [["es-AR", NFD("Ahí allí hacés acción."), { pauseAfter: 420 }], ["es-AR", "En la escena del ascensor junto a la piscina, full ballet y jazz, hello.", { pauseAfter: 420 }]], "F2");
+  has(f2, '<lang xml:lang="es-MX">Aí ashí asés acsión. En la esena del asensor junto a la pisina, full ballet y jazz, hello.</lang>', "F2");
+  // F3 — English ⟦asides⟧ inside es-AR speech are spoken under en-US, never respelled.
+  const f3 = build(mk("es-AR"), [["es-AR", "Yo ⟦I⟧ me voy a la calle.", { pauseAfter: 420 }], ["es-AR", "Ella ⟦yellow hay, hello⟧ está allí.", { pauseAfter: 420 }]], "F3");
+  has(f3, '<lang xml:lang="es-MX">Sho</lang> <lang xml:lang="en-US">I</lang> <lang xml:lang="es-MX">me voi a la cashe. Esha</lang> <lang xml:lang="en-US">yellow hay, hello</lang> <lang xml:lang="es-MX">está ashí.</lang>', "F3");
+  // F4 — same-language coalescing across pauseAfter / inline / a bare "." span (all 3 languages); no doubled stop.
+  for (const [L, a, b, c, d] of [["es-AR", "Estoy acá.", "La taza está vacía.", "Otra", "por favor."], ["zh-CN", "我在这儿。", "杯子空了。", "再来", "一杯。"], ["sv-SE", "Jag sitter här.", "Koppen är tom.", "En påtår", "tack."]]) {
+    const s = build(mk(L), [[L, a, { pauseAfter: 420 }], [L, b, { pauseAfter: 380 }], ["en", "."], [L, c, { inline: true }], [L, d, { pauseAfter: 420 }]], `F4/${L}`);
+    assert((s.match(/<lang\b/g) || []).length === 1, `F4/${L}: expected exactly 1 <lang> element, got ${s}`);
+    assert(!/[.。]\s*[.。]/.test(s.replace(/<[^>]+>/g, "")), `F4/${L}: doubled sentence stop: ${s}`);
+  }
+  // F5 — leading closing punctuation peeled across every code-switch seam (es / zh / sv).
+  for (const [L, w1, w2] of [["es-AR", "mi taza", "otra vez"], ["zh-CN", "我的杯子", "再一次"], ["sv-SE", "min kopp", "en gång till"]]) {
+    const s = build(mk(L), [["en", "I lift"], [L, w1, { inline: true }], ["en", ", my cup,"], [L, w2, { inline: true }], ["en", ". Then she smiles."]], `F5/${L}`);
+    has(s, '</lang>, <lang xml:lang="en-US">my cup,</lang>', `F5/${L}`);
+    has(s, '</lang>. <lang xml:lang="en-US">Then she smiles.</lang>', `F5/${L}`);
+  }
+  // F6 — non-English default language: native-family roster bases → ONE <voice>, 0 forced silence; proxy bases keep native voice.
+  const SAMPLE = { "es-AR": "Hoy hay sol en la calle", "zh-CN": "今天天气很好", "sv-SE": "Det är soligt ute idag", "fr-FR": "Il fait beau aujourd'hui", "en-US": "a cup of coffee" };
+  const alt = (base, target) => [[base, SAMPLE[base] + ","], [target, SAMPLE[target], { inline: true }], [base, SAMPLE[base] + "."], [target, SAMPLE[target], { inline: true }], [base, SAMPLE[base] + "."]];
+  for (const [base, target, voice] of [["es-AR", "en-US", "es-MX-DaliaMultilingualNeural"], ["zh-CN", "en-US", "zh-CN-XiaoxiaoMultilingualNeural"], ["es-AR", "zh-CN", "es-MX-DaliaMultilingualNeural"], ["zh-CN", "es-AR", "zh-CN-XiaoxiaoMultilingualNeural"], ["fr-FR", "en-US", "fr-FR-VivienneMultilingualNeural"]]) {
+    const s = build(mk(target, base), alt(base, target), `F6/${base}->${target}`);
+    has(s, `name="${voice}"`, `F6/${base}->${target}`);
+    assert(new RegExp(`^<speak [^>]*xml:lang="${base === "es-AR" ? "es-MX" : base}"`).test(s), `F6/${base}->${target}: <speak> must carry the base multilingual locale: ${s.slice(0, 200)}`);
+  }
+  const esBase = build(mk("en-US", "es-AR"), [["es-AR", "Hoy hay sol en la calle,"], ["en-US", "a cup of coffee", { inline: true }]], "F6/feed");
+  has(esBase, "Oi ai sol en la cashe", "F6/feed (es-AR default-language spans still get the Rioplatense feed)");
+  for (const base of ["sv-SE"]) {
+    const s = mk("en-US", base).buildSingleVoiceSsml(alt(base, "en-US"), true, false);
+    assert(s.includes("sv-SE-SofieNeural") && !s.includes("de-DE-"), `F6/${base}: proxy-roster base must keep its native voice (ear gate), got ${s.slice(0, 300)}`);
+  }
+  // F9 — zh-CN: ⟪成都⟫ inside English → zh-CN; English ⟦aside⟧ inside Mandarin → en-US; Latin text never inside zh-CN.
+  const f9 = build(mk("zh-CN"), [["en", "The kettle boils while we pour"], ["zh-CN", "一杯热茶", { inline: true }], ["en", ", near ⟪成都⟫ before"], ["zh-CN", "你好，不对，一个。", { pauseAfter: 420 }], ["zh-CN", "我在 ⟦the station⟧ 等你。", { pauseAfter: 420 }], ["en", "."]], "F9");
+  has(f9, '<lang xml:lang="en-US">near</lang> <lang xml:lang="zh-CN">成都</lang>', "F9");
+  has(f9, '<lang xml:lang="en-US">the station</lang>', "F9");
+  assert(![...f9.matchAll(/<lang xml:lang="zh-CN">([^<]*)<\/lang>/g)].some((m) => /[A-Za-z]{2,}/.test(m[1])), `F9: Latin word inside zh-CN <lang>: ${f9}`);
+  // F10 — sv-SE: NFD ⟪Södermalm⟫ inside English → NFC sv-SE <lang>; English ⟦aside⟧ inside Swedish → en-US.
+  const f10 = build(mk("sv-SE"), [["en", `Walking across ⟪${NFD("Södermalm")}⟫ for`], ["sv-SE", "en fika", { inline: true }], ["en", "and"], ["sv-SE", "kanelbullar", { inline: true }], ["en", ", before the"], ["sv-SE", "tunnelbana", { inline: true }], ["en", "arrives."], ["sv-SE", "Jag tar ⟦the train⟧ hem.", { pauseAfter: 420 }], ["sv-SE", "Det är lugnt.", { pauseAfter: 380 }]], "F10");
+  has(f10, '<lang xml:lang="sv-SE">Södermalm</lang>', "F10");
+  has(f10, '<lang xml:lang="sv-SE">kanelbullar</lang>, <lang xml:lang="en-US">before the</lang>', "F10");
+  has(f10, '<lang xml:lang="sv-SE">Jag tar</lang> <lang xml:lang="en-US">the train</lang> <lang xml:lang="sv-SE">hem. Det är lugnt.</lang>', "F10");
+  // Payload hygiene — XML-illegal control chars and zero-width chars stripped; & < > escaped.
+  const hy = build(mk("es-AR"), [["en", "Tom\u200B & Jerry <3\u0007 said\u00AD"], ["es-AR", "¡Hola\uFEFF!", { inline: true }]], "HYG");
+  has(hy, '<lang xml:lang="en-US">Tom &amp; Jerry &lt;3 said</lang> <lang xml:lang="es-MX">¡Ola!</lang>', "HYG");
+  // Isolation is untouched: slow / thinkBefore spans still get their own <voice> + explicit silence (legacy scaffold).
+  const iso = mk("es-AR").buildSingleVoiceSsml([["en", "I say,"], ["es-AR", "Descansar ⟦rest⟧.", { slow: true, pauseAfter: 750 }]], true, false);
+  assert(/Tailing-exact" value="750ms"\/><lang xml:lang="es-MX"><prosody rate="-5%">Descansar rest\.<\/prosody><\/lang>/.test(iso), `isolated slow span must keep its legacy shape (never split), got ${iso}`);
+
+  // Real-beat sweep: 3 langs × sIdx 0..6 × 4 seeds × 3 beats (en-US base) — 0 seams, 0 punctuation-opened
+  // <lang>, ONE <voice>, 0 forced silence, and zh-CN / sv-SE SSML byte-identical with the feed on/off (Item #8).
+  const sk = sandbox.LS_SKELETON_KEY;
+  const world = { dayName: "Tuesday", timeOfDay: "morning", clockStr: "9:30 AM", activity: "coffee", customNote: "" };
+  let beats = 0;
+  for (const L of ["es-AR", "zh-CN", "sv-SE"]) {
+    const on = mk(L);
+    const off = mk(L, "en-US", false);
+    for (let sIdx = 0; sIdx <= 6; sIdx++) for (let s = 0; s < 4; s++) for (let b = 0; b < 3; b++) {
+      const beat = sk.composeEyesFreeTurn({ lang: L, startIdx: sIdx, beatNum: b, sessionSeed: 41 + 97 * s, worldContext: world });
+      const ssml = build(on, beat.spans, `${L} sIdx${sIdx} seed${s} beat${b}`);
+      if (L !== "es-AR") assert(ssml === off.buildSingleVoiceSsml(beat.spans, true, false), `${L} sIdx${sIdx}: SSML differs with the speak feed on vs off`);
+      beats++;
+    }
+  }
+  assert(beats === 252, `swept ${beats} real beats, want 252`);
+});
+
 // ── 2. Default Playback Speed = 1x & Rate Persistence ───────────────────────
 check("2. Default playback speed is strictly 1× & persists across beats on Safari/WebKit", () => {
   assert(/const\s+RATES\s*=\s*\[\s*1\s*,/.test(html), "RATES must start with 1");
@@ -375,7 +503,10 @@ check("3. Native-target multilingual voices (Dalia/Jorge, Vivienne/Remy, Xiaoxia
   const voiceTagMatches = [...esMeanderF.matchAll(/<voice\s+name="([^"]+)"/g)];
   assert(voiceTagMatches.length === 1, `Continuous meandering beat MUST emit strictly 1 unbroken <voice> element (NOT chopped per word!), got ${voiceTagMatches.length}: ${esMeanderF}`);
   assert(voiceTagMatches[0][1] === "es-MX-DaliaMultilingualNeural", `es-AR Female MUST use native es-MX-DaliaMultilingualNeural, got: ${voiceTagMatches[0][1]}`);
-  assert(esMeanderF.includes('<lang xml:lang="en-US">I pushed open the door of</lang> <lang xml:lang="es-MX">el kiosco</lang><lang xml:lang="en-US">, the little corner shop down the block, because of</lang> <lang xml:lang="es-MX">un antojo</lang>.'), `Inline <lang> spacing & trailing period must join cleanly with zero bare punctuation <lang> tags, got: ${esMeanderF}`);
+  // rubric1-10 B-2: the comma that opens ", the little corner shop" closes the Spanish clause, so it sits
+  // right after </lang> (like the trailing period) and the English <lang> opens on a word, not on ",".
+  assert(esMeanderF.includes('<lang xml:lang="en-US">I pushed open the door of</lang> <lang xml:lang="es-MX">el kiosco</lang>, <lang xml:lang="en-US">the little corner shop down the block, because of</lang> <lang xml:lang="es-MX">un antojo</lang>.'), `Inline <lang> spacing, peeled clause comma & trailing period must join cleanly with zero bare punctuation <lang> tags, got: ${esMeanderF}`);
+  assert(!/<lang[^>]*>[,.;:!?]/.test(esMeanderF), `No <lang> element may open on a closing punctuation mark, got: ${esMeanderF}`);
   assert(!esMeanderF.includes('xml:lang="es-AR"'), `Must NOT emit raw xml:lang="es-AR" into MultilingualNeural, got: ${esMeanderF}`);
   assert(!/<lang[^>]*>\s*[.,!?]+\s*<\/lang>/.test(esMeanderF), `Must NEVER emit bare punctuation-only <lang> tag: ${esMeanderF}`);
 
@@ -400,8 +531,19 @@ check("3. Native-target multilingual voices (Dalia/Jorge, Vivienne/Remy, Xiaoxia
 
   const fallbackF = runSsml("es-AR", "en-US", "pair-f", [["en", "Easy pace."]], false);
   assert(fallbackF.includes('name="en-US-AvaMultilingualNeural"'), `Tier-2 female fallback must use AvaMultilingual, got: ${fallbackF}`);
+  // rubric1-10 (#10 "any default language", #2/#3): a non-English default language with a native-family
+  // roster voice gets the same ONE-<voice> multilingual path as English (was: es-AR-ElenaNeural + a second
+  // en-US speaker with forced <mstts:silence>). Its own spans map to the multilingual locale (es-MX, never raw es-AR).
   const nonEnBase = runSsml("en-US", "es-AR", "pair-f", [["es-AR", "Hola amigo."], ["en-US", "Good morning."]]);
-  assert(nonEnBase.includes('name="es-AR-ElenaNeural"'), `Non-English baseLang must use native voice, got: ${nonEnBase}`);
+  assert(
+    (nonEnBase.match(/<voice\b/g) || []).length === 1 && nonEnBase.includes('name="es-MX-DaliaMultilingualNeural"') &&
+      nonEnBase.includes('<lang xml:lang="es-MX">Hola amigo.</lang> <lang xml:lang="en-US">Good morning.</lang>') &&
+      !/mstts:silence|xml:lang="es-AR"/.test(nonEnBase),
+    `Non-English (native-family) baseLang must use ONE native-family multilingual <voice>, 0 forced silence, es-MX locale, got: ${nonEnBase}`
+  );
+  // A proxy-roster base (sv-SE → de-DE proxy) is NOT handed to a foreign speaker: it keeps its native voice (ear gate).
+  const svBase = runSsml("en-US", "sv-SE", "pair-f", [["sv-SE", "Hej på dig."], ["en-US", "Good morning."]]);
+  assert(svBase.includes('name="sv-SE-SofieNeural"') && !svBase.includes("de-DE-"), `Proxy-roster baseLang must keep its native voice, got: ${svBase}`);
 
   const zhSsml = runSsml("zh-CN", "en-US", "pair-f", [["zh-CN", "你好。"], ["zh-CN", "有点累。"], ["en", "A bit tired."]]);
   assert(zhSsml.includes('name="zh-CN-XiaoxiaoMultilingualNeural"') && zhSsml.includes('<lang xml:lang="zh-CN">你好。有点累。</lang>'), `zh-CN must use XiaoxiaoMultilingual & join without ASCII space, got: ${zhSsml}`);
@@ -1521,11 +1663,13 @@ check("38. Listening seam & pause guard (v41): 18 langs × 4 bands + high-freq w
     }
   }
 
-  // 4. Multi-voice fallback batch safety (non-English baseLang must still stay <= 40 <voice> tags per batch)
-  const nonEnBox = makeAudioBox("en-US", "es-AR", "pair-f");
+  // 4. Multi-voice fallback batch safety (a legacy multi-voice baseLang must still stay <= 40 <voice> tags per batch).
+  // rubric1-10: es-AR base now takes the ONE-<voice> path (asserted right below), so the cap stress test runs on
+  // sv-SE base — a proxy-roster base that still takes the legacy native-voice path — with the same 60 spans.
+  const nonEnBox = makeAudioBox("en-US", "sv-SE", "pair-f");
   const manyAlternating = [];
   for (let i = 0; i < 60; i++) {
-    manyAlternating.push([i % 2 === 0 ? "es-AR" : "en-US", `Frase ${i}.`]);
+    manyAlternating.push([i % 2 === 0 ? "sv-SE" : "en-US", `Frase ${i}.`]);
   }
   const nonEnBatches = nonEnBox.splitSpanBatches(manyAlternating, 2400);
   assert(nonEnBatches.length >= 2, "Multi-voice fallback with 60 alternating spans must split to stay under Azure 50-<voice> limit");
@@ -1533,6 +1677,20 @@ check("38. Listening seam & pause guard (v41): 18 langs × 4 bands + high-freq w
     const ssml = nonEnBox.buildSingleVoiceSsml(nonEnBatches[i], true, false);
     const vCount = (ssml.match(/<voice\b/g) || []).length;
     assert(vCount <= 42, `Multi-voice fallback batch ${i} exceeded safe <voice> cap: ${vCount}`);
+  }
+  // 4b. rubric1-10: the same 60 alternating spans on an es-AR default language. Batches stay sized for the
+  // legacy fallback tiers (<= 42 <voice> even if a synthBatch retry falls back), and every PRIMARY batch is
+  // 1 speaker, 1 <voice>, 0 forced silence.
+  const esBaseBox = makeAudioBox("en-US", "es-AR", "pair-f");
+  const esAlternating = manyAlternating.map(([l, t]) => [l === "sv-SE" ? "es-AR" : l, t]);
+  const esBaseBatches = esBaseBox.splitSpanBatches(esAlternating, 2400);
+  assert(esBaseBatches.length >= 2 && esBaseBatches.length <= 3, `es-AR default language with 60 alternating spans: expected 2–3 fallback-safe batches, got ${esBaseBatches.length}`);
+  for (let i = 0; i < esBaseBatches.length; i++) {
+    auditSsmlForListening(esBaseBox.buildSingleVoiceSsml(esBaseBatches[i], true, false), `nonEnBase/es-AR->en-US batch ${i}`);
+    for (const safe of [false, true]) {
+      const vCount = (esBaseBox.buildSingleVoiceSsml(esBaseBatches[i], false, safe).match(/<voice\b/g) || []).length;
+      assert(vCount <= 42, `es-AR base fallback tier (safe=${safe}) batch ${i} exceeded safe <voice> cap: ${vCount}`);
+    }
   }
 });
 

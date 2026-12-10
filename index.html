@@ -6324,22 +6324,36 @@
 
       function samePersonBaseVoice(targetLoc, usePrimary = true, useSafeFallback = false) {
         const isBaseEn = !baseLang || baseLang === "en" || baseLang === "en-US";
-        if (!isBaseEn) return nativeVoiceFor(baseLang);
-        if (!usePrimary) return baseHostVoice(false, useSafeFallback);
         const gender = voicePair === "pair-m" ? "m" : "f";
-        const raw = String(targetLoc || lang || "").trim();
-        if (TARGET_MULTILINGUAL_VOICES[raw]) return TARGET_MULTILINGUAL_VOICES[raw][gender];
-        const pref = raw.split("-")[0].toLowerCase();
         const prefMap = {
           es: "es-MX", fr: "fr-FR", pt: "pt-BR", de: "de-DE", it: "it-IT",
           zh: "zh-CN", ja: "ja-JP", ko: "ko-KR", ar: "ar-SA", hi: "hi-IN",
           nl: "nl-NL", sv: "sv-SE", nb: "sv-SE", da: "sv-SE", pl: "de-DE", ru: "ru-RU", tr: "tr-TR",
         };
-        const mapped = prefMap[pref];
-        if (mapped && TARGET_MULTILINGUAL_VOICES[mapped]) {
-          return TARGET_MULTILINGUAL_VOICES[mapped][gender];
+        const rosterVoice = (loc) => {
+          const raw = String(loc || "").trim();
+          if (TARGET_MULTILINGUAL_VOICES[raw]) return TARGET_MULTILINGUAL_VOICES[raw][gender];
+          const mapped = prefMap[raw.split("-")[0].toLowerCase()];
+          return (mapped && TARGET_MULTILINGUAL_VOICES[mapped]) ? TARGET_MULTILINGUAL_VOICES[mapped][gender] : "";
+        };
+        if (!isBaseEn) {
+          // rubric #10 ("for any default language") + #2/#3: a non-English default language gets the
+          // same ONE-<voice>, zero-forced-silence path as English — but ONLY when the ear-verified roster
+          // has a NATIVE-family multilingual voice for the base language (es-* → es-MX-Dalia/Jorge,
+          // zh-* → zh-CN-Xiaoxiao/Yunyi, fr-FR → Vivienne/Remy …), so the listener's own language is
+          // never handed to a foreign proxy speaker. Proxy-roster bases (sv-SE/nl/ru/tr → de-DE,
+          // ar → fr-FR, hi → en-IN, ja/ko female → zh-CN) keep the legacy native-voice path until an
+          // ear test decides (rubric1-10 report §ear gates). Fallback tiers are unchanged.
+          if (usePrimary) {
+            const v = rosterVoice(baseLang);
+            const tgt = String(targetLoc || lang || "").trim();
+            const nativeFamily = Boolean(v) && v.slice(0, 2).toLowerCase() === String(baseLang).slice(0, 2).toLowerCase();
+            if (nativeFamily && multilingualLangFor(baseLang) && multilingualLangFor(tgt === "en" ? "en-US" : tgt)) return v;
+          }
+          return nativeVoiceFor(baseLang);
         }
-        return baseHostVoice(true, useSafeFallback);
+        if (!usePrimary) return baseHostVoice(false, useSafeFallback);
+        return rosterVoice(targetLoc || lang) || baseHostVoice(true, useSafeFallback);
       }
 
       function ratePctForLocale() {
@@ -6388,6 +6402,9 @@
         const primaryVoice = (typeof samePersonBaseVoice === "function" && typeof lang === "string")
           ? samePersonBaseVoice(lang, true, false)
           : "";
+        // rubric1-10: deliberately English-base only. A non-English default language renders ONE <voice> on
+        // the primary tier, but its fallback tiers (synthBatch retries) still use the legacy native voices
+        // (one <voice> per switch), so its batches are sized the legacy way and stay safe on every tier.
         const singleVoiceMode = Boolean(isBaseEn && /(?:Multilingual|Indic)Neural$/i.test(primaryVoice));
         const MAX_VOICE_BLOCKS = 40;
         const isSentenceEnd = (t) => /[.?!。？！।؟…]["'”’»)\]]*$/.test(t);
@@ -6452,7 +6469,10 @@
         const baseXmlLang = baseLang === "en" ? "en-US" : (baseLang || "en-US");
         const isBaseEn = baseXmlLang.toLowerCase().startsWith("en-");
         const baseVoice = samePersonBaseVoice(lang, usePrimary, useSafeFallback);
-        const canSinglePersonMulti = isBaseEn && /(?:Multilingual|Indic)Neural$/i.test(baseVoice);
+        // rubric #10: a non-English default language speaks its own spans under its multilingual locale
+        // (es-AR → es-MX, never a raw xml:lang="es-AR"), inside the same ONE <voice> as English does.
+        const baseMultiLoc = isBaseEn ? baseXmlLang : multilingualLangFor(baseXmlLang);
+        const canSinglePersonMulti = Boolean(baseMultiLoc) && /(?:Multilingual|Indic)Neural$/i.test(baseVoice);
         const groups = [];
         // es-AR SPEAK feed (speak-feed-es-ar.js, v45): respell ONLY the text handed to TTS
         // (hay→ai, ahí→aí, ella→esha …). speakFeedSpans() returns a NEW 1:1 array, so the
@@ -6463,12 +6483,77 @@
         const ttsSpans = speakFeedOk ? speakFeedApi.speakFeedSpans(spans) : spans;
         // Soft fallback, but LOUD (SCRUTINY-19 F2-3): es-AR audio without the feed is warned, never silent.
         if (!speakFeedOk && typeof noteSpeakFeedMissing === "function") noteSpeakFeedMissing(spans);
-        for (const sp of ttsSpans) {
+
+        // rubric #1 — lang-span boundary isolation on the TTS COPY only (display spans are never touched;
+        // the feed above already returned a fresh array). In ONE-<voice> mode a marked pocket is spoken
+        // under the phonology of the language it is actually in:
+        //   • ⟪name⟫ / non-English ⟦pocket⟧ inside a BASE span → its own inline target <lang>
+        //     (a target place/person name is never phonemized as English);
+        //   • an English ⟦aside⟧ inside a TARGET span → its own inline base <lang>
+        //     (English words are never phonemized as Spanish/Swedish/Mandarin).
+        // Isolated / slow spans (legacy scaffold timing) are never split. For es-AR the aside classifier
+        // is the speak-feed module's own isEnglishAside, so the feed never respells a pocket that is then
+        // moved to English (one decision, one source).
+        const tgtXmlLang = lang === "en" ? "en-US" : String(lang || "");
+        const CJK_RE = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]/;
+        const isCjkLoc = (loc) => /^(zh|ja|ko)(-|$)/i.test(String(loc || ""));
+        const EN_ASIDE_WORDS = new Set("i'm it's the an and or but of to on at with are was were it this that these those my your you she we they what yes his her our their from for just like".split(" "));
+        const asideIsEnglish = (inner, loc) => {
+          if (/^es[-_]ar$/i.test(String(loc || "")) && speakFeedOk && typeof speakFeedApi.isEnglishAside === "function") {
+            return speakFeedApi.isEnglishAside(inner);
+          }
+          const s = String(inner || "");
+          if (isCjkLoc(loc)) return !CJK_RE.test(s) && /[A-Za-z]/.test(s);
+          let en = 0;
+          let other = 0;
+          for (const m of s.matchAll(/[\p{L}']+/gu)) {
+            const t = m[0];
+            if (t === "I" || EN_ASIDE_WORDS.has(t.toLowerCase())) en++;
+            else if (/[^\x00-\x7f]/.test(t)) other++;
+          }
+          return en > 0 && en >= other;
+        };
+        const fitsScript = (s, loc) => (isCjkLoc(loc) ? CJK_RE.test(s) : (!CJK_RE.test(s) && /\p{L}/u.test(s)));
+        const splitMarkedSpan = (sp) => {
+          if (!canSinglePersonMulti || !Array.isArray(sp) || typeof sp[1] !== "string" || !/[⟦⟪]/.test(sp[1])) return [sp];
+          const hostLoc = sp[0];
+          const hostXml = hostLoc === "en" ? "en-US" : hostLoc;
+          const hostIsBase = hostXml === baseXmlLang;
+          const o = (sp[2] && typeof sp[2] === "object") ? sp[2] : {};
+          const hostIsolated = !hostIsBase && (Number(o.thinkBefore) > 0 || o.slow === true || (o.inline !== true && Number(o.pauseAfter) >= 500));
+          if (hostIsolated || o.slow === true) return [sp];
+          const toTarget = hostIsBase && tgtXmlLang && tgtXmlLang !== hostXml && multilingualLangFor(tgtXmlLang);
+          const out = [];
+          const pushHost = (t) => { if (t.trim()) out.push([hostLoc, t, Object.assign({}, o)]); };
+          for (const part of sp[1].split(/(⟦[^⟧]*⟧|⟪[^⟫]*⟫)/)) {
+            const m = part.match(/^([⟦⟪])([\s\S]*)[⟧⟫]$/);
+            if (!m) { pushHost(part); continue; }
+            const inner = m[2].trim();
+            let moveTo = "";
+            if (toTarget && fitsScript(inner, tgtXmlLang) && (m[1] === "⟪" || !asideIsEnglish(inner, tgtXmlLang))) moveTo = lang;
+            else if (!hostIsBase && m[1] === "⟦" && asideIsEnglish(inner, hostXml)) moveTo = baseLang === "en" ? "en-US" : (baseLang || "en-US");
+            if (moveTo && inner) out.push([moveTo, inner, { inline: true }]);
+            else pushHost(part);
+          }
+          if (!out.length) return [sp];
+          // A pause cue belongs to the end of the original span only.
+          for (let i = 0; i < out.length - 1; i++) if (out[i][2]) delete out[i][2].pauseAfter;
+          return out;
+        };
+        const boundarySpans = [];
+        for (const sp of ttsSpans) for (const s of splitMarkedSpan(sp)) boundarySpans.push(s);
+
+        const CLOSER_RE = /^[,.;:!?…)\]”’»。？！，、；：]/;
+        for (const sp of boundarySpans) {
           if (!Array.isArray(sp) || sp.length < 2) continue;
           const loc = sp[0];
           const rawTxt = sp[1];
           const opts = (sp[2] && typeof sp[2] === "object") ? sp[2] : {};
           const txt = String(rawTxt || "")
+            .normalize("NFC")
+            // SSML payload hygiene: XML-1.0-illegal control chars (Azure rejects the whole request) and
+            // invisible zero-width / soft-hyphen chars (mid-word hitches) never reach the voice.
+            .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u200B-\u200D\u2060\uFEFF\u00AD]/g, "")
             .replace(/[⟦⟧⟪⟫]/g, "")
             .replace(/\[(?:think|pause)(?:\s*\d*\s*m?s?)?\]/gi, " ")
             .replace(/\s*--\s*/g, ", ")
@@ -6500,6 +6585,8 @@
             groups.push({ loc, xmlLang, isBase, slow, inline, thinkBefore, pauseAfter, parts: [txt] });
           }
         }
+        // Join a group's parts: never put a space before a closing mark ("taza ," → "taza,").
+        const joinParts = (parts, cjk) => parts.reduce((acc, p) => (!acc ? p : acc + ((cjk || CLOSER_RE.test(p)) ? "" : " ") + p), "");
 
         const joinPieceSep = (prevPiece, curPiece) => {
           if (!prevPiece) return "";
@@ -6519,12 +6606,11 @@
         };
 
         for (const g of groups) {
-          const joiner = /^(zh|ja)-/i.test(g.xmlLang) ? "" : " ";
-          const rawJoined = g.parts.join(joiner);
-          const escaped = xmlEsc(rawJoined);
+          let rawJoined = joinParts(g.parts, /^(zh|ja)-/i.test(g.xmlLang));
+          let escaped = xmlEsc(rawJoined);
 
           if (canSinglePersonMulti) {
-            const multiLoc = g.isBase ? baseXmlLang : multilingualLangFor(g.xmlLang);
+            const multiLoc = g.isBase ? baseMultiLoc : multilingualLangFor(g.xmlLang);
             if (multiLoc) {
               const needsIsolation = !g.isBase && (
                 g.thinkBefore > 0 ||
@@ -6547,17 +6633,49 @@
                 openBlock = { voice: baseVoice, pieces: [] };
               }
               // Never emit a bare punctuation-only <lang> element — attach pure punctuation directly after the previous </lang>!
+              // A lone period after a sentence that has already ended ("tom." + ".", "等你。" + ".") is dropped.
+              const endsSentence = (p) => /[.!?。！？]["'”’»)]*$/.test(p.raw) && !/\.\.$/.test(p.raw);
               if (/^[,.;:!?—–)\]。？！，、；："'”’]+$/.test(rawJoined) && openBlock.pieces.length) {
                 const prevP = openBlock.pieces[openBlock.pieces.length - 1];
+                if (/^[.。]$/.test(rawJoined) && endsSentence(prevP)) continue;
                 prevP.trailPunct = (prevP.trailPunct || "") + escaped;
                 prevP.raw = prevP.raw + rawJoined;
                 continue;
               }
-              const innerText = g.slow ? `<prosody rate="-5%">${escaped}</prosody>` : escaped;
+              // rubric #1/#10 B-2 — code-switch punctuation boundary: a closing mark that opens the next span
+              // (", my cup," / ". She catches…" / "，because") belongs to the clause that just ENDED, so it is
+              // peeled off and set right after the previous </lang> (same convention as pure punctuation):
+              // the L2 phrase gets its clause-final contour and the next <lang> starts on a word, not a hitch.
+              const leadM = openBlock.pieces.length ? rawJoined.match(/^([,.;:!?…)\]”’»。？！，、；：]+)\s*([\s\S]*)$/) : null;
+              if (leadM) {
+                const prevP = openBlock.pieces[openBlock.pieces.length - 1];
+                if (!(/^[.。]$/.test(leadM[1]) && endsSentence(prevP))) {
+                  prevP.trailPunct = (prevP.trailPunct || "") + xmlEsc(leadM[1]);
+                  prevP.raw = prevP.raw + leadM[1];
+                }
+                rawJoined = leadM[2];
+                if (!rawJoined) continue;
+                escaped = xmlEsc(rawJoined);
+              }
+              // Same-<lang> continuation (rubric #1/#10 B-1): inside ONE <voice> a non-isolated span's pauseAfter /
+              // inline flags render nothing (only isolated spans, handled above, emit silence), so consecutive
+              // same-language pieces — sentence after sentence of Mandarin, or two Spanish sentences around a
+              // bare "." span — continue the SAME <lang> element instead of </lang><lang xml:lang="same"> churn.
+              // The legacy multi-voice path below never reaches here, so its grouping/silences are unchanged.
+              const lastP = openBlock.pieces.length ? openBlock.pieces[openBlock.pieces.length - 1] : null;
+              if (lastP && lastP.xmlLang === multiLoc && !lastP.slow && !g.slow) {
+                const cjkJoin = /^(zh|ja)-/i.test(multiLoc);
+                const sep = (cjkJoin || CLOSER_RE.test(rawJoined) || /[("“‘\[—–]$/.test(lastP.raw)) ? "" : " ";
+                lastP.text = lastP.text + (lastP.trailPunct || "") + sep + escaped;
+                lastP.trailPunct = "";
+                lastP.raw = lastP.raw + sep + rawJoined;
+                continue;
+              }
               openBlock.pieces.push({
                 xmlLang: multiLoc,
                 raw: rawJoined,
-                xml: `<lang xml:lang="${multiLoc}">${innerText}</lang>`,
+                text: escaped,
+                slow: g.slow,
                 trailPunct: "",
               });
               continue;
@@ -6598,12 +6716,13 @@
           let inner = "";
           for (let i = 0; i < b.pieces.length; i++) {
             const p = b.pieces[i];
-            inner += joinPieceSep(i > 0 ? b.pieces[i - 1] : null, p) + p.xml + (p.trailPunct || "");
+            const pBody = p.slow ? `<prosody rate="-5%">${p.text}</prosody>` : p.text;
+            inner += joinPieceSep(i > 0 ? b.pieces[i - 1] : null, p) + `<lang xml:lang="${p.xmlLang}">${pBody}</lang>` + (p.trailPunct || "");
           }
           return `<voice name="${b.voice}">${inner}</voice>`;
         }).join("");
 
-        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${canSinglePersonMulti ? baseXmlLang : lang}">${body}</speak>`;
+        return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${canSinglePersonMulti ? baseMultiLoc : lang}">${body}</speak>`;
       }
 
       // Strip leading ID3v2 tag (including ID3v2.4 10-byte footer flag!)
