@@ -1976,7 +1976,7 @@ check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), first-person L
   // the explicit bare allowlist, and each allowlisted file stays blob-pinned, so a bare edge can never serve stale bytes
   // silently. Edges are discovered from source, not listed, so a new bare edge fails too. voice16 changed bytes in v49
   // (I3: mutable runtime JS, not a frozen v0.4.1 list asset), so app/narrator/a1 -> voice16 and app/narrator -> a1 are versioned.
-  const BARE_OK = { "closed-class-glue.js": "811ccf90" }; // v48 rollback blob (b64c6239), byte-identical since
+  const BARE_OK = { "closed-class-glue.js": "811ccf90" }; // no bare edge remains after F6 retired the dead percent chain (its only glue user); pin kept if one returns
   const IMPORT_RX = /\b(?:import|export)\s+(?:[\w*{}\s,$]+?\s+from\s+)?["'](\.\/[^"']+)["']|\bimport\s*\(\s*["'](\.\/[^"']+)["']\s*\)/g;
   const modSrc = { "index.html": (html.match(/<script type="module">([\s\S]*?)<\/script>/) || [])[1] || "" };
   for (const f of fs.readdirSync(__dirname).sort()) if (/\.js$/.test(f)) modSrc[f] = read(f);
@@ -1985,7 +1985,7 @@ check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), first-person L
     const [file, q = ""] = (m[1] || m[2]).slice(2).split("?");
     edges.push({ from, file, q });
   }
-  for (const need of ["index.html>story-anchor-app.js", "story-anchor-app.js>story-anchor-a1.js", "story-anchor-app.js>story-anchor-narrator.js", "story-anchor-app.js>voice16-prompt-v169.js", "story-anchor-narrator.js>story-anchor-a1.js", "story-anchor-narrator.js>voice16-prompt-v169.js", "story-anchor-a1.js>voice16-prompt-v169.js", "voice16-prompt-v169.js>closed-class-glue.js"]) {
+  for (const need of ["index.html>story-anchor-app.js", "story-anchor-app.js>story-anchor-a1.js", "story-anchor-app.js>story-anchor-narrator.js", "story-anchor-app.js>voice16-prompt-v169.js", "story-anchor-narrator.js>story-anchor-a1.js", "story-anchor-narrator.js>voice16-prompt-v169.js", "story-anchor-a1.js>voice16-prompt-v169.js"]) {
     assert(edges.some((e) => `${e.from}>${e.file}` === need), `module edge ${need} not found (the 41(g) edge scan would be vacuous)`);
   }
   for (const e of edges) {
