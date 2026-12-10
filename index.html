@@ -2720,7 +2720,22 @@
       const LIVE_TW_ARTICLES = {
         es: new Set(["el", "la", "los", "las", "un", "una", "unos", "unas", "lo", "al", "del", "de", "a", "y", "que", "se", "me", "te", "mi", "tu", "su"]),
         sv: new Set(["en", "ett", "den", "det", "de", "att", "och", "på", "i", "min", "mitt", "din", "ditt"]),
+        // F2 (G9 NEB5): an English target ("a cup of coffee" heard as "the cup of coffee") on a non-English base
+        en: new Set(["a", "an", "the", "of", "to"]),
       };
+      // F2 (G9 NEB5): English contractions are the natural spoken form of a target ("I will take one" -> "I'll take
+      // one", "I do not know" -> "I don't know"), so both the target and the span are expanded before matching; the
+      // negation stays a word ("not"), so "I know" never counts as "I do not know".
+      const LIVE_EN_CONTRACTIONS = [
+        [/\bwon['’]t\b/giu, "will not"], [/\bcan['’]t\b/giu, "can not"], [/\bcannot\b/giu, "can not"], [/\blet['’]s\b/giu, "let us"],
+        [/n['’]t\b/giu, " not"], [/['’]ll\b/giu, " will"], [/['’]re\b/giu, " are"], [/['’]ve\b/giu, " have"], [/['’]m\b/giu, " am"], [/['’]d\b/giu, " would"],
+        [/\b(it|that|there|here|what|where|how|who|he|she)['’]s\b/giu, "$1 is"],
+      ];
+      function liveExpandEn(s) {
+        let t = String(s || "");
+        for (const [rx, rep] of LIVE_EN_CONTRACTIONS) t = t.replace(rx, rep);
+        return t;
+      }
       function liveStemOf(w, tl) {
         let s = w;
         if (tl === "sv") s = s.replace(/(arna|erna|orna|na|en|et)$/u, "") || s;
@@ -2731,7 +2746,7 @@
         if (eng && typeof eng.isTargetSpoken === "function" && eng.isTargetSpoken(spans, phrase, targetLang)) return true;
         const tl = String(targetLang || "").slice(0, 2).toLowerCase();
         if (lgIsCjkLang(targetLang)) return false;
-        const norm = (s) => String(s || "").normalize("NFC").toLowerCase().replace(/[\p{P}\p{S}]+/gu, " ").replace(/\s+/g, " ").trim();
+        const norm = (s) => String(tl === "en" ? liveExpandEn(s) : s || "").normalize("NFC").toLowerCase().replace(/[\p{P}\p{S}]+/gu, " ").replace(/\s+/g, " ").trim();
         const stop = LIVE_TW_ARTICLES[tl] || new Set();
         const words = norm(phrase).split(" ").filter((w) => w && !stop.has(w));
         if (!words.length) return false;
