@@ -2248,6 +2248,58 @@ check("41h. v49-alive narration POV: target-language first-person minds and capi
   assert(fp.length === 0 && miss.length === 0, `first-person beats rejected ${fp.length}/${ALIVE.length}: ${fp.map((r) => `#${r.i} ${r.v.faults.map((f) => `${f.cls}:${f.detail}`).join(",")}`).join(" | ") || "-"} ; third-person stories not blocked on pov ${miss.length}/${STORY.length}: ${miss.map((r) => `#${r.i} got ${r.v.faults.map((f) => `${f.cls}:${f.detail}`).join(",") || "ok"}`).join(" | ") || "-"}`);
 });
 
+// ── 41i. v49-alive skip dead-air (CS-7 P0 §1/1b): a non-English-base Live beat that cannot be made is retried silently
+// in the SAME slot (bounded backoff), then playback stops cleanly with an on-screen Retry; nothing is spoken, no old beat
+// is re-aired as the next one, and an air-guard-blocked slot is evicted instead of re-guarded forever. Behavioural part:
+// the real retry/stop functions run in a VM with stub timers/player (no app boot, no network).
+check("41i. v49-alive skip dead-air: non-English-base skip retries the same slot silently (bounded backoff), then stops cleanly with on-screen Retry; no old beat re-aired, no spoken notice, guard-blocked slot evicted not re-guarded; English base unchanged", () => {
+  const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
+  const dm = inline.match(/const LIVE_SKIP_RETRY_DELAYS_MS = \[([^\]]*)\];/);
+  assert(dm, "LIVE_SKIP_RETRY_DELAYS_MS missing");
+  const delays = dm[1].split(",").map((s) => Number(s.trim()));
+  assert(delays.length >= 1 && delays.length <= 5 && delays.every((d, i) => Number.isFinite(d) && d > 0 && (i === 0 || d > delays[i - 1])) && delays.reduce((a, b) => a + b, 0) <= 60000, `retry delays must be a short ascending bounded backoff: ${dm[1]}`);
+  // (a) callers: beat 0 (generate catch), next slot (advanceNextTrackStep), ensureNextChapterExists never hands back an old beat
+  assert(/else liveSkipScheduleOrStop\("b0", 0\);/.test(inline), "beat-0 live-ai-skip must enter the bounded silent retry");
+  assert(/if \(isNonEnglishBase\(baseLang\)\) return null;\s*\n\s*if \(hasSecond\) return list\[0\] \|\| null;/.test(inline), "ensureNextChapterExists must return null (not an old beat) for a non-English base");
+  assert(/liveSkipScheduleOrStop\("next", chIdx\); \/\/ not playing/.test(inline), "a missing next beat on a non-English base must enter the bounded silent retry");
+  // (b) Play on a stalled/aired slot continues FORWARD (advanceNextTrackStep), checked before any replay of the current beat
+  const pc = inline.match(/async function playCurrent\([\s\S]*?\n      \}\n/);
+  assert(pc && /const skipSt = liveSkipCurrent\("next"\);\s*\n\s*if \(skipSt && skipSt\.afterIdx === chIdx\) \{[\s\S]{0,400}?void advanceNextTrackStep\(\);\s*\n\s*return;/.test(pc[0]) && pc[0].indexOf("liveSkipCurrent(\"next\")") < pc[0].indexOf("cachedBefore"), "Play after a skipped next slot must continue forward, never re-air the aired beat");
+  // (c) wedge exit: a guard-blocked slot is evicted (non-English base only), English base keeps its path
+  assert(/\/\^live-ai-air-guard-blocked\/\.test\(String\(err\?\.message \|\| ""\)\) && playing && token === activePlayToken && liveSkipEvictBlockedSlot\(chIdx\)\) return;/.test(inline), "a guard-blocked slot must be evicted, not re-guarded forever");
+  assert(/function liveSkipEvictBlockedSlot\(cIdx\) \{[\s\S]{0,400}?if \(!isNonEnglishBase\(baseLang\)\) return false;/.test(inline), "slot eviction must be limited to a non-English base");
+  assert(/if \(!\(bestFallback && bestFallback\.v\.ok\) && !isNonEnglishBase\(baseLang\)\) \{/.test(inline), "English-base guard fallback (Standard beat) must stay");
+  // (d) nothing spoken: the Retry text is only ever the on-screen lastPlayError
+  const uses = inline.match(/LIVE_SKIP_RETRY_TEXT/g) || [];
+  assert(uses.length === 3 && /lastPlayError = LIVE_SKIP_RETRY_TEXT;/.test(inline) && /lastPlayError === LIVE_SKIP_RETRY_TEXT/.test(inline), `Retry text must be on-screen only (uses ${uses.length})`);
+  // (e) behaviour: run the real retry/stop functions with stub timers; a permanent failure is bounded, then a clean stop
+  const blk = inline.match(/(function liveSkipClear\(\) \{[\s\S]*?function liveSkipStalledHere\(\) \{[\s\S]*?\n      \})/);
+  assert(blk, "could not extract the skip retry block");
+  const box = { Date, Boolean, console: { warn() {} } };
+  vm.createContext(box);
+  vm.runInContext(`
+    const LIVE_SKIP_RETRY_DELAYS_MS = [${delays.join(",")}]; const LIVE_SKIP_RETRY_TEXT = "R";
+    let liveSkip = null, genEpoch = 1, playing = false, liveAiCooldownUntil = 0, lastPlayError = "", waitingOnSilent = true, chIdx = 0;
+    const timers = []; const setTimeout = (f, ms) => { timers.push({ f, ms }); return timers.length; }; const clearTimeout = () => {};
+    const player = { loop: true, paused: false, pause() { this.paused = true; } };
+    let gen = 0, adv = 0, renders = 0, stops = 0;
+    function setPlaying(on) { playing = on; stops++; } function renderDeck() { renders++; }
+    async function generateLiveAiChapterNow() { gen++; liveSkipScheduleOrStop("b0", 0); }
+    async function advanceNextTrackStep() { adv++; liveSkipScheduleOrStop("next", chIdx); }
+    ${blk[1]}
+    this.run = (kind) => { liveSkip = null; timers.length = 0; gen = adv = renders = stops = 0; playing = kind === "next"; player.loop = true; player.paused = false; lastPlayError = "";
+      liveSkipScheduleOrStop(kind, 0); for (let i = 0; i < timers.length && i < 50; i++) timers[i].f();
+      return { delays: timers.map((t) => t.ms), attempts: gen + adv, playing, loop: player.loop, paused: player.paused, err: lastPlayError, stalled: Boolean(liveSkip && liveSkip.stalled), here: liveSkipStalledHere() }; };
+    this.cool = () => { liveSkip = null; timers.length = 0; liveAiCooldownUntil = Date.now() + 60000; playing = true; liveSkipScheduleOrStop("next", 0); const n = timers.length; liveAiCooldownUntil = 0; return { timers: n, stalled: Boolean(liveSkip && liveSkip.stalled), playing }; };`, box);
+  for (const kind of ["b0", "next"]) {
+    const r = box.run(kind);
+    assert(r.attempts === delays.length && r.delays.join(",") === delays.join(",") && !r.playing && r.loop === false && r.paused && r.err === "R" && r.stalled && r.here,
+      `${kind}: permanent failure must retry exactly ${delays.length}x at [${delays}] then stop cleanly; got ${JSON.stringify(r)}`);
+  }
+  const c = box.cool();
+  assert(c.timers === 0 && c.stalled && !c.playing, `provider cooldown must stop cleanly at once, got ${JSON.stringify(c)}`);
+});
+
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
 // Numbered 43 per spec r2 H-1 (42/44/45 land with T1/T3a). Static only: zero app behaviour change.
 const SFL = await import("./tools/slot-fill-lint.mjs");

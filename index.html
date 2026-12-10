@@ -1530,6 +1530,19 @@
       let genInFlight = null;
       let genInFlightEpoch = -1;
       let lastPlayError = "";
+      // v49-alive skip-deadair fixup (CS-7 P0 §1): when the Live AI cannot produce the next beat and the session has no
+      // offline continuation (non-English base: live-ai-skip), or the air guard blocks a queued slot, the stream retries
+      // THE SAME beat slot silently: same rolling memory, nothing advanced, committed or re-aired in between, nothing
+      // spoken (no host/announcer notice, no word recital). If the retries run out, playback stops cleanly (playing off,
+      // silent loop stopped, "Connecting…" reset) and the card shows Retry. An aired beat is never re-aired as the next one.
+      // Bound and backoff are an engineering choice, not a product number: 3 retries at 2 s, 6 s, 18 s (x3 backoff).
+      // A transient provider error (5xx, timeout, one unusable draft) usually clears within seconds; the worst case keeps
+      // silent waiting near 26 s plus call time before control returns to the listener; each retry costs at most one
+      // beat's normal calls (draft + its corrections, plus the air guard's regens). A provider cooldown
+      // (LIVE_AI_COOLDOWN_MS after 429/402) cannot clear inside that window, so it stops cleanly at once.
+      const LIVE_SKIP_RETRY_DELAYS_MS = [2000, 6000, 18000];
+      const LIVE_SKIP_RETRY_TEXT = "Couldn't continue yet — tap Retry";
+      let liveSkip = null; // { epoch, kind: "b0" | "next", afterIdx, attempt, timer, stalled }
       let simplerDepth = 0;
       let simplerSourceBeat = null;
       let simplerRateOverride = null;
@@ -1546,6 +1559,7 @@
       let scrollTimer = null;
 
       function bumpGenEpoch() {
+        liveSkipClear();
         genEpoch += 1;
         genInFlight = null;
         genInFlightEpoch = -1;
@@ -5915,7 +5929,9 @@
         return true;
       }
 
-      async function generateLiveAiChapterNow(autoScrollToStream = false) {
+      async function generateLiveAiChapterNow(autoScrollToStream = false, fromSkipRetry = false) {
+        // a listener's own Play/Retry starts a fresh bounded episode; a scheduled silent retry keeps counting
+        if (!fromSkipRetry && !aiGeneratingManual) liveSkipClear();
         if (!hasLiveAiConfigured()) {
           if (requiresLiveAiForCurrentMode()) {
             openAiKeyDrawer();
@@ -5985,7 +6001,12 @@
         } catch (err) {
           // v48 (defect 5b/5c): never surface an AI error; keep THIS language on the standard path.
           console.warn("[live-ai] generate failed; continuing silently on the standard path", err?.message || err);
-          if (myEpoch === genEpoch && lang === targetLang && !requiresLiveAiForCurrentMode(targetBridge, targetLang, baseLang)) compileFreshScaffoldChapterNow(false);
+          if (myEpoch === genEpoch && lang === targetLang) {
+            if (!requiresLiveAiForCurrentMode(targetBridge, targetLang, baseLang)) compileFreshScaffoldChapterNow(false);
+            // v49-alive skip-deadair: no standard path exists here (live-ai-skip); retry beat 0 silently, bounded,
+            // then stop cleanly with Retry. Never left on "Connecting…" over a running silent loop.
+            else liveSkipScheduleOrStop("b0", 0);
+          }
         } finally {
           aiGeneratingManual = false;
           renderAiPill();
@@ -6195,7 +6216,10 @@
             } catch {}
           }
           if (myEpoch !== genEpoch) return null;
-          if (hasSecond || isNonEnglishBase(baseLang)) return list[0] || null;
+          // v49-alive skip-deadair: a non-English base has no offline next beat; report "none" (the caller retries this
+          // slot) instead of handing back an OLD beat that could be re-aired as if it were the next thought.
+          if (isNonEnglishBase(baseLang)) return null;
+          if (hasSecond) return list[0] || null;
           sessionSeed += 1;
           const compiled = compileScaffoldForBand(forLang, sIdx, "none", mem.beatNum, mem.excludePhrases);
           if (myEpoch !== genEpoch) return null;
@@ -7462,7 +7486,7 @@
               </div>
               <div class="controls">
                 ${liveReady
-                  ? `<button class="btn-play" type="button" data-action="gen-3lang">Play</button>`
+                  ? `<button class="btn-play" type="button" data-action="gen-3lang">${liveSkipStalledHere() ? "Retry" : "Play"}</button>`
                   : `<button class="btn-play" type="button" data-action="connect-ai">Connect AI Key</button>`}
                 ${is3
                   ? `<button class="btn-sec" type="button" data-action="switch-2lang">2-Lang Mode</button>`
@@ -7520,7 +7544,7 @@
               </div>
               <div id="whats-new-line" class="whats-new" aria-live="polite"></div>
               <div class="controls">
-                <button class="btn-play ${playing ? "playing" : ""}" type="button" data-action="play">${playing ? "Pause" : (isPausedMidBeat ? "Resume" : "Play")}</button>
+                <button class="btn-play ${playing ? "playing" : ""}" type="button" data-action="play">${playing ? "Pause" : (liveSkipStalledHere() ? "Retry" : (isPausedMidBeat ? "Resume" : "Play"))}</button>
                 <button class="btn-sec" type="button" data-action="simpler" title="Replay these exact words simpler & clearer">Simpler</button>
               </div>
             </article>
@@ -8408,6 +8432,9 @@
       function startEntrySync(entry, cIdx, tIdx, lv, entryKey = "") {
         const heardCh = curChapters()[cIdx];
         if (heardCh && typeof heardCh === "object") liveHeardBeats.add(heardCh);
+        // v49-alive skip-deadair: a beat in a new slot is on air, so a retry episode is over
+        const skipSt = liveSkipCurrent();
+        if (skipSt && !(skipSt.kind === "next" && skipSt.afterIdx === cIdx)) liveSkipClear();
         waitingOnSilent = false;
         prefetchedMidForKey = "";
         countedSpanKeys = new Set();
@@ -8483,11 +8510,114 @@
         void prefetchAhead();
       }
 
+      // ── v49-alive skip-deadair: bounded silent retry of the same beat slot, then a clean stop (see LIVE_SKIP_RETRY_DELAYS_MS) ──
+      function liveSkipClear() {
+        if (liveSkip && liveSkip.timer) clearTimeout(liveSkip.timer);
+        liveSkip = null;
+      }
+      function liveSkipCurrent(kind) {
+        return liveSkip && liveSkip.epoch === genEpoch && (!kind || liveSkip.kind === kind) ? liveSkip : null;
+      }
+      // After a failed attempt at the slot: schedule the next silent retry, or stop cleanly when the bound is reached.
+      function liveSkipScheduleOrStop(kind, afterIdx) {
+        let st = liveSkipCurrent(kind);
+        if (!st || st.stalled) {
+          liveSkipClear();
+          st = liveSkip = { epoch: genEpoch, kind, afterIdx, attempt: 0, timer: null, stalled: false };
+        }
+        if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+        if (kind === "next" && !playing) { liveSkipStop(kind, afterIdx); return; }
+        if (Date.now() < liveAiCooldownUntil || st.attempt >= LIVE_SKIP_RETRY_DELAYS_MS.length) {
+          liveSkipStop(kind, afterIdx);
+          return;
+        }
+        const delay = LIVE_SKIP_RETRY_DELAYS_MS[st.attempt];
+        st.attempt += 1;
+        console.warn(`[live-ai] ${kind} slot skipped; silent retry ${st.attempt}/${LIVE_SKIP_RETRY_DELAYS_MS.length} in ${delay} ms`);
+        st.timer = setTimeout(() => {
+          if (liveSkip !== st || st.epoch !== genEpoch) return;
+          st.timer = null;
+          if (kind === "b0") void generateLiveAiChapterNow(false, true);
+          else if (playing) void advanceNextTrackStep(true);
+        }, delay);
+      }
+      // Retries ran out (or cannot help): playing off, silent loop stopped, "Connecting…" reset, on-screen Retry.
+      // Nothing is spoken. The Play button reads Retry; tapping it tries THIS slot again, never re-airs an aired beat.
+      function liveSkipStop(kind, afterIdx) {
+        let st = liveSkipCurrent(kind);
+        if (!st) st = liveSkip = { epoch: genEpoch, kind, afterIdx, attempt: 0, timer: null, stalled: false };
+        if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+        st.stalled = true;
+        console.warn(`[live-ai] ${kind} slot still skipped after ${st.attempt} silent retr${st.attempt === 1 ? "y" : "ies"}; stopped, waiting for Retry`);
+        lastPlayError = LIVE_SKIP_RETRY_TEXT;
+        if (playing) setPlaying(false);
+        waitingOnSilent = false;
+        player.loop = false;
+        player.pause();
+        renderDeck(); // also resets the "Connecting…" subtitle (renderOuterHeader)
+      }
+      function liveSkipStalledHere() {
+        const st = liveSkipCurrent();
+        return Boolean(st && st.stalled && lastPlayError === LIVE_SKIP_RETRY_TEXT && (st.kind === "b0" || st.afterIdx === chIdx));
+      }
+      // The air guard refused a slot and nothing compliant could replace it. The blocked beat never aired: it leaves the
+      // deck (and saved history) so it is never re-guarded, and the slot goes through the same bounded silent retry.
+      function liveSkipEvictBlockedSlot(cIdx) {
+        const list = curChapters();
+        const ch = list[cIdx];
+        if (!ch || liveHeardBeats.has(ch)) return false;
+        // Non-English base only (CS-7 P0 1b): an English base, including 3-language mode, keeps its unchanged path (Standard
+        // fallback at the guard, else "Tap Play to continue"); its next-slot retry would not run (advanceNextTrackStep).
+        if (!isNonEnglishBase(baseLang)) return false;
+        list.splice(cIdx, 1);
+        let dirty = false;
+        for (const arr of Object.values(savedCustomChapters)) {
+          if (!Array.isArray(arr)) continue;
+          const i = arr.findIndex((c) => c && c.id === ch.id);
+          if (i >= 0) { arr.splice(i, 1); dirty = true; }
+        }
+        if (dirty) saveJson(CUSTOM_CH_KEY, savedCustomChapters);
+        liveAirNote({ action: "evicted", id: ch.id, faults: [] });
+        trIdx = 0;
+        level = 0;
+        if (cIdx > 0) {
+          chIdx = cIdx - 1;
+          primeSilentAudio();
+          renderDeck();
+          liveSkipScheduleOrStop("next", chIdx);
+          return true;
+        }
+        // beat 0 of a gate-mode session: the gate card comes back and beat 0 is retried exactly like a failed draft
+        if (!list.length) {
+          list.push(isSecondTargetActive(bridgeLang, lang)
+            ? buildThreeLangGateChapter(lang, effectiveStartIdx(lang), bridgeLang)
+            : buildNonEnBaseGateChapter(lang, effectiveStartIdx(lang), baseLang));
+        }
+        chIdx = 0;
+        playing = false;
+        activePlayToken += 1;
+        primeSilentAudio();
+        renderDeck();
+        liveSkipScheduleOrStop("b0", 0);
+        return true;
+      }
+
       async function playCurrent(snapBehavior = "smooth") {
         if (!playing) return;
         lastPlayError = "";
         const list = curChapters();
         let curCh = list[chIdx];
+        // v49-alive skip-deadair: the beat at chIdx already aired and its next slot is being retried (or stopped):
+        // Play continues to that NEXT slot. It never re-airs the aired beat as if it were new.
+        const skipSt = liveSkipCurrent("next");
+        if (skipSt && skipSt.afterIdx === chIdx) {
+          if (skipSt.timer) return; // a silent retry is already scheduled for this slot
+          liveSkipClear(); // listener's Play/Retry after a stop: a fresh bounded episode
+          primeSilentAudio();
+          renderDeck();
+          void advanceNextTrackStep();
+          return;
+        }
         if (curCh && (curCh.isThreeLangGate || curCh.isNonEnBaseGate)) {
           if (hasLiveAiConfigured()) {
             primeSilentAudio();
@@ -8604,6 +8734,8 @@
           if (!playing || token !== activePlayToken) return;
           startEntrySync(entry, chIdx, 0, 0, entry.cacheKey);
         } catch (err) {
+          // v49-alive skip-deadair: a blocked slot is never re-guarded forever; it is evicted and retried (bounded).
+          if (/^live-ai-air-guard-blocked/.test(String(err?.message || "")) && playing && token === activePlayToken && liveSkipEvictBlockedSlot(chIdx)) return;
           waitingOnSilent = false;
           player.loop = false;
           player.pause();
@@ -8617,6 +8749,9 @@
         playing = on;
         if (on) void playCurrent("smooth");
         else {
+          // v49-alive skip-deadair: Pause during a silent retry ends the episode; the next Play continues to the slot
+          const st = liveSkipCurrent();
+          if (st && st.timer) { clearTimeout(st.timer); st.timer = null; st.stalled = true; }
           checkpointActiveStream("pause");
           activePlayToken += 1;
           waitingOnSilent = false;
@@ -8648,14 +8783,29 @@
         }
       }
 
-      async function advanceNextTrackStep() {
+      async function advanceNextTrackStep(fromSkipRetry = false) {
         resetSimplerState();
+        const st0 = liveSkipCurrent("next");
+        if (!fromSkipRetry && st0) {
+          if (st0.timer) { clearTimeout(st0.timer); st0.timer = null; } // a manual "next" is this episode's next attempt
+          if (st0.stalled) liveSkipClear(); // after a stop, the listener's gesture starts a fresh bounded episode
+        }
+        const myEpoch = genEpoch;
+        const fromIdx = chIdx;
         let nxt = nextQueueStep(chIdx, 0, 0);
         if (!nxt) {
           await ensureNextChapterExists(lang, effectiveStartIdx(lang));
           nxt = nextQueueStep(chIdx, 0, 0);
         }
-        if (!nxt) return;
+        if (!nxt) {
+          // v49-alive skip-deadair: no next beat could be made (non-English base: live-ai-skip). While playing, this
+          // slot is retried silently (bounded) and then stopped cleanly; the aired beat is never replayed as next.
+          if (myEpoch === genEpoch && chIdx === fromIdx && isNonEnglishBase(baseLang) && hasLiveAiConfigured()) {
+            if (playing && !waitingOnSilent && !player.paused) return; // the aired beat is still sounding; its end retries
+            liveSkipScheduleOrStop("next", chIdx); // not playing: marks the stop, so Play continues forward
+          }
+          return;
+        }
         chIdx = nxt.cIdx;
         trIdx = 0;
         level = 0;
