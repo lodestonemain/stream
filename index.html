@@ -2340,7 +2340,8 @@
         }
         // v48: Live-AI drafts are held to live speech (no quiz / madlib / essay opening) and to the
         // RUBRIC item-29 target-language floor, measured on the (re-tagged) output spans.
-        if (opts.liveSpeech && (hasLiveAiQuizOrMadlib(spans, opts.baseTag || "en") || hasEssayOpening(spans, opts.baseTag || "en"))) return false;
+        // v49: the air-guard detectors (a superset of the v48 ones) so drafts are corrected before air.
+        if (opts.liveSpeech && (liveAirQuizHit(spans, opts.baseTag || "en") || liveAirEssayHit(spans, opts.baseTag || "en"))) return false;
         if (Number(opts.minTargetShare) > 0 && measureTargetShare(typeof opts.shareView === "function" ? opts.shareView(spans) : spans, opts.baseTag || "en").share < Number(opts.minTargetShare)) return false;
         return true;
       }
@@ -2349,11 +2350,104 @@
         const bt = opts.baseTag || "en";
         if (!Array.isArray(spans) || spans.length < 6 || totalSpanChars(spans) < 480) return "short";
         if (hasLessonCliche(spans, bt)) return "lesson";
-        if (opts.liveSpeech && hasLiveAiQuizOrMadlib(spans, bt)) return "quiz";
-        if (opts.liveSpeech && hasEssayOpening(spans, bt)) return "essay";
+        if (opts.liveSpeech && liveAirQuizHit(spans, bt)) return "quiz";
+        if (opts.liveSpeech && liveAirEssayHit(spans, bt)) return "essay";
         if (isPingPongTranslation(spans, bt)) return "pingpong";
         if (Number(opts.minTargetShare) > 0 && measureTargetShare(typeof opts.shareView === "function" ? opts.shareView(spans) : spans, bt).share < Number(opts.minTargetShare)) return "share";
         return isValidAiPartSpans(spans, otherParts, opts) ? "" : "short";
+      }
+
+      // ── v49 LIVE-AI AIR GUARD — pure bar checks (CEO verdict v48, Dec 9 2026) ─────────────────────
+      // v48 checked Live-AI DRAFTS inside callLiveChapterLlm. Ryan heard no change, so v49 also checks the
+      // beat AS IT AIRS, at the speak step (fetchTrackAudio → guardLiveAiBeatBeforeSpeak), for every
+      // Live-AI-origin beat however it reached the deck (fresh, prefetched, upgraded, queued topic, restored
+      // history). These detectors are a superset of the v48 draft detectors and are also used on drafts.
+      const LIVE_AIR_QUIZ_BASE_RX = [
+        /\b(what|which|how)\b[^.!?]{0,40}\b(word|phrase|expression)\b[^.!?]{0,60}\?/i,
+        /\bhow (do|would|could|might|did|does) (you|we|they|people|locals|folks|one) (say|call)\b/i,
+        // language-directed only: "Do you know what time the bus comes?" between characters is not a quiz
+        /\b(do|did|can|could|would|will) you (know|remember|recall|guess|catch|hear|spot|work out|figure out) (the word|which word|that word|this word|the phrase|what [^.!?]{0,30}\b(means?|meant|is called|in (spanish|swedish|chinese|mandarin|english))\b|how (to say|you say|we say|they say|to call)\b|how [^.!?]{0,20}\b(says?|said|calls?|called)\b)/i,
+        /\bwhat (do you think|does|did|might) [^.!?]{1,40}\b(mean|means|stand for)\b/i,
+        /\b(guess what (it|that|this) means|any guesses|take a guess|have a guess|think you know|now you try|you try it|your turn|say it with|say it again|say it out loud|repeat after|can you say|try to say|try saying)\b/i,
+        /\b(the answer is|answer:|correct!|that's right!|exactly right!)/i,
+        /\b(fill in|fill the (gap|blank)|in the blank|the missing word)\b/i,
+      ];
+      const LIVE_AIR_QUIZ_ANY_RX = [
+        /_{2,}|\[\s*(blank|\?+|\.\.\.|…)\s*\]|\(\s*(\?+|\.\.\.|…)\s*\)/i,
+        /¿\s*(cómo se dice|como se dice|qué significa|que significa|qué quiere decir|te acord[aá]s (cómo|como|de la palabra|qué significa)|sab[eé]s cómo se dice|recordás cómo|recuerdas cómo)/i,
+        /\b(hur säger man|vad betyder|kommer du ihåg (hur|vad|ordet))\b/i,
+        /(怎么说|是什么意思|你还记得这个词|猜猜这个词)/,
+        /\b(comment dit-on|wie sagt man|was bedeutet|como se diz|o que significa)\b/i,
+      ];
+      // A build-up sentence that ends on a word-reveal marker followed by a short target reveal.
+      const LIVE_AIR_REVEAL_RX = /(\bword for\b[^.!?]{0,50}|\bthe word( is| was)?|\bcalled|\bknown as|\bmeans|\bmeaning|\btranslat\w*|\bin (spanish|swedish|chinese|mandarin|french|german|italian|portuguese|japanese|korean)( is| it's)?|_{2,})\s*[:,—–-]?\s*$/i;
+      function liveAirQuizHit(spans, baseTag = "en") {
+        if (!Array.isArray(spans) || !spans.length) return "";
+        if (hasLiveAiQuizOrMadlib(spans, baseTag)) return "quiz-v48";
+        // the re-tagger can split one English quiz sentence around a carved target word
+        // ("What do you think" | "tranqui" | "means here?"), so the English patterns also run on the joined text
+        const joined = spans.map((sp) => String((sp && sp[1]) || "")).join(" ");
+        if (LIVE_AIR_QUIZ_BASE_RX.some((rx) => rx.test(joined))) return "quiz";
+        for (let i = 0; i < spans.length; i++) {
+          const [loc, txt] = spans[i] || [];
+          const s = String(txt || "");
+          if (LIVE_AIR_QUIZ_ANY_RX.some((rx) => rx.test(s))) return "fill-in";
+          if (!lgIsBaseLoc(loc, baseTag)) continue;
+          if (LIVE_AIR_QUIZ_BASE_RX.some((rx) => rx.test(s))) return "quiz";
+          const next = spans[i + 1];
+          if (next && !lgIsBaseLoc(next[0], baseTag) && LIVE_AIR_REVEAL_RX.test(s.trim()) && spokenWordUnits(next[1]) <= 3) {
+            const m = s.trim().match(LIVE_AIR_REVEAL_RX);
+            // "a café called" + "La Esquina" is a name, not a reveal
+            if (/called|known as/i.test(m[1]) && /^[¿¡"“«]?\p{Lu}/u.test(String(next[1] || "").trim())) continue;
+            return "madlib";
+          }
+        }
+        return "";
+      }
+      const LIVE_AIR_ESSAY_RX = /^(there was|there's always|there are (days|mornings|evenings|moments|times)|it was (a|an|the|one)\b|it is (a|an|the)\b|somewhere in\b|tonight in\b|on (this|that|a|one) (quiet|grey|gray|rainy|sunny|cold|warm|lazy|slow|crisp|bright|chilly|humid)|every (morning|evening|day|weekend|sunday|saturday|night)|sometimes,? (the|in|when|you)|the thing about|what (i|people|everyone) (love|loves) about|few things|nothing (quite )?(beats|compares)|(today|this morning|this evening|tonight),? (i|we) (want|wanted|thought|'d like|would like)|let me tell you|welcome (back )?to|the (rain|wind|sky|smell|scent|sound|hum|buzz|world|neighborhood|neighbourhood|market|kitchen|room|square|plaza|platform|station)( of [^.,!?]{1,40})? (is|was|had|has|hangs|hung|drifts|drifted|fills|filled|settles|settled|lingers|lingered|feels|felt|seems|seemed)\b|(the )?(late|early) (morning|afternoon|evening) (sun|light|air)|once upon)/i;
+      function liveAirEssayHit(spans, baseTag = "en") {
+        if (!Array.isArray(spans) || !spans.length) return "";
+        if (hasEssayOpening(spans, baseTag)) return "essay-v48";
+        // the opening sentence of the beat, and of the beat after its first sentence (an engine anchor line
+        // is aired first), rebuilt across spans because the re-tagger can carve a word out of the middle
+        // ("I keep coming back to the" | "idea" | "that a city is ...").
+        const firstSentenceFrom = (k) => {
+          if (!Array.isArray(spans[k]) || !lgIsBaseLoc(spans[k][0], baseTag)) return "";
+          return spans.slice(k, k + 5).map((sp) => String((sp && sp[1]) || "").trim()).join(" ").split(/(?<=[.!?])\s/)[0];
+        };
+        const starts = [0];
+        if (Array.isArray(spans[0]) && /[.!?]["”»]?$/.test(String(spans[0][1] || "").trim())) starts.push(1);
+        for (const k of starts) {
+          const first = firstSentenceFrom(k);
+          if (!first) continue;
+          if (LIVE_AIR_ESSAY_RX.test(first)) return "essay";
+          // a long reflective prose sentence with no speech in it is an essay paragraph, not a live moment
+          if (spokenWordUnits(first) >= 40 && !/["“”«»]/.test(first)) return "essay-long";
+        }
+        return "";
+      }
+      // ctx: { baseTag, targetLang, floor, chunks, preRepairSpans }
+      // Returns { ok, faults: [{cls, detail}], share }. cls ∈ quiz | essay | floor | target.
+      function liveAirFaults(spans, ctx = {}) {
+        const bt = ctx.baseTag || "en";
+        const faults = [];
+        const q = liveAirQuizHit(spans, bt);
+        if (q) faults.push({ cls: "quiz", detail: q });
+        const e = liveAirEssayHit(spans, bt);
+        if (e) faults.push({ cls: "essay", detail: e });
+        const share = measureTargetShare(spans, bt).share;
+        const floor = Number(ctx.floor) || 0;
+        if (floor > 0 && share + 1e-9 < floor) faults.push({ cls: "floor", detail: `${(share * 100).toFixed(1)}% < ${(floor * 100).toFixed(1)}%` });
+        const tl = ctx.targetLang || "";
+        const leads = (Array.isArray(ctx.chunks) ? ctx.chunks : []).filter((c) => c && c.p && (!c.lang || c.lang === tl));
+        const eng = typeof window !== "undefined" ? window.LS_SCAFFOLD_ENGINE : null;
+        if (!leads.length) faults.push({ cls: "target", detail: "no-target-word" });
+        else if (eng && typeof eng.isTargetSpoken === "function") {
+          // measured on the spans BEFORE any pre-air repair, so a spliced bare noun never counts as "said"
+          const view = Array.isArray(ctx.preRepairSpans) ? ctx.preRepairSpans : spans;
+          if (!eng.isTargetSpoken(view, leads[0].p, tl)) faults.push({ cls: "target", detail: `lead-unspoken:${leads[0].p}` });
+        }
+        return { ok: faults.length === 0, faults, share: Number(share.toFixed(3)) };
       }
 
       // Automatically purge old tiny, duplicate-part, ping-pong, or cliché legacy AI chapters on boot!
@@ -5868,12 +5962,38 @@
       // language; the lead is repaired in if missing, unspoken extras are dropped from the beat's targets.
       // Idempotent per spans array, so the cache key / script view stay consistent.
       const targetGuardDone = new WeakSet();
-      function guardTrackTargetsBeforeAir(tr, lv) {
+      function guardTrackTargetsBeforeAir(tr, lv, liveAiOrigin = false) {
         const eng = window.LS_SCAFFOLD_ENGINE;
         if (!tr || !eng || typeof eng.enforceTargetWords !== "function") return;
         const key = tr.levels && tr.levels[lv] ? lv : 0;
         const spans = tr.levels && tr.levels[key];
         if (!Array.isArray(spans) || !spans.length || targetGuardDone.has(spans)) return;
+        // v49: a Live-AI beat is never patched with a spliced bare target noun before air; if it never
+        // says its target, the v49 air guard (guardLiveAiBeatBeforeSpeak) rejects and regenerates it.
+        if (liveAiOrigin) {
+          const chunksAi = Array.isArray(tr.chunks) ? tr.chunks.filter((c) => c && c.p) : [];
+          if (chunksAi.length) {
+            const byLangAi = new Map();
+            for (const c of chunksAi) {
+              const cl = c.lang && VOICE_PAIRS[c.lang] ? c.lang : lang;
+              if (!byLangAi.has(cl)) byLangAi.set(cl, []);
+              byLangAi.get(cl).push(c);
+            }
+            const keptAi = new Set();
+            for (const [cl, listAi] of byLangAi) {
+              const g = eng.enforceTargetWords(spans, listAi, cl, { allowInsert: false });
+              for (const c of g.chunks) keptAi.add(c);
+            }
+            if (keptAi.size !== chunksAi.length) {
+              tr.chunks = chunksAi.filter((c) => keptAi.has(c));
+              const v = tr.chunks.map((c) => c.p).join(" · ");
+              if (typeof tr.focus === "string") tr.focus = v;
+              if (typeof tr.vocab === "string") tr.vocab = v;
+            }
+          }
+          targetGuardDone.add(spans);
+          return;
+        }
         const chunks = Array.isArray(tr.chunks) ? tr.chunks.filter((c) => c && c.p) : [];
         if (!chunks.length) { targetGuardDone.add(spans); return; }
         const byLang = new Map();
@@ -5903,14 +6023,19 @@
       }
 
       function buildTrackSpans(cIdx, tIdx, lv) {
-        const tr = curChapters()[cIdx]?.tracks?.[tIdx] || curChapters()[cIdx]?.tracks?.[0];
+        const ch = curChapters()[cIdx];
+        const tr = ch?.tracks?.[tIdx] || ch?.tracks?.[0];
+        return buildSpansForTrack(tr, lv, isLiveAiOriginBeat(ch));
+      }
+      // The exact spans that go to TTS for one track (shared by the speak step and the v49 air guard).
+      function buildSpansForTrack(tr, lv, liveAiOrigin = false) {
         if (!tr) return [];
         const baseTag = baseLang === "en-US" ? "en" : baseLang;
         const allowed = new Set(["en", baseTag, lang]);
         if (bridgeLang && bridgeLang !== "none" && bridgeLang !== lang && VOICE_PAIRS[bridgeLang]) {
           allowed.add(bridgeLang);
         }
-        guardTrackTargetsBeforeAir(tr, lv);
+        guardTrackTargetsBeforeAir(tr, lv, liveAiOrigin);
         const rawSpans = tr.levels?.[lv] || tr.levels?.[0] || [];
         return rawSpans
           .filter((x) => Array.isArray(x) && x.length >= 2 && String(x[1] || "").trim())
@@ -6474,7 +6599,160 @@
         return parts.join(" ");
       }
 
+      // ── v49 LIVE-AI AIR GUARD — enforcement at the speak step ─────────────────────────────────────
+      // Every Live-AI-origin beat is checked on the spans that would go to TTS (anchor line included)
+      // against the CEO bars: no quiz/madlib/fill-in, no essay opening, RUBRIC item-29 floor for this
+      // learner's level, lead target word actually spoken. A failing beat is rejected and regenerated
+      // (at most LIVE_AIR_MAX_REGENS fresh Live-AI beats), then replaced by a standard-path beat; it is
+      // never synthesized. fetchTrackAudio refuses to synthesize an uncleared Live-AI beat.
+      const LIVE_AIR_MAX_REGENS = 2;
+      const LIVE_AIR_FALLBACK_SEEDS = 3;
+      const liveAirCleared = new WeakMap(); // beat -> spans array that passed (re-checked if replaced)
+      const liveAirInflight = new WeakMap(); // beat -> guard promise (playCurrent + prefetch share one)
+      const liveAirLog = []; // diagnostic ring (console / harness only; never rendered)
+      function isLiveAiOriginBeat(ch) {
+        if (!ch || ch.isSimplerReplay || ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate) return false;
+        return Boolean(ch.isAi) || /-ai-b\d+-/.test(String(ch.id || ""));
+      }
+      function liveAirFloorFor(ch) {
+        if (Number(ch?.shareFloor) > 0) return Number(ch.shareFloor);
+        const sIdx = Number.isFinite(Number(ch?.bandProf)) ? Number(ch.bandProf) : effectiveStartIdx(lang);
+        return shareFloorFor(sIdx, { coldStart: sIdx === 0 && !Number(ch?.beatNum) });
+      }
+      function liveAirCheckBeat(ch) {
+        const tr = ch?.tracks?.[0];
+        const baseTag = baseLang === "en-US" ? "en" : baseLang;
+        if (!tr) return { ok: false, faults: [{ cls: "target", detail: "no-track" }], share: 0, spans: [] };
+        const spans = buildSpansForTrack(tr, 0, isLiveAiOriginBeat(ch));
+        const v = liveAirFaults(spans, { baseTag, targetLang: lang, floor: liveAirFloorFor(ch), chunks: tr.chunks });
+        return { ...v, spans, levelRef: tr.levels?.[0] || null };
+      }
+      function liveAirNote(entry) {
+        liveAirLog.push({ at: Date.now(), ...entry });
+        if (liveAirLog.length > 50) liveAirLog.shift();
+        console.warn("[air-guard]", entry.action, entry.id || "", (entry.faults || []).map((f) => `${f.cls}:${f.detail}`).join(", "));
+      }
+      function liveAirReplaceSaved(oldId, beat) {
+        let dirty = false;
+        for (const arr of Object.values(savedCustomChapters)) {
+          if (!Array.isArray(arr)) continue;
+          const i = arr.findIndex((c) => c && c.id === oldId);
+          if (i >= 0) {
+            if (isLiveAiOriginBeat(beat)) arr[i] = beat;
+            else arr.splice(i, 1); // a standard-path beat is not history; the rejected one must not replay
+            dirty = true;
+          }
+        }
+        if (dirty) saveJson(CUSTOM_CH_KEY, savedCustomChapters);
+      }
+      async function guardLiveAiBeatBeforeSpeak(cIdx) {
+        const list = curChapters();
+        const ch = list[cIdx];
+        if (!isLiveAiOriginBeat(ch)) return { cleared: true, beat: ch };
+        const levelRef = ch.tracks?.[0]?.levels?.[0] || null;
+        if (levelRef && liveAirCleared.get(ch) === levelRef) return { cleared: true, beat: ch };
+        if (liveAirInflight.has(ch)) return liveAirInflight.get(ch);
+        const myEpoch = genEpoch;
+        const run = (async () => {
+          const v0 = liveAirCheckBeat(ch);
+          if (v0.ok) {
+            liveAirCleared.set(ch, v0.levelRef);
+            return { cleared: true, beat: ch };
+          }
+          const history = [{ id: ch.id, faults: v0.faults }];
+          liveAirNote({ action: "reject", id: ch.id, faults: v0.faults });
+          const stale = () => myEpoch !== genEpoch || curChapters() !== list || list[cIdx] !== ch;
+          const install = (beat, how) => {
+            beat.num = ch.num;
+            beat.beatNum = ch.beatNum;
+            beat.airGuard = { how, rejected: history };
+            // a standard-path replacement is final for this slot: playCurrent must not re-"upgrade" it
+            if (!isLiveAiOriginBeat(beat) && !beat.aiFallbackReason) beat.aiFallbackReason = "live-ai-air-guard";
+            list[cIdx] = beat;
+            liveAirReplaceSaved(ch.id, beat);
+            const lr = beat.tracks?.[0]?.levels?.[0] || null;
+            if (lr) liveAirCleared.set(beat, lr);
+            liveAirNote({ action: how, id: beat.id, faults: [] });
+            return { cleared: true, beat, replaced: true, how };
+          };
+          let bestFallback = null;
+          const considerFallback = (beat) => {
+            if (!beat || isLiveAiOriginBeat(beat) || !beat.tracks?.length) return;
+            const fv = liveAirCheckBeat(beat);
+            if (!bestFallback || fv.faults.length < bestFallback.v.faults.length) bestFallback = { beat, v: fv };
+          };
+          // 1) regenerate: fresh Live-AI beats for this slot, each checked by the same bars.
+          const sIdx = effectiveStartIdx(lang);
+          const gIdx = Math.max(sIdx, Number(profByLang[lang] ?? profIdx ?? sIdx));
+          const hasSecond = isSecondTargetActive(bridgeLang, lang);
+          for (let i = 0; i < LIVE_AIR_MAX_REGENS && hasLiveAiConfigured(); i++) {
+            let cand = null;
+            try {
+              const mem = collectRollingMemory(cIdx > 0 ? list.slice(0, cIdx) : []);
+              cand = await callLiveChapterLlm({
+                forLang: lang,
+                forBridge: hasSecond ? bridgeLang : "none",
+                forStartIdx: sIdx,
+                forGoalIdx: gIdx,
+                forBridgeStart: hasSecond ? effectiveStartIdx(bridgeLang) : undefined,
+                forBridgeGoal: hasSecond ? (profByLang[bridgeLang] ?? 2) : undefined,
+                forBridgeMix: bridgeMix,
+                topic: ch.customTopic || "",
+                nextNum: cIdx + 1,
+                beatNum: cIdx,
+                lastThought: mem.lastThought,
+                prevSpans: mem.prevSpans,
+                excludePhrases: mem.excludePhrases,
+                recentTopics: mem.recentTopics,
+              });
+            } catch (err) {
+              liveAirNote({ action: "regen-error", id: ch.id, faults: [{ cls: "call", detail: err?.message || "failed" }] });
+              break;
+            }
+            if (stale()) return { cleared: false, stale: true };
+            if (!cand) continue;
+            if (!isLiveAiOriginBeat(cand)) { considerFallback(cand); break; } // Live AI itself gave up: standard path
+            const cv = liveAirCheckBeat(cand);
+            if (cv.ok) return install(cand, "regenerated");
+            history.push({ id: cand.id, faults: cv.faults });
+            liveAirNote({ action: "reject-regen", id: cand.id, faults: cv.faults });
+          }
+          // 2) compliant fallback: a standard-path beat for this slot (same language), checked by the bars.
+          if (stale()) return { cleared: false, stale: true };
+          if (!(bestFallback && bestFallback.v.ok) && !isNonEnglishBase(baseLang)) {
+            const mem = collectRollingMemory(cIdx > 0 ? list.slice(0, cIdx) : []);
+            for (let k = 0; k < LIVE_AIR_FALLBACK_SEEDS; k++) {
+              sessionSeed += 1;
+              considerFallback(compileScaffoldForBand(lang, sIdx, "none", cIdx, mem.excludePhrases));
+              if (bestFallback && bestFallback.v.ok) break;
+            }
+          }
+          if (stale()) return { cleared: false, stale: true };
+          if (bestFallback) {
+            if (!bestFallback.v.ok) liveAirNote({ action: "fallback-best-effort", id: bestFallback.beat.id, faults: bestFallback.v.faults });
+            return install(bestFallback.beat, bestFallback.v.ok ? "fallback" : "fallback-best-effort");
+          }
+          // 3) nothing compliant to air (non-English base, no key): this beat is skipped, never aired as-is.
+          liveAirNote({ action: "blocked", id: ch.id, faults: v0.faults });
+          return { cleared: false, blocked: true };
+        })();
+        liveAirInflight.set(ch, run);
+        try { return await run; }
+        finally { liveAirInflight.delete(ch); }
+      }
+
       async function fetchTrackAudio(cIdx, tIdx, lv) {
+        // v49: the Live-AI air guard runs before ANY synthesis of a Live-AI-origin beat.
+        for (let pass = 0; ; pass++) {
+          const chNow = curChapters()[cIdx];
+          if (!isLiveAiOriginBeat(chNow)) break;
+          const lr = chNow.tracks?.[0]?.levels?.[0] || null;
+          if (lr && liveAirCleared.get(chNow) === lr) break;
+          if (pass >= 3) throw new Error("live-ai-air-guard-blocked");
+          const g = await guardLiveAiBeatBeforeSpeak(cIdx);
+          if (g && g.blocked) throw new Error("live-ai-air-guard-blocked");
+          if (g && g.stale) throw new Error("live-ai-air-guard-stale");
+        }
         const key = $("az-key").value.trim();
         const llmKey = $("llm-key").value.trim();
         const srv = activeBackendUrl();
@@ -7919,7 +8197,8 @@
           waitingOnSilent = false;
           player.loop = false;
           player.pause();
-          lastPlayError = `Error: ${err.message}`;
+          // v49: an air-guard refusal is internal (defect 5b); the listener just taps Play again.
+          lastPlayError = /^live-ai-air-guard/.test(String(err?.message || "")) ? "Tap Play to continue" : `Error: ${err.message}`;
           setPlaying(false);
         }
       }
