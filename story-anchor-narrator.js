@@ -12,7 +12,7 @@
 // character (third person, by name) or an impersonal scene-setter.
 //
 // What it does NOT change (anchoring machinery reused as-is from the pinned
-// story-anchor-a1.js, which stays byte-identical):
+// story-anchor-a1.js, which stays byte-identical apart from its ?v= import query):
 //   - place + cast: A.sceneFrame / A.initSceneState (engine-set);
 //   - which action is next: A.allowedNextActions (a1.2 anti-rewind order);
 //   - completedActions: A.extractBeatState records `anchor.action`, which is
@@ -24,8 +24,8 @@
 //     nouns are kept verbatim, so the same terms are echoed.
 // The lead character is new engine state: chosen deterministically from
 // (language, frame, seed) and stored in the app record, like the frame.
-import * as A from "./story-anchor-a1.js";
-import { OPENING_CITY_BY_LANG, TIME_CUE_RE } from "./voice16-prompt-v169.js";
+import * as A from "./story-anchor-a1.js?v=48"; // v49 C-1: same URL as story-anchor-app.js, so one module instance (verify Check #41(g))
+import { OPENING_CITY_BY_LANG, TIME_CUE_RE } from "./voice16-prompt-v169.js?v=48"; // v49 C-1
 
 export const NARRATOR_VERSION = "anchor-narrator-n1";
 

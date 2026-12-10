@@ -1877,7 +1877,11 @@ check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), first-person L
   const inlineScript = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
   // (a) pinned engine + narrator default
   const blob = (src) => { const b = Buffer.from(src, "utf8"); return crypto.createHash("sha1").update(Buffer.concat([Buffer.from(`blob ${b.length}\0`), b])).digest("hex"); };
-  assert(blob(v45A1Src).startsWith("c7cf97a0"), `story-anchor-a1.js must stay byte-pinned at c7cf97a0 (got ${blob(v45A1Src).slice(0, 8)})`);
+  // v49 C-1: the pin covers the engine bytes. Its one voice16 import may carry the release ?v= (see (g)); that query alone
+  // is normalised out before hashing, so any other byte change still fails here.
+  assert((v45A1Src.match(/\?v=/g) || []).length <= 1, "story-anchor-a1.js may differ from its c7cf97a0 pin only by the voice16 import ?v=");
+  const a1Pinned = v45A1Src.replace(/(from "\.\/voice16-prompt-v169\.js)\?v=\d+(";)/, "$1$2");
+  assert(blob(a1Pinned).startsWith("c7cf97a0"), `story-anchor-a1.js must stay byte-pinned at c7cf97a0 apart from its voice16 ?v= (got ${blob(a1Pinned).slice(0, 8)})`);
   assert(v45App.DEFAULT_LINE_FORM === "narrator", "story-anchor-app.js DEFAULT_LINE_FORM must be \"narrator\"");
   // (b) G20 scoring-sheet §2.1 leak detector over every composable engine line
   const G1 = [
@@ -1968,6 +1972,35 @@ check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), first-person L
   assert(html.includes(`import * as anchorApp from "./story-anchor-app.js?v=${ver}";`), `module entry import must be ./story-anchor-app.js?v=${ver}`);
   assert(html.includes(`"./scene-ground-terms-a1.json?v=${ver}"`), `ground table fetch must carry ?v=${ver}`);
   assert(read("story-anchor-app.js").includes(`from "./story-anchor-narrator.js?v=${ver}"`), `story-anchor-app.js must import story-anchor-narrator.js?v=${ver}`);
+  // (g, v49 C-1) EVERY relative ES-module edge of the app graph carries ?v=<APP_VERSION>. The only exception is an edge into
+  // the explicit bare allowlist, and each allowlisted file stays blob-pinned, so a bare edge can never serve stale bytes
+  // silently. Edges are discovered from source, not listed, so a new bare edge fails too. voice16 changed bytes in v49
+  // (I3: mutable runtime JS, not a frozen v0.4.1 list asset), so app/narrator/a1 -> voice16 and app/narrator -> a1 are versioned.
+  const BARE_OK = { "closed-class-glue.js": "811ccf90" }; // v48 rollback blob (b64c6239), byte-identical since
+  const IMPORT_RX = /\b(?:import|export)\s+(?:[\w*{}\s,$]+?\s+from\s+)?["'](\.\/[^"']+)["']|\bimport\s*\(\s*["'](\.\/[^"']+)["']\s*\)/g;
+  const modSrc = { "index.html": (html.match(/<script type="module">([\s\S]*?)<\/script>/) || [])[1] || "" };
+  for (const f of fs.readdirSync(__dirname).sort()) if (/\.js$/.test(f)) modSrc[f] = read(f);
+  const edges = [];
+  for (const [from, src] of Object.entries(modSrc)) for (const m of src.matchAll(IMPORT_RX)) {
+    const [file, q = ""] = (m[1] || m[2]).slice(2).split("?");
+    edges.push({ from, file, q });
+  }
+  for (const need of ["index.html>story-anchor-app.js", "story-anchor-app.js>story-anchor-a1.js", "story-anchor-app.js>story-anchor-narrator.js", "story-anchor-app.js>voice16-prompt-v169.js", "story-anchor-narrator.js>story-anchor-a1.js", "story-anchor-narrator.js>voice16-prompt-v169.js", "story-anchor-a1.js>voice16-prompt-v169.js", "voice16-prompt-v169.js>closed-class-glue.js"]) {
+    assert(edges.some((e) => `${e.from}>${e.file}` === need), `module edge ${need} not found (the 41(g) edge scan would be vacuous)`);
+  }
+  for (const e of edges) {
+    assert(exists(e.file), `module edge ${e.from} -> ./${e.file} points at a missing file`);
+    if (e.q === "") {
+      assert(BARE_OK[e.file], `bare module edge ${e.from} -> ./${e.file} must carry ?v=${ver} (a warm cache of an older release could serve stale bytes)`);
+      assert(blob(read(e.file)).startsWith(BARE_OK[e.file]), `${e.file} is imported bare but its bytes changed (blob ${blob(read(e.file)).slice(0, 8)}, pinned ${BARE_OK[e.file]}): version its edges or re-pin`);
+    } else {
+      assert(e.q === `v=${ver}`, `module edge ${e.from} -> ./${e.file}?${e.q} must carry ?v=${ver}`);
+    }
+  }
+  for (const f of ["voice16-prompt-v169.js", "story-anchor-a1.js"]) {
+    const urls = new Set(edges.filter((e) => e.file === f).map((e) => e.q));
+    assert(urls.size === 1, `${f} is imported under ${urls.size} different URLs (two module instances)`);
+  }
 });
 
 // ── 41b/41c. v49-alive (CEO Dec 9 alive improv): the guard lets one first-person mind through and blocks the

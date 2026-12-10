@@ -1111,9 +1111,10 @@
     // built-in SCENE_FRAMES actions).
     // v45 (G19 P2-5): the module graph edges whose bytes change per release carry the same ?v= as
     // the classic scripts (entry here, story-anchor-narrator.js inside story-anchor-app.js, and the
-    // ground table), so a warm v44 cache can never mix into a v45 page. story-anchor-a1.js ->
-    // voice16-prompt-v169.js -> closed-class-glue.js stay unversioned: byte-identical to v44, and the
-    // pinned a1 imports voice16 unversioned, so one module instance is kept. verify Check #41 pins this.
+    // ground table), so a warm v44 cache can never mix into a v45 page. v49 C-1: voice16-prompt-v169.js
+    // changed bytes, so every edge into it (app, narrator, a1) and into story-anchor-a1.js (app, narrator)
+    // carries the same ?v= too: each module keeps one URL, so one instance. Only voice16 -> closed-class-glue.js
+    // stays bare, allowlisted while the glue stays byte-pinned. verify Check #41(a)/(g) pins this.
     import * as anchorApp from "./story-anchor-app.js?v=48";
     window.LS_STORY_ANCHOR_APP = Object.assign({}, anchorApp, {
       ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=48", document.baseURI).href).catch(() => null),
