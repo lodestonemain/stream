@@ -2646,10 +2646,15 @@
         // "Johan sits…", "Malin walks…"): then the target-language first person is that cast's unquoted dialogue.
         // Third person counts in both languages; a target-language-only story (few English sentences) still blocks when
         // two or more sentences follow a she / he / named lead.
+        // F2 (G9 G2A / G2B): the English is the cast's narration only when it carries a story of its own (at least the
+        // three sentences a third-person story needs below). Two English asides beside a target-language mind ("Marta
+        // waved from the machine." / "Kettle whistled…") are the mind's company or scenery, so its first person stays.
+        const LIVE_NARR_STORY_SENT = 3;
         const narr = liveNarrationCounts(spans, baseTag, targetLang);
-        const mind1p = narr.base1p + (narr.baseNamed >= 2 ? 0 : narr.tl1p);
+        const castNarration = narr.baseNamed >= 2 && narr.baseSent >= LIVE_NARR_STORY_SENT;
+        const mind1p = narr.base1p + (castNarration ? 0 : narr.tl1p);
         const any3p = narr.base3p + narr.tl3p;
-        if ((any3p >= 3 && any3p > mind1p) || (narr.baseSent + narr.tlSent >= 4 && mind1p === 0 && any3p >= (narr.baseSent >= 4 ? 1 : 2))) return "third-person-narration";
+        if ((any3p >= LIVE_NARR_STORY_SENT && any3p > mind1p) || (narr.baseSent + narr.tlSent >= 4 && mind1p === 0 && any3p >= (narr.baseSent >= 4 ? 1 : 2))) return "third-person-narration";
         // guided narration later in the beat: two or more "you <move>…" clauses ("You walk up to the stall, and you
         // pick one up…"), counted per sentence and clause; questions and sentences with I / we in them are excluded
         let guided = 0;
