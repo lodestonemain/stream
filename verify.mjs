@@ -2300,6 +2300,128 @@ check("41i. v49-alive skip dead-air: non-English-base skip retries the same slot
   assert(c.timers === 0 && c.stalled && !c.playing, `provider cooldown must stop cleanly at once, got ${JSON.stringify(c)}`);
 });
 
+// ── 41l. v49-alive G9 P0 #1-3 (non-English-base player/generation stalls on HEALTHY sessions). #1 a gate refresh
+// (verifyOpenRouterKey) must not orphan an in-flight beat-0 generation; #2 Live AI off mid-play on a non-English base
+// stops cleanly when the aired beat ends (0 calls), never playing over the silent loop; #3 a stale in-flight beat-0
+// generation must not swallow a new selection's request. Behavioural part: the real functions run in a VM with stubs
+// (no app boot, no network, no timers).
+// check() is synchronous, so the async VM runs happen first (top-level await) and the check asserts on their results.
+const G9P0 = await (async () => {
+  const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
+  const fn = (name) => (inline.match(new RegExp(`\\n      (?:async )?function ${name}\\([\\s\\S]*?\\n      \\}\\n`)) || [])[0] || "";
+  const refresh = fn("refreshThreeLangGateIfLive"), gen = fn("generateLiveAiChapterNow"), adv = fn("advanceNextTrackStep");
+  const res = { inline, refresh, gen, adv };
+  if (!(refresh && gen && adv)) return res;
+  // (b) behaviour: run the real refresh + generate with stubs
+  const box = { console: { warn() {} } };
+  vm.createContext(box);
+  vm.runInContext(`
+    let lang = "es-AR", bridgeLang = "none", baseLang = "zh-CN", genEpoch = 1, chIdx = 0, trIdx = 0, level = 0, profIdx = 1, bridgeMix = 0;
+    let simplerDepth = 0, simplerSourceBeat = null, simplerRateOverride = null, aiModeEnabled = true;
+    const profByLang = {}, chaptersByBand = {}, liveHeardBeats = new Set();
+    let calls = [], plays = 0, scaffold = 0, skips = 0, gates = 0;
+    const el = { textContent: "", scrollIntoView() {} }; const $ = () => el;
+    const bandKey = (l = lang, p = 0, b = bridgeLang, bb = baseLang) => bb + ">" + l + "|" + b + "|" + p;
+    const effectiveStartIdx = () => 0; const profTier = () => ({ code: "A1" });
+    const isSecondTargetActive = () => false; const requiresLiveAiForCurrentMode = () => true;
+    const hasLiveAiConfigured = () => aiModeEnabled;
+    const buildNonEnBaseGateChapter = () => ({ id: "gate-" + (++gates), isNonEnBaseGate: true, isLiveAiGate: true });
+    const buildThreeLangGateChapter = buildNonEnBaseGateChapter;
+    function chaptersForBand(l = lang, p = 0, b = bridgeLang) { const k = bandKey(l, p, b); return chaptersByBand[k] || (chaptersByBand[k] = [buildNonEnBaseGateChapter()]); }
+    const curChapters = () => chaptersForBand(lang, 0, bridgeLang);
+    function bumpGenEpoch() { genEpoch += 1; }
+    const renderSecondAiNotice = () => {}, renderAiPill = () => {}, renderDeck = () => { curChapters(); }, triggerHaptic = () => {};
+    const openAiKeyDrawer = () => {}, liveSkipClear = () => {}, persistCustomChapter = () => {}, isLiveAiOriginBeat = () => true;
+    const compileFreshScaffoldChapterNow = () => { scaffold++; }; const liveSkipScheduleOrStop = () => { skips++; };
+    const collectRollingMemory = () => ({ beatNum: 0, lastThought: "", prevBeat: null, prevSpans: [], excludePhrases: [], recentTopics: [] });
+    function callLiveChapterLlm(args) { let res; const p = new Promise((r) => { res = r; }); calls.push({ lang: args.forLang, res }); return p; }
+    function setPlaying(on) { if (on) plays++; }
+    let aiGeneratingManual = false;
+    let aiGeneratingManualEpoch = -1;
+    ${refresh}
+    ${gen}
+    const tick = async () => { for (let i = 0; i < 20; i++) await null; };
+    this.orphan = async () => {
+      for (const k of Object.keys(chaptersByBand)) delete chaptersByBand[k];
+      calls = []; plays = 0; chIdx = 0; genEpoch = 1; aiGeneratingManual = false; aiGeneratingManualEpoch = -1;
+      const before = curChapters();
+      const g = generateLiveAiChapterNow(false); await tick();
+      refreshThreeLangGateIfLive(); // verifyOpenRouterKey resolves before the healthy beat-0 reply
+      calls[0].res({ id: "b0", isAi: true }); await g; await tick();
+      const cur = curChapters()[chIdx];
+      return { calls: calls.length, sameArray: curChapters() === before, cur: cur && cur.id, plays, busy: aiGeneratingManual };
+    };
+    this.race = async (order) => {
+      for (const k of Object.keys(chaptersByBand)) delete chaptersByBand[k];
+      calls = []; plays = 0; chIdx = 0; genEpoch = 1; lang = "es-AR"; aiGeneratingManual = false; aiGeneratingManualEpoch = -1;
+      curChapters();
+      const g1 = generateLiveAiChapterNow(false); await tick();
+      bumpGenEpoch(); lang = "sv-SE"; curChapters(); // new selection while beat 0 of the old one is in flight
+      const g2 = generateLiveAiChapterNow(false); await tick();
+      const n = calls.length;
+      if (n < 2) { calls[0].res({ id: "old", isAi: true }); await g1; await tick(); return { calls: n, cur: curChapters()[chIdx]?.id, plays, busy: aiGeneratingManual }; }
+      const [a, b] = order === "old-first" ? [0, 1] : [1, 0];
+      calls[a].res({ id: a === 0 ? "old" : "new", isAi: true }); await tick();
+      const busyMid = aiGeneratingManual;
+      calls[b].res({ id: b === 0 ? "old" : "new", isAi: true }); await Promise.all([g1, g2]); await tick();
+      const all = Object.values(chaptersByBand).flat().map((c) => c.id);
+      return { calls: n, newLang: calls[1].lang, cur: curChapters()[chIdx]?.id, oldInDeck: all.includes("old"), plays, busyMid, busy: aiGeneratingManual };
+    };`, box);
+  // (c) NEB2: the real advanceNextTrackStep with stubs (Live AI off, nothing to play next)
+  const box2 = {};
+  vm.createContext(box2);
+  vm.runInContext(`
+    let lang = "es-AR", bridgeLang = "none", baseLang = "zh-CN", genEpoch = 3, chIdx = 0, trIdx = 0, level = 0, playing = true, waitingOnSilent = true;
+    let activeEntryKey = "k", activeEntryUrl = "u", aiOn = false, calls = 0, played = 0, skips = 0;
+    const player = { loop: true, paused: false, pause() { this.paused = true; } };
+    const chaptersByBand = {}; const bandKey = () => "B"; const effectiveStartIdx = () => 0;
+    const resetSimplerState = () => {}, liveSkipCurrent = () => null, liveSkipClear = () => {}, consumeQueueIfMatched = () => {}, renderDeck = () => {};
+    const nextQueueStep = () => null; const isNonEnglishBase = () => baseLang !== "en-US"; const hasLiveAiConfigured = () => aiOn;
+    async function ensureNextChapterExists() { if (aiOn) calls++; return null; }
+    function liveSkipScheduleOrStop() { skips++; } function bumpGenEpoch() { genEpoch += 1; }
+    function playCurrent() { played++; }
+    function setPlaying(on) { playing = on; if (!on) { waitingOnSilent = false; player.loop = false; player.pause(); } }
+    ${adv}
+    this.off = async (base, sounding) => {
+      baseLang = base; playing = true; waitingOnSilent = !sounding; player.loop = !sounding; player.paused = false; chIdx = 0; calls = 0; skips = 0;
+      chaptersByBand.B = [{ id: "aired", isAi: true }];
+      await advanceNextTrackStep();
+      return { playing, silent: waitingOnSilent, loop: player.loop, paused: player.paused, band: Boolean(chaptersByBand.B), calls, skips };
+    };`, box2);
+  try {
+    res.o = await box.orphan();
+    res.r = { "old-first": await box.race("old-first"), "new-first": await box.race("new-first") };
+    res.s = await box2.off("zh-CN", false);
+    res.t = await box2.off("zh-CN", true);
+    res.e = await box2.off("en-US", false);
+  } catch (err) { res.err = String(err && err.stack || err); }
+  return res;
+})();
+check("41l. v49-alive G9 P0 #1-3: gate refresh never orphans in-flight beat 0; AI off mid-play (non-English base) stops cleanly at beat end with 0 calls; new selection is not swallowed by a stale beat-0 generation; English base unchanged", () => {
+  const { inline, refresh, gen, adv } = G9P0;
+  assert(refresh && gen && adv, "could not extract refreshThreeLangGateIfLive / generateLiveAiChapterNow / advanceNextTrackStep");
+  // (a)+(b) behaviour (real functions, stubbed world)
+  assert(!G9P0.err, `VM run threw: ${G9P0.err}`);
+  {
+    const o = G9P0.o;
+    assert(o.calls === 1 && o.sameArray && o.cur === "b0" && o.plays === 1 && !o.busy, `#1 gate refresh during beat 0 must not orphan it (beat 0 must air from the deck): ${JSON.stringify(o)}`);
+    for (const order of ["old-first", "new-first"]) {
+      const r = G9P0.r[order];
+      assert(r.calls === 2 && r.newLang === "sv-SE" && r.cur === "new" && !r.oldInDeck && r.plays === 1 && !r.busy && (order === "new-first" || r.busyMid),
+        `#3 (${order}) new selection must make exactly 1 call and air; stale beat discarded; flag owned by the newest: ${JSON.stringify(r)}`);
+    }
+    const s = G9P0.s;
+    assert(!s.playing && !s.silent && !s.loop && s.paused && !s.band && s.calls === 0 && s.skips === 0, `#2 AI off mid-play (non-English base) must stop cleanly at beat end and show the gate, 0 calls: ${JSON.stringify(s)}`);
+    const t = G9P0.t;
+    assert(t.playing && t.band && t.paused === false, `#2 the aired beat still sounding must not be cut: ${JSON.stringify(t)}`);
+    const e = G9P0.e;
+    assert(e.playing && e.band && e.calls === 0 && e.skips === 0, `English base must keep its path unchanged: ${JSON.stringify(e)}`);
+  }
+  // (c) static (after behaviour, so a behavioural failure is reported first): the refresh never replaces the band array; the dedupe is epoch-scoped
+  assert(!/delete chaptersByBand/.test(refresh), "refreshThreeLangGateIfLive must rebuild the gate in place, not delete the band array");
+  assert(/let aiGeneratingManualEpoch = -1;/.test(inline) && /aiGeneratingManual && aiGeneratingManualEpoch === genEpoch/.test(gen), "beat-0 generation dedupe must be scoped to the current epoch");
+});
+
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
 // Numbered 43 per spec r2 H-1 (42/44/45 land with T1/T3a). Static only: zero app behaviour change.
 const SFL = await import("./tools/slot-fill-lint.mjs");
