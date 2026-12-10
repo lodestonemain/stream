@@ -2482,8 +2482,10 @@
       // guided narration ("You step out of the subway…"). Light company ("stick with me", "you see that?") stays.
       const LIVE_1P_RX = /\b(i|i'm|i’m|i've|i’ve|i'd|i’d|i'll|i’ll|me|my|mine|myself|we|we're|we’re|we've|we’ve|let's|let’s|us|our)\b/i;
       const LIVE_3P_VERB = "(walks|wanders|strolls|steps|opens|closes|wipes|leans|orders|smiles|laughs|sighs|waits|buys|grabs|picks|looks (at|up|around|over|out|for)|pulls|pushes|takes|holds|sits|stands|nods|shrugs|asks|says|tells|wants|needs|decides|checks|digs|reaches|hands|pays|sips|drinks|eats|hurries|rushes|heads|ducks|squeezes|stares|watches|glances|whispers|counts|carries|drops|slips|hops|climbs|knocks|texts|pauses|wonders|thinks|remembers|notices|spots|finds|arrives|enters|leaves|puts|stirs|pours|tries|(is|was) (buying|ordering|sitting|standing|waiting|walking|holding|reading|looking|talking|wiping|leaning|counting|drinking|eating|carrying|heading|hurrying|smiling|laughing|trying|getting|making|cooking|fixing|choosing|picking|sipping|stirring|pouring|chatting|staring|watching|humming|stacking|sorting|packing|running|checking))";
+      // irregular past-tense verbs a storyteller uses for a person ("She stood…", "Rafa paid…")
+      const LIVE_3P_PAST = "(went|stood|sat|took|paid|left|told|said|saw|bought|held|gave|found|came|put|heard|got|made|felt|kept|ran|thought|knew|brought|caught|wore|drank|ate|spoke|began|met|sent|spent|threw|woke|wrote|chose|drove|rode|hung|slid|shook|led|lit)";
       const LIVE_3P_EN_RX = [
-        new RegExp(`^(she|he)('s|’s|'d|’d| is| was| has| had| \\w+s\\b| \\w+ed\\b)`, "i"),
+        new RegExp(`^(she|he)('s|’s|'d|’d| is| was| has| had| \\w+s\\b| \\w+ed\\b| ${LIVE_3P_PAST}\\b)`, "i"),
         new RegExp(`^[A-Z][\\p{Ll}]+(?: [A-Z][\\p{Ll}]+)? ${LIVE_3P_VERB}\\b`, "u"),
         new RegExp(`^([Rr]ight now|[Nn]ow|[Mm]eanwhile|[Oo]ver|[Bb]ack|[Oo]ut|[Dd]own|[Uu]p)( (at|in|on|by) [^,]{2,60})?,\\s+([A-Z][\\p{Ll}]+|she|he) (${LIVE_3P_VERB}|(is|was) (at|in|on|by)\\b)`, "u"),
         new RegExp(`^(the|a|an|this|that) (old |young |little |tall |other )?(barista|waiter|waitress|cashier|man|woman|girl|boy|guy|lady|vendor|driver|clerk|baker|kid|child|owner|shopkeeper|bartender|neighbou?r|stranger|couple|grandmother|grandfather|teacher|seller|bookseller|pharmacist|mechanic|server|florist|butcher|librarian)( (behind|at|by|in|on) [^,.!?]{1,30})? ${LIVE_3P_VERB}\\b`, "iu"),
@@ -2497,13 +2499,26 @@
       // Sentences outside quotation marks: base-language ones with a first-person marker, and (base or target
       // language) ones with no first-person marker whose subject is a third person (she / he, his / her, or a
       // capitalised name followed by a third-person verb).
-      const LIVE_NARR_3P_EN_RX = /^(?:(?:and|but|then|so|now),? )?(she|he|they)\b|\b(she|he) (is|was|has|had|\w+s|\w+ed)\b|\b(his|her) (\w+ )?(hands?|phone|bag|coat|eyes|head|face|pen|cup|notebook|copies|friend|name)\b|^\p{Lu}\p{Ll}+ (\p{Ll}+s|is|was|has)\b/u;
+      // G8 fix: the pronoun rule is case-insensitive (sentence-initial "She walked…", "They left…"), and a capitalised
+      // word only counts as a named lead before a person's action (present, irregular past, -ed, is/was/has/had) and
+      // when it is not a known English word, so "Steam rises…" / "Wooden crates…" are scenery, not people.
+      const LIVE_NARR_3P_EN_RX = new RegExp(`^(?:(?:and|but|then|so|now),? )?(she|he|they)\\b|\\b(she|he) (is|was|has|had|\\w+s|\\w+ed|${LIVE_3P_PAST})\\b|\\b(his|her) (\\w+ )?(hands?|phone|bag|coat|eyes|head|face|pen|cup|notebook|copies|friend|name)\\b`, "iu");
+      const LIVE_NARR_NAME_RX = new RegExp(`^(\\p{Lu}\\p{Ll}+) (?:${LIVE_3P_VERB}|is|was|has|had|${LIVE_3P_PAST}|\\p{Ll}+ed)\\b`, "u");
       const LIVE_NARR_NOT_NAME = /^(The|This|That|These|Those|It|Its|There|Then|Now|Right|Yeah|Just|Okay|Maybe|Everything|Nothing|Something|Someone|Everyone|Nobody|What|Which|Who|Where|Here|Today|Tonight|Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Traffic|Rain|Time|Life|Work|Coffee|Food|Spanish|Swedish|Chinese|Mandarin|English)$/;
       const LIVE_NARR_3P_TL = { es: /^(ella|él|ellos|ellas)\b|\b(ella|él) \p{L}+/iu, sv: /^(hon|han)\b|\b(hon|han) \p{L}+(r|de|te)\b|\b(hans|hennes)\b/iu, zh: /^(她|他)|(他|她)(说|看|笑|走|拿|想|把|在|正|又|也|就)/u };
+      // a character's reported line in the target language ("…, dice Julieta", "…, svarar hon", "小周笑着说，…"): its
+      // first person belongs to that character, not to the mind
+      const LIVE_NARR_TL_SPEECH = {
+        es: /\b(dice|dijo|responde|respondió|contesta|contestó|agrega|agregó|pregunta|preguntó|suelta|soltó|comenta|comentó|murmura|susurra|grita|exclama)\s+(él|ella|\p{Lu}\p{Ll}+)\b|(?<!\p{L})([ÉéEe]l|[Ee]lla)\s+(dice|dijo|responde|respondió|contesta|contestó|pregunta|preguntó)\b/u,
+        sv: /\b(säger|sa|sade|frågar|frågade|svarar|svarade|ropar|ropade|viskar|viskade)\s+(han|hon|\p{Lu}\p{Ll}+)\b|\b([Hh]an|[Hh]on)\s+(säger|sa|sade|frågar|frågade|svarar|svarade)\b/u,
+        zh: /^[^我咱]*?(说|问|喊|嘀咕|接话|回答)(了一句)?[，,：:]/u,
+      };
       function liveNarrationCounts(spans, baseTag = "en", targetLang = "") {
-        const out = { baseSent: 0, base1p: 0, base3p: 0, tl3p: 0 };
+        const out = { baseSent: 0, base1p: 0, base3p: 0, tlSent: 0, tl1p: 0, tl3p: 0 };
         const tl = String(targetLang || "").slice(0, 2).toLowerCase();
         const tlFirst = LIVE_3P_TL[tl] ? LIVE_3P_TL[tl].first : null;
+        let enBag = null;
+        try { enBag = lgLangBags(targetLang).base; } catch { enBag = null; }
         for (const sp of Array.isArray(spans) ? spans : []) {
           if (!Array.isArray(sp)) continue;
           const isBase = lgIsBaseLoc(sp[0], baseTag);
@@ -2514,10 +2529,15 @@
             if (isBase && String(baseTag).toLowerCase().startsWith("en")) {
               out.baseSent++;
               if (LIVE_1P_RX.test(s)) { out.base1p++; continue; }
-              const nm = s.match(/^(\p{Lu}\p{Ll}+) /u);
-              if (LIVE_NARR_3P_EN_RX.test(s) && !(nm && LIVE_NARR_NOT_NAME.test(nm[1]) && !/^(she|he|they)\b/i.test(s) && !/\b(she|he|his|her)\b/i.test(s))) out.base3p++;
-            } else if (!isBase && LIVE_NARR_3P_TL[tl] && !(tlFirst && tlFirst.test(s)) && LIVE_NARR_3P_TL[tl].test(s)) {
-              out.tl3p++;
+              const nm = s.match(LIVE_NARR_NAME_RX);
+              const named = Boolean(nm && !LIVE_NARR_NOT_NAME.test(nm[1]) && !(enBag && enBag.get(nm[1].toLowerCase())));
+              if (named || LIVE_NARR_3P_EN_RX.test(s)) out.base3p++;
+            } else if (!isBase) {
+              // target-language sentences count too: an adv mind thinks in the target language ("quiero…", "jag…", "我…")
+              out.tlSent++;
+              if (LIVE_NARR_TL_SPEECH[tl] && LIVE_NARR_TL_SPEECH[tl].test(s)) out.tl3p++;
+              else if (tlFirst && tlFirst.test(s)) out.tl1p++;
+              else if (LIVE_NARR_3P_TL[tl] && LIVE_NARR_3P_TL[tl].test(s)) out.tl3p++;
             }
           }
         }
@@ -2551,8 +2571,13 @@
         // slides a sheet across… Mateo signs fast… She stacks his copies…") can open on scenery and never trip the
         // opener rules. Read the whole beat outside quotation marks: the narration has no first-person mind in it
         // while people are followed as he / she / a named lead.
+        // G8 fix: first person in either language is the mind. Target-language first person counts when it is the
+        // target-language voice (at least half its sentences), not a few lines of other characters' unquoted dialogue.
+        // A target-language-only story (few English sentences) still blocks when two or more sentences follow a she /
+        // he / named lead.
         const narr = liveNarrationCounts(spans, baseTag, targetLang);
-        if ((narr.base3p >= 3 && narr.base3p > narr.base1p) || (narr.baseSent >= 4 && narr.base1p === 0 && (narr.base3p + narr.tl3p) >= 1)) return "third-person-narration";
+        const mind1p = narr.base1p + (narr.tl1p * 2 >= narr.tlSent ? narr.tl1p : 0);
+        if ((narr.base3p >= 3 && narr.base3p > mind1p) || (narr.baseSent + narr.tlSent >= 4 && mind1p === 0 && (narr.base3p + narr.tl3p) >= (narr.baseSent >= 4 ? 1 : 2))) return "third-person-narration";
         // guided narration later in the beat: two or more "you <move>…" clauses ("You walk up to the stall, and you
         // pick one up…"), counted per sentence and clause; questions and sentences with I / we in them are excluded
         let guided = 0;

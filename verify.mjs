@@ -2200,6 +2200,51 @@ check("41g. v49-alive essay opener: 'In the <adj> [, adj] [light/glow/hush… no
   assert(fp.length === 0, `first-person "In the …" thoughts rejected ${fp.length}/${ALIVE.length}: ${fp.map((r) => `#${r.i} ${r.v.faults.map((f) => `${f.cls}:${f.detail}`).join(",")}`).join(" | ")}`);
 });
 
+// ── 41h. v49-alive G8 narration fix: the beat-level point-of-view count (liveNarrationCounts / liveAirPovHit) reads a
+// first-person mind in either language, does not take capitalised scenery ("Thunder rolls…", "Wooden boathouses…")
+// for a named person, and still blocks past-tense, dialogue-opened and target-language-only third-person stories.
+// Fixtures are worker-written test data (never runtime text, never the CEO specimen, never G8's strings).
+check("41h. v49-alive narration POV: target-language first-person minds and capitalised scenery air; past-tense, dialogue-opened, 'They…' and target-language-only third-person stories block on pov", () => {
+  const vb = html.match(/(function normVocabKey[\s\S]*?function isValidAiPartSpans[\s\S]*?\n      \})/);
+  const gb = html.match(/(const LIVE_AIR_QUIZ_BASE_RX = \[[\s\S]*?function liveAirFaults\([\s\S]*?\n      \})/);
+  assert(vb && gb, "could not extract the Live AI guard (validator block + air-guard block)");
+  const win = { LS_SCAFFOLD_ENGINE: sandbox.LS_SCAFFOLD_ENGINE, LS_LEXICON_DB: sandbox.LS_LEXICON_DB, LS_THEMES_DB: sandbox.LS_THEMES_DB, LS_MEANDER_SCENES: sandbox.LS_MEANDER_SCENES };
+  const box = { Set, Map, WeakMap, WeakSet, Array, Object, String, Number, Boolean, RegExp, Math, JSON, Error, console, window: win };
+  vm.createContext(box);
+  vm.runInContext(`${vb[1]}\n${gb[1]}\nthis.__faults = liveAirFaults;`, box);
+  const run = (lang, spans, p) => box.__faults(spans, { baseTag: "en", targetLang: lang, chunks: [{ p, m: "" }], alive: true });
+  const en = (t) => ["en", t];
+  const tl = (l) => (t) => [l, t];
+  const es = tl("es-AR"), sv = tl("sv-SE"), zh = tl("zh-CN");
+  const ALIVE = [
+    // the mind thinks in the target language; English only notices the room, once mentioning someone
+    ["es-AR", [es("Estoy en la fila del banco y quiero pagar la luz antes del mediodía."), en("The number screen chimes. A teller stacks forms beside her keyboard. She tapes a sign to the glass. The air conditioner rattles overhead."), es("Me siento en la silla del rincón y espero mi turno."), es("Creo que faltan como seis números.")], "mi turno"],
+    ["zh-CN", [zh("我在超市门口等朋友，想顺便买点水果。"), en("The sliding doors hiss open and shut. A delivery rider props his scooter by the bins. He checks his phone. The fruit stand glows under white lights."), zh("我先拿了一袋橘子。"), zh("我们等会儿一起去吃面吧。")], "橘子"],
+    // scenery only: capitalised nouns / adjectives that start English sentences are not people
+    ["sv-SE", [en("I'm sitting on the jetty with my shoes off and my feet in the water."), en("Reeds whisper along the shore. Birch trunks shine pale in the dusk. Wooden boathouses lean over the bay. Mosquitoes hover above the reeds."), sv("Så skönt."), en("I'm not moving until it gets dark.")], "så skönt"],
+    // one casual target-language she / he sentence inside a first-person target-language mind
+    ["sv-SE", [sv("Jag köper blommor på torget till min mamma."), en("The buckets are full of tulips. Rain drips off the canvas roof. A dog sleeps under the table. The church bell rings for noon."), sv("Hon slår in buketten i brunt papper."), sv("Jag tackar och går vidare mot bussen.")], "blommor"],
+    // one English first-person sentence, three casual English he / she sentences, the mind in the target language
+    ["zh-CN", [zh("我在公园的长椅上休息一下。"), en("I walked way too far today. He flies a red kite by the pond. She pushes a stroller along the path. He sells balloons near the gate."), zh("我想喝一杯热奶茶。"), zh("我马上就回家。")], "奶茶"],
+  ];
+  const STORY = [
+    // capitalised She / He with irregular and regular past-tense verbs after a scenery opener
+    ["es-AR", [en("The night bus pulled away from the curb in a cloud of exhaust."), en("She stood under the shelter and checked the timetable."), es("La parada estaba vacía."), en("He came around the corner with two coffees."), en("She took one and smiled at the empty street.")], "la parada"],
+    // a quotation opener, then a named lead in the past tense
+    ["sv-SE", [en("\"Is this seat taken?\" Ines asked the man by the window."), sv("Tåget var nästan fullt."), en("Ines sat down and unwrapped a sandwich."), en("Ines watched the fields roll past for an hour."), en("He fell asleep before the first stop.")], "tåget"],
+    // plural They in the past tense
+    ["zh-CN", [en("They climbed the hill path just before sunrise."), zh("山上的风很冷。"), en("They waited by the railing until the sky turned orange."), en("They walked back down for breakfast at the noodle shop.")], "山上"],
+    // target-language-only stories opening on scenery or a named lead
+    ["es-AR", [es("La lluvia golpeaba los toldos del mercado."), es("Martina entró con el paraguas cerrado."), es("Ella compró un kilo de mandarinas y un ramo de perejil."), es("Él le dio el vuelto y le guiñó un ojo.")], "el mercado"],
+    ["sv-SE", [sv("Vinden blåste kallt över hamnen på morgonen."), sv("Karin gick längs kajen med en termos."), sv("Hon stannade vid den röda båten och vinkade."), sv("Han på däcket vinkade tillbaka och log.")], "hamnen"],
+    ["zh-CN", [zh("早上的菜市场人来人往，非常热闹。"), zh("老王提着篮子走到鱼摊前面。"), zh("他挑了一条大鲤鱼，又买了两块豆腐。"), zh("她把鱼装进袋子里递给他。")], "菜市场"],
+  ];
+  const fp = ALIVE.map(([l, s, p], i) => ({ i, v: run(l, s, p) })).filter((r) => !r.v.ok);
+  assert(fp.length === 0, `first-person beats rejected ${fp.length}/${ALIVE.length}: ${fp.map((r) => `#${r.i} ${r.v.faults.map((f) => `${f.cls}:${f.detail}`).join(",")}`).join(" | ")}`);
+  const miss = STORY.map(([l, s, p], i) => ({ i, v: run(l, s, p) })).filter((r) => r.v.ok || !r.v.faults.some((f) => f.cls === "pov"));
+  assert(miss.length === 0, `third-person stories not blocked on pov ${miss.length}/${STORY.length}: ${miss.map((r) => `#${r.i} got ${r.v.faults.map((f) => `${f.cls}:${f.detail}`).join(",") || "ok"}`).join(" | ")}`);
+});
+
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
 // Numbered 43 per spec r2 H-1 (42/44/45 land with T1/T3a). Static only: zero app behaviour change.
 const SFL = await import("./tools/slot-fill-lint.mjs");
