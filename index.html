@@ -2559,10 +2559,28 @@
         sv: /\b(säger|sa|sade|frågar|frågade|svarar|svarade|ropar|ropade|viskar|viskade)\s+(han|hon|\p{Lu}\p{Ll}+)\b|\b([Hh]an|[Hh]on)\s+(säger|sa|sade|frågar|frågade|svarar|svarade)\b/u,
         zh: /^[^我咱]*?(说|问|喊|嘀咕|接话|回答)(了一句)?[，,：:]/u,
       };
+      // F2 (G8 verifyg C3-02/C3-03, G9 G4): a fixed Mandarin discourse opener ("老实说，我…", "话说，…", "换句话说，我…",
+      // "听说，…", "请问，…") is the speaker's own aside, not a reported-speech tag, so it is set aside before the
+      // speech-tag test. "她说，…" / "老板笑着说，…" still read as a character's line.
+      const LIVE_ZH_DISCOURSE_RX = /^(?:(?:老实|坦白|再|话|总的来|换句话|也就是|按理|照理|比如|严格来|一般来|简单来|具体来|不用|别|这么|那么|怎么|可以|应该|不得不|听|据)说|请问)[，,：:]\s*/u;
+      // One sentence outside quotation marks in a language with a narration rule (es / sv / zh): "1p", "3p" or "".
+      // Order as before: a character's reported line, then the mind's first person, then a she / he subject.
+      function liveNarrTlSentence(s, l) {
+        const speech = LIVE_NARR_TL_SPEECH[l];
+        if (speech && speech.test(l === "zh" ? s.replace(LIVE_ZH_DISCOURSE_RX, "") : s)) return "3p";
+        if (LIVE_3P_TL[l] && LIVE_3P_TL[l].first.test(s)) return "1p";
+        if (LIVE_NARR_3P_TL[l] && LIVE_NARR_3P_TL[l].test(s)) return "3p";
+        return "";
+      }
       function liveNarrationCounts(spans, baseTag = "en", targetLang = "") {
         const out = { baseSent: 0, base1p: 0, base3p: 0, baseNamed: 0, tlSent: 0, tl1p: 0, tl3p: 0 };
         const tl = String(targetLang || "").slice(0, 2).toLowerCase();
-        const tlFirst = LIVE_3P_TL[tl] ? LIVE_3P_TL[tl].first : null;
+        const bLow = String(baseTag || "en").toLowerCase();
+        // F2 (G9 G5 / NEB4): a non-English base with a narration rule (es / sv / zh) is read for the mind as well;
+        // before, only an English base was, so a zh / sv / es-base mind with two casual target-language she / he
+        // lines counted no first person at all and blocked. A base without a rule is still not counted.
+        const bl = bLow.slice(0, 2);
+        const baseRuled = !bLow.startsWith("en") && Boolean(LIVE_3P_TL[bl]);
         let enBag = null;
         try { enBag = lgLangBags(targetLang).base; } catch { enBag = null; }
         for (const sp of Array.isArray(spans) ? spans : []) {
@@ -2579,12 +2597,18 @@
               const named = Boolean(nm && !LIVE_NARR_NOT_NAME.test(nm[1]) && !(enBag && enBag.get(nm[1].toLowerCase())));
               if (named) out.baseNamed++;
               if (named || LIVE_NARR_3P_EN_RX.test(s)) out.base3p++;
-            } else if (!isBase) {
+            } else if (isBase) {
+              if (!baseRuled) continue;
+              out.baseSent++;
+              const c = liveNarrTlSentence(s, bl);
+              if (c === "1p") out.base1p++;
+              else if (c === "3p") out.base3p++;
+            } else {
               // target-language sentences count too: an adv mind thinks in the target language ("quiero…", "jag…", "我…")
               out.tlSent++;
-              if (LIVE_NARR_TL_SPEECH[tl] && LIVE_NARR_TL_SPEECH[tl].test(s)) out.tl3p++;
-              else if (tlFirst && tlFirst.test(s)) out.tl1p++;
-              else if (LIVE_NARR_3P_TL[tl] && LIVE_NARR_3P_TL[tl].test(s)) out.tl3p++;
+              const c = liveNarrTlSentence(s, tl);
+              if (c === "1p") out.tl1p++;
+              else if (c === "3p") out.tl3p++;
             }
           }
         }
