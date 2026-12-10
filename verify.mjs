@@ -1812,6 +1812,95 @@ check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), first-person L
   assert(read("story-anchor-app.js").includes(`from "./story-anchor-narrator.js?v=${ver}"`), `story-anchor-app.js must import story-anchor-narrator.js?v=${ver}`);
 });
 
+// ── 41b/41c. v49-alive (CEO Dec 9 alive improv): the guard lets one first-person mind through and blocks the
+// retired forms; the writer residues around it are gone. Fixtures below are test data only (never runtime text,
+// never the CEO specimen). Suffixed after 41 so a later "Check 50" elsewhere cannot collide.
+check("41b. v49-alive guard: alive first-person improv airs (fillers, self-corrections, company, code-switching, inflected targets); 3P/2P leads, anchor frames, spoken syllabus, drills, glosses, quiz, essay block", () => {
+  const vb = html.match(/(function normVocabKey[\s\S]*?function isValidAiPartSpans[\s\S]*?\n      \})/);
+  const gb = html.match(/(const LIVE_AIR_QUIZ_BASE_RX = \[[\s\S]*?function liveAirFaults\([\s\S]*?\n      \})/);
+  assert(vb && gb, "could not extract the Live AI guard (validator block + air-guard block)");
+  const box = { Set, Map, WeakMap, WeakSet, Array, Object, String, Number, Boolean, RegExp, Math, JSON, Error, console, window: { LS_SCAFFOLD_ENGINE: sandbox.LS_SCAFFOLD_ENGINE } };
+  vm.createContext(box);
+  vm.runInContext(`${vb[1]}\n${gb[1]}\nthis.__faults = liveAirFaults;`, box);
+  const run = (lang, spans, p) => box.__faults(spans, { baseTag: "en", targetLang: lang, chunks: [{ p, m: "" }], alive: true });
+  const en = (t) => ["en", t];
+  const tl = (l) => (t, inline) => (inline ? [l, t, { inline: true }] : [l, t]);
+  const es = tl("es-AR"), zh = tl("zh-CN"), sv = tl("sv-SE");
+  const ALIVE = [
+    ["es-AR", [en("So I'm in line at the counter and it's barely moving, and honestly that's fine because it smells like warm bread and coffee and the radio is on and somebody is humming along, so I'll wait and look at the glass case and maybe get"), es("una medialuna", true), en("if there's one left.")], "una medialuna"],
+    ["zh-CN", [en("Okay, the train is late again"), zh("站台上人很多。我想喝杯茶。那边有个小摊。我们过去吧。")], "喝杯茶"],
+    ["es-AR", [en("The rain is really coming down, okay, out comes"), es("el paraguas.", true)], "el paraguas"],
+    ["sv-SE", [en("Alright."), en("The kitchen is a mess but dinner is happening anyway."), sv("Jag lagar mat nu.")], "lagar mat"],
+    ["zh-CN", [en("I have to ask for the check, and"), zh("怎么说呢，买单吧。")], "买单"],
+    ["sv-SE", [en("There's a note taped to the door and I'm squinting at it."), sv("Vad betyder den lappen? Hur säger man… stängt i dag.")], "stängt"],
+    ["es-AR", [en("Wait, my keys, oh, that's right! Coat pocket."), es("Acá están.")], "acá están"],
+    ["es-AR", [en("I'm going right—no, wait—"), es("a la izquierda"), en("the stop is—"), es("por acá.")], "a la izquierda"],
+    ["es-AR", [en("Okay, your turn, what looks good to you?"), es("Yo quiero un helado.")], "un helado"],
+    ["sv-SE", [en("Honestly, how do you say no to buns this warm?"), sv("En kanelbulle, tack.")], "en kanelbulle"],
+    ["es-AR", [en("The shutters are halfway down, that means"), es("está cerrado.")], "está cerrado"],
+    ["zh-CN", [en("We're going to a little noodle place called"), zh("老面馆", true), en("and I know my order already.")], "老面馆"],
+    ["es-AR", [en("Okay, right now"), es("estoy preparando la cena"), en("and it smells great.")], "preparar"],
+    ["sv-SE", [en("I'm waiting for"), sv("en buss", true), en("and of course it's late.")], "bussen"],
+  ];
+  const BLOCK = [
+    ["es-AR", [en("Marta walks into the bakery and orders two rolls."), es("Dos pancitos.")], "dos pancitos", "pov"],
+    ["es-AR", [en("Over at the corner kiosk this afternoon, Marta is buying gum."), es("Un chicle.")], "un chicle", "pov"],
+    ["sv-SE", [sv("Hon tittar på klockan och suckar."), en("Ten more minutes.")], "klockan", "pov"],
+    ["zh-CN", [zh("她靠在门边，看着外面的雨。"), en("It doesn't stop.")], "外面", "pov"],
+    ["zh-CN", [en("You step off the train and feel the warm air on your face."), zh("外面很热。")], "很热", "pov"],
+    ["sv-SE", [en("Well, there's something about Stockholm evenings that slows everything down."), sv("Kvällen är lugn.")], "kvällen", "essay"],
+    ["es-AR", [en("Today's word is a good one."), es("La panadería.")], "la panadería", "syllabus"],
+    ["zh-CN", [en("Since you're at level B1 now, I'll use a bit more Mandarin."), zh("我们走吧。")], "我们走吧", "syllabus"],
+    ["es-AR", [en("Notice how the double L sounds like a soft sh around here."), es("La calle.")], "la calle", "syllabus"],
+    ["es-AR", [en("Don't worry if you don't catch every word, just let the Spanish wash over you."), es("Tranqui.")], "tranqui", "syllabus"],
+    ["es-AR", [en("In Spanish,"), es("la vereda", true), en("means the sidewalk.")], "la vereda", ""],
+    ["zh-CN", [zh("今天我们学两个词。跟我读：买单。"), en("Easy.")], "买单", "quiz"],
+    ["sv-SE", [sv("Dagens ord är fika. Upprepa efter mig."), en("Good.")], "fika", "quiz"],
+    ["es-AR", [en("How would you say that at the counter?"), es("Un cortado.")], "un cortado", "quiz"],
+    ["es-AR", [en("And the word for that is"), es("una bolsa."), en("Okay.")], "una bolsa", "quiz"],
+    ["es-AR", [en("Now you try it, nice and slow."), es("Dale, pasame el mate.")], "el mate", "quiz"],
+  ];
+  const fp = ALIVE.map(([l, s, p], i) => ({ i, v: run(l, s, p) })).filter((r) => !r.v.ok);
+  assert(fp.length === 0, `alive first-person improv rejected ${fp.length}/${ALIVE.length}: ${fp.map((r) => `#${r.i} ${r.v.faults.map((f) => `${f.cls}:${f.detail}`).join(",")}`).join(" | ")}`);
+  const miss = BLOCK.map(([l, s, p, cls], i) => ({ i, cls, v: run(l, s, p) })).filter((r) => r.v.ok || (r.cls && !r.v.faults.some((f) => f.cls === r.cls)));
+  assert(miss.length === 0, `retired forms not blocked by the right bar ${miss.length}/${BLOCK.length}: ${miss.map((r) => `#${r.i} want ${r.cls || "any"} got ${r.v.faults.map((f) => f.cls).join(",") || "ok"}`).join(" | ")}`);
+  // never-said target still missing (natural forms count, absence does not)
+  const unsaid = run("es-AR", [es("El colectivo viene lleno hoy."), en("The rain picks up.")], "el paraguas");
+  assert(!unsaid.ok && unsaid.faults.some((f) => f.cls === "target"), "a lead target never said must still fail the target bar");
+  // plumbing: no best-effort fallback, pre-repair spans reach the guard, share stays passive
+  const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
+  assert(!/fallback-best-effort/.test(inline), "a fallback that fails the bars must never air best-effort");
+  assert(/if \(bestFallback && bestFallback\.v\.ok\) return install\(bestFallback\.beat, "fallback"\);/.test(inline), "only a passing fallback is installed");
+  assert(/targetPreRepair\.set\(outSpans, spans\);/.test(inline) && /preRepairSpans: Array\.isArray\(pre\) \? pre : undefined/.test(inline), "the air guard must judge a repaired fallback on its pre-repair spans");
+  assert(/function hasLessonCliche[\s\S]*?\n      \}/.test(inline) && /if \(hasLessonCliche\(spans, baseTag\)\) return "lesson-cliche";/.test(gb[1]), "hasLessonCliche must be wired into the air guard");
+  assert(!/essay-long|spokenWordUnits\(first\) >= 40/.test(gb[1]), "no length-only essay rule on live first-person speech");
+});
+check("41c. v49-alive writer residues: fresh session continues only from heard beats, 1P target retry, 1P fallback thoughts, no language-learning scenes, no recall-pause TTS, bridge mix without numbers", () => {
+  const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
+  const gen = inline.match(/async function generateLiveAiChapterNow\([\s\S]*?\n      \}/);
+  assert(gen && /liveHeardBeats\.has\(c\)/.test(gen[0]) && /collectRollingMemory\(list\.slice\(0, lastHeardIdx \+ 1\)\)/.test(gen[0]) && !/const mem = collectRollingMemory\(list\);/.test(gen[0]),
+    "generateLiveAiChapterNow must build continuity only from beats the listener heard (Beat-0 openThread clash)");
+  assert(/function startEntrySync\([^)]*\) \{\s*\n\s*const heardCh = curChapters\(\)\[cIdx\];\s*\n\s*if \(heardCh && typeof heardCh === "object"\) liveHeardBeats\.add\(heardCh\);/.test(inline), "startEntrySync must mark the beat as heard");
+  assert(/firstPersonPhrase\(String\(gf\.placeShort\)/.test(inline), "typed-topic placeShort must pass through firstPersonPhrase()");
+  for (const [rx, what] of [
+    [/the same people/, "3P cast framing in the target-word retry"],
+    [/exactly as written inside a/, "verbatim target list in the retry"],
+    [/Oh hey,\s+good timing/, "host opener in fallback thoughts"],
+    [/People around here drop/, "spoken word lecture in fallback thoughts"],
+    [/corner shop down the block/, "stock corner-shop walk in fallback thoughts"],
+    [/recall a phrase in their head|breathing space after new expressions/, "recall-pause teacher instruction in TTS"],
+    [/"50\/50"|"60\/40"|"75\/25"/, "numeric bridge split in the writer prompt"],
+    [/speaks directly to your day/, "2P host UI copy"],
+    [/drop in on your friend/, "named-friend idle copy"],
+  ]) assert(!rx.test(inline), `retired writer residue still present: ${what}`);
+  const lit = inline.match(/const OPENING_SETTINGS_BY_LANG = (\{[\s\S]*?\n      \});/);
+  assert(lit, "inline OPENING_SETTINGS_BY_LANG literal not found");
+  for (const src of [lit[1], read("voice16-prompt-v169.js")]) {
+    assert(!/almagro-bookshop|tensta-language-school|dictionary for your Spanish|language class/.test(src), "language-learning scene rows must be gone from both opening pools");
+  }
+  assert(!/keeping at least \$\{Math\.round/.test(read("voice16-prompt-v169.js")), "no percent instruction may remain in voice16-prompt-v169.js");
+});
+
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
 // Numbered 43 per spec r2 H-1 (42/44/45 land with T1/T3a). Static only: zero app behaviour change.
 const SFL = await import("./tools/slot-fill-lint.mjs");

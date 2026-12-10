@@ -2466,6 +2466,10 @@
         if (first) {
           const isQ = /[?？]\s*$/.test(first);
           if (!LIVE_1P_RX.test(first) && LIVE_3P_EN_RX.some((rx) => rx.test(first))) return "third-person";
+          // "Bruno is at the stall now, and he…": a named lead placed in the scene and then followed as he/she
+          if (!LIVE_1P_RX.test(first) && /^[A-Z][\p{Ll}]+ (is|was) (at|in|on|by)\b/u.test(first) && /\b(he|she|his|her|him)\b/i.test(first)) return "third-person";
+          // narrator framing: "And now, at the market on the corner, the scene begins."
+          if (!LIVE_1P_RX.test(first) && (/^(and )?(now|right now),? (at|in|on) [^,]{2,60}, (the|a|an) /i.test(first) || /\bthe scene (begins|opens|starts)\b/i.test(first))) return "anchor-frame";
           if (!isQ && !LIVE_1P_RX.test(first) && LIVE_2P_GUIDE_RX.test(first)) return "second-person";
           const tl = String(targetLang || "").slice(0, 2).toLowerCase();
           const rule = LIVE_3P_TL[tl];
@@ -2480,13 +2484,17 @@
             }
           }
         }
-        // guided narration later in the beat: two or more "You <move>…" sentences (questions excluded)
+        // guided narration later in the beat: two or more "you <move>…" clauses ("You walk up to the stall, and you
+        // pick one up…"), counted per sentence and clause; questions and sentences with I / we in them are excluded
         let guided = 0;
         for (const sp of spans) {
           if (!Array.isArray(sp) || !lgIsBaseLoc(sp[0], baseTag)) continue;
           for (const sent of String(sp[1] || "").split(/(?<=[.!?…])\s+/)) {
             const t = sent.trim().replace(LIVE_LEAD_FILLER_RX, "");
-            if (t && !/\?\s*$/.test(t) && !LIVE_1P_RX.test(t) && LIVE_2P_GUIDE_RX.test(t)) guided++;
+            if (!t || /\?\s*$/.test(t) || LIVE_1P_RX.test(t)) continue;
+            for (const clause of t.split(/\s*[,;—–]\s*|\s+(?=and you\b|then you\b)/i)) {
+              if (LIVE_2P_GUIDE_RX.test(clause.trim())) guided++;
+            }
           }
         }
         return guided >= 2 ? "second-person" : "";
@@ -2494,7 +2502,9 @@
       // v49-alive: the syllabus is silent. Spoken lesson / level / grammar / coaching talk and dictionary glosses
       // block; a newer phrase echoed once inside the thought ("la vereda, the sidewalk") does not.
       const LIVE_AIR_SYLLABUS_RX = [
-        /\b(today's|today’s|todays|tonight's) (word|phrase|expression|vocab\w*|lesson|topic)s?\b|\b(word|phrase|expression) of the day\b/i,
+        /\b(today's|today’s|todays|tonight's) (new |little |useful )?(word|phrase|expression|vocab\w*|lesson|topic)s?\b|\b(word|phrase|expression) of the day\b|\bnew (words?|phrases?) (are|is|for today)\b|\bkeep (them|these|those) (words |phrases )?close\b/i,
+        // host / announcer: greeting an audience is not one mind in its moment
+        /\bwelcome (back )?to (the|my|our|this) (stream|show|lesson|session|channel|episode)\b|\b(great|good|so good) to have you (here|back|with me)\b|\bthanks for (listening|tuning in)\b|\b(hey|hi|hello),? (everyone|everybody|friends|guys)\b/i,
         /\b(we're|we’re|we are|we'll be|let's|let’s|today we|today we're|today we’re|today i'll|today i’ll)\s+(going to\s+|gonna\s+)?(practic\w+|learn\w*|stud(y|ying)|review\w*|work(ing)? on|go(ing)? over|teach\w*)\s+(?:[\w'’-]+\s+){0,3}?(words?|phrases?|vocab\w*|expressions?|spanish|swedish|mandarin|chinese|grammar|pronunciation|verbs?|numbers|colou?rs|tones?)\b/i,
         /\b(in|for|from) (today's|today’s|our|our last|our next|this) (language )?(lesson|session)\b/i,
         /\b(useful|handy|key|important|essential|common|great) (little )?(phrase|word|expression)s? (you'll|you’ll|you will|to know|for you|you can use|to remember)\b|\bhere's a (useful|handy|good|great|new) (little )?(phrase|word|expression)\b/i,
