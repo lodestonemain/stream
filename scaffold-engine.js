@@ -61,6 +61,8 @@
       .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
       .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
       .replace(/\u2026/g, "...")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
       .replace(/[^\x20-\x7E]/g, "")
       .replace(/\s{2,}/g, " ")
       .trim();
@@ -77,6 +79,8 @@
       .replace(/…/g, "...")
       .replace(/·/g, " - ")
       .replace(/ /g, " ")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
       .replace(/[^\x20-\x7E]/g, "")
       .replace(/\s{2,}/g, " ")
       .trim()
@@ -174,12 +178,14 @@
     const turns = [];
     if (beatNum === 0) {
       turns.push({ lang, say: picked[0] ? `${picked[0].p}.` : "Hola.", pauseAfter: 450 });
-      turns.push({ lang: "en", say: `I just got the kettle going over here on a ${day} ${tod} ${momentClause}.` });
+      // v48 CEO fix (defect 2): live speech from the first word, not "I just got the kettle going over here on a ...".
+      turns.push({ lang: "en", say: `Okay, ${day} ${tod}, and the kettle's going, ${momentClause}.` });
     } else {
-      turns.push({ lang: "en", say: "So yeah, I finally grabbed my keys and stepped outside for a minute." });
+      turns.push({ lang: "en", say: "Okay, keys in hand, and I'm stepping outside for a minute." });
     }
     for (const ch of picked) {
-      turns.push({ lang: "en", say: `I was literally just thinking about ${ch.m}, around here people say:` });
+      // v48 CEO fix (defect 1): no "... around here people say:" fill-in cue before the phrase.
+      turns.push({ lang: "en", say: `Oh, ${ch.m}, right here.` });
       turns.push({ lang, say: `${ch.p}.`, slow: true, pauseAfter: 750 });
     }
     const openThread = "Actually wait, let me walk down to the corner bakery before the line gets long.";
@@ -264,12 +270,126 @@
     return [];
   }
 
-  function compileCompanionBeat(cfg) {
+  // ── v48 (CEO verdict Dec 9 2026, defect 6): TARGET-WORD GUARANTEE ─────────────────────────────
+  // "mandarin is skipping the chinese word entirely." A beat whose target word is never spoken in a
+  // target-language span is a failed beat. One shared check for BOTH paths (scaffold fallback here,
+  // Live AI in index.html callLiveChapterLlm + the pre-air guard in buildTrackSpans):
+  //   - a target counts as spoken only if its phrase appears verbatim (case/punctuation-normalised)
+  //     inside a span tagged with the target language (an English span saying "the rain" does not
+  //     count, nor does the word inside an English-voiced span);
+  //   - every target the beat advertises must be spoken: entries that were never spoken are removed
+  //     from the beat's targets (a beat never claims to teach a word it does not say);
+  //   - if the LEAD target (chunks[0]) is missing the beat is regenerated (scaffold) / re-asked once
+  //     (Live AI); if it is still missing, the first target the passage does speak becomes the lead;
+  //   - a passage that speaks NONE of its targets is repaired: the lead is spoken as its own
+  //     target-language span right after the first target-language span, so 0 beats air without a
+  //     target word.
+  const TW_CJK_RX = /^(zh|ja|ko|th|yue|cmn)\b/i;
+  function twNorm(s) {
+    return String(s || "")
+      .normalize("NFC")
+      .toLowerCase()
+      .replace(/[\p{P}\p{S}]+/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  function twLangMatch(spanLang, lang) {
+    const a = String(spanLang || "").toLowerCase();
+    const b = String(lang || "").toLowerCase();
+    if (!a || !b) return false;
+    if (a === b) return true;
+    return (a === "en" && b.startsWith("en-")) || (b === "en" && a.startsWith("en-"));
+  }
+  function twSpokenText(spans, lang) {
+    return (Array.isArray(spans) ? spans : [])
+      .filter((s) => Array.isArray(s) && twLangMatch(s[0], lang))
+      .map((s) => String(s[1] || ""))
+      .join(" ");
+  }
+  function isTargetSpoken(spans, phrase, lang, spokenCache) {
+    const p = twNorm(phrase);
+    if (!p) return true;
+    const T = spokenCache !== undefined ? spokenCache : twNorm(twSpokenText(spans, lang));
+    if (TW_CJK_RX.test(String(lang || ""))) return T.replace(/ /g, "").includes(p.replace(/ /g, ""));
+    return (` ${T} `).includes(` ${p} `);
+  }
+  function findMissingTargets(spans, chunks, lang) {
+    const T = twNorm(twSpokenText(spans, lang));
+    return (Array.isArray(chunks) ? chunks : []).filter((c) => c && c.p && !isTargetSpoken(spans, c.p, lang, T));
+  }
+  function twRepairSpan(phrase, lang) {
+    const p = String(phrase || "").trim().replace(/[.,;:!?。，、！？]+$/u, "");
+    return [lang, TW_CJK_RX.test(String(lang || "")) ? `${p}。` : `${p}.`];
+  }
+  // Pure: returns { spans, chunks, report } with the guarantee applied (never mutates its inputs).
+  function enforceTargetWords(spans, chunks, lang, opts) {
+    const o = opts || {};
+    const inSpans = Array.isArray(spans) ? spans.slice() : [];
+    const inChunks = Array.isArray(chunks) ? chunks.filter((c) => c && c.p) : [];
+    const missingBefore = findMissingTargets(inSpans, inChunks, lang).map((c) => c.p);
+    const report = { lang, targets: inChunks.length, missingBefore, leadMissingBefore: false, promoted: "", pruned: [], inserted: [], ok: true };
+    if (!inChunks.length) return { spans: inSpans, chunks: inChunks, report };
+    const lead = inChunks[0];
+    report.leadMissingBefore = missingBefore.includes(lead.p);
+    const anySpoken = inChunks.some((c) => !missingBefore.includes(c.p));
+    let outSpans = inSpans;
+    if (report.leadMissingBefore && anySpoken) {
+      // The passage does speak other targets of this beat: the first spoken one leads (no inserted
+      // bare word, which would sound like a flashcard).
+      report.promoted = inChunks.find((c) => !missingBefore.includes(c.p)).p;
+    } else if (report.leadMissingBefore && o.allowInsert !== false) {
+      const firstT = outSpans.findIndex((s) => Array.isArray(s) && twLangMatch(s[0], lang));
+      const at = firstT >= 0 ? firstT + 1 : Math.min(1, outSpans.length);
+      outSpans = [...outSpans.slice(0, at), twRepairSpan(lead.p, lang), ...outSpans.slice(at)];
+      report.inserted.push(lead.p);
+    }
+    const missingSet = new Set(findMissingTargets(outSpans, inChunks, lang).map((c) => c.p));
+    const outChunks = inChunks.filter((c) => !missingSet.has(c.p));
+    report.pruned = inChunks.filter((c) => missingSet.has(c.p)).map((c) => c.p);
+    report.ok = outChunks.length > 0 && findMissingTargets(outSpans, outChunks, lang).length === 0;
+    return { spans: outSpans, chunks: outChunks, report };
+  }
+  function applyTargetGuardToBeat(beat, lang) {
+    if (!beat || beat.requiresLiveAi || !Array.isArray(beat.spans) || !Array.isArray(beat.chunks) || !beat.chunks.length) return beat;
+    const g = enforceTargetWords(beat.spans, beat.chunks, lang || beat.lang);
+    if (!g.report.missingBefore.length) return Object.assign(beat, { targetGuard: g.report });
+    const vocab = g.chunks.map((x) => x.p).join(" · ");
+    const keep = new Set(g.chunks.map((x) => x.p));
+    return Object.assign(beat, {
+      spans: g.spans,
+      chunks: g.chunks,
+      focus: typeof beat.focus === "string" ? vocab : beat.focus,
+      vocab: typeof beat.vocab === "string" ? vocab : beat.vocab,
+      activeFocus: Array.isArray(beat.activeFocus) ? beat.activeFocus.filter((p) => keep.has(p)) : beat.activeFocus,
+      targetGuard: g.report,
+    });
+  }
+
+  function composeRaw(cfg) {
     const sk = getSkeletonKey();
     if (sk && typeof sk.composeEyesFreeTurn === "function") {
       return sk.composeEyesFreeTurn(cfg);
     }
     return fallbackCompileBeat(cfg);
+  }
+
+  function compileCompanionBeat(cfg) {
+    const c = cfg || {};
+    const lang = c.lang || "es-AR";
+    let beat = composeRaw(c);
+    // Regenerate (fresh seed, same scene state) while the lead target is not spoken; up to 2 retries.
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      if (!beat || beat.requiresLiveAi || !Array.isArray(beat.chunks) || !beat.chunks.length) break;
+      if (isTargetSpoken(beat.spans, beat.chunks[0].p, lang)) break;
+      const seed = Number.isFinite(Number(c.sessionSeed)) ? Number(c.sessionSeed) : Math.floor(Date.now() / 1000);
+      const retry = composeRaw({ ...c, sessionSeed: seed + 7919 * attempt });
+      if (retry && Array.isArray(retry.chunks) && retry.chunks.length && isTargetSpoken(retry.spans, retry.chunks[0].p, lang)) {
+        beat = retry;
+        beat.targetGuardRegenerated = attempt;
+        break;
+      }
+    }
+    return applyTargetGuardToBeat(beat, lang);
   }
 
   // Thin backwards-compatible wrapper if anything still calls compileChapter / compileLesson
@@ -308,6 +428,9 @@
   const initialSk = getSkeletonKey();
   const api = {
     compileCompanionBeat,
+    enforceTargetWords,
+    findMissingTargets,
+    isTargetSpoken,
     compileChapter,
     compileLesson: compileChapter,
     pickChunksForUser,

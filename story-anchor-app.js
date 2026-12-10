@@ -30,7 +30,7 @@
 // updates and the S4 "The <carried object> is still there" shape is
 // therefore never used in the app. Everything else is the a1.2 engine.
 import * as A from "./story-anchor-a1.js";
-import * as N from "./story-anchor-narrator.js?v=47"; // v45 G19 P2-5: changed-bytes edge carries the release ?v= (verify Check #41)
+import * as N from "./story-anchor-narrator.js?v=48"; // v45 G19 P2-5: changed-bytes edge carries the release ?v= (verify Check #41)
 import { OPENING_CITY_BY_LANG, OPENING_SETTINGS_BY_LANG, pickFreshOpeningSetting } from "./voice16-prompt-v169.js";
 
 export const APP_ANCHOR_VERSION = "app-anchor-port-2-narrator";

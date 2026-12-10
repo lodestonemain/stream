@@ -194,11 +194,13 @@ const PIVOT_SHAPES = [
 // rotation and is only reached if no rotating shape fits the word caps.
 const CANNED_SHAPES = [
   ({ ap, pp, t }) => (ap && pp ? `${cap(pp)}${t ? `, ${t}` : ""}. ${L} is ${ap}.` : null),
-  ({ s, c }) => (c && !plain(s).includes(c) ? `Somewhere in ${c}, ${L} is ${s}.` : null),
+  // v48 (CEO verdict Dec 9, defect 2): the two city scene-setters ("Somewhere in <city>, …",
+  // "Tonight in <city>, …") read as essay boilerplate; both slots now open in the live moment.
+  ({ s }) => `Right now, ${L} is ${s}.`,
   ({ ap, pp, t }) => (ap && pp ? `${cap(pp)}${t ? `, ${t}` : ""}. ${L} is ${ap}.` : null),
   ({ s }) => `Meet ${L}, ${s}.`,
   ({ ap, pp, t }) => (ap && pp ? `Over at ${pp}${t ? ` ${t}` : ""}, ${L} is ${ap}.` : null),
-  ({ s, t, c }) => (t && c && !plain(s).includes(c) ? `${cap(t)} in ${c}, ${L} is ${s}.` : null),
+  ({ ap, pp, t }) => (ap && pp ? `${t ? cap(t) : "Right now"}, at ${pp}, ${L} is ${ap}.` : null),
 ];
 const CANNED_LAST_RESORT = ({ s, t }) => `${L} is ${s}${t ? `, ${t}` : ""}.`;
 // Continuation shapes keep a1.1's slots and indices (S0..S5), so the
@@ -207,7 +209,9 @@ const CANNED_LAST_RESORT = ({ s, t }) => `${L} is ${s}${t ? `, ${t}` : ""}.`;
 export const NARR_CONT_SHAPES = [
   ({ place, action }) => (place ? `Still at ${place}, ${action}.` : null),
   ({ place, action }) => (place ? `At ${place}, ${action}.` : null),
-  ({ place, action }) => (place ? `${cap(action)}, right there at ${place}.` : null),
+  // v48 (CEO defect 2): live-call lead-in, so the line never opens on a bare name ("Yan leans back…").
+  // (the comma matters: narrate() reads "you" as the subject, and conjugates, only after a clause break)
+  ({ place, action }) => (place ? `And now, ${action}, right there at ${place}.` : null),
   ({ cast, action }) => (cast ? `${cap(cast)} is still close by, and ${action}.` : null),
   ({ carry, action }) => (carry ? `The ${carry} is still there, and ${action}.` : null),
   ({ place, action }) => (place ? `A moment later at ${place}, ${action}.` : null),
@@ -258,6 +262,18 @@ export function splitSetting(setting) {
  * the lead as owner: narrate() renders it "Maja's grandparents' kitchen" /
  * "her grandparents' kitchen".
  */
+/**
+ * v48 (CEO defect 2): a place on RE-MENTION (continuation beats), the way a speaker says it once the
+ * scene is set — the trailing city/area tail goes and "a" becomes "the":
+ * "the tram stop under a grey ⟪Stockholm⟫ sky" -> "the tram stop"; "a café in ⟪San Cristóbal⟫" -> "the café".
+ * Places without a bracketed-name tail are unchanged.
+ */
+export function reMentionPlace(place) {
+  const s = String(place || "");
+  const cut = s.replace(/\s+(?:in|under|near|outside|across|by)\s+(?:(?!\s(?:in|under|near|outside|across|by)\s).)*⟪[^⟫]+⟫[^,]*$/u, "");
+  if (cut === s || wordCount(plain(cut)) < 2) return s;
+  return cut.replace(/^(a|an)\s+/i, (m) => (m[0] === "A" ? "The " : "the "));
+}
 export function spokenPlace(place) {
   const s = String(place || "");
   if (!/^your\s/i.test(s)) return s;
@@ -332,7 +348,7 @@ const mentions = (text, what) => !!what && new RegExp(`\\b${placeCore(what).repl
 export function buildNarratorContinuation({ frame, lead, groundTable = null, sceneState = null, seed = 0, salt = "", targetWords = [] } = {}) {
   const g = groundFrame(groundTable, frame && frame.id);
   const st = sceneState || A.initSceneState({ frame, groundTable });
-  const place = spokenPlace(st.placeShort || (g && g.placeShort) || (frame && (frame.placeShort || frame.place)) || "");
+  const place = reMentionPlace(spokenPlace(st.placeShort || (g && g.placeShort) || (frame && (frame.placeShort || frame.place)) || ""));
   const cast = (st.cast && st.cast[0]) || ((frame && frame.cast) || [])[0] || "";
   const cands = A.allowedNextActions({ frame, groundTable, sceneState: st, seed, salt });
   const carryTerm = st.carryTermId && g ? (g.terms || []).find((t) => t.id === st.carryTermId) : null;

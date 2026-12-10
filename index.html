@@ -1095,15 +1095,15 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=47"></script>
-  <script src="themes-db.js?v=47"></script>
-  <script src="phrase-moments.js?v=47"></script>
-  <script src="narrator-world.js?v=47"></script>
-  <script src="meander-scenes.js?v=47"></script>
-  <script src="skeleton-key.js?v=47"></script>
-  <script src="scaffold-engine.js?v=47"></script>
-  <script src="curriculum.js?v=47"></script>
-  <script src="speak-feed-es-ar.js?v=47"></script>
+  <script src="lexicon-db.js?v=48"></script>
+  <script src="themes-db.js?v=48"></script>
+  <script src="phrase-moments.js?v=48"></script>
+  <script src="narrator-world.js?v=48"></script>
+  <script src="meander-scenes.js?v=48"></script>
+  <script src="skeleton-key.js?v=48"></script>
+  <script src="scaffold-engine.js?v=48"></script>
+  <script src="curriculum.js?v=48"></script>
+  <script src="speak-feed-es-ar.js?v=48"></script>
   <script type="module">
     // app-anchor-port: story-anchor-a1.2 engine (ES module) for the Live AI
     // beat path. Exposed as window.LS_STORY_ANCHOR_APP; `ready` resolves once
@@ -1114,16 +1114,16 @@
     // ground table), so a warm v44 cache can never mix into a v45 page. story-anchor-a1.js ->
     // voice16-prompt-v169.js -> closed-class-glue.js stay unversioned: byte-identical to v44, and the
     // pinned a1 imports voice16 unversioned, so one module instance is kept. verify Check #41 pins this.
-    import * as anchorApp from "./story-anchor-app.js?v=47";
+    import * as anchorApp from "./story-anchor-app.js?v=48";
     window.LS_STORY_ANCHOR_APP = Object.assign({}, anchorApp, {
-      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=47", document.baseURI).href).catch(() => null),
+      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=48", document.baseURI).href).catch(() => null),
     });
   </script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 47;
+      const APP_VERSION = 48;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -1413,6 +1413,42 @@
         "anthropic/claude-3.5-haiku":  { in: 0.80, out: 4.00 },
         "gpt-4o-mini":                 { in: 0.15, out: 0.60 },
       };
+      // v48 (CEO verdict Dec 9 2026, defect 5a): Live AI request sizing. v47 sent max_tokens: 3000 on
+      // every beat call (and again on the correction retry). OpenRouter checks prompt + max_tokens at
+      // the model price against available credit before running a request, so the reservation must be
+      // sized to what a beat needs. A beat is 16-30 short turns plus a small header, so output is capped
+      // at 1800 tokens (30 zh-CN turns ~1500) and the worst-case reservation per request is held under $0.01 for every model in
+      // MODEL_RATES_PER_M (>= 2,000 beats on a $20 key). A 402 that names an affordable size is retried
+      // once at that size; any other 402/429 pauses Live AI for 5 minutes (no per-beat failing calls).
+      const LIVE_AI_MAX_OUTPUT_TOKENS = 1800;
+      const LIVE_AI_MIN_OUTPUT_TOKENS = 700;
+      const LIVE_AI_PER_REQUEST_USD_CAP = 0.01;
+      const LIVE_AI_COOLDOWN_MS = 5 * 60 * 1000;
+      function liveAiRequestBudget(model, promptChars, affordableTokens) {
+        const rate = MODEL_RATES_PER_M[model] || MODEL_RATES_PER_M["openai/gpt-4o-mini"];
+        const promptTokEst = Math.ceil(Math.max(0, Number(promptChars) || 0) / 3);
+        const promptUsd = (promptTokEst * rate.in) / 1_000_000;
+        const byBudget = Math.floor(((LIVE_AI_PER_REQUEST_USD_CAP - promptUsd) * 1_000_000) / rate.out);
+        let maxTokens = Math.min(LIVE_AI_MAX_OUTPUT_TOKENS, Math.max(LIVE_AI_MIN_OUTPUT_TOKENS, byBudget));
+        const afford = Number(affordableTokens);
+        if (Number.isFinite(afford) && afford > 0) maxTokens = Math.min(maxTokens, Math.floor(afford * 0.9));
+        const worstUsd = promptUsd + (maxTokens * rate.out) / 1_000_000;
+        return { maxTokens, promptTokEst, worstUsd };
+      }
+      // v48 (defect 5b): AI failures are internal diagnostics only. Nothing from an HTTP error (status,
+      // body, provider text) is ever rendered to the listener; the stream degrades silently.
+      function classifyAiFailure(status, bodyText) {
+        const s = Number(status) || 0;
+        const m = String(bodyText || "").match(/can only afford\s+(\d+)/i);
+        return {
+          status: s,
+          credits: s === 402,
+          rateLimited: s === 429,
+          affordableTokens: m ? Number(m[1]) : null,
+          cooldown: s === 402 || s === 429,
+        };
+      }
+      let liveAiCooldownUntil = 0;
       const AZURE_USD_PER_CHAR = 16 / 1_000_000;
       const AZURE_HD_USD_PER_CHAR = 30 / 1_000_000;
 
@@ -1925,6 +1961,362 @@
         }
         return false;
       }
+
+      // ── v48 Live-AI language guard (CEO verdict Dec 9, 2026 — defects 1-4 on the Live AI path) ──
+      // The Live-AI writer self-declares a "lang" per turn and routinely leaves target-language text
+      // inside base ("en") turns: quoted dialogue, inline nouns, whole Spanish sentences. The ONE-voice
+      // SSML builder then reads that text under <lang xml:lang="en-US">, i.e. the English voice
+      // pronouncing Spanish, and the speak feed (es-AR only) never sees it. retagLiveAiSpans() re-segments
+      // every Live-AI span by detected language before the beat is validated or stored, so Live-AI text
+      // reaches buildSingleVoiceSsml + the es-AR speak feed exactly like engine-tagged fallback spans.
+      // measureTargetShare() + shareFloorFor() enforce RUBRIC item 29 (CTO-pinned floor curve, no ceiling)
+      // on the measured output; hasLiveAiQuizOrMadlib() / hasEssayOpening() reject lesson-mode drafts.
+      const LIVE_SHARE_FLOOR_TABLE = [0.04, 0.12, 0.32, 0.48, 0.65, 0.76, 0.85];
+      function shareFloorFor(sIdx, opts = {}) {
+        const i = Math.max(0, Math.min(6, Math.round(Number(sIdx) || 0)));
+        let f = LIVE_SHARE_FLOOR_TABLE[i];
+        if (i === 0 && opts.coldStart) f = 0.035;
+        if (opts.simpler) f = Math.max(0.02, f - 0.04);
+        return f;
+      }
+      const LG_CJK_CLASS = "\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af";
+      function lgIsCjkLang(code) {
+        return /^(zh|ja|ko)(-|$)/i.test(String(code || ""));
+      }
+      function lgIsBaseLoc(loc, baseTag = "en") {
+        const l = String(loc || "").toLowerCase();
+        const b = String(baseTag || "en").toLowerCase();
+        return l === b || (b === "en" && l.startsWith("en"));
+      }
+      // Spoken word units for RUBRIC item 29: Latin words count 1 each; CJK counts ceil(chars / 1.5).
+      function spokenWordUnits(txt) {
+        const s = String(txt || "").replace(/[⟦⟧⟪⟫]/g, " ");
+        const cjkRx = new RegExp(`[${LG_CJK_CLASS}]`, "g");
+        const han = (s.match(cjkRx) || []).length;
+        const latin = (s.replace(cjkRx, " ").match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’-]*/gu) || []).length;
+        return latin + Math.ceil(han / 1.5);
+      }
+      function measureTargetShare(spans, baseTag = "en") {
+        let targetWords = 0;
+        let spokenWords = 0;
+        for (const sp of Array.isArray(spans) ? spans : []) {
+          if (!Array.isArray(sp) || sp.length < 2) continue;
+          const n = spokenWordUnits(sp[1]);
+          spokenWords += n;
+          if (!lgIsBaseLoc(sp[0], baseTag)) targetWords += n;
+        }
+        return { targetWords, spokenWords, share: spokenWords ? targetWords / spokenWords : 0 };
+      }
+      const LG_EN_CORE = ("the a an and or but of in on at to from with by for is are was were be been being it its it's this that these those " +
+        "there here then than so if when what which who whom whose where why how not no yes just like into over out up down off about after " +
+        "before again still even only also very really too much many more most some any all each every other another such own same few both " +
+        "i me my mine we us our you your yours he him his she her hers they them their i'm you're he's she's we're they're don't doesn't " +
+        "didn't can't won't isn't aren't wasn't i've i'll i'd let's has have had do does did will would can could should may might must " +
+        "get gets got say says said see sees saw look looks looked go goes went come comes came take takes took make makes made know knows " +
+        "knew think thinks thought want wants wanted tell tells told ask asks asked give gives gave hand hands back front side door table cup " +
+        "coffee street corner window light morning evening night day time way thing things people man woman guy friend while through around " +
+        "across toward towards behind next near right left little big small long old new good great now today tonight already almost enough " +
+        "yet ever never always sometimes maybe because though although until since one two three first last smile smiles nods nod laughs " +
+        "grabs picks pulls pushes walks turns leans waits shrugs glances points hands holds sets puts slides steps stops starts keeps " +
+        "word words mean means meaning say sound sounds hear hears heard listen try guess remember").split(" ");
+      const LG_TARGET_CORE = {
+        es: ("el la los las un una unos unas y o pero que qué de del al en con por para es está están son estoy soy hay muy ya yo vos tu tú " +
+          "su sus mi mis te se lo le les nos esto esta este estos estas eso esa ese aquí ahí allí acá allá así entonces también tiene tengo " +
+          "tenés no sí más menos como cómo cuando dónde donde porque mirá vamos dale bueno ella él ellos ellas creo hace hacer ves voy vas va " +
+          "hola gracias sobre todo nada algo che re bárbaro laburo colectivo fijate vení querés podés sabés decime dame quiero puedo bien " +
+          "acá otra otro tenemos vamos listo claro eh").split(" "),
+      };
+      const lgBagCache = new Map();
+      function lgTokens(s) {
+        return String(s || "").toLowerCase().match(/[\p{L}][\p{L}\p{M}'’]*/gu) || [];
+      }
+      function lgLangBags(targetLang) {
+        const key = String(targetLang || "");
+        if (lgBagCache.has(key)) return lgBagCache.get(key);
+        const tgt = new Map();
+        const base = new Map();
+        const vocab = new Set();
+        const add = (m, s, w = 1) => { for (const t of lgTokens(s)) m.set(t, (m.get(t) || 0) + w); };
+        const g = typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : {});
+        const eachChunk = (src, fn) => {
+          if (!src || typeof src !== "object") return;
+          for (const v of Object.values(src)) {
+            const arr = Array.isArray(v) ? v : (v && Array.isArray(v.chunks) ? v.chunks : []);
+            for (const c of arr) if (c && typeof c === "object") fn(c);
+          }
+        };
+        const onTargetChunk = (c) => {
+          add(tgt, c.p); add(tgt, c.line); add(base, c.m); add(base, c.hook);
+          for (const t of lgTokens(c.p)) vocab.add(t);
+        };
+        eachChunk(g.LS_LEXICON_DB && g.LS_LEXICON_DB[key], onTargetChunk);
+        eachChunk(g.LS_THEMES_DB && g.LS_THEMES_DB.PACKS && g.LS_THEMES_DB.PACKS[key], onTargetChunk);
+        // v48 integrate (defect 4): the stream's own scene words (meander PACKS .w, read-only) are target
+        // vocabulary too, so a lone inline scene noun ("trottoaren") in an "en" turn is voiced natively.
+        // Tokens shared with the English value of the same word ("sand", "salt", "orange") are skipped.
+        const meanderPacks = (g.LS_MEANDER_SCENES && g.LS_MEANDER_SCENES.PACKS) || {};
+        const meanderPack = meanderPacks[key];
+        if (meanderPack && typeof meanderPack === "object") {
+          for (const [sid, sc] of Object.entries(meanderPack)) {
+            if (!sc || !sc.w || typeof sc.w !== "object") continue;
+            const enW = (meanderPacks["en-US"] && meanderPacks["en-US"][sid] && meanderPacks["en-US"][sid].w) || {};
+            for (const [wk, v] of Object.entries(sc.w)) {
+              if (typeof v !== "string") continue;
+              const enToks = new Set(lgTokens(typeof enW[wk] === "string" ? enW[wk] : String(wk).replace(/_/g, " ")));
+              for (const t of lgTokens(v)) if (!enToks.has(t)) { add(tgt, t); vocab.add(t); }
+            }
+          }
+        }
+        const onBaseChunk = (c) => { add(base, c.p); add(base, c.line); add(base, c.m); add(base, c.hook); };
+        eachChunk(g.LS_LEXICON_DB && g.LS_LEXICON_DB["en-US"], onBaseChunk);
+        eachChunk(g.LS_THEMES_DB && g.LS_THEMES_DB.PACKS && g.LS_THEMES_DB.PACKS["en-US"], onBaseChunk);
+        const meanderEn = g.LS_MEANDER_SCENES && g.LS_MEANDER_SCENES.PACKS && g.LS_MEANDER_SCENES.PACKS["en-US"];
+        if (meanderEn && typeof meanderEn === "object") {
+          for (const sc of Object.values(meanderEn)) {
+            if (!sc || !sc.w || typeof sc.w !== "object") continue;
+            for (const v of Object.values(sc.w)) if (typeof v === "string") add(base, v);
+          }
+        }
+        for (const w of LG_EN_CORE) add(base, w, 40);
+        for (const w of (LG_TARGET_CORE[key.split("-")[0].toLowerCase()] || [])) { add(tgt, w, 40); vocab.add(w); }
+        let tTot = 0;
+        let bTot = 0;
+        for (const n of tgt.values()) tTot += n;
+        for (const n of base.values()) bTot += n;
+        const bags = { tgt, base, vocab, tTot: Math.max(1, tTot), bTot: Math.max(1, bTot) };
+        lgBagCache.set(key, bags);
+        return bags;
+      }
+      function lgAccentRx(targetLang) {
+        const p = String(targetLang || "").split("-")[0].toLowerCase();
+        return p === "es" ? /[ñáéíóúü¿¡]/ : p === "sv" ? /[åäö]/ : p === "fr" ? /[àâçéèêëîïôûùœ]/ : p === "de" ? /[äöüß]/ : p === "pt" ? /[ãõçáéíóúâêô]/ : p === "it" ? /[àèéìòù]/ : null;
+      }
+      // Could this unknown token be a target-language word? (es: no k/w/th/sh/ph/ck/gh, no doubled
+      // consonant other than rr/ll/cc/nn, ends in a vowel or n/s/r/l/d/z/y/j.) Non-es Latin: permissive.
+      function lgTargetPlausible(tok, targetLang) {
+        const w = String(tok || "").toLowerCase();
+        if (/^es/i.test(targetLang)) {
+          if (/[kw]|th|sh|ph|ck|gh|tch|ee|oo|([bdfgmptvsz])\1|['’]/.test(w)) return false;
+          return /[aeiouáéíóúnsrldzyj]$/.test(w);
+        }
+        return !/['’]/.test(w);
+      }
+      // T = target, B = base, A = ambiguous (both), U = unknown.
+      function lgClassify(tok, bags, targetLang) {
+        const w = String(tok || "").toLowerCase();
+        const tc = (bags.tgt.get(w) || 0) / bags.tTot;
+        const bc = (bags.base.get(w) || 0) / bags.bTot;
+        const acc = lgAccentRx(targetLang);
+        if (acc && acc.test(w) && !(bc > tc * 4 && bc > 0)) return "T";
+        if (/['’]/.test(w) && bc > 0) return "B";
+        if (!tc && !bc) return lgTargetPlausible(w, targetLang) ? "U" : "B";
+        if (tc > bc * 3) return "T";
+        if (bc > tc * 3) return "B";
+        return "A";
+      }
+      function lgCarve(text, pieces, fromLoc, toLoc) {
+        // pieces: [{start, end}] char ranges to retag as toLoc; everything else stays fromLoc.
+        const out = [];
+        let pos = 0;
+        for (const r of pieces) {
+          if (r.start > pos) out.push([fromLoc, text.slice(pos, r.start), false]);
+          out.push([toLoc, text.slice(r.start, r.end), true]);
+          pos = r.end;
+        }
+        if (pos < text.length) out.push([fromLoc, text.slice(pos), false]);
+        const cleaned = out
+          .map(([l, t, carved]) => [l, t.replace(/\s+/g, " ").trim(), carved])
+          .filter(([, t]) => t);
+        // punctuation-only leftovers ride on the neighbouring piece, never a span of their own
+        const merged = [];
+        for (const piece of cleaned) {
+          if (!/[\p{L}\p{N}]/u.test(piece[1]) && merged.length) {
+            merged[merged.length - 1][1] += piece[1];
+            continue;
+          }
+          merged.push(piece);
+        }
+        if (merged.length > 1 && !/[\p{L}\p{N}]/u.test(merged[0][1])) {
+          merged[1][1] = `${merged[0][1]} ${merged[1][1]}`.trim();
+          merged.shift();
+        }
+        return merged;
+      }
+      // Find the char ranges of target-language runs inside a base-language text.
+      function lgTargetRunsInBase(text, bags, targetLang, phraseRanges) {
+        const s = String(text || "");
+        if (lgIsCjkLang(targetLang)) {
+          const runs = [];
+          const rx = new RegExp(`[${LG_CJK_CLASS}][${LG_CJK_CLASS}\\s，。！？、；：·…—「」『』]*`, "g");
+          let m;
+          while ((m = rx.exec(s)) !== null) {
+            const t = m[0].replace(/\s+$/, "");
+            runs.push({ start: m.index, end: m.index + t.length });
+          }
+          return runs;
+        }
+        const toks = [];
+        const rx = /[\p{L}][\p{L}\p{M}'’]*/gu;
+        let m;
+        while ((m = rx.exec(s)) !== null) toks.push({ w: m[0], start: m.index, end: m.index + m[0].length });
+        if (!toks.length) return [];
+        const acc = lgAccentRx(targetLang);
+        for (const t of toks) {
+          t.inPhrase = phraseRanges.some((r) => t.start >= r.start && t.end <= r.end);
+          t.c = t.inPhrase ? "T" : lgClassify(t.w, bags, targetLang);
+        }
+        const runs = [];
+        let cur = [];
+        const flush = () => {
+          // trim edges: drop A (real base words too) and implausible U from both ends
+          // edges: A tokens (real base words too) always go; U tokens stay only beside >= 2 target words
+          const tAll = cur.filter((t) => t.c === "T").length;
+          const edgeDrop = (t) => t.c === "A" || (t.c === "U" && tAll < 2);
+          while (cur.length && edgeDrop(cur[0])) cur.shift();
+          while (cur.length && edgeDrop(cur[cur.length - 1])) cur.pop();
+          const tToks = cur.filter((t) => t.c === "T");
+          const tCount = tToks.length;
+          const strong = cur.some((t) => t.inPhrase || (acc && acc.test(t.w.toLowerCase())) || (t.c === "T" && t.w.length >= 3 && bags.vocab.has(t.w.toLowerCase())));
+          // a lone capitalised name ("Martín", unknown to the target bag) never splits a base sentence
+          const loneName = tCount === 1 && !tToks[0].inPhrase && /^\p{Lu}/u.test(tToks[0].w) && !bags.tgt.has(tToks[0].w.toLowerCase());
+          if (cur.length && !loneName && (tCount >= 2 || (tCount === 1 && strong))) {
+            let start = cur[0].start;
+            let end = cur[cur.length - 1].end;
+            // ¿/¡ and the closing ?/!/./, of a quoted line ride with the target words; the quote marks
+            // themselves stay on the base side (the SSML joiner reads a trailing " as an opening quote).
+            const lead = s.slice(0, start).match(/[¿¡]\s*$/);
+            if (lead) start -= lead[0].length;
+            const quoted = /["“«]\s*$/.test(s.slice(0, start));
+            const trail = s.slice(end).match(quoted ? /^[?!.,…]+(?=\s*["”»])/ : /^[?!]+/);
+            if (trail && (quoted || /[¿¡]/.test(s.slice(start, end)))) end += trail[0].length;
+            runs.push({ start, end });
+          }
+          cur = [];
+        };
+        for (let i = 0; i < toks.length; i++) {
+          const t = toks[i];
+          const gap = i ? s.slice(toks[i - 1].end, t.start) : "";
+          if (cur.length && /[.!?;:…—–"“”«»()]/.test(gap) && !/[¿¡]/.test(gap)) flush();
+          if (t.c === "B") { flush(); continue; }
+          cur.push(t);
+        }
+        flush();
+        return runs;
+      }
+      // Find base-language runs (>= 3 base words) mislabelled inside a target-language text.
+      function lgBaseRunsInTarget(text, bags, targetLang) {
+        const s = String(text || "");
+        if (lgIsCjkLang(targetLang)) {
+          const runs = [];
+          const rx = /[A-Za-z][A-Za-z'’]*(?:[\s,]+[A-Za-z][A-Za-z'’]*){2,}/g;
+          let m;
+          while ((m = rx.exec(s)) !== null) runs.push({ start: m.index, end: m.index + m[0].length });
+          return runs;
+        }
+        const toks = [];
+        const rx = /[\p{L}][\p{L}\p{M}'’]*/gu;
+        let m;
+        while ((m = rx.exec(s)) !== null) toks.push({ w: m[0], start: m.index, end: m.index + m[0].length, c: lgClassify(m[0], bags, targetLang) });
+        const runs = [];
+        let cur = [];
+        const flush = () => {
+          while (cur.length && cur[0].c !== "B") cur.shift();
+          while (cur.length && cur[cur.length - 1].c !== "B") cur.pop();
+          if (cur.filter((t) => t.c === "B").length >= 3) runs.push({ start: cur[0].start, end: cur[cur.length - 1].end });
+          cur = [];
+        };
+        for (let i = 0; i < toks.length; i++) {
+          const t = toks[i];
+          const gap = i ? s.slice(toks[i - 1].end, t.start) : "";
+          if (cur.length && /[.!?;:…"“”«»¿¡()]/.test(gap)) flush();
+          if (t.c === "T" || (t.c === "U" && lgTargetPlausible(t.w, targetLang) && lgAccentRx(targetLang)?.test(t.w))) { flush(); continue; }
+          cur.push(t);
+        }
+        flush();
+        return runs;
+      }
+      function lgPhraseRanges(text, phrases) {
+        const s = String(text || "").toLowerCase();
+        const out = [];
+        for (const p of phrases) {
+          const needle = String(p || "").toLowerCase().trim();
+          if (needle.length < 3) continue;
+          let from = 0;
+          let at;
+          while ((at = s.indexOf(needle, from)) !== -1) {
+            const before = at > 0 ? s[at - 1] : " ";
+            const after = at + needle.length < s.length ? s[at + needle.length] : " ";
+            if (!/[\p{L}]/u.test(before) && !/[\p{L}]/u.test(after)) out.push({ start: at, end: at + needle.length });
+            from = at + needle.length;
+          }
+        }
+        return out;
+      }
+      // Re-segment Live-AI spans by detected language. Returns a NEW array; input is never mutated.
+      // opts: { baseTag, targetLang, bridgeLang, targetPhrases }
+      function retagLiveAiSpans(spans, opts = {}) {
+        const baseTag = opts.baseTag || "en";
+        const targetLang = opts.targetLang || "";
+        if (!Array.isArray(spans) || !targetLang || !String(baseTag).toLowerCase().startsWith("en")) return Array.isArray(spans) ? spans.slice() : [];
+        const bags = lgLangBags(targetLang);
+        const phrases = (Array.isArray(opts.targetPhrases) ? opts.targetPhrases : []).filter((p) => typeof p === "string");
+        const out = [];
+        for (const sp of spans) {
+          if (!Array.isArray(sp) || sp.length < 2) continue;
+          const loc = sp[0];
+          const text = String(sp[1] || "");
+          const o = (sp[2] && typeof sp[2] === "object") ? sp[2] : null;
+          let carved = null;
+          if (lgIsBaseLoc(loc, baseTag)) {
+            const runs = lgTargetRunsInBase(text, bags, targetLang, lgPhraseRanges(text, phrases));
+            if (runs.length) carved = lgCarve(text, runs, loc, targetLang);
+          } else if (loc === targetLang) {
+            const runs = lgBaseRunsInTarget(text, bags, targetLang);
+            if (runs.length) carved = lgCarve(text, runs, loc, baseTag);
+          }
+          if (!carved || carved.length <= 1 && carved[0]?.[0] === loc) {
+            out.push(o ? [loc, sp[1], { ...o }] : [loc, sp[1]]);
+            continue;
+          }
+          carved.forEach(([l, t, isCarved], idx) => {
+            const po = {};
+            if (o?.slow) po.slow = true;
+            if (o?.inline || (isCarved && !lgIsBaseLoc(l, baseTag)) || (!lgIsBaseLoc(l, baseTag) && carved.length > 1)) po.inline = true;
+            if (idx === 0 && Number(o?.thinkBefore) > 0) po.thinkBefore = Number(o.thinkBefore);
+            if (idx === carved.length - 1 && Number(o?.pauseAfter) > 0) po.pauseAfter = Number(o.pauseAfter);
+            out.push(Object.keys(po).length ? [l, t, po] : [l, t]);
+          });
+        }
+        return out;
+      }
+      // Defect 1: lesson mode / quizzing / madlib endings in a Live-AI draft.
+      function hasLiveAiQuizOrMadlib(spans, baseTag = "en") {
+        if (!Array.isArray(spans) || !spans.length) return false;
+        const quizRx = /\b(how (would|do|could) you say|can you (guess|say|remember|fill|repeat)|what('s| is| was) the (word|spanish|phrase|term)|try (saying|it out|it yourself)|repeat after me|say it (with me|out loud|back)|fill in the|your turn|guess which|do you remember (the word|how to say)|quiz|which word|what does .{1,40} mean in (english|spanish))\b/i;
+        let reveals = 0;
+        for (let i = 0; i < spans.length; i++) {
+          const [loc, txt] = spans[i] || [];
+          const s = String(txt || "");
+          if (/_{2,}|\[\s*(blank|\.\.\.|…)\s*\]/i.test(s)) return true;
+          if (!lgIsBaseLoc(loc, baseTag)) continue;
+          if (quizRx.test(s)) return true;
+          // madlib build-up: an English sentence trails off into a short target-language reveal
+          const next = spans[i + 1];
+          if (next && !lgIsBaseLoc(next[0], baseTag) && /(\.\.\.|…|—|:|\bis|\bwas|\bcalled|\bword for)\s*$/i.test(s.trim()) && spokenWordUnits(next[1]) <= 3) reveals++;
+        }
+        return reveals >= 2;
+      }
+      // Defect 2: essay / narrative-prose openings instead of live speech.
+      function hasEssayOpening(spans, baseTag = "en") {
+        if (!Array.isArray(spans) || !spans.length) return false;
+        const essayRx = /^(there('s| is) (something|a certain|this)|in the (quiet|stillness|soft|early|gentle|golden|hush|heart)|it was one of those|it's one of those|some (mornings|days|evenings|nights|afternoons)|i('ve| have) always|life in |the (city|morning|evening|afternoon|night|air|light|sun|streets?|day) (is|was|feels|felt|hums|wakes|stirs|spills|drifts|settles|unfolds|carries)|as the (sun|morning|evening|day|city|light)|(the )?(morning|evening|afternoon|golden|soft) light|have you ever|picture (this|yourself|it)|imagine )/i;
+        for (const sp of spans.slice(0, 2)) {
+          if (!Array.isArray(sp) || !lgIsBaseLoc(sp[0], baseTag)) continue;
+          const first = String(sp[1] || "").trim().split(/(?<=[.!?])\s/)[0];
+          if (essayRx.test(first)) return true;
+        }
+        return false;
+      }
       function isValidAiPartSpans(spans, otherParts = [], opts = {}) {
         if (!Array.isArray(spans) || spans.length < 6) return false;
         if (totalSpanChars(spans) < 480) return false;
@@ -1946,7 +2338,22 @@
           }).length;
           if (baseCount / spans.length < opts.minBaseRatio) return false;
         }
+        // v48: Live-AI drafts are held to live speech (no quiz / madlib / essay opening) and to the
+        // RUBRIC item-29 target-language floor, measured on the (re-tagged) output spans.
+        if (opts.liveSpeech && (hasLiveAiQuizOrMadlib(spans, opts.baseTag || "en") || hasEssayOpening(spans, opts.baseTag || "en"))) return false;
+        if (Number(opts.minTargetShare) > 0 && measureTargetShare(typeof opts.shareView === "function" ? opts.shareView(spans) : spans, opts.baseTag || "en").share < Number(opts.minTargetShare)) return false;
         return true;
+      }
+      // v48: name the first reason a Live-AI draft fails, so the regeneration note can correct it.
+      function liveAiDraftFault(spans, otherParts = [], opts = {}) {
+        const bt = opts.baseTag || "en";
+        if (!Array.isArray(spans) || spans.length < 6 || totalSpanChars(spans) < 480) return "short";
+        if (hasLessonCliche(spans, bt)) return "lesson";
+        if (opts.liveSpeech && hasLiveAiQuizOrMadlib(spans, bt)) return "quiz";
+        if (opts.liveSpeech && hasEssayOpening(spans, bt)) return "essay";
+        if (isPingPongTranslation(spans, bt)) return "pingpong";
+        if (Number(opts.minTargetShare) > 0 && measureTargetShare(typeof opts.shareView === "function" ? opts.shareView(spans) : spans, bt).share < Number(opts.minTargetShare)) return "share";
+        return isValidAiPartSpans(spans, otherParts, opts) ? "" : "short";
       }
 
       // Automatically purge old tiny, duplicate-part, ping-pong, or cliché legacy AI chapters on boot!
@@ -4272,7 +4679,7 @@
         return { beatNum: realBeats.length, prevBeat, prevSpans, lastThought, excludePhrases, recentTopics };
       }
 
-      async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum, beatNum = 0, lastThought = "", prevSpans = null, excludePhrases = [], recentTopics = [] }) {
+      async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum, beatNum = 0, lastThought = "", prevSpans = null, excludePhrases = [], recentTopics = [], holdOnFailure = false }) {
         const llmKey = $("llm-key").value.trim();
         const srv = activeBackendUrl();
         const tok = activeSessionToken();
@@ -4423,7 +4830,14 @@
         const narratorOpenThread = narrator.openThread || lastThought || "";
         const narratorRecentScenes = Array.isArray(narrator.recentScenes) ? narrator.recentScenes : [];
 
-        async function postAiJson(messages, maxTokens) {
+        async function postAiJson(messages) {
+          if (Date.now() < liveAiCooldownUntil) {
+            const e = new Error("live-ai-cooldown");
+            e.aiFailure = { status: 0, cooldown: true };
+            throw e;
+          }
+          const promptChars = messages.reduce((n, m) => n + String(m?.content || "").length, 0);
+          const maxTokens = liveAiRequestBudget(model, promptChars).maxTokens;
           let endpoint = "";
           let headers = { "Content-Type": "application/json" };
           let bodyObj = {
@@ -4461,10 +4875,23 @@
               messages,
             };
           }
-          const res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(bodyObj) });
+          let res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(bodyObj) });
           if (!res.ok) {
             const errText = await res.text().catch(() => "");
-            throw new Error(`AI HTTP ${res.status}${errText ? ": " + errText.slice(0, 80) : ""}`);
+            let fail = classifyAiFailure(res.status, errText);
+            // 402 with an explicit affordable size: retry ONCE at that size (still >= a beat's floor).
+            if (fail.credits && fail.affordableTokens && Math.floor(fail.affordableTokens * 0.9) >= LIVE_AI_MIN_OUTPUT_TOKENS && bodyObj.max_tokens > Math.floor(fail.affordableTokens * 0.9)) {
+              bodyObj.max_tokens = liveAiRequestBudget(model, promptChars, fail.affordableTokens).maxTokens;
+              res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(bodyObj) });
+              if (!res.ok) fail = classifyAiFailure(res.status, await res.text().catch(() => ""));
+            }
+            if (!res.ok) {
+              if (fail.cooldown) liveAiCooldownUntil = Date.now() + LIVE_AI_COOLDOWN_MS;
+              console.warn(`[live-ai] request failed (HTTP ${fail.status}); continuing silently on the standard path`, errText.slice(0, 200));
+              const e = new Error(`live-ai-http-${fail.status}`);
+              e.aiFailure = fail;
+              throw e;
+            }
           }
           const data = await res.json();
           const exactBilled = Number(data?.usage?.cost);
@@ -4491,6 +4918,11 @@
             if (isThreeLang && forBridge === "en-US") return "en-US";
             return "en";
           }
+          // v48 (defect 6): a same-language variant tag ("zh", "zh-Hans", "zh-TW" on a zh-CN beat) is the
+          // target language. Mapping it to another VOICE_PAIRS code made normSpans drop the turn, so the
+          // passage lost its target word before it ever aired.
+          if (isThreeLang && forBridge.toLowerCase() === s) return forBridge;
+          if (s.split("-")[0] === forLang.toLowerCase().split("-")[0] && !(isThreeLang && forBridge.toLowerCase().split("-")[0] === s.split("-")[0])) return forLang;
           if (VOICE_PAIRS[r]) return r;
           for (const code of Object.keys(VOICE_PAIRS)) {
             if (code.toLowerCase() === s) return code;
@@ -4555,11 +4987,16 @@
         const hasResume = Boolean(promptSlice?.resumeContext?.isResuming || (promptSlice?.resumeContext?.threadSummary && activeFocusList.length));
         const chunkSpecText = verifiedChunks.map((c) => `"${c.p}" (${c.m})`).join(", ");
         const chunk2SpecText = verifiedChunks2.map((c) => `"${c.p}" (${c.m})`).join(", ");
+        // v48 (CEO verdict Dec 9, defect 3): RUBRIC item 29 floor for this learner's level, carried in the
+        // prompt AND measured on the output below (floor only, never a ceiling).
+        const shareFloor = shareFloorFor(sIdx, { coldStart: sIdx === 0 && beatNum === 0 && !Object.keys(heardConcepts || {}).length });
+        const floorPct = Number((shareFloor * 100).toFixed(1));
+        const floorRule = `${langLabel.toUpperCase()} FLOOR (HARD, MEASURED ON YOUR OUTPUT): at least ${floorPct}% of all spoken words in this beat must be ${langLabel}, counted word by word across every turn${lgIsCjkLang(forLang) ? " (every 1.5 characters counts as one word)" : ""}. It is a floor, never a ceiling: go higher whenever the words are ones the listener already knows, and short runs of whole ${langLabel} lines built from known words are welcome. ${baseLabel} is only brief glue or a short meaning-fragment beside a genuinely new word, never ${baseLabel} narration paragraphs. Drafts under the floor are measured, rejected and regenerated.`;
         const densityRule = sIdx <= 1
-          ? `LEVEL (${startTier.label}): Majority ${baseLabel} (~65-80%) meandering stream-of-consciousness with concrete ${langLabel} words and short phrases woven INLINE right inside your sentences (mark mid-sentence weaves with "inline": true!). Make every ${langLabel} word immediately clear from the surrounding ${baseLabel} sentence ("my cup," -> {"lang":"${forLang}","say":"...","inline":true} -> "is already empty"), naturally reuse the same object 2-3 times as your story moves, and toss in 1 playful casual aside about a vivid/slightly more advanced word you just noticed ("oh, that's actually a fun word, to nod is X by the way, even though that's a bit more advanced").`
+          ? `LEVEL (${startTier.label}): Mostly ${baseLabel} talk (at least ${floorPct}% ${langLabel}, more is welcome) with concrete ${langLabel} words and short phrases woven INLINE right inside your sentences (mark mid-sentence weaves with "inline": true!). Make every ${langLabel} word immediately clear from the surrounding ${baseLabel} sentence ("my cup," -> {"lang":"${forLang}","say":"...","inline":true} -> "is already empty") and naturally reuse the same words 2-3 times as the moment moves, so the listener hears them again and can say them along.`
           : sIdx === 2
-          ? `LEVEL (${startTier.label}): Balanced ~50% ${baseLabel} / 50% ${langLabel}, meandering observationally through one continuous moment in ${narratorCity} — whole visual thoughts flow in ${langLabel}, drifting naturally into ${baseLabel} for wry asides, inline weaves ("inline": true), and playful bonus-word tangents.`
-          : `LEVEL (${startTier.label}→${goalTier.label}): Predominantly natural ${langLabel} (~75-90% target language) like a sharp observant local friend meandering through ${narratorCity}, dipping into ${baseLabel} briefly for a wry aside or vivid nuance.`;
+          ? `LEVEL (${startTier.label}): At least ${floorPct}% ${langLabel} (aim for half or more), staying in one continuous moment in ${narratorCity} — whole short spoken lines in ${langLabel}, with ${baseLabel} only for brief glue and inline weaves ("inline": true).`
+          : `LEVEL (${startTier.label}→${goalTier.label}): Predominantly natural ${langLabel} — at least ${floorPct}% of spoken words, more whenever the words are familiar — like a sharp observant local talking in ${narratorCity}, dipping into ${baseLabel} only for a brief aside.`;
 
         const narratorName = narrator.personaName || "";
         const narratorVibe = narrator.vibe || "";
@@ -4585,8 +5022,11 @@
           `MEANDERING STREAM (ZERO RIGIDITY!): Do NOT follow a fixed lesson structure! Stay inside ONE continuous, unfolding physical moment — noticing tiny sensory details ${anchorLead ? `of ${leadName}'s scene in ${narratorWhere} (what is in ${leadPoss} hands, who is nearby, small sounds and smells, what happens next right there)` : `around you (your empty cup, catching the barista's eye, watching her nod and turn back to the espresso machine, setting your cup down on the table, glancing over at someone reading a green-covered book or hunched over a laptop, watching a dog trot past the window)`}.${sIdx <= 1 ? ` Let 40-50% of your sentences breathe in pure, relaxed sensory ${baseLabel} storytelling with ZERO vocab insertions so it feels like a real friend rambling on a voice note!` : sIdx === 2 ? ` Let about half of your sentences be relaxed ${baseLabel} storytelling and the other half whole, natural ${langLabel} sentences, so it feels like a real friend rambling on a voice note.` : ` Tell it in whole, natural ${langLabel} sentences a local would actually say (complete clauses with their articles, prepositions and verbs, never strings of isolated words), dipping into ${baseLabel} only for a brief aside, so it feels like a real friend rambling on a voice note.`}`,
           sIdx >= 3
             ? `NATURAL ${langLabel.toUpperCase()} FLOW (ZERO VOCAB-INSERTION METRONOME!): Write the ${langLabel} as whole clauses and sentences, never one isolated word per sentence. Work exactly ${targetNewCount} fresh words/phrases (the FRESH VOCAB SEEDS) into those sentences naturally and reuse them as the moment moves. NEVER write colon flashcards, and NEVER use robotic teacher comments ("awesome everyday word", "super handy verb", "great sensory word").`
-            : `NATURAL INLINE CODE-SWITCHING (ZERO VOCAB-INSERTION METRONOME!): NEVER translate every single noun in every clause, NEVER write awkward colon flashcards ("...so I smile and say: [${cxEx.again}]."), and NEVER use robotic teacher comments ("awesome everyday word", "super handy verb", "great sensory word"). Instead, focus on just ${targetNewCount} sticky concrete ${langLabel} words/phrases for the whole beat and mix how they enter naturally: target-first with a casual echo ("pushed open the door of [${cxEx.shop}], the little corner shop down the block"), pure zero-gloss callbacks once heard ("I lift [${cxEx.cup}] an inch off the saucer"), quoted thoughts ("in a way that says, [${cxEx.please}]."), and at most ONE spontaneous human aside on a fun slightly more advanced word ("oh, by the way, to nod is [${cxEx.nod}], bit of a fancier word, always liked that one").`,
+            : `NATURAL INLINE CODE-SWITCHING (ZERO VOCAB-INSERTION METRONOME!): NEVER translate every single noun in every clause, NEVER write awkward colon flashcards ("...so I smile and say: [${cxEx.again}]."), and NEVER use robotic teacher comments ("awesome everyday word", "super handy verb", "great sensory word"). Instead, focus on just ${targetNewCount} sticky concrete ${langLabel} words/phrases for the whole beat and mix how they enter naturally: target-first with a casual echo ("pushed open the door of [${cxEx.shop}], the little corner shop down the block"), pure zero-gloss callbacks once heard ("I lift [${cxEx.cup}] an inch off the saucer"), and quoted lines people actually say ("in a way that says, [${cxEx.please}]."). NEVER stop to comment on a word, its meaning, or how fancy it is.`,
           `EYES-FREE AUDIO: The listener has AirPods in and their phone in their pocket (no screen). Talk strictly for the ear like a relaxed friend hanging out.`,
+          `LIVE SPEECH, NEVER AN ESSAY: this must sound like someone talking live — a call, a voice note, people in the scene speaking to each other — never a personal essay or narrative prose read aloud. The very first words are spoken in the moment: a line someone says, a reaction, something happening right now${sIdx >= 1 ? ` (in ${langLabel})` : ""}. NEVER open with scene-setting description or reflective prose ("There's something about…", "The morning light…", "In the quiet of…", "It was one of those…", "Some mornings…", "Have you ever…", "Picture this…"). Keep sentences short and spoken; most of the ${langLabel} is short lines people actually say, built from words the listener already knows${knownToOpenWith.length ? ` (${knownToOpenWith.slice(0, 6).join(", ")})` : ""}, so the listener hears them and repeats them.`,
+          `PASSIVE RADIO — NO QUIZ, NO MADLIB: the listener never answers anything. ZERO questions to the listener about words or meanings, ZERO fill-in-the-blank, ZERO sentences that build up to a missing or revealed ${langLabel} word at the end ("and what she says is…", "the word for that is…"), ZERO "try saying", "repeat after me", "your turn", "can you guess", "do you remember". ${langLabel} words simply occur inside lines people say.`,
+          floorRule,
           beatNum === 0 && anchorOpen
             ? `ONE CONTINUOUS STREAM (BEAT 0 — ENGINE-OPENED): The ENGINE OPENING LINE below has already opened this beat, so ZERO greeting and ZERO "hola"/"buen día"/"¿qué hacés?": your first turn continues that exact moment 0.1 seconds later, in the same place, ${anchorLead ? `telling ${leadName}'s story as one uninterrupted storyteller (mention the ${world.dayName} ${world.timeOfDay} only if it fits)` : "as one uninterrupted storyteller"}.`
             : beatNum === 0
@@ -4627,7 +5067,7 @@
           }
           return s;
         })();
-        const flowHint = sIdx >= 3 ? `in mostly whole, natural ${langLabel} sentences with organic reuse of the fresh words` : `with inline "inline": true target weaves, organic reuse, and 1 playful bonus-word tangent`;
+        const flowHint = sIdx >= 3 ? `in mostly whole, natural ${langLabel} sentences with organic reuse of the fresh words` : `with inline "inline": true target weaves and organic reuse of the same ${langLabel} words`;
         const userPrompt = [
           `Skeleton Key v2 Context JSON: ${JSON.stringify(promptSliceForModel)}`,
           momentTopic ? (anchorLead ? `Listener's topic request: "${momentTopic}". Weave it into ${leadName}'s scene naturally (third person; never cast the listener as the actor).` : `Listener note right now: "${momentTopic}". React naturally to what they're up to!`) : "",
@@ -4645,7 +5085,7 @@
           const parsed = await postAiJson([
             { role: "system", content: sysPrompt },
             { role: "user", content: extraNote ? `${userPrompt} ${extraNote}` : userPrompt },
-          ], 3000);
+          ]);
           let spans = [];
           const rawTurns = Array.isArray(parsed?.turns) ? parsed.turns : [];
           if (rawTurns.length) {
@@ -4657,6 +5097,17 @@
           if (!spans.length) {
             spans = normSpans(parsed?.spans || parsed?.levels?.["0"] || parsed?.levels?.[0]);
           }
+          // v48 (defect 4): re-segment by detected language so no target-language text stays in a
+          // base ("en") span, i.e. the English voice never pronounces Spanish (or vice versa).
+          spans = retagLiveAiSpans(spans, {
+            baseTag,
+            targetLang: forLang,
+            targetPhrases: [
+              ...verifiedChunks.map((c) => c.p),
+              ...(Array.isArray(parsed?.focus) ? parsed.focus.map((c) => c && c.p) : []),
+              ...knownToOpenWith,
+            ],
+          });
           const rawChunks = Array.isArray(parsed?.focus) && parsed.focus.length
             ? parsed.focus
             : (Array.isArray(parsed?.chunks) ? parsed.chunks : []);
@@ -4691,56 +5142,137 @@
           baseTag,
           requireBaseStart: false,
           minBaseRatio: sIdx <= 1 ? 0.25 : 0,
+          liveSpeech: true, // v48 defects 1+2: no quiz / madlib / essay opening
+          minTargetShare: shareFloor, // v48 defect 3: RUBRIC item 29 floor, measured on output
+          // v48 integrate: the floor is measured on the beat as it airs, i.e. with the engine anchor line
+          // (English) prepended — not on the bare draft.
+          shareView: (s) => withAnchorLine(s, anchorOpen, baseTag),
         };
         const comparePrev = Array.isArray(prevSpans) && prevSpans.length ? [prevSpans] : [];
 
         let result = { spans: [], rawTurns: [], rawChunks: [], threadSummary: "", stepInArc: "anchor", themeWhy: "", narratorUpdate: null };
         let lastErrMsg = "";
+        // v48 (defect 5c): a failed call (any beat, incl. beat 0) never throws to the UI and never
+        // changes language or scene: it drops to the standard path below for THIS language, silently.
+        let aiCallFailed = false;
         try {
           result = await runBeatCall();
         } catch (err) {
-          lastErrMsg = err?.message || "Live AI request failed";
-          if (beatNum === 0) {
-            rollbackAnchorOpening(forLang, anchorOpen);
-            throw err;
-          }
+          aiCallFailed = true;
+          lastErrMsg = err?.message || "live-ai-failed";
         }
 
         let wasPingPong = false;
         let wasLessonCliche = false;
-        if (!isValidAiPartSpans(result.spans, comparePrev, valOpts)) {
+        let lastFault = "";
+        const draftShares = [];
+        const noteDraft = (spans) => { if (Array.isArray(spans) && spans.length) draftShares.push(Number(measureTargetShare(valOpts.shareView(spans), baseTag).share.toFixed(3))); };
+        const correctionFor = (fault, spans) => {
+          if (fault === "lesson") return `CORRECTION: Your previous draft sounded like a weird teacher/meditation lesson (e.g. 'keep X close for casual chat', 'I'm right here', 'no rush at all'). Drop ALL teacher phrasing and weird sign-offs — ${anchorLead ? `just keep telling ${leadName}'s scene in ${narratorCity} in the third person` : `just talk like a real friend living your ${world.timeOfDay || "afternoon"} in ${narratorCity}`} and leave the end naturally open mid-hangout!`;
+          if (fault === "quiz") return `CORRECTION: Your previous draft quizzed the listener (a question about a word, a fill-in, or a sentence building up to a missing or revealed word). This is a passive radio: nobody answers. Rewrite with ZERO questions to the listener and ZERO build-up-to-a-word reveals; ${langLabel} words simply occur inside lines people say.`;
+          if (fault === "essay") return `CORRECTION: Your previous draft opened like a personal essay read aloud. Rewrite so the very first words are live speech in the moment — a line someone says, a reaction, a call — never scene-setting or reflective prose.`;
+          if (fault === "pingpong") return `CORRECTION: Your previous draft sounded like ping-pong parallel translation. DO NOT translate sentences back and forth! Return 12-18 flowing Skeleton Key turns[] (strictly pure "${baseTag}" turns and native "${forLang}" turns) letting just ${targetNewCount} connected concepts drift naturally into ${anchorLead ? `${leadName}'s scene` : "your day"} in ${narratorCity}.`;
+          if (fault === "share") {
+            const got = Number((measureTargetShare(valOpts.shareView(spans), baseTag).share * 100).toFixed(1));
+            return `CORRECTION: Your previous draft measured only ${got}% ${langLabel} by spoken words; this listener's floor is at least ${floorPct}% (a floor, never a ceiling). Rewrite the beat so ${langLabel} carries the talk: whole short ${langLabel} lines people actually say, built from words the listener already knows${knownToOpenWith.length ? ` (${knownToOpenWith.slice(0, 6).join(", ")})` : ""}, with ${baseLabel} only as brief glue or a short meaning-fragment beside a genuinely new word. Every ${langLabel} word goes in a "${forLang}" turn, never inside a "${baseTag}" turn.`;
+          }
+          return `CORRECTION: Your previous draft was too short or too similar to what you already said. Return 12-18 rich eyes-free turns[] ${anchorLead ? `continuing ${leadName}'s scene` : "living your moment"} in ${narratorCity} with natural pauses and an open mid-hangout ending.`;
+        };
+        noteDraft(result.spans);
+        // v48 integrate: a failed call (defect 5c) skips validation and the correction loop entirely —
+        // no extra paid calls against a key that just refused, straight to the silent standard path.
+        let fault = aiCallFailed ? "" : liveAiDraftFault(result.spans, comparePrev, valOpts);
+        if (fault) {
           wasPingPong = isPingPongTranslation(result.spans, baseTag);
           wasLessonCliche = hasLessonCliche(result.spans, baseTag);
+        }
+        // One regeneration for any fault (as before); a second only for the v48 live-path faults
+        // (English-heavy / quiz / essay), each with a note naming the measured defect.
+        for (let attempt = 0; fault && attempt < 2; attempt++) {
+          if (attempt === 1 && !["share", "quiz", "essay"].includes(fault)) break;
+          lastFault = fault;
           try {
-            result = await runBeatCall(
-              wasLessonCliche
-                ? `CORRECTION: Your previous draft sounded like a weird teacher/meditation lesson (e.g. 'keep X close for casual chat', 'I'm right here', 'no rush at all'). Drop ALL teacher phrasing and weird sign-offs — ${anchorLead ? `just keep telling ${leadName}'s scene in ${narratorCity} in the third person` : `just talk like a real friend living your ${world.timeOfDay || "afternoon"} in ${narratorCity}`} and leave the end naturally open mid-hangout!`
-                : wasPingPong
-                  ? `CORRECTION: Your previous draft sounded like ping-pong parallel translation. DO NOT translate sentences back and forth! Return 12-18 flowing Skeleton Key turns[] (strictly pure "${baseTag}" turns and native "${forLang}" turns) letting just ${targetNewCount} connected concepts drift naturally into ${anchorLead ? `${leadName}'s scene` : "your day"} in ${narratorCity}.`
-                  : `CORRECTION: Your previous draft was too short or too similar to what you already said. Return 12-18 rich eyes-free turns[] ${anchorLead ? `continuing ${leadName}'s scene` : "living your moment"} in ${narratorCity} with natural pauses and an open mid-hangout ending.`
-            );
+            result = await runBeatCall(correctionFor(fault, result.spans));
           } catch (err) {
             lastErrMsg = err?.message || lastErrMsg;
+            break;
           }
+          noteDraft(result.spans);
+          fault = liveAiDraftFault(result.spans, comparePrev, valOpts);
         }
+        if (fault) lastFault = fault;
 
         let finalSpans = result.spans;
-        const finalChunks1 = sanitizeChunksWithFirewall(result.rawChunks, forLang, bannedPrimary, verifiedChunks);
-        const allChunks = isThreeLang ? [...finalChunks1, ...verifiedChunks2] : finalChunks1;
+        let finalChunks1 = sanitizeChunksWithFirewall(result.rawChunks, forLang, bannedPrimary, verifiedChunks);
         let usedFallback = false;
         let fallbackReason = "";
         let fbMeta = null;
+        let targetGuard = null;
+        const twEngine = window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.enforceTargetWords === "function" ? window.LS_SCAFFOLD_ENGINE : null;
 
-        if (!isValidAiPartSpans(finalSpans, comparePrev, valOpts)) {
+        // v48 (CEO verdict Dec 9 2026, defect 6) — TARGET-WORD GUARANTEE, Live AI path. The chunk list is
+        // the AI's declared focus padded with the engine's seed words; a passage that never says its lead
+        // target in a target-language turn is regenerated once with a correction. If it still says another of
+        // its targets, that one leads (unspoken extras dropped from the beat's targets).
+        // v48.1 ear polish: a draft that still says NONE of its targets is never patched with a bare spliced
+        // noun ("el paraguas.", "regnrocken.") — it goes to the Standard beat, silently, same language.
+        let targetMissing = false;
+        if (twEngine && !aiCallFailed && finalChunks1.length && isValidAiPartSpans(finalSpans, comparePrev, valOpts)) {
+          const missing0 = twEngine.findMissingTargets(finalSpans, finalChunks1, forLang);
+          if (missing0.some((c) => c.p === finalChunks1[0].p)) {
+            try {
+              const must = missing0.slice(0, 4).map((c) => `"${c.p}"`).join(", ");
+              const retry = await runBeatCall(`CORRECTION: your previous draft never actually said its ${langLabel} target words out loud. Keep the same scene and the same people, and say each of these exactly as written inside a "${forLang}" turn: ${must}.`);
+              const retryChunks = sanitizeChunksWithFirewall(retry.rawChunks, forLang, bannedPrimary, verifiedChunks);
+              if (retryChunks.length && isValidAiPartSpans(retry.spans, comparePrev, valOpts) && twEngine.isTargetSpoken(retry.spans, retryChunks[0].p, forLang)) {
+                result = retry;
+                finalSpans = retry.spans;
+                finalChunks1 = retryChunks;
+              }
+            } catch (err) {
+              console.warn("[live-ai] target-word correction call failed; repairing in place", err?.message || err);
+            }
+          }
+          const g = twEngine.enforceTargetWords(finalSpans, finalChunks1, forLang, { allowInsert: false });
+          if (!g.report.ok) {
+            targetMissing = true;
+          } else {
+            finalSpans = g.spans;
+            finalChunks1 = g.chunks;
+            targetGuard = g.report;
+          }
+        }
+
+        if (targetMissing || !isValidAiPartSpans(finalSpans, comparePrev, valOpts)) {
           usedFallback = true;
+          // Internal diagnostic only (console + beat field); never rendered to the listener (defect 5b).
           fallbackReason = lastErrMsg
-            ? `Live AI unavailable (${lastErrMsg})`
-            : wasLessonCliche
-              ? "AI draft sounded too scripted — using Standard companion"
+            ? `live-ai-unavailable (${lastErrMsg})`
+            : targetMissing
+              ? "live-ai-draft-target-missing"
+              : lastFault === "share"
+              ? `live-ai-draft-under-floor (${Number((measureTargetShare(valOpts.shareView(finalSpans), baseTag).share * 100).toFixed(1))}% ${forLang} < ${floorPct}%)`
+              : lastFault === "quiz" || lastFault === "essay"
+                ? `live-ai-draft-${lastFault}`
+                : wasLessonCliche
+              ? "live-ai-draft-scripted"
               : wasPingPong
-                ? "AI draft was repetitive — using Standard companion"
-                : "AI draft was incomplete — using Standard companion";
-          if (!isThreeLang && !isNonEnglishBase(baseLang) && window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.compileCompanionBeat === "function") {
+                ? "live-ai-draft-repetitive"
+                : "live-ai-draft-incomplete";
+          console.warn(`[live-ai] beat ${beatNum} (${forLang}) continuing on the standard path: ${fallbackReason}`);
+          if (holdOnFailure) {
+            // Caller already has a beat queued at this position: keep it (no side effects from a beat
+            // that will not air) rather than composing a different standard-path beat.
+            if (anchorOpen) rollbackAnchorOpening(forLang, anchorOpen);
+            const e = new Error("live-ai-hold");
+            e.aiFallbackReason = fallbackReason;
+            throw e;
+          }
+          // v48 (defect 5c): the standard path holds THIS language (forLang). Three-language mode used
+          // to air a canned English filler that switched to the second language ("switching over to …")
+          // and hard-coded Spanish "Hola" in every language; it now composes the same single-language
+          // scaffold beat for the primary target as two-language mode does.
+          if (!isNonEnglishBase(baseLang) && window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.compileCompanionBeat === "function") {
             const fb = window.LS_SCAFFOLD_ENGINE.compileCompanionBeat({
               lang: forLang,
               startIdx: sIdx,
@@ -4753,30 +5285,33 @@
               worldContext: world,
             });
             finalSpans = fb.spans;
+            if (Array.isArray(fb.chunks) && fb.chunks.length) finalChunks1 = fb.chunks;
+            targetGuard = fb.targetGuard || null;
             fbMeta = fb;
           } else {
             const fbThoughts = [
               beatNum === 0
-                ? `<t>${finalChunks1[0]?.p || "Hola"}.</t> Oh hey, good timing — I was literally just making a quick pit stop here in ${narratorCity}, and this ${world.dayName} ${world.timeOfDay} is already flying by.`
+                ? `Oh hey, good timing — I was literally just making a quick pit stop here in ${narratorCity}, and this ${world.dayName} ${world.timeOfDay} is already flying by.`
                 : `Anyway, still walking around ${narratorCity} this ${world.dayName} ${world.timeOfDay} — funny what just popped into my head.`,
               ...finalChunks1.slice(0, 3).map((c, idx) =>
                 idx === 0
                   ? `People around here drop <t>${c.p}.</t> all the time when they mean ${c.m}. It just rolls off the tongue once the rhythm clicks.`
                   : `And right after that, folks usually toss in <t>${c.p}.</t> whenever they mean ${c.m}.`
               ),
-              ...(isThreeLang
-                ? [
-                    `Wait, switching over to ${bLabel} for a second because the same vibe comes up there too.`,
-                    ...verifiedChunks2.slice(0, 3).map((c) =>
-                      `In ${bLabel}, the everyday way to put that feeling of ${c.m} is <b2>${c.p}.</b2>`
-                    ),
-                  ]
-                : []),
               `Hold on, I just passed the corner shop down the block and remembered I forgot to grab something — hang on a second while I duck inside.`,
             ];
-            finalSpans = normSpans(parseTaggedThoughtsToSpans(fbThoughts, baseTag, forLang, isThreeLang ? forBridge : ""));
+            finalSpans = normSpans(parseTaggedThoughtsToSpans(fbThoughts, baseTag, forLang, ""));
+            finalChunks1 = finalChunks1.slice(0, 3);
+            if (twEngine) {
+              const g = twEngine.enforceTargetWords(finalSpans, finalChunks1, forLang);
+              finalSpans = g.spans;
+              finalChunks1 = g.chunks;
+              targetGuard = g.report;
+            }
           }
         }
+        // The standard path is single-language (the primary target), so it never advertises bridge words.
+        const allChunks = isThreeLang && !usedFallback ? [...finalChunks1, ...verifiedChunks2] : finalChunks1;
 
         // C-Q13 arm B (G15 C.3): a scaffold fallback beat never speaks the engine line, so it is not
         // prefixed with it and its commit is undone (same rule as a beat-0 hard failure).
@@ -4852,11 +5387,14 @@
           isScaffold: usedFallback,
           isAi: !usedFallback,
           aiFallbackReason: usedFallback ? fallbackReason : "",
+          shareFloor,
+          liveDraftShares: draftShares,
           title: `${world.dayName} · ${world.timeOfDay}`,
           why: beatWhy,
-          subtitle: usedFallback
-            ? `Standard fallback · ${world.dayName} ${world.timeOfDay}`
-            : `✦ Live AI · ${world.dayName} ${world.timeOfDay}`,
+          // v48 (defect 5b/5c): the listener-facing label does not change when a beat came from the
+          // standard path; mode shifts are internal (isAi / aiFallbackReason) and inaudible.
+          subtitle: `${world.dayName} ${world.timeOfDay}`,
+          targetGuard,
           customTopic: topic || null,
           profCode: startTier.code,
           lastThought: beatLastThought,
@@ -5076,16 +5614,12 @@
             simplerRateOverride = null;
             triggerHaptic();
             renderDeck(true, "smooth");
-            if (ch.aiFallbackReason) showTransientStatus(ch.aiFallbackReason, 4500);
             setPlaying(true);
           }
         } catch (err) {
-          waitingOnSilent = false;
-          player.loop = false;
-          player.pause();
-          lastPlayError = `AI error: ${err.message}`;
-          $("ch-sub").textContent = lastPlayError;
-          setPlaying(false);
+          // v48 (defect 5b/5c): never surface an AI error; keep THIS language on the standard path.
+          console.warn("[live-ai] generate failed; continuing silently on the standard path", err?.message || err);
+          if (myEpoch === genEpoch && lang === targetLang && !requiresLiveAiForCurrentMode(targetBridge, targetLang, baseLang)) compileFreshScaffoldChapterNow(false);
         } finally {
           aiGeneratingManual = false;
           renderAiPill();
@@ -5199,7 +5733,8 @@
           void pushRemoteState(`stream: queued ${item.lang} ${item.profLabel} "${item.topic.slice(0, 32)}"`);
         } catch (err) {
           item.status = "error";
-          item.error = err.message || "Generation failed";
+          console.warn("[live-ai] queued topic failed", err?.message || err);
+          item.error = "Couldn't prepare this one yet — tap Retry";
           saveQueue();
           renderHistory();
         }
@@ -5328,6 +5863,45 @@
       }
 
       // ── Strict Coherent Span Builder (ZERO random unsynced injection!) ──
+      // v48 (CEO verdict Dec 9 2026, defect 6): last check before ANY beat airs (Live AI, standard path,
+      // queued topic, Simpler, restored history). Every advertised target must be spoken in its own
+      // language; the lead is repaired in if missing, unspoken extras are dropped from the beat's targets.
+      // Idempotent per spans array, so the cache key / script view stay consistent.
+      const targetGuardDone = new WeakSet();
+      function guardTrackTargetsBeforeAir(tr, lv) {
+        const eng = window.LS_SCAFFOLD_ENGINE;
+        if (!tr || !eng || typeof eng.enforceTargetWords !== "function") return;
+        const key = tr.levels && tr.levels[lv] ? lv : 0;
+        const spans = tr.levels && tr.levels[key];
+        if (!Array.isArray(spans) || !spans.length || targetGuardDone.has(spans)) return;
+        const chunks = Array.isArray(tr.chunks) ? tr.chunks.filter((c) => c && c.p) : [];
+        if (!chunks.length) { targetGuardDone.add(spans); return; }
+        const byLang = new Map();
+        for (const c of chunks) {
+          const cl = c.lang && VOICE_PAIRS[c.lang] ? c.lang : lang;
+          if (!byLang.has(cl)) byLang.set(cl, []);
+          byLang.get(cl).push(c);
+        }
+        let outSpans = spans;
+        const kept = new Set();
+        let changed = false;
+        for (const [cl, list] of byLang) {
+          const g = eng.enforceTargetWords(outSpans, list, cl);
+          if (g.report.missingBefore.length) changed = true;
+          outSpans = g.spans;
+          for (const c of g.chunks) kept.add(c);
+        }
+        if (changed) {
+          console.warn("[target-guard] repaired before air", tr.id || "", chunks.filter((c) => !kept.has(c)).map((c) => c.p));
+          tr.levels[key] = outSpans;
+          tr.chunks = chunks.filter((c) => kept.has(c));
+          const v = tr.chunks.map((c) => c.p).join(" · ");
+          if (typeof tr.focus === "string") tr.focus = v;
+          if (typeof tr.vocab === "string") tr.vocab = v;
+        }
+        targetGuardDone.add(tr.levels[key]);
+      }
+
       function buildTrackSpans(cIdx, tIdx, lv) {
         const tr = curChapters()[cIdx]?.tracks?.[tIdx] || curChapters()[cIdx]?.tracks?.[0];
         if (!tr) return [];
@@ -5336,6 +5910,7 @@
         if (bridgeLang && bridgeLang !== "none" && bridgeLang !== lang && VOICE_PAIRS[bridgeLang]) {
           allowed.add(bridgeLang);
         }
+        guardTrackTargetsBeforeAir(tr, lv);
         const rawSpans = tr.levels?.[lv] || tr.levels?.[0] || [];
         return rawSpans
           .filter((x) => Array.isArray(x) && x.length >= 2 && String(x[1] || "").trim())
@@ -5504,7 +6079,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v47|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v48|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.
@@ -6096,7 +6671,7 @@
         if (subEl) {
           const langName = VOICE_PAIRS[lang]?.label || lang;
           const aiTag = ch?.aiFallbackReason
-            ? "Standard (fallback)"
+            ? "Live Companion"
             : (ch?.isAi || (hasLiveAiConfigured() && !ch?.isScaffold))
               ? "✦ AI Companion"
               : "Live Companion";
@@ -6218,7 +6793,7 @@
           const metaBadge = ch.isSimplerReplay
             ? "Simpler"
             : ch.aiFallbackReason
-              ? "Standard (fallback)"
+              ? "Live"
               : (ch.isAi || (hasLiveAiConfigured() && !ch.isScaffold))
                 ? "✦ Live AI"
                 : "Live";
@@ -7309,16 +7884,23 @@
               prevSpans: mem.prevSpans,
               excludePhrases: mem.excludePhrases,
               recentTopics: mem.recentTopics,
+              holdOnFailure: true,
             });
             if (!playing || token !== activePlayToken) return;
-            list[chIdx] = aiBeat;
-            curCh = aiBeat;
+            if (aiBeat && aiBeat.isAi) {
+              list[chIdx] = aiBeat;
+              curCh = aiBeat;
+            } else {
+              // v48 (defect 5c): Live AI could not upgrade this beat. Keep the beat already queued here
+              // (same language, same scene) instead of swapping in a different standard-path beat.
+              curCh.aiFallbackReason = (aiBeat && aiBeat.aiFallbackReason) || "live-ai-unavailable";
+            }
             renderDeck();
-            if (aiBeat.aiFallbackReason) showTransientStatus(aiBeat.aiFallbackReason, 4500);
           } catch (err) {
             if (!playing || token !== activePlayToken) return;
-            curCh.aiFallbackReason = err?.message || "Live AI unavailable";
-            showTransientStatus(`Standard fallback: ${curCh.aiFallbackReason}`, 4500);
+            // v48 (defect 5b): internal flag only; the current beat (same language, same scene) plays on.
+            console.warn("[live-ai] upgrade failed; playing the current beat", err?.message || err);
+            curCh.aiFallbackReason = "live-ai-unavailable";
             renderDeck();
           }
         }
