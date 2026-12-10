@@ -115,17 +115,16 @@ console.log("v50 ear fixes — synthetic\n");
   ok(km === 128 && fm === 24, `known/met packet caps are ${km}/${fm} (was 64/8), scene-first ordering unchanged`);
   ok(!/compileCompanionBeat|compileScaffoldForBand/.test(call) && /new Error\("live-ai-skip"\)/.test(call),
     "callLiveChapterLlm composes no scaffold on any failure");
-  ok(/!hasLiveAiConfigured\(\)\) \{/.test(deckFn) && /buildLiveAiGateChapter/.test(deckFn),
-    "Live deck starts on a gate, no precomposed scaffold beat 0");
-  ok(/compileScaffoldForBand\(l, pIdx, "none", 0, \[\]\)/.test(deckFn)
-    && /compileScaffoldForBand\(forLang, sIdx, "none"/.test(ensure),
-    "Standard with Live off still composes beat 0 and next beats");
+  ok(/buildLiveAiGateChapter/.test(deckFn) && !/compileScaffoldForBand/.test(deckFn),
+    "deck starts on a gate, no precomposed scaffold beat 0 (v51: every state)");
+  ok(!/compileScaffoldForBand/.test(ensure),
+    "v51: AI missing/off composes no next beat either (supersedes Standard-with-Live-off)");
   ok(/if \(hasLiveAiConfigured\(\)\) return null;/.test(ensure)
     && /hasLiveAiConfigured\(\)\) \{[\s\S]*?liveSkipScheduleOrStop\("next", chIdx\)/.test(adv),
     "next-beat Live failure: none, then bounded slot retry in any base");
   ok(/else liveSkipScheduleOrStop\("b0", 0\);/.test(gen)
     && /!hasLiveAiConfigured\(\) && !requiresLiveAiForCurrentMode/.test(gen),
-    "beat-0 Live failure retries/stops; scaffold only if Live was turned off");
+    "beat-0 Live failure retries/stops; scaffold branch unreachable (Live always required, v51)");
   ok(/cls: "origin"/.test(guard) && !/compileScaffoldForBand|bestFallback/.test(guard),
     "air guard: non-Live origin faults, no Standard fallback installed");
   ok(/liveSkipEvictBlockedSlot\(chIdx\)\) liveSkipStop/.test(pc)

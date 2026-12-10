@@ -781,7 +781,7 @@
           <div class="field">
             <span class="label">Companion Mode</span>
             <div id="ai-mode-seg" class="voice-seg" role="group" aria-label="Companion generation mode">
-              <button type="button" data-aimode="standard" class="active">Standard ($0)</button>
+              <button type="button" data-aimode="standard" class="active">AI Off</button>
               <button type="button" data-aimode="ai">✦ Live AI</button>
             </div>
           </div>
@@ -997,7 +997,7 @@
         <span id="scroll-up-cue" class="scroll-cue">↑ Setup</span>
         <div class="top-bar-right">
           <button id="update-pill" class="update-pill" type="button" style="display:none;"></button>
-          <button id="ai-mode-btn" class="ai-pill" type="button" title="Switch between Standard and Live AI companion">AI: Off</button>
+          <button id="ai-mode-btn" class="ai-pill" type="button" title="Turn AI on or off">AI: Off</button>
           <span id="mix-badge" class="micro" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:104px;">es-AR</span>
           <button id="rate" class="micro" type="button">1×</button>
           <span id="clock" class="micro">00:00</span>
@@ -1008,13 +1008,13 @@
       <!-- Companion Header -->
       <div class="ch-outer">
         <div class="ch-outer-mid">
-          <div id="ch-title" class="ch-outer-title"><span id="live-dot" class="live-dot"></span><span id="ch-title-text">Live Companion</span></div>
+          <div id="ch-title" class="ch-outer-title"><span id="live-dot" class="live-dot"></span><span id="ch-title-text">Companion</span></div>
           <div id="ch-sub" class="ch-outer-sub">Just hit Play</div>
         </div>
       </div>
 
       <!-- Single Continuous Companion Player -->
-      <div id="deck" class="deck" aria-label="Live language companion"></div>
+      <div id="deck" class="deck" aria-label="Language companion"></div>
 
       <!-- Proven Proficiency Heatmap Bar (fills strictly from proven knowledge, NOT selector!) -->
       <div class="fluency" id="fluency-card" aria-label="Proven proficiency heatmap">
@@ -1088,22 +1088,22 @@
         <div id="quick-llm-msg" class="acct-msg"></div>
         <div class="ai-modal-acts">
           <button id="quick-ai-enable" class="btn-auth primary" type="button" style="flex:1;height:36px;">✦ Turn On Live AI</button>
-          <button id="quick-ai-standard" class="btn-auth" type="button" style="height:36px;padding:0 10px;">Standard ($0)</button>
+          <button id="quick-ai-standard" class="btn-auth" type="button" style="height:36px;padding:0 10px;">Keep AI off</button>
         </div>
       </div>
     </div>
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=50"></script>
-  <script src="themes-db.js?v=50"></script>
-  <script src="phrase-moments.js?v=50"></script>
-  <script src="narrator-world.js?v=50"></script>
-  <script src="meander-scenes.js?v=50"></script>
-  <script src="skeleton-key.js?v=50"></script>
-  <script src="scaffold-engine.js?v=50"></script>
-  <script src="curriculum.js?v=50"></script>
-  <script src="speak-feed-es-ar.js?v=50"></script>
+  <script src="lexicon-db.js?v=51"></script>
+  <script src="themes-db.js?v=51"></script>
+  <script src="phrase-moments.js?v=51"></script>
+  <script src="narrator-world.js?v=51"></script>
+  <script src="meander-scenes.js?v=51"></script>
+  <script src="skeleton-key.js?v=51"></script>
+  <script src="scaffold-engine.js?v=51"></script>
+  <script src="curriculum.js?v=51"></script>
+  <script src="speak-feed-es-ar.js?v=51"></script>
   <script type="module">
     // app-anchor-port: story-anchor-a1.2 engine (ES module) for the Live AI
     // beat path. Exposed as window.LS_STORY_ANCHOR_APP; `ready` resolves once
@@ -1115,16 +1115,16 @@
     // changed bytes, so every edge into it (app, narrator, a1) and into story-anchor-a1.js (app, narrator)
     // carries the same ?v= too: each module keeps one URL, so one instance. Only voice16 -> closed-class-glue.js
     // stays bare, allowlisted while the glue stays byte-pinned. verify Check #41(a)/(g) pins this.
-    import * as anchorApp from "./story-anchor-app.js?v=50";
+    import * as anchorApp from "./story-anchor-app.js?v=51";
     window.LS_STORY_ANCHOR_APP = Object.assign({}, anchorApp, {
-      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=50", document.baseURI).href).catch(() => null),
+      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=51", document.baseURI).href).catch(() => null),
     });
   </script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 50;
+      const APP_VERSION = 51;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -3086,6 +3086,19 @@
       function firstPersonPhrase(s) {
         return String(s || "").replace(/\byourself\b/gi, "myself").replace(/\byours\b/gi, "mine").replace(/\byour\b/gi, "my").replace(/\byou're\b/gi, "I'm").trim();
       }
+      // v51: only a coherent situation (a person doing something somewhere) may steer the writer.
+      // Place labels and noun fragments ("the kitchen table at home") are omitted, never sent.
+      function coherentLiveSituation(raw) {
+        const t = String(raw || "").trim().replace(/[⟪⟫]/g, "").replace(/\.$/, "");
+        return /^[A-Za-z]+ing\b/.test(t) && t.split(/\s+/).length >= 5 ? t : "";
+      }
+      function liveSituationLines(situation, want, city) {
+        const sit = coherentLiveSituation(situation);
+        return [
+          sit ? `Your situation: I am ${sit}.` : (city ? `You are in ${city}.` : ""),
+          sit && want ? `What you want: ${String(want).trim()}.` : "",
+        ].filter(Boolean);
+      }
       function liveSceneFor(forLang, anchorOpen, pickedSetting) {
         const api = anchorApi();
         const frameId = anchorOpen && anchorOpen.state ? String(anchorOpen.state.frameId || "") : "";
@@ -3094,8 +3107,8 @@
         const gt = api && typeof api.getGroundTable === "function" ? api.getGroundTable() : null;
         const gf = frameId && gt && gt.frames ? gt.frames[frameId] : null;
         return {
-          // v49-alive: typed-topic frames ("the small park by your building") read in the first person too
-          place: entry ? firstPersonPhrase(entry.setting) : (gf && gf.placeShort ? firstPersonPhrase(String(gf.placeShort).replace(/[⟪⟫]/g, "")) : ""),
+          // v51: a typed topic arrives as its own line; a ground-frame place label never does
+          place: entry ? coherentLiveSituation(firstPersonPhrase(entry.setting)) : "",
           want: entry && entry.purpose ? firstPersonPhrase(entry.purpose) : "",
           themeId: (entry && LIVE_SCENE_THEME_BY_CATEGORY[entry.category]) || "",
           terms: gf && Array.isArray(gf.terms) ? gf.terms.flatMap((t) => (t && Array.isArray(t[forLang]) ? t[forLang] : [])) : [],
@@ -3128,11 +3141,40 @@
         return Boolean(bLang && bLang !== "none" && bLang !== l && bLang !== baseLang && VOICE_PAIRS[bLang]);
       }
 
+      // v51 (Ryan v50 screenshot: AI Off, yet stored cliché prose under Live labels): the main
+      // stream is the live first-person mind or an honest gate. Stored Standard prose is never
+      // the default, the sample, or a fallback, in any language, base or mode.
       function requiresLiveAiForCurrentMode(bLang = bridgeLang, l = lang, bBase = baseLang) {
-        return isSecondTargetActive(bLang, l) || isNonEnglishBase(bBase);
+        return true;
       }
 
       let aiModeEnabled = true;
+      let aiExplicitOff = false; // only the listener turning AI off sets this; a missing key never does
+      function aiAccessState(credentials, explicitOff) {
+        if (!credentials) return "missing";
+        return explicitOff ? "off" : "on";
+      }
+      function aiGateCopy(state, langLabel) {
+        if (state === "off") return {
+          status: "AI off",
+          focus: `${langLabel} companion needs AI`,
+          spoken: "AI is off, so there is no stream to play. Turn it on and the stream starts fresh, right inside a moment.",
+          button: "Turn on AI",
+        };
+        return {
+          status: "AI not connected",
+          focus: `${langLabel} companion needs AI`,
+          spoken: "No AI is connected in this browser, so there is no stream to play yet. Tap Connect AI and paste your OpenRouter or OpenAI key — keys are kept per browser.",
+          button: "Connect AI",
+        };
+      }
+      function maybeAutoEnableLiveAi() {
+        if (!aiExplicitOff && hasLiveAiCredentials()) aiModeEnabled = true;
+        return hasLiveAiConfigured();
+      }
+      function currentAiGateCopy(langLabel) {
+        return aiGateCopy(aiAccessState(hasLiveAiCredentials(), aiExplicitOff), langLabel);
+      }
 
       function openAiKeyDrawer() {
         const modal = $("ai-quick-modal");
@@ -3174,19 +3216,19 @@
           isLiveAiGate: true,
           requiresLiveAi: !live,
           dualPair: `${l}|${bLang}`,
-          title: live ? `${l1} + ${l2} Companion` : `3-Language Companion · Live AI Required`,
+          title: live ? `${l1} + ${l2} Companion` : `3-Language Companion`,
           why: live
             ? `Live trilingual companion ready for ${l1} (${tier.code}) + ${l2}`
-            : `3-language companion (${l1} + ${l2}) requires Live AI`,
+            : currentAiGateCopy(l1).status,
           subtitle: live
             ? `Tap Play to start talking across ${l1} & ${l2}`
-            : `Connect an OpenRouter / OpenAI key, or switch to 2-language mode`,
+            : currentAiGateCopy(l1).spoken,
           tracks: [{
             id: "1-1",
             title: `${l1} + ${l2} Companion`,
             focus: live
               ? `Live AI companion weaving ${l1} & ${l2} into your moment`
-              : `Requires OpenRouter / OpenAI key`,
+              : currentAiGateCopy(l1).focus,
             vocab: `${l1} + ${l2}`,
             levels: { 0: [] },
           }],
@@ -3207,30 +3249,32 @@
           isNonEnBaseGate: true,
           isLiveAiGate: true,
           requiresLiveAi: !live,
-          title: live ? `${baseLbl} → ${tgtLbl} Companion` : `${baseLbl} Base · Live AI Required`,
+          title: live ? `${baseLbl} → ${tgtLbl} Companion` : `${baseLbl} → ${tgtLbl} Companion`,
           why: live
             ? `Live AI companion speaking ${baseLbl} with you while building ${tgtLbl} (${tier.code})`
-            : `Standard ($0) mode uses English base — turn on Live AI for ${baseLbl} base`,
+            : currentAiGateCopy(tgtLbl).status,
           subtitle: live
             ? `Tap Play to start your ${baseLbl} → ${tgtLbl} companion`
-            : `Connect an OpenRouter / OpenAI key, or switch Base Language back to English`,
+            : currentAiGateCopy(tgtLbl).spoken,
           tracks: [{
             id: "1-1",
             title: `${baseLbl} → ${tgtLbl}`,
             focus: live
               ? `Live AI companion in ${baseLbl} building ${tgtLbl}`
-              : `Requires Live AI for non-English base language`,
+              : currentAiGateCopy(tgtLbl).focus,
             vocab: `${baseLbl} → ${tgtLbl}`,
             levels: { 0: [] },
           }],
         };
       }
 
-      // v50: with Live AI configured the deck starts on this gate, never on a precomposed Standard beat.
-      // Play generates the real Live beat 0; stored scaffold prose is not composed, queued or aired.
+      // v50/v51: the deck always starts on this gate, never on a precomposed Standard beat. With AI
+      // configured Play generates the real beat 0; without it the gate says so and offers one tap.
       function buildLiveAiGateChapter(l, pIdx) {
         const l1 = VOICE_PAIRS[l]?.label || l;
         const tier = profTier(l, pIdx);
+        const live = typeof hasLiveAiConfigured === "function" && hasLiveAiConfigured();
+        const gate = currentAiGateCopy(l1);
         return {
           id: `live-ai-gate-${l}-b${pIdx}`,
           num: 1,
@@ -3239,12 +3283,12 @@
           bandProf: Number(pIdx),
           isLiveAiGate: true,
           title: `${l1} Companion`,
-          why: `Live companion ready for ${l1} (${tier.code})`,
-          subtitle: `Tap Play to start`,
+          why: live ? `Live companion ready for ${l1} (${tier.code})` : gate.status,
+          subtitle: live ? `Tap Play to start` : gate.spoken,
           tracks: [{
             id: "1-1",
             title: `${l1} Companion`,
-            focus: `Live AI companion in ${l1}`,
+            focus: live ? `Live AI companion in ${l1}` : gate.focus,
             vocab: l1,
             levels: { 0: [] },
           }],
@@ -3338,42 +3382,14 @@
         const bk = bandKey(l, pIdx, bKeyLang, baseLang);
         if (chaptersByBand[bk]) return chaptersByBand[bk];
 
-        const deckList = [];
-        if (!hasSecond && !nonEnBase && !hasLiveAiConfigured()) {
-          const pk = pickFreshOpeningSetting(l, getNarratorStateFor(l));
-          if (pk && pk.area) activeFreshAreaByLang[l] = pk.area;
-          const profFresh = userFile ? ensureUserLangProfile(userFile, l) : null;
-          if (profFresh && profFresh.stream && profFresh.stream.interruptedAt) {
-            profFresh.stream.interruptedAt = null;
-          }
-          const narrO = profFresh && profFresh.narrator && typeof profFresh.narrator === "object" ? profFresh.narrator : null;
-          const savedRecentO = narrO ? narrO.recentScenes : null;
-          if (narrO) {
-            const stripO = (x) => String(x || "").trim().replace(/^[a-z]{2}-[A-Z]{2}:/, "");
-            const seenO = new Set();
-            narrO.recentScenes = [...(Array.isArray(narrO.openerScenes) ? narrO.openerScenes : []), ...(Array.isArray(savedRecentO) ? savedRecentO : [])]
-              .map(stripO).filter((x) => x && !seenO.has(x) && seenO.add(x)).slice(0, 8);
-          }
-          const beat0 = compileScaffoldForBand(l, pIdx, "none", 0, []);
-          if (narrO) narrO.recentScenes = savedRecentO;
-          if (beat0 && beat0.tracks && beat0.tracks.length) {
-            beat0._pickedFreshSetting = pk || null;
-            if (pk && beat0.narratorUpdate) {
-              beat0.narratorUpdate.area = pk.area;
-              beat0.narratorUpdate.setting = pk.setting;
-              beat0.narratorUpdate.openerId = pk.id;
-              beat0.narratorUpdate.settingId = pk.id;
-            }
-            deckList.push(beat0);
-          }
-        }
+        const deckList = []; // v51: no stored beat 0 in any state; a gate is pushed below
 
         if (hasSecond && deckList.length === 0) {
           deckList.push(buildThreeLangGateChapter(l, pIdx, bLang));
         } else if (nonEnBase && deckList.length === 0) {
           deckList.push(buildNonEnBaseGateChapter(l, pIdx, baseLang));
         } else if (deckList.length === 0) {
-          deckList.push(buildLiveAiGateChapter(l, pIdx)); // v50: Live configured, or no Standard beat could be made
+          deckList.push(buildLiveAiGateChapter(l, pIdx)); // v51: Play with AI, or the honest Connect/Turn-on gate
         }
 
         chaptersByBand[bk] = deckList;
@@ -3776,6 +3792,8 @@
           $("llm-key").value = c.llmKey || old6.llmKey || "";
           $("llm-model").value = c.llmModel || "openai/gpt-4o-mini";
           aiModeEnabled = c.aiModeEnabled !== undefined ? Boolean(c.aiModeEnabled) : true;
+          // v51: an old saved "off" was the listener's tap (nothing else set it); a fresh browser defaults on
+          aiExplicitOff = c.aiExplicitOff !== undefined ? Boolean(c.aiExplicitOff) : c.aiModeEnabled === false;
           $("tts-mode").value = ttsMode;
           renderLanguageSelectors();
           renderVoiceToggle();
@@ -3885,6 +3903,7 @@
           if (res.ok) {
             const h = await res.json().catch(() => ({}));
             cloudHasLlm = Boolean(h.hasLlm || h.hasOpenRouter || h.hasOpenAi);
+            maybeAutoEnableLiveAi(); // v51: health lands after boot render; credentials turn AI on unless explicitly off
             renderAiPill();
             refreshThreeLangGateIfLive();
             const statusEl = $("llm-status");
@@ -4061,7 +4080,7 @@
           ghToken: $("gh-token").value.trim(),
           llmKey: $("llm-key").value.trim(),
           llmModel: $("llm-model").value,
-          aiModeEnabled,
+          aiModeEnabled, aiExplicitOff,
         });
       }
       loadCfg();
@@ -5633,11 +5652,10 @@
         // brief. No lesson, syllabus, level, arc, persona-host or frame data is sent to the model.
         // v49 no percent steps: no band mix and no share floor in the brief; the known / met lists decide.
         const liveScene = liveSceneFor(forLang, anchorOpen, (pickedFreshSetting && !anchorPlace) ? pickedFreshSetting : null);
-        const liveWhere = forLang === "es-AR" && /Palermo/i.test(narratorWhere) ? narratorCity : narratorWhere;
         const livePlace = liveScene.place || "";
         const liveWant = liveScene.want;
         const sysPrompt = [
-          `You are thinking out loud: one continuous first-person stream of consciousness, spoken for the ear. You are a person already in the middle of your own moment, not a teacher, host, narrator or storyteller. Present tense: what you notice, what you want, what you do next. Curiosity carries you from one moment to the next, and you remember what you already saw. Small repetitions, fillers and self-corrections are fine when they sound like real thinking. The listener is along with you and you can talk to them lightly as company, but you never instruct, quiz or test them.`,
+          `You are thinking out loud: one continuous first-person stream of consciousness, spoken for the ear. You are a person already in the middle of your own moment, not a teacher, host, narrator or storyteller. Present tense: what you notice, what you want, what you do next. Curiosity carries you from one moment to the next, and you remember what you already saw. Small repetitions, fillers and self-corrections are fine when they sound like real thinking. The listener is along with you and you can talk to them lightly as company, but you never instruct, quiz or test them. Stay physically inside one coherent place: where you are, what is in front of you and what your hands are doing must agree, and movement follows from the last thing you did. Never announce the day or the time, never open with a greeting or a stock phrase, and never speak a label or a fragment as if it were a thought.`,
           `You think in a natural mix of ${baseLabel} and ${langLabel}. Every thought is a complete, grammatical first-person thought: switch languages at phrase or clause boundaries inside it, keeping its syntax whole, and never drop in a bare noun, a fragment or a scene label. Default to ${langLabel} for everything the listener's record supports: the words and phrases they know or have met, and the ordinary connectives, verbs and everyday phrases that carry them. ${baseLabel} carries what they don't know yet, as a bridge or a brief in-flow echo of something newer, and then the thought keeps moving. Do not alternate a full ${baseLabel} sentence with a full ${langLabel} sentence. A whole sentence comes out in ${langLabel} only when its words and grammar are within what they know or have met plus the new phrases for this moment; when part of a thought is beyond that, that part goes in ${baseLabel} and the known parts stay in ${langLabel}, so unknown ${langLabel} words never pile up. This holds from the first thought to the last. You never stop to talk about words, meanings or learning.`,
           forLang === "es-AR" ? `Your Spanish is Buenos Aires Spanish: voseo (vos tenés, mirá, fijate), never tú or vosotros forms.` : "",
           // v49-alive: the listener's own bridge-mix setting, said as a plain lean between the two target languages
@@ -5648,15 +5666,15 @@
 
         const liveContinue = String(lastThought || "").slice(0, 220); // v50: only a thought heard this session, never a persisted thread
         const userPrompt = [
-          `Right now: ${world.dayName} ${world.timeOfDay}, ${liveWhere}${livePlace ? `, ${livePlace}` : ""}.`,
-          liveWant ? `What you want: ${liveWant}.` : "",
+          // v51: no day, clock or time-of-day stamp, no place label — one coherent situation or just the city
+          ...(momentTopic ? [] : liveSituationLines(livePlace, liveWant, narratorCity)), // a typed topic is the one situation
           momentTopic ? `The listener asked for this, so your moment goes there: "${momentTopic}".` : "",
           // v49-alive (gog6 §4.4): the thread is only picked up from a Live AI beat. A Standard beat heard just before
           // sits in its own scene and time, so quoting its thought next to "Right now: <another place>" would hand the
           // writer two places at once; after one, the mind starts mid-moment in the engine's present place instead.
           beatNum > 0 && liveContinue && continueThread
             ? `Pick up exactly where your last thought stopped: "${liveContinue}". No greeting, no recap.`
-            : `You are already mid-moment: no greeting, no introduction, no scene-setting. Start with a complete thought you are having right now.`,
+            : `You are already right inside this moment, in the middle of doing it: no greeting, no introduction, no scene-setting, no day or time. Start with a complete first-person thought about what is concretely in front of you or in your hands, and let your simple want or curiosity carry the next thought.`,
           knownToOpenWith.length
             ? `${langLabel} the listener already knows; whenever one fits, say it in ${langLabel}, with the ordinary words around it in ${langLabel} too: ${knownToOpenWith.join(", ")}.`
             : `The listener knows almost no ${langLabel} yet, so ${langLabel} comes in as short phrases for the things right in front of you, carried by the ${baseLabel} around them.`,
@@ -5979,7 +5997,9 @@
             if (!c || !(c.isLiveAiGate || c.isThreeLangGate || c.isNonEnBaseGate)) continue;
             list[i] = isSecondTargetActive(bridgeLang, lang)
               ? buildThreeLangGateChapter(lang, effectiveStartIdx(lang), bridgeLang)
-              : buildNonEnBaseGateChapter(lang, effectiveStartIdx(lang), baseLang);
+              : isNonEnglishBase(baseLang)
+                ? buildNonEnBaseGateChapter(lang, effectiveStartIdx(lang), baseLang)
+                : buildLiveAiGateChapter(lang, effectiveStartIdx(lang)); // v51: pre-health plain gate rebuilt too
           }
           renderDeck(false);
         }
@@ -5993,7 +6013,7 @@
           modeBtn.classList.toggle("ai-on", live);
           modeBtn.textContent = aiGeneratingManual ? "✦ …" : (live ? "✦ AI On" : "AI: Off");
           modeBtn.title = live
-            ? "Live AI mode active — tap to switch back to Standard ($0)"
+            ? "Live AI active — tap to turn AI off"
             : hasLiveAiCredentials()
               ? "Tap to turn on Live AI mode"
               : "Tap to connect an OpenRouter / OpenAI key and switch to Live AI mode";
@@ -6011,6 +6031,7 @@
         const bk = bandKey(lang, effectiveStartIdx(lang), bridgeLang);
         if (!wantAi) {
           aiModeEnabled = false;
+          aiExplicitOff = true;
           bumpGenEpoch();
           sessionSeed += 1;
           saveCfg();
@@ -6038,6 +6059,7 @@
         // Unlock iOS Safari audio synchronously inside tap gesture before awaiting AI!
         primeSilentAudio();
         aiModeEnabled = true;
+        aiExplicitOff = false;
         bumpGenEpoch();
         sessionSeed += 1;
         saveCfg();
@@ -6051,6 +6073,12 @@
         renderDeck();
         if (playing) await generateLiveAiChapterNow(false);
         else setPlaying(true);
+      }
+
+      // v51: the gate's one tap. Credentials present -> AI on and playing; missing -> key drawer, now.
+      function activateAiGate() {
+        if (hasLiveAiCredentials()) void toggleAiMode(true);
+        else openAiKeyDrawer();
       }
 
       let verifyTimer = null;
@@ -6093,7 +6121,7 @@
         const targetLang = lang;
         const targetBridge = bridgeLang;
         if (requiresLiveAiForCurrentMode(targetBridge, targetLang, baseLang)) {
-          openAiKeyDrawer();
+          activateAiGate();
           return false;
         }
         sessionSeed += 1;
@@ -6123,7 +6151,7 @@
         if (!fromSkipRetry && !busyThisEpoch) liveSkipClear();
         if (!hasLiveAiConfigured()) {
           if (requiresLiveAiForCurrentMode()) {
-            openAiKeyDrawer();
+            activateAiGate();
             return;
           }
           compileFreshScaffoldChapterNow(autoScrollToStream);
@@ -6421,16 +6449,7 @@
           // v50: Live configured and the beat could not be made: report "none" (the caller retries this slot,
           // bounded, then stops with Retry). Stored Standard prose is never the next Live beat.
           if (hasLiveAiConfigured()) return null;
-          if (isNonEnglishBase(baseLang)) return null;
-          if (hasSecond) return list[0] || null;
-          sessionSeed += 1;
-          const compiled = compileScaffoldForBand(forLang, sIdx, "none", mem.beatNum, mem.excludePhrases);
-          if (myEpoch !== genEpoch) return null;
-          if (compiled && compiled.tracks && compiled.tracks.length) {
-            list.push(compiled);
-            return compiled;
-          }
-          return list[list.length - 1] || null;
+          return null; // v51: AI missing/off makes no next beat; stored prose is never the stream
         })();
         genInFlight = job;
         genInFlightEpoch = myEpoch;
@@ -6722,7 +6741,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v50|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v51|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.
@@ -7578,7 +7597,7 @@
               : "Live Companion";
           const rightNow = world.customNote ? `Right now: ${world.customNote}` : `${world.clockStr} · ${langName}`;
           subEl.textContent = (ch?.isLiveAiGate || ch?.isThreeLangGate || ch?.isNonEnBaseGate)
-            ? (ch.why || "Live AI required")
+            ? (ch.why || "AI required")
             : `${aiTag} · ${rightNow}`;
         }
         const basePrefix = isNonEnglishBase(baseLang) ? `${baseShortCode()}→` : "";
@@ -7657,33 +7676,29 @@
           const isPlain = !is3 && !ch.isNonEnBaseGate; // v50: Live beat 0 not generated yet
           const l1 = VOICE_PAIRS[lang]?.label || lang;
           const l2 = is3 ? (VOICE_PAIRS[bridgeLang]?.label || bridgeLang) : (voiceSpecFor(baseLang)?.label || baseLang);
-          const statusTxt = (!playing && lastPlayError) ? lastPlayError : (liveReady ? "Ready" : "Live AI Needed");
+          const gate = currentAiGateCopy(l1);
+          const statusTxt = (!playing && lastPlayError && liveReady) ? lastPlayError : (liveReady ? "Ready" : gate.status);
           const statusCls = (!playing && lastPlayError) ? "status-err" : "";
           deck.innerHTML = `
             <article class="ch-card active-card ${liveReady ? "ai-card" : "live-ai-gate"}" data-ch-index="${chIdx}">
               ${worldBarHtml}
               <div class="stage">
                 <div class="meta">
-                  <span data-slot="meta-left">${is3 ? `3-Language Companion · ${htmlEsc(l1)} + ${htmlEsc(l2)}` : isPlain ? `${htmlEsc(l1)} · ✦ Live AI` : `${htmlEsc(l2)} Base → ${htmlEsc(l1)}`}</span>
+                  <span data-slot="meta-left">${is3 ? `3-Language Companion · ${htmlEsc(l1)} + ${htmlEsc(l2)}` : isPlain ? (liveReady ? `${htmlEsc(l1)} · ✦ Live AI` : htmlEsc(l1)) : `${htmlEsc(l2)} Base → ${htmlEsc(l1)}`}</span>
                   <span data-slot="status" class="${statusCls}">${htmlEsc(statusTxt)}</span>
                 </div>
                 <div class="focus-line" data-slot="focus">${liveReady
                   ? (is3 ? `✦ Live companion across ${htmlEsc(l1)} + ${htmlEsc(l2)}` : isPlain ? `✦ Live AI companion in ${htmlEsc(l1)}` : `✦ Live AI speaking ${htmlEsc(l2)} while building ${htmlEsc(l1)}`)
-                  : (is3 ? `✦ 3-language mode needs Live AI (OpenRouter / OpenAI key)` : isPlain ? `✦ Live AI (OpenRouter / OpenAI key)` : `✦ Non-English base language needs Live AI (OpenRouter / OpenAI key)`)}</div>
+                  : htmlEsc(gate.focus)}</div>
                 <div class="spoken" data-slot="spoken">${liveReady
-                  ? `Just hit Play — drop in on your ${htmlEsc(world.dayName)} ${htmlEsc(world.timeOfDay)} stream.`
-                  : is3
-                    ? `Connect an OpenRouter or OpenAI key for 3-language mode, or switch to 2-language mode for instant audio.`
-                    : `Standard ($0) mode uses English as the base language. Connect an AI key for ${htmlEsc(l2)} base, or switch Base Language back to English.`}</div>
+                  ? `Just hit Play — drop in right inside a fresh moment.`
+                  : htmlEsc(gate.spoken)}</div>
                 <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" data-slot="bar"></div></div></div>
               </div>
               <div class="controls">
                 ${liveReady
                   ? `<button class="btn-play" type="button" data-action="gen-3lang">${liveSkipStalledHere() ? "Retry" : "Play"}</button>`
-                  : `<button class="btn-play" type="button" data-action="connect-ai">Connect AI Key</button>`}
-                ${isPlain ? "" : is3
-                  ? `<button class="btn-sec" type="button" data-action="switch-2lang">2-Lang Mode</button>`
-                  : `<button class="btn-sec" type="button" data-action="switch-en-base">English Base</button>`}
+                  : `<button class="btn-play" type="button" data-action="connect-ai">${htmlEsc(gate.button)}</button>`}
               </div>
             </article>
           `;
@@ -8820,6 +8835,7 @@
           } else {
             playing = false;
             renderDeck();
+            activateAiGate(); // v51: Play on the gate connects/turns on AI, never a dead button
           }
           return;
         }
@@ -8998,10 +9014,10 @@
             if (playing && !waitingOnSilent && !player.paused) return; // the aired beat is still sounding; its end retries
             liveSkipScheduleOrStop("next", chIdx); // not playing: marks the stop, so Play continues forward
           }
-          // v49-alive G9 P0 #2: Live AI was turned off mid-play on a non-English base. No beat can follow (no call is
+          // v49-alive G9 P0 #2 / v51: AI was turned off mid-play, any base. No beat can follow (no call is
           // made), so once the aired beat has ended, stop cleanly and show the band's gate card, exactly as turning AI
           // off while paused does (toggleAiMode). Never playing=true over the silent loop.
-          if (myEpoch === genEpoch && chIdx === fromIdx && isNonEnglishBase(baseLang) && !hasLiveAiConfigured()) {
+          if (myEpoch === genEpoch && chIdx === fromIdx && !hasLiveAiConfigured()) {
             if (playing && !waitingOnSilent && !player.paused) return; // the aired beat is still sounding; its end lands here
             setPlaying(false);
             bumpGenEpoch();
@@ -9255,7 +9271,7 @@
           triggerHaptic();
           runSimplerForCurrentBeat();
         }
-        else if (kind === "connect-ai") openAiKeyDrawer();
+        else if (kind === "connect-ai") activateAiGate();
         else if (kind === "gen-3lang") {
           primeSilentAudio();
           void generateLiveAiChapterNow(false);
@@ -9345,7 +9361,7 @@
         if (retryBtn) {
           const q = upcomingQueue.find((x) => x.id === retryBtn.dataset.queueRetry);
           if (q && q.status === "needs_key" && !hasLiveAiConfigured()) {
-            openAiKeyDrawer();
+            activateAiGate();
             return;
           }
           if (q) { q.status = "queued"; void processQueueItem(q.id); }
@@ -9749,6 +9765,7 @@
         primeSilentAudio();
         bumpGenEpoch();
         aiModeEnabled = true;
+        aiExplicitOff = false;
         saveCfg();
         renderAccountUI();
         renderAiPill();
@@ -9767,7 +9784,7 @@
       $("auth-logout").addEventListener("click", () => { doLogout(); renderAiPill(); });
 
       $("llm-key").addEventListener("input", () => {
-        if ($("llm-key").value.trim().length > 10) aiModeEnabled = true;
+        if ($("llm-key").value.trim().length > 10) { aiModeEnabled = true; aiExplicitOff = false; }
         saveCfg();
         renderAccountUI();
         renderAiPill();
@@ -9977,6 +9994,7 @@
 
       window.addEventListener("scroll", () => { if (activeTipTarget) hideTooltip(); }, { passive: true });
 
+      maybeAutoEnableLiveAi(); // v51: a saved key means AI on at boot, unless explicitly off
       renderDeck(true, "instant");
       renderFluencyBar();
       renderCostStrip();

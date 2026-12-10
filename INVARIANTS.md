@@ -1,6 +1,6 @@
 # Language Stream — Non-Negotiable Product & Engineering Invariants (v47)
 
-> **Why this file exists:** Every rule below was earned from direct user feedback. Before ANY change is committed or pushed to `main`, `node verify.mjs` (**67 checks: 1, 1b, 1c, 1d, 2–49, 41b, 41c, 41d, 41e, 41f, 41g, 41h, 41i, 41j, 41k, 41l, 41m, 41n, 41o, 41p**; full list in §6) **MUST** pass with exit code `0`. Never undo or weaken any invariant below without explicit user approval.
+> **Why this file exists:** Every rule below was earned from direct user feedback. Before ANY change is committed or pushed to `main`, `node verify.mjs` (**68 checks: 1, 1b, 1c, 1d, 2–49, 41b, 41c, 41d, 41e, 41f, 41g, 41h, 41i, 41j, 41k, 41l, 41m, 41n, 41o, 41p, 41q**; full list in §6) **MUST** pass with exit code `0`. Never undo or weaken any invariant below without explicit user approval.
 
 ---
 
@@ -143,7 +143,8 @@
 | 41k | Stored bookshop meander scene retired (no book(store\|shop) scene id, pack key, next[], drift target or skeleton-key map key); every unreachable ground frame is marked retired |
 | 41n | v49-alive no percent steps: no percent, share-table, share-gate, floor, band->share or curve literal in any runtime-loaded JS (every index.html script + the ES-module graph it imports; line-start comments are not literals); replaces 41c's single voice16 pattern |
 | 41o | v49 non-English base: regional base spans survive normLoc, boot prune uses each bucket's base, English asides speak English, queue items keep their base |
-| 41p | v50 ear fixes (Ryan v49 verdict): Live never airs stored scaffold/Standard prose (gate beat 0, skip on failure, guard origin fault, cached audio, Simpler slows only); Standard unchanged with Live off; a version change purges generated chapters and keeps queue topics; a new session clears the active anchor scene (openingHistory kept) and the packet carries no persisted thread/scene, continuity only from beats heard this session; known/met packet 128/24; sustained full-sentence alternation is a draft fault (structure only, no mix number) |
+| 41p | v50 ear fixes (Ryan v49 verdict): Live never airs stored scaffold/Standard prose (gate beat 0, skip on failure, guard origin fault, cached audio, Simpler slows only); Standard with Live off superseded by 41q (v51 gate); a version change purges generated chapters and keeps queue topics; a new session clears the active anchor scene (openingHistory kept) and the packet carries no persisted thread/scene, continuity only from beats heard this session; known/met packet 128/24; sustained full-sentence alternation is a draft fault (structure only, no mix number) |
+| 41q | v51 AI gate + packet (Ryan v50 screenshot): stored Standard prose is never the default/sample/fallback in any mode — the stream is the live first-person mind or an honest gate with no Live labels; credentials auto-on at boot and on late cloud health (pre-health gate rebuilt in place), explicit off respected; one tap Connect AI (key drawer) or Turn on AI, Play on the gate never dead; packet carries one coherent first-person situation or just the city (typed topic wins), never a place label/fragment, weekday, clock or time-of-day stamp; physically coherent moment, no greeting/stock phrase, target language wherever the record supports, no percent |
 | 43 | Slot-fill agreement lint: classes A/B/C/D at or under baseline, no new hits (T2a/T2b) |
 | 42 | Fallback body: 0 listener-as-actor 2P in companion beat-opening sentences (T1) |
 | 44 | scene.tods ⊆ allowedTods(timeWord) for every English time word (T3a lint) |
@@ -169,4 +170,4 @@
 ```bash
 node verify.mjs
 ```
-All **67 checks** (1, 1b, 1c, 1d, 2–49, 41b, 41c, 41d, 41e, 41f, 41g, 41h, 41i, 41j, 41k, 41l, 41m, 41n, 41o, 41p; §6) must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.
+All **68 checks** (1, 1b, 1c, 1d, 2–49, 41b, 41c, 41d, 41e, 41f, 41g, 41h, 41i, 41j, 41k, 41l, 41m, 41n, 41o, 41p, 41q; §6) must pass (exit code `0`) locally, via `.git/hooks/pre-push`, and in GitHub Actions CI before pushing to `main` on both `lodestonemain/stream` and `lodestonemain/lab`.

@@ -1798,7 +1798,7 @@ check("39. Freshness & forward-only progression (v42): LRU openers, zero Palermo
   assert(wn.text === "New this week: 1 word · Scene #9 · Almagro → Caballito", `Unexpected What's New text: ${wn.text}`);
 
   // 4. Wiring checks across Beat 0 template, Live AI, play-start, remote merge & UI
-  assert(/const pk = pickFreshOpeningSetting\(l, getNarratorStateFor\(l\)\)/.test(inline) && /beat0\._pickedFreshSetting = pk/.test(inline), "Beat 0 template must use pickFreshOpeningSetting");
+  assert(!/beat0\._pickedFreshSetting = pk/.test(inline), "v51: no stored Beat 0 template is composed (gate or Live only, 41q)");
   assert(/const pickedFreshSetting = beatNum === 0 \? pickFreshOpeningSetting\(forLang, narrator\) : null/.test(inline) && /settingId: pickedFreshSetting\.id/.test(inline), "Live AI Beat 0 must anchor on pickedFreshSetting and record settingId");
   assert(/if \(ch && !ch\._freshnessApplied\)/.test(inline) && /prof\.narrator = advanceFreshnessState\(/.test(inline), "Playback start must advance freshness state once per beat");
   assert(/mergedOpeners/.test(inline) && /mergedSettings/.test(inline) && /mergedOpenerScenes/.test(inline) && /maxSceneNum/.test(inline) && /maxBeatCnt/.test(inline), "mergeRemoteUserFile must merge freshness fields monotonically");
@@ -1919,7 +1919,7 @@ check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), first-person L
   }
   // (d) prompt seam. v49 alive improv (CEO direction Dec 9 2026 overrides the v45 third-person storyteller seam):
   // the Live AI writer is ONE first-person mind; the listener is company, never the actor, never instructed.
-  assert(/`You are thinking out loud: one continuous first-person stream of consciousness[^`]{0,400}?not a teacher, host, narrator or storyteller[^`]{0,500}?you never instruct, quiz or test them\.`/.test(inlineScript), "Live AI writer must be one first-person mind that never instructs, quizzes or tests the listener");
+  assert(/`You are thinking out loud: one continuous first-person stream of consciousness[^`]{0,400}?not a teacher, host, narrator or storyteller[^`]{0,500}?you never instruct, quiz or test them\./.test(inlineScript), "Live AI writer must be one first-person mind that never instructs, quizzes or tests the listener");
   assert(!/ONE POINT OF VIEW \(THIRD PERSON\)|anchorPromptNote\(anchorOpen\)|Skeleton Key v2 Context JSON/.test(inlineScript), "Live AI writer must not carry the third-person frame, the engine-line note, or the syllabus JSON slice");
   for (const rx of [/the listener is the person inside this scene/, /"you" = the listener/, /In that line "you" is the listener/, /3rd-person stories/, /talking the listener through their own moment/]) {
     assert(!rx.test(inlineScript) && !rx.test(read("story-anchor-app.js")), `listener-as-actor instruction must be gone: ${rx}`);
@@ -2072,7 +2072,7 @@ check("41c. v49-alive writer residues: fresh session continues only from heard b
   assert(gen && /liveHeardBeats\.has\(c\)/.test(gen[0]) && /collectRollingMemory\(list\.slice\(0, lastHeardIdx \+ 1\), true\)/.test(gen[0]) && !/const mem = collectRollingMemory\(list\);/.test(gen[0]),
     "generateLiveAiChapterNow must build continuity only from beats the listener heard (Beat-0 openThread clash)");
   assert(/function startEntrySync\([^)]*\) \{\s*\n\s*const heardCh = curChapters\(\)\[cIdx\];\s*\n\s*if \(heardCh && typeof heardCh === "object"\) liveHeardBeats\.add\(heardCh\);/.test(inline), "startEntrySync must mark the beat as heard");
-  assert(/firstPersonPhrase\(String\(gf\.placeShort\)/.test(inline), "typed-topic placeShort must pass through firstPersonPhrase()");
+  assert(!/gf\.placeShort/.test(inline) && /coherentLiveSituation\(firstPersonPhrase\(entry\.setting\)\)/.test(inline), "v51: no placeShort label reaches the writer; only a coherent first-person situation");
   for (const [rx, what] of [
     [/the same people/, "3P cast framing in the target-word retry"],
     [/exactly as written inside a/, "verbatim target list in the retry"],
@@ -2292,7 +2292,7 @@ check("41i. v49-alive/v50 skip dead-air: a skipped Live beat (any base) retries 
   assert(delays.length >= 1 && delays.length <= 5 && delays.every((d, i) => Number.isFinite(d) && d > 0 && (i === 0 || d > delays[i - 1])) && delays.reduce((a, b) => a + b, 0) <= 60000, `retry delays must be a short ascending bounded backoff: ${dm[1]}`);
   // (a) callers: beat 0 (generate catch), next slot (advanceNextTrackStep), ensureNextChapterExists never hands back an old beat
   assert(/else liveSkipScheduleOrStop\("b0", 0\);/.test(inline), "beat-0 live-ai-skip must enter the bounded silent retry");
-  assert(/if \(isNonEnglishBase\(baseLang\)\) return null;\s*\n\s*if \(hasSecond\) return list\[0\] \|\| null;/.test(inline), "ensureNextChapterExists must return null (not an old beat) for a non-English base");
+  assert(/return null; \/\/ v51: AI missing\/off makes no next beat/.test(inline), "v51: ensureNextChapterExists must return null (not an old or stored beat) in every base");
   assert(/liveSkipScheduleOrStop\("next", chIdx\); \/\/ not playing/.test(inline), "a missing next beat on a non-English base must enter the bounded silent retry");
   // (b) Play on a stalled/aired slot continues FORWARD (advanceNextTrackStep), checked before any replay of the current beat
   const pc = inline.match(/async function playCurrent\([\s\S]*?\n      \}\n/);
@@ -2359,6 +2359,8 @@ const G9P0 = await (async () => {
     const hasLiveAiConfigured = () => aiModeEnabled;
     const buildNonEnBaseGateChapter = () => ({ id: "gate-" + (++gates), isNonEnBaseGate: true, isLiveAiGate: true });
     const buildThreeLangGateChapter = buildNonEnBaseGateChapter;
+    const buildLiveAiGateChapter = buildNonEnBaseGateChapter;
+    const isNonEnglishBase = () => baseLang !== "en-US"; const activateAiGate = () => {};
     function chaptersForBand(l = lang, p = 0, b = bridgeLang) { const k = bandKey(l, p, b); return chaptersByBand[k] || (chaptersByBand[k] = [buildNonEnBaseGateChapter()]); }
     const curChapters = () => chaptersForBand(lang, 0, bridgeLang);
     function bumpGenEpoch() { genEpoch += 1; }
@@ -2429,7 +2431,7 @@ const G9P0 = await (async () => {
   } catch (err) { res.err = String(err && err.stack || err); }
   return res;
 })();
-check("41l. v49-alive G9 P0 #1-3: gate refresh never orphans in-flight beat 0; AI off mid-play (non-English base) stops cleanly at beat end with 0 calls; new selection is not swallowed by a stale beat-0 generation; English base unchanged", () => {
+check("41l. v49-alive G9 P0 #1-3: gate refresh never orphans in-flight beat 0; AI off mid-play (non-English base) stops cleanly at beat end with 0 calls; new selection is not swallowed by a stale beat-0 generation; v51 English base AI off also stops to the gate", () => {
   const { inline, refresh, gen, adv } = G9P0;
   assert(refresh && gen && adv, "could not extract refreshThreeLangGateIfLive / generateLiveAiChapterNow / advanceNextTrackStep");
   // (a)+(b) behaviour (real functions, stubbed world)
@@ -2447,7 +2449,7 @@ check("41l. v49-alive G9 P0 #1-3: gate refresh never orphans in-flight beat 0; A
     const t = G9P0.t;
     assert(t.playing && t.band && t.paused === false, `#2 the aired beat still sounding must not be cut: ${JSON.stringify(t)}`);
     const e = G9P0.e;
-    assert(e.playing && e.band && e.calls === 0 && e.skips === 0, `English base must keep its path unchanged: ${JSON.stringify(e)}`);
+    assert(!e.playing && !e.band && e.calls === 0 && e.skips === 0, `v51: English base AI off must also stop cleanly to the gate, 0 calls, no stored beat: ${JSON.stringify(e)}`);
   }
   // (c) static (after behaviour, so a behavioural failure is reported first): the refresh never replaces the band array; the dedupe is epoch-scoped
   assert(!/delete chaptersByBand/.test(refresh), "refreshThreeLangGateIfLive must rebuild the gate in place, not delete the band array");
@@ -2779,15 +2781,16 @@ check("41p. v50 ear fixes: no stored prose in Live (gate, skip, guard origin, ca
   assert(cleared["es-AR"].sceneState === null && cleared["es-AR"].frameId === null && cleared["es-AR"].lastLine === ""
     && cleared["es-AR"].openingHistory.join() === "x", "a new session must clear the active scene and keep openingHistory");
   assert(/savedCustomChapters = \{\};/.test(inline) && /saveJson\(APP_VERSION_KEY, APP_VERSION\)/.test(inline), "version change must drop saved custom chapters and stamp the version");
-  // (b) no stored prose in Live, every path; Standard still compiles when Live is off
+  // (b) no stored prose in Live, every path; v51: none when AI is missing/off either (41q)
   const call = fn("callLiveChapterLlm"), guard = fn("guardLiveAiBeatBeforeSpeak"), deckFn = fn("chaptersForBand");
   const ensure = fn("ensureNextChapterExists"), adv = fn("advanceNextTrackStep"), pc = fn("playCurrent");
   assert(call && guard && deckFn && ensure && adv && pc, "could not extract the v50 Live paths");
   assert(!/compileCompanionBeat|compileScaffoldForBand/.test(call) && /new Error\("live-ai-skip"\)/.test(call), "callLiveChapterLlm must skip, never compose scaffold");
   assert(!/compileScaffoldForBand/.test(guard) && /cls: "origin"/.test(guard), "the air guard must fault non-Live origin and install no scaffold");
-  assert(/!hasSecond && !nonEnBase && !hasLiveAiConfigured\(\)/.test(deckFn) && /buildLiveAiGateChapter\(l, pIdx\)/.test(deckFn)
-    && /compileScaffoldForBand\(l, pIdx, "none", 0, \[\]\)/.test(deckFn), "Live starts on a gate; Standard (Live off) still composes beat 0");
-  assert(/if \(hasLiveAiConfigured\(\)\) return null;/.test(ensure) && /compileScaffoldForBand\(forLang, sIdx, "none"/.test(ensure), "ensureNext: Live failure is none; Standard next beat stays");
+  assert(/buildLiveAiGateChapter\(l, pIdx\)/.test(deckFn) && !/compileScaffoldForBand/.test(deckFn),
+    "v51: the deck starts on a gate in every state; no stored beat 0");
+  assert(/if \(hasLiveAiConfigured\(\)\) return null;/.test(ensure) && !/compileScaffoldForBand/.test(ensure),
+    "v51: ensureNext makes a Live beat or none; stored prose is never next");
   assert(/chIdx === fromIdx && hasLiveAiConfigured\(\)\) \{/.test(adv) && /liveSkipScheduleOrStop\("next", chIdx\)/.test(adv), "a missing next Live beat retries the slot in any base");
   assert(/liveSkipEvictBlockedSlot\(chIdx\)\) liveSkipStop/.test(pc) && !/aiFallbackReason = "live-ai-unavailable"/.test(pc), "a failed upgrade must evict/stop, never air the queued beat");
   assert(/\(!hasLiveAiConfigured\(\) \|\| nextCh\?\.isAi\) \? blobCache\.get\(ckNext\) : null/.test(inline), "cached audio must not bypass the Live origin rule");
@@ -2813,6 +2816,17 @@ check("41p. v50 ear fixes: no stored prose in Live (gate, skip, guard origin, ca
   const alive = [en("I am walking past the corner,"), es("la vereda mojada", true), en("and I keep thinking about coffee."), es("Dale."), en("I check the time and hurry a little."), es("Ya casi llego a la esquina."), es("Busco las llaves en el bolsillo."), en("There they are, finally, in the other pocket.")];
   assert(!vBox.hasSustainedSentenceAlternation(alive, "en"), "phrase-level switching must not trip the alternation fault");
   assert(/fault === "alternation"/.test(call) && /hasSustainedSentenceAlternation\(spans, bt\)\) return "alternation"/.test(inline), "the alternation fault must reach the correction loop");
+});
+
+// ── 41q. v51 (Ryan v50 screenshot: AI Off, stored cliché under Live labels): the synthetic boot-state
+// suite runs the real gate/deck/cloud-health/gate-tap/packet functions — no credentials, Worker without
+// an LLM, late health, BYOK, explicit off, every mode, catalog situations and fragments.
+const V51 = await (async () => {
+  try { await import("./tools/v51-ai-gate.test.mjs"); return null; }
+  catch (err) { return String(err && err.stack || err); }
+})();
+check("41q. v51 AI gate + packet: stored prose never the stream, credentials auto-on (boot + late health), explicit off respected, one-tap Connect/Turn on, no Live labels, coherent situation only, no day/time stamp", () => {
+  assert(!V51, `v51 synthetic suite failed: ${V51}`);
 });
 
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
