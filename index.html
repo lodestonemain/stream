@@ -8814,6 +8814,18 @@
             if (playing && !waitingOnSilent && !player.paused) return; // the aired beat is still sounding; its end retries
             liveSkipScheduleOrStop("next", chIdx); // not playing: marks the stop, so Play continues forward
           }
+          // v49-alive G9 P0 #2: Live AI was turned off mid-play on a non-English base. No beat can follow (no call is
+          // made), so once the aired beat has ended, stop cleanly and show the band's gate card, exactly as turning AI
+          // off while paused does (toggleAiMode). Never playing=true over the silent loop.
+          if (myEpoch === genEpoch && chIdx === fromIdx && isNonEnglishBase(baseLang) && !hasLiveAiConfigured()) {
+            if (playing && !waitingOnSilent && !player.paused) return; // the aired beat is still sounding; its end lands here
+            setPlaying(false);
+            bumpGenEpoch();
+            delete chaptersByBand[bandKey(lang, effectiveStartIdx(lang), bridgeLang)];
+            chIdx = 0; trIdx = 0; level = 0;
+            activeEntryKey = ""; activeEntryUrl = "";
+            renderDeck();
+          }
           return;
         }
         chIdx = nxt.cIdx;
