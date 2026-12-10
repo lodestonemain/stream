@@ -525,7 +525,7 @@ check("12. Validator rejects 10-sec stubs & duplicates while accepting flowing m
     ["es-AR", "Después de comer solo quiero relajarme un rato en el sillón con una manta y un té."],
     ["en", "And once your shoulders drop, you start catching whole sentences naturally without translating a thing."],
   ];
-  assert(vBox.isValidAiPartSpans(flowingB1, [], { baseTag: "en", minBaseRatio: 0.30 }), "Validator MUST accept flowing Candidate D beat!");
+  assert(vBox.isValidAiPartSpans(flowingB1, [], { baseTag: "en" }), "Validator MUST accept flowing Candidate D beat!");
   assert(!vBox.isValidAiPartSpans(flowingB1, [flowingB1]), "Validator MUST reject duplicate beats");
 
   // Verify [think] stripping & attachment in parseTaggedThoughtsToSpans
@@ -863,39 +863,51 @@ check("20. Anti-ping-pong validator catches 3-word, comma-chained & flashcard ec
   }
 });
 
-// ── 21. TRUE 0-to-Fluent Target-Language Scaling & < 15% Boilerplate ────────
-check("21. Real 0→1→2→3+ target-language immersion curve & < 15% English boilerplate across 6 beats", () => {
+// ── 21. No percent steps (Ryan, Dec 9 10:27 PM) & < 15% English boilerplate ──
+// v49: the old band envelopes (10–34 / 20–48 / 42–66 / 70–95 %) and the strictly increasing curve are retired.
+// The learner record governs the mix; the share is a passive diagnostic. This check pins that no percent
+// table, floor or share gate is active anywhere on the writer / validator / air guard / fallback paths.
+check("21. No percent steps: learner record governs the language mix, share is passive & < 15% English boilerplate across 6 beats", () => {
   const engine = sandbox.LS_SCAFFOLD_ENGINE;
-  const targetRatio = (spans) => {
-    let tg = 0, tot = 0;
-    for (const [l, txt] of spans) {
-      const len = String(txt || "").trim().length;
-      tot += len;
-      if (l !== "en") tg += len;
-    }
-    return tot ? tg / tot : 0;
-  };
-  const ratios = {};
+  // (a) Every band still speaks target language (non-vacuity only; no envelope, no curve).
   for (const band of [0, 1, 2, 3]) {
-    let sum = 0;
-    for (let s = 0; s < 4; s++) {
-      const b = engine.compileCompanionBeat({
-        lang: "es-AR",
-        startIdx: band,
-        goalIdx: 4,
-        beatNum: 0,
-        sessionSeed: 50 + s * 17,
-        worldContext: { dayName: "Monday", timeOfDay: "afternoon", activity: "coffee", customNote: "" },
-      });
-      sum += targetRatio(b.spans);
-    }
-    ratios[band] = sum / 4;
+    const b = engine.compileCompanionBeat({
+      lang: "es-AR",
+      startIdx: band,
+      goalIdx: 4,
+      beatNum: 0,
+      sessionSeed: 50,
+      worldContext: { dayName: "Monday", timeOfDay: "afternoon", activity: "coffee", customNote: "" },
+    });
+    assert(b.spans.some(([l, t]) => l !== "en" && String(t || "").trim()), `Band ${band} beat has no target-language speech`);
   }
-  assert(ratios[0] >= 0.10 && ratios[0] <= 0.34, `Band 0 target ratio out of envelope: ${(ratios[0] * 100).toFixed(1)}%`);
-  assert(ratios[1] >= 0.20 && ratios[1] <= 0.48, `Band 1 target ratio out of envelope: ${(ratios[1] * 100).toFixed(1)}%`);
-  assert(ratios[2] >= 0.42 && ratios[2] <= 0.66, `Band 2 target ratio out of envelope: ${(ratios[2] * 100).toFixed(1)}%`);
-  assert(ratios[3] >= 0.70 && ratios[3] <= 0.95, `Band 3 target ratio out of envelope: ${(ratios[3] * 100).toFixed(1)}%`);
-  assert(ratios[0] < ratios[1] && ratios[1] < ratios[2] && ratios[2] < ratios[3], `Immersion curve not strictly increasing: ${JSON.stringify(ratios)}`);
+  // (b) No percent table / floor / share gate survives in active code.
+  for (const [rx, what] of [
+    [/LIVE_SHARE_FLOOR_TABLE|shareFloorFor\s*\(/, "Live AI share floor table"],
+    [/minTargetShare|minBaseRatio/, "validator language-share gate"],
+    [/cls:\s*"floor"/, "air-guard floor fault"],
+    [/live-ai-draft-under-floor/, "under-floor fallback reason"],
+    [/% of your spoken words|\bat least \$\{floorPct\}/, "percentage instruction in the writer brief"],
+    [/About half \$\{langLabel\}|Mostly \$\{baseLabel\}, with short/, "band mix instruction in the writer brief"],
+  ]) assert(!rx.test(html), `index.html still carries a ${what}`);
+  assert(!/B3_FLOOR/.test(skeletonSrc), "skeleton-key.js still picks the Band-3+ handoff by a share floor");
+  // (c) The air guard never faults a beat for its mix; share is returned as a diagnostic only.
+  const lafm = html.match(/function liveAirFaults\([\s\S]*?\n      \}/);
+  assert(lafm && /share:\s*Number\(share\.toFixed\(3\)\)/.test(lafm[0]) && !/share\s*[<>]|floor/.test(lafm[0]), "liveAirFaults must keep share passive (no comparison, no floor)");
+  // (d) The validator accepts an English-heavy and a target-heavy flowing beat alike (no share gate either way).
+  const vBox = extractValidatorBox();
+  const enHeavy = [];
+  const tgHeavy = [];
+  for (let i = 0; i < 8; i++) {
+    enHeavy.push(i % 4 === 1 ? ["es-AR", `la plaza ${i}`] : ["en", `Okay so I keep walking past the corner and thinking about the next thing I want, number ${i}.`]);
+    tgHeavy.push(i % 4 === 1 ? ["en", `the corner, ${i}`] : ["es-AR", `Bueno, sigo caminando por la esquina y pienso en lo que quiero hacer ahora, la parte ${i}.`]);
+  }
+  assert(vBox.isValidAiPartSpans(enHeavy, [], { baseTag: "en" }), "Validator must not reject an English-heavy beat for its mix");
+  assert(vBox.isValidAiPartSpans(tgHeavy, [], { baseTag: "en" }), "Validator must not reject a target-heavy beat for its mix");
+  // (e) The writer is steered by the learner record: known material stays in the target language, English bridges.
+  assert(/const liveRecord = \(\(\) => \{/.test(html) && /ensureUserLangProfile\(userFile, forLang\)\?\.vocab/.test(html), "Live AI writer must read the learner record (known / met vocab)");
+  assert(/the listener already knows; whenever one fits, say it in \$\{langLabel\}/.test(html), "writer brief must hand over the known list to stay in the target language");
+  assert(/\$\{baseLabel\} carries what they don't know yet/.test(html), "writer brief must make English the bridge for the unknown");
 
   const allEn = [];
   const uniqEn = new Set();

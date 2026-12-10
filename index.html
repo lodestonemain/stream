@@ -1969,16 +1969,11 @@
       // pronouncing Spanish, and the speak feed (es-AR only) never sees it. retagLiveAiSpans() re-segments
       // every Live-AI span by detected language before the beat is validated or stored, so Live-AI text
       // reaches buildSingleVoiceSsml + the es-AR speak feed exactly like engine-tagged fallback spans.
-      // measureTargetShare() + shareFloorFor() enforce RUBRIC item 29 (CTO-pinned floor curve, no ceiling)
-      // on the measured output; hasLiveAiQuizOrMadlib() / hasEssayOpening() reject lesson-mode drafts.
-      const LIVE_SHARE_FLOOR_TABLE = [0.04, 0.12, 0.32, 0.48, 0.65, 0.76, 0.85];
-      function shareFloorFor(sIdx, opts = {}) {
-        const i = Math.max(0, Math.min(6, Math.round(Number(sIdx) || 0)));
-        let f = LIVE_SHARE_FLOOR_TABLE[i];
-        if (i === 0 && opts.coldStart) f = 0.035;
-        if (opts.simpler) f = Math.max(0.02, f - 0.04);
-        return f;
-      }
+      // hasLiveAiQuizOrMadlib() / hasEssayOpening() reject lesson-mode drafts.
+      // v49 no percent steps (Ryan, Dec 9 10:27 PM): there is no target-language floor, target, curve or band
+      // percentage. The learner record governs: known words and phrases stay in the target language, English
+      // bridges the unknown. measureTargetShare() survives ONLY as a passive diagnostic (beat meta / guard log);
+      // nothing steers, rejects or regenerates on it.
       const LG_CJK_CLASS = "\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af";
       function lgIsCjkLang(code) {
         return /^(zh|ja|ko)(-|$)/i.test(String(code || ""));
@@ -2330,19 +2325,11 @@
           const bLow = String(opts.baseTag).toLowerCase();
           if (firstLoc !== bLow && !(bLow === "en" && firstLoc.startsWith("en"))) return false;
         }
-        if (opts.minBaseRatio && opts.baseTag) {
-          const bLow = String(opts.baseTag).toLowerCase();
-          const baseCount = spans.filter((sp) => {
-            const l = String(sp?.[0] || "").toLowerCase();
-            return l === bLow || (bLow === "en" && l.startsWith("en"));
-          }).length;
-          if (baseCount / spans.length < opts.minBaseRatio) return false;
-        }
-        // v48: Live-AI drafts are held to live speech (no quiz / madlib / essay opening) and to the
-        // RUBRIC item-29 target-language floor, measured on the (re-tagged) output spans.
+        // v48: Live-AI drafts are held to live speech (no quiz / madlib / essay opening).
         // v49: the air-guard detectors (a superset of the v48 ones) so drafts are corrected before air.
+        // v49 no percent steps: no language-share gate in either direction (the old English-span-ratio
+        // minimum and the item-29 target floor are both gone); a draft is never rejected for its mix.
         if (opts.liveSpeech && (liveAirQuizHit(spans, opts.baseTag || "en") || liveAirEssayHit(spans, opts.baseTag || "en"))) return false;
-        if (Number(opts.minTargetShare) > 0 && measureTargetShare(typeof opts.shareView === "function" ? opts.shareView(spans) : spans, opts.baseTag || "en").share < Number(opts.minTargetShare)) return false;
         return true;
       }
       // v48: name the first reason a Live-AI draft fails, so the regeneration note can correct it.
@@ -2353,7 +2340,6 @@
         if (opts.liveSpeech && liveAirQuizHit(spans, bt)) return "quiz";
         if (opts.liveSpeech && liveAirEssayHit(spans, bt)) return "essay";
         if (isPingPongTranslation(spans, bt)) return "pingpong";
-        if (Number(opts.minTargetShare) > 0 && measureTargetShare(typeof opts.shareView === "function" ? opts.shareView(spans) : spans, bt).share < Number(opts.minTargetShare)) return "share";
         return isValidAiPartSpans(spans, otherParts, opts) ? "" : "short";
       }
 
@@ -2426,8 +2412,9 @@
         }
         return "";
       }
-      // ctx: { baseTag, targetLang, floor, chunks, preRepairSpans }
-      // Returns { ok, faults: [{cls, detail}], share }. cls ∈ quiz | essay | floor | target.
+      // ctx: { baseTag, targetLang, chunks, preRepairSpans }
+      // Returns { ok, faults: [{cls, detail}], share }. cls ∈ quiz | essay | target.
+      // v49 no percent steps: `share` is a passive diagnostic for the guard log; it is never a fault.
       function liveAirFaults(spans, ctx = {}) {
         const bt = ctx.baseTag || "en";
         const faults = [];
@@ -2436,8 +2423,6 @@
         const e = liveAirEssayHit(spans, bt);
         if (e) faults.push({ cls: "essay", detail: e });
         const share = measureTargetShare(spans, bt).share;
-        const floor = Number(ctx.floor) || 0;
-        if (floor > 0 && share + 1e-9 < floor) faults.push({ cls: "floor", detail: `${(share * 100).toFixed(1)}% < ${(floor * 100).toFixed(1)}%` });
         const tl = ctx.targetLang || "";
         const leads = (Array.isArray(ctx.chunks) ? ctx.chunks : []).filter((c) => c && c.p && (!c.lang || c.lang === tl));
         const eng = typeof window !== "undefined" ? window.LS_SCAFFOLD_ENGINE : null;
@@ -4809,6 +4794,9 @@
         return { beatNum: realBeats.length, prevBeat, prevSpans, lastThought, excludePhrases, recentTopics };
       }
 
+      // v49 no percent steps: how much of the learner record the Live AI writer sees (list sizes, not a mix).
+      const LIVE_KNOWN_MAX = 24;
+      const LIVE_FAMILIAR_MAX = 8;
       async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum, beatNum = 0, lastThought = "", prevSpans = null, excludePhrases = [], recentTopics = [], holdOnFailure = false }) {
         const llmKey = $("llm-key").value.trim();
         const srv = activeBackendUrl();
@@ -5104,39 +5092,60 @@
           return out;
         }
 
-        const knownToOpenWith = Array.isArray(promptSlice?.knownSample) && promptSlice.knownSample.length
-          ? promptSlice.knownSample.slice(0, 8)
-          : Object.values(heardConcepts)
-              .filter((c) => c && c.lang === forLang && (c.status === "known" || (c.count || 0) >= 3) && c.phrase)
-              .sort((a, b) => (b.count || 0) - (a.count || 0))
-              .slice(0, 8)
-              .map((c) => c.phrase);
+        // v49 no percent steps (Ryan, Dec 9 10:27 PM): the learner record governs the language mix. The writer
+        // gets what the listener KNOWS (stays in the target language) and what they have MET (target language,
+        // with a brief in-flow gloss if needed); everything else is bridged in English. No share number.
+        const liveRecord = (() => {
+          const known = [];
+          const familiar = [];
+          const seen = new Set();
+          for (const c of verifiedChunks) { const nk = normVocabKey(c.p); if (nk) seen.add(nk); } // new words are listed separately
+          const addKnown = (p) => {
+            const nk = normVocabKey(p);
+            if (!nk || seen.has(nk) || known.length >= LIVE_KNOWN_MAX) return;
+            seen.add(nk);
+            known.push(String(p).trim());
+          };
+          if (Array.isArray(promptSlice?.knownSample)) promptSlice.knownSample.forEach(addKnown); // session-rotated first
+          Object.values(heardConcepts)
+            .filter((c) => c && c.lang === forLang && (c.status === "known" || (c.count || 0) >= 3) && c.phrase)
+            .sort((a, b) => (b.count || 0) - (a.count || 0))
+            .forEach((c) => addKnown(c.phrase));
+          let vocab = {};
+          try { vocab = ensureUserLangProfile(userFile, forLang)?.vocab || {}; } catch {}
+          const recs = Object.values(vocab).filter((r) => r && r.p);
+          recs.filter((r) => r.state === "known" && !r.needsReview)
+            .sort((a, b) => (Number(b.confidence) || 0) - (Number(a.confidence) || 0) || String(a.p).localeCompare(String(b.p)))
+            .forEach((r) => addKnown(r.p));
+          recs.filter((r) => r.state === "active" || (r.state === "known" && r.needsReview))
+            .sort((a, b) => (Number(b.exposures) || 0) - (Number(a.exposures) || 0) || String(a.p).localeCompare(String(b.p)))
+            .forEach((r) => {
+              const nk = normVocabKey(r.p);
+              if (!nk || seen.has(nk) || familiar.length >= LIVE_FAMILIAR_MAX) return;
+              seen.add(nk);
+              familiar.push(r.m ? `"${String(r.p).trim()}" (${String(r.m).trim()})` : `"${String(r.p).trim()}"`);
+            });
+          return { known, familiar };
+        })();
+        const knownToOpenWith = liveRecord.known;
 
         const activeFocusList = Array.isArray(promptSlice?.activeFocus) ? promptSlice.activeFocus : [];
         const hasResume = Boolean(promptSlice?.resumeContext?.isResuming || (promptSlice?.resumeContext?.threadSummary && activeFocusList.length));
         const chunkSpecText = verifiedChunks.map((c) => `"${c.p}" (${c.m})`).join(", ");
         const chunk2SpecText = verifiedChunks2.map((c) => `"${c.p}" (${c.m})`).join(", ");
-        // v48 (CEO verdict Dec 9, defect 3): RUBRIC item 29 floor for this learner's level, carried in the
-        // prompt AND measured on the output below (floor only, never a ceiling).
-        const shareFloor = shareFloorFor(sIdx, { coldStart: sIdx === 0 && beatNum === 0 && !Object.keys(heardConcepts || {}).length });
-        const floorPct = Number((shareFloor * 100).toFixed(1));
         // v49 alive improv (CEO Dec 9 direction, overrides the v45 third-person storyteller seam): the writer has
         // ONE job — improvise as one continuous first-person mind, already in a present place with a simple want.
         // The engine picks scene, want and words; the runtime guards (draft validation here + the speak-step air
-        // guard) carry the hard bars (quiz / essay / floor / target word), so they are not loaded into the prose
+        // guard) carry the hard bars (quiz / essay / target word), so they are not loaded into the prose
         // brief. No lesson, syllabus, level, arc, persona-host or frame data is sent to the model.
+        // v49 no percent steps: no band mix and no share floor in the brief; the known / met lists decide.
         const liveScene = liveSceneFor(forLang, anchorOpen, (pickedFreshSetting && !anchorPlace) ? pickedFreshSetting : null);
         const liveWhere = forLang === "es-AR" && /Palermo/i.test(narratorWhere) ? narratorCity : narratorWhere;
         const livePlace = liveScene.place || (anchorOpen ? "" : (narratorCurrentScene && !/^[\w-]+$/.test(narratorCurrentScene) ? narratorCurrentScene : narratorActivity));
         const liveWant = liveScene.want;
-        const liveMix = sIdx <= 1
-          ? `Mostly ${baseLabel}, with short ${langLabel} phrases carrying the concrete things and actions`
-          : sIdx === 2
-          ? `About half ${langLabel}, in whole short ${langLabel} clauses, with ${baseLabel} as glue`
-          : `Mostly ${langLabel}, in whole natural sentences, with ${baseLabel} only for a brief aside`;
         const sysPrompt = [
           `You are thinking out loud: one continuous first-person stream of consciousness, spoken for the ear. You are a person already in the middle of your own moment, not a teacher, host, narrator or storyteller. Present tense: what you notice, what you want, what you do next. Curiosity carries you from one moment to the next, and you remember what you already saw. Small repetitions, fillers and self-corrections are fine when they sound like real thinking. The listener is along with you and you can talk to them lightly as company, but you never instruct, quiz or test them.`,
-          `You think in a natural mix of ${baseLabel} and ${langLabel}, switching at phrase and clause boundaries. ${liveMix}: at least ${floorPct}% of your spoken words are ${langLabel}. ${langLabel} you already know stays in ${langLabel}. A newer ${langLabel} phrase can be echoed once in ${baseLabel} right inside the thought, and then the thought keeps moving. You never stop to talk about words, meanings or learning.`,
+          `You think in a natural mix of ${baseLabel} and ${langLabel}, switching at phrase and clause boundaries. Say as much as you naturally can in ${langLabel} with what the listener already knows: whenever a word or phrase they know fits the thought, it comes out in ${langLabel}, and so do the simple sentences you can build from it. ${baseLabel} carries what they don't know yet. A newer ${langLabel} phrase can be echoed once in ${baseLabel} right inside the thought, and then the thought keeps moving. You never stop to talk about words, meanings or learning.`,
           forLang === "es-AR" ? `Your Spanish is Buenos Aires Spanish: voseo (vos tenés, mirá, fijate), never tú or vosotros forms.` : "",
           isThreeLang ? `Some of your thoughts drift into ${bLabel} (${bMix === 2 ? "50/50" : bMix === 1 ? "60/40" : "75/25"} with ${langLabel}), where these ${bLabel} phrases fit: ${chunk2SpecText}. Never say the same sentence in two languages.` : "",
           `Reply with JSON only: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what I am doing right now","openThread":"the thought I am in the middle of when this stops"},"threadSummary":"one sentence: what happened","turns":[{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","inline":true},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"..."}]} with 16 to 30 turns (two to three minutes of speech). Each turn is exactly one language: ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words go only in "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turns, never inside a "${baseTag}" turn; a short ${langLabel} phrase sitting inside a sentence in ${baseLabel} gets "inline": true; keep each whole ${langLabel} phrase in one turn. Plain spoken words only: no stage directions, no "--".`,
@@ -5152,7 +5161,10 @@
             : hasResume
             ? `You were here before (${String(promptSlice?.resumeContext?.threadSummary || narratorOpenThread || "").slice(0, 170)}). Pick it back up mid-thought, no greeting.`
             : `You are already mid-moment: no greeting, no introduction, no scene-setting. Start with a thought you are having right now.`,
-          knownToOpenWith.length ? `${langLabel} you already know (use whatever fits): ${knownToOpenWith.slice(0, 6).join(", ")}.` : "",
+          knownToOpenWith.length
+            ? `${langLabel} the listener already knows; whenever one fits, say it in ${langLabel}: ${knownToOpenWith.join(", ")}.`
+            : `The listener knows almost no ${langLabel} yet, so ${langLabel} comes in as short phrases for the things right in front of you, carried by the ${baseLabel} around them.`,
+          liveRecord.familiar.length ? `${langLabel} they have met but may not have down yet; say it in ${langLabel}, with a quick ${baseLabel} echo if the thought needs it: ${liveRecord.familiar.join(", ")}.` : "",
           chunkSpecText ? `New ${langLabel} for this moment; let each come up where it fits, said out loud in ${langLabel}: ${chunkSpecText}.` : "",
           `Stop mid-thought, still in the moment.`,
         ].filter(Boolean).join("\n");
@@ -5217,12 +5229,9 @@
         const valOpts = {
           baseTag,
           requireBaseStart: false,
-          minBaseRatio: sIdx <= 1 ? 0.25 : 0,
           liveSpeech: true, // v48 defects 1+2: no quiz / madlib / essay opening
-          minTargetShare: shareFloor, // v48 defect 3: RUBRIC item 29 floor, measured on output
-          // v49 alive improv: a Live AI beat airs without the engine line, so the floor is measured on the
-          // beat exactly as it airs (the draft itself).
-          shareView: (s) => s,
+          // v49 no percent steps: no English-ratio or target-share option; a draft is never rejected or regenerated
+          // for its language mix.
         };
         const comparePrev = Array.isArray(prevSpans) && prevSpans.length ? [prevSpans] : [];
 
@@ -5242,17 +5251,14 @@
         let wasLessonCliche = false;
         let lastFault = "";
         const draftShares = [];
-        const noteDraft = (spans) => { if (Array.isArray(spans) && spans.length) draftShares.push(Number(measureTargetShare(valOpts.shareView(spans), baseTag).share.toFixed(3))); };
+        // passive diagnostic only (beat meta liveDraftShares): never compared to anything
+        const noteDraft = (spans) => { if (Array.isArray(spans) && spans.length) draftShares.push(Number(measureTargetShare(spans, baseTag).share.toFixed(3))); };
         // v49 alive improv: one short note naming the measured fault, in the same first-person frame.
         const correctionFor = (fault, spans) => {
           if (fault === "lesson") return `CORRECTION: your last draft slipped into teacher or host talk. Rewrite it as your own thoughts in the moment: no lesson phrasing, no sign-off.`;
           if (fault === "quiz") return `CORRECTION: your last draft asked about words or built up to a word reveal. Rewrite it with the ${langLabel} simply inside your thoughts; nobody is being asked anything.`;
           if (fault === "essay") return `CORRECTION: your last draft opened like written prose. Rewrite it so the first words are a live thought in the moment.`;
           if (fault === "pingpong") return `CORRECTION: your last draft was ping-pong translation (the same sentence in both languages). Rewrite it as one stream of thought that switches at phrase boundaries and never repeats a whole sentence across languages, 16 to 30 turns.`;
-          if (fault === "share") {
-            const got = Number((measureTargetShare(valOpts.shareView(spans), baseTag).share * 100).toFixed(1));
-            return `CORRECTION: your last draft was only ${got}% ${langLabel} by spoken words; the floor is ${floorPct}%. Rewrite it with more of your thinking in ${langLabel}${knownToOpenWith.length ? `, leaning on what you already know (${knownToOpenWith.slice(0, 6).join(", ")})` : ""}, every ${langLabel} word in a "${forLang}" turn.`;
-          }
           return `CORRECTION: your last draft was too short or repeated earlier thoughts. Rewrite it as 16 to 30 turns of fresh thinking in the same moment, stopping mid-thought.`;
         };
         noteDraft(result.spans);
@@ -5264,9 +5270,9 @@
           wasLessonCliche = hasLessonCliche(result.spans, baseTag);
         }
         // One regeneration for any fault (as before); a second only for the v48 live-path faults
-        // (English-heavy / quiz / essay), each with a note naming the measured defect.
+        // (quiz / essay), each with a note naming the measured defect. v49: no language-share regeneration.
         for (let attempt = 0; fault && attempt < 2; attempt++) {
-          if (attempt === 1 && !["share", "quiz", "essay"].includes(fault)) break;
+          if (attempt === 1 && !["quiz", "essay"].includes(fault)) break;
           lastFault = fault;
           try {
             result = await runBeatCall(correctionFor(fault, result.spans));
@@ -5327,8 +5333,6 @@
             ? `live-ai-unavailable (${lastErrMsg})`
             : targetMissing
               ? "live-ai-draft-target-missing"
-              : lastFault === "share"
-              ? `live-ai-draft-under-floor (${Number((measureTargetShare(valOpts.shareView(finalSpans), baseTag).share * 100).toFixed(1))}% ${forLang} < ${floorPct}%)`
               : lastFault === "quiz" || lastFault === "essay"
                 ? `live-ai-draft-${lastFault}`
                 : wasLessonCliche
@@ -5466,8 +5470,7 @@
           isScaffold: usedFallback,
           isAi: !usedFallback,
           aiFallbackReason: usedFallback ? fallbackReason : "",
-          shareFloor,
-          liveDraftShares: draftShares,
+          liveDraftShares: draftShares, // passive diagnostic (v49 no percent steps): never steers or gates
           title: `${world.dayName} · ${world.timeOfDay}`,
           why: beatWhy,
           // v48 (defect 5b/5c): the listener-facing label does not change when a beat came from the
@@ -6586,8 +6589,9 @@
 
       // ── v49 LIVE-AI AIR GUARD — enforcement at the speak step ─────────────────────────────────────
       // Every Live-AI-origin beat is checked on the spans that would go to TTS (anchor line included)
-      // against the CEO bars: no quiz/madlib/fill-in, no essay opening, RUBRIC item-29 floor for this
-      // learner's level, lead target word actually spoken. A failing beat is rejected and regenerated
+      // against the CEO bars: no quiz/madlib/fill-in, no essay opening, lead target word actually spoken.
+      // v49 no percent steps: no language-share floor (the item-29 table is gone); a beat is never rejected for
+      // its mix, the measured share is logged only. A failing beat is rejected and regenerated
       // (at most LIVE_AIR_MAX_REGENS fresh Live-AI beats), then replaced by a standard-path beat; it is
       // never synthesized. fetchTrackAudio refuses to synthesize an uncleared Live-AI beat.
       const LIVE_AIR_MAX_REGENS = 2;
@@ -6599,17 +6603,12 @@
         if (!ch || ch.isSimplerReplay || ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate) return false;
         return Boolean(ch.isAi) || /-ai-b\d+-/.test(String(ch.id || ""));
       }
-      function liveAirFloorFor(ch) {
-        if (Number(ch?.shareFloor) > 0) return Number(ch.shareFloor);
-        const sIdx = Number.isFinite(Number(ch?.bandProf)) ? Number(ch.bandProf) : effectiveStartIdx(lang);
-        return shareFloorFor(sIdx, { coldStart: sIdx === 0 && !Number(ch?.beatNum) });
-      }
       function liveAirCheckBeat(ch) {
         const tr = ch?.tracks?.[0];
         const baseTag = baseLang === "en-US" ? "en" : baseLang;
         if (!tr) return { ok: false, faults: [{ cls: "target", detail: "no-track" }], share: 0, spans: [] };
         const spans = buildSpansForTrack(tr, 0, isLiveAiOriginBeat(ch));
-        const v = liveAirFaults(spans, { baseTag, targetLang: lang, floor: liveAirFloorFor(ch), chunks: tr.chunks });
+        const v = liveAirFaults(spans, { baseTag, targetLang: lang, chunks: tr.chunks });
         return { ...v, spans, levelRef: tr.levels?.[0] || null };
       }
       function liveAirNote(entry) {

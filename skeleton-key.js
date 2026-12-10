@@ -30,7 +30,7 @@
 //   4. STRICT INHERITED INVARIANTS:
 //      - Zero foreign words inside "en" spans (pure ASCII English).
 //      - Zero unexplained target words at Band 0 & Band 1 across all 18 languages.
-//      - Monotonic immersion curve: Band 0 (10-34%) -> Band 1 (20-48%) -> Band 2 (42-66%) -> Band 3+ (70-95%).
+//      - Language mix follows the learner record (known material stays in the target language; English bridges the unknown). No percent curve (v49, Ryan Dec 9 10:27 PM).
 //      - Rotating idiomatic target-first openers on Beat 0 (never locks tranqui, never comma-smashes nouns).
 //      - Canonical NFD accent-stripped Vocab Firewall supporting both "|" and "::" keys.
 
@@ -1530,8 +1530,8 @@
     "rain-awning": "Uh oh, the sky just opened up, so let me find the nearest awning.",
     "laundry-fold": "Let me head home and finally deal with the laundry.",
   });
-  // v48 stdfloor (RUBRIC item 29): Band-3+ sIdx 6 hands off in <= 9 English words (time-neutral, first person,
-  // same destination as the chosen drift), so the beat clears the 85 % floor even on the shortest scene pack.
+  // Band-3+ hands off in <= 9 English words (time-neutral, first person, same destination as the chosen drift):
+  // English is only a bridge there (v49 no percent steps: chosen by band structure, never by a measured share).
   const SCENE_SHORT_HANDOFF = Object.freeze({
     "cafe-window": "Okay, off to the cafe for a coffee.",
     "morning-kitchen": "Alright, heading home to put the kettle on.",
@@ -1551,15 +1551,6 @@
     "rain-awning": "Uh oh, rain, so I'm finding an awning.",
     "laundry-fold": "Let me head home and deal with the laundry.",
   });
-  // RUBRIC item-29 spoken word units (parity with index.html spokenWordUnits): Latin words 1 each, CJK ceil(n/1.5).
-  const B3_FLOOR = Object.freeze({ 3: 0.48, 4: 0.65, 5: 0.76, 6: 0.85 });
-  function spokenWordUnitsSK(txt) {
-    const s = String(txt || "").replace(/[⟦⟧⟪⟫]/g, " ");
-    const cjkRx = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g;
-    const han = (s.match(cjkRx) || []).length;
-    const latin = (s.replace(cjkRx, " ").match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’-]*/gu) || []).length;
-    return latin + Math.ceil(han / 1.5);
-  }
   const SCENE_CLEAR_BRIDGE = "The rain has finally let up.";
   const SCENE_REROUTE_BRIDGE = "Change of plans, actually, since it's later than I thought.";
 
@@ -4413,20 +4404,19 @@
       if (arcB[0]) emitMovement(arcB[0], { allowBonus: false, slowInline: true });
       sayEn(driftLine);
     }
-    // ── PATH B: BAND 3+ (FLUENT LOCAL FRIEND MEANDERING — ~76–86% TARGET) ──
+    // ── PATH B: BAND 3+ (FLUENT LOCAL FRIEND MEANDERING — the pack's target lines carry the beat) ──
     else if (startIdx >= 3) {
       stepInArc = "advance";
-      // v48 stdfloor (RUBRIC item 29, floor only): sIdx 3..6 used to render one template (~80 % target), which
-      // sat under the 76 % (sIdx 5) and 85 % (sIdx 6) floors. The pack's L2 lines are all spoken at every
+      // v48 stdfloor: sIdx 3..6 used to render one template. The pack's L2 lines are all spoken at every
       // Band-3+ level, so each level above 4 drops English instead (no new L2 text, no pack edit):
-      //   3, 4  same assembly (English opener + arrival line, one mid-stream remark, authored drift handoff)
+      //   3, 4  same assembly (English opener + arrival line, one mid-stream remark)
       //   5     English only for the handoff (+ the reroute bridge): target greeting opens beat 0, the
       //         mid-stream remark and the English arrival line are dropped (flows[0] narrates the arrival in L2)
-      //   6     as 5 without the reroute bridge, and the handoff is the short line for the same destination
-      //         (SCENE_SHORT_HANDOFF, <= 9 words, + the 6-word clearing cue when leaving the rain).
-      //   3..5  keep the authored drift unless it would put the beat under its own floor (reroute bridge +
-      //         arrival line + long drift, e.g. zh-CN sIdx 4 at 64.2 %): then they take the short handoff too,
-      //         measured with the item-29 word rule before emitting. Beats already at floor are unchanged.
+      //   6     as 5 without the reroute bridge.
+      // v49 no percent steps (Ryan, Dec 9 10:27 PM): the old per-level share floor (48/65/76/85 %) that picked
+      // the handoff by measuring the beat is gone. At Band 3+ the English handoff is only a bridge, so it is
+      // always the short line for the same destination (SCENE_SHORT_HANDOFF, <= 9 words, + the clearing cue
+      // when leaving the rain); the authored long drift is used only when a scene has no short line.
       const b3Lv = Math.max(3, Math.min(6, Math.round(Number(startIdx) || 3)));
       const b3EnFrame = b3Lv <= 4;
       const shortHandoff = () => {
@@ -4435,7 +4425,7 @@
         const needsClear = weatherNow === "rain" && !SCENE_RAIN.has(chosenDrift.next) && !RAIN_CLEAR_RX.test(shortLine);
         return `${needsClear ? `${SCENE_CLEAR_BRIDGE} ` : ""}${shortLine}`;
       };
-      if (b3Lv >= 6) handoffLine = shortHandoff();
+      handoffLine = shortHandoff();
       // Rubric #26 (<= 1 forced off-scene placement per beat): Band 3 no longer splices the scene-agnostic
       // NATIVE_FLOW_LINES (bakery / sunset / friend's text / cooking at home) into every scene. They were 4 of
       // the beat's L2 lines whatever the scene was. Every L2 line here now comes from this scene's own pack.
@@ -4475,18 +4465,12 @@
       if (flows[4]) sayTg(flows[4], { pauseAfter: 420 });
       if (flows[5]) sayTg(flows[5], { pauseAfter: 420 });
       if (quotes[2]) sayTg(quotes[2], { pauseAfter: 380 });
-      if (b3Lv <= 5) {
-        let tw = 0, bw = 0;
-        for (const t of turns) { const n = spokenWordUnitsSK(t.say); if (t.lang === "en") bw += n; else tw += n; }
-        const hw = spokenWordUnitsSK(handoffLine);
-        if (tw / Math.max(1, tw + bw + hw) < B3_FLOOR[b3Lv]) handoffLine = shortHandoff();
-      }
       sayEn(handoffLine);
 
       // Register scene vocab cleanly for tracking
       for (const [k, p] of Object.entries(pack.w || {})) recordSceneWord(k, p);
     }
-    // ── PATH C: BAND 2 (BILINGUAL MEANDERING — ~48–66% TARGET) ──
+    // ── PATH C: BAND 2 (BILINGUAL MEANDERING) ──
     else if (startIdx === 2) {
       stepInArc = isInterruptedResume ? "deepen" : "combine";
       emitSceneOpen(true);
@@ -4503,7 +4487,7 @@
       if (quotes[2]) sayTg(quotes[2], { pauseAfter: 380 });
       sayEn(driftLine);
     }
-    // ── PATH D: BAND 1 (EARLY MEANDERING + NATURAL SCENE QUOTES/FLOW — ~26–42% TARGET) ──
+    // ── PATH D: BAND 1 (EARLY MEANDERING + NATURAL SCENE QUOTES/FLOW) ──
     else if (startIdx === 1) {
       // Rubric #46 port: same stride-1 per-beat index as the Band-0 quote frames (sessionC + beatNum), 6 frames/slot.
       const b1Frame = (cjk, speech, slot) => {
@@ -4535,7 +4519,7 @@
       }
       sayEn(driftLine);
     }
-    // ── PATH E: BAND 0 (BRAND NEW MEANDERING — ~12–16% TARGET, 100% INLINE-GLOSSED) ──
+    // ── PATH E: BAND 0 (BRAND NEW MEANDERING — INLINE-GLOSSED) ──
     else {
       stepInArc = isInterruptedResume ? "deepen" : "anchor";
       emitSceneOpen();
@@ -5105,7 +5089,7 @@
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // PATH B: BAND 3+ (B1-C2 / FLUENT LOCAL FRIEND — 7-9 CHUNKS, 70-95% TARGET)
+    // PATH B: BAND 3+ (B1-C2 / FLUENT LOCAL FRIEND — 7-9 CHUNKS)
     // ══════════════════════════════════════════════════════════════════════
     else if (startIdx >= 3) {
       stepInArc = "advance";
@@ -5185,7 +5169,7 @@
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // PATH C: BAND 2 (A2 / BILINGUAL FRIEND — 4 CONCEPTS + .line, 42-66% TARGET)
+    // PATH C: BAND 2 (A2 / BILINGUAL FRIEND — 4 CONCEPTS + .line)
     // ══════════════════════════════════════════════════════════════════════
     else if (startIdx === 2) {
       stepInArc = isInterruptedResume ? "deepen" : "combine";
@@ -5265,7 +5249,7 @@
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // PATH D: BAND 0 (10-34% TARGET) & BAND 1 (20-48% TARGET)
+    // PATH D: BAND 0 & BAND 1
     // ZERO MAD-LIBS (LS_PHRASE_MOMENTS), ZERO FLASHCARD DRILLS, ZERO UNEXPLAINED WORDS!
     // ══════════════════════════════════════════════════════════════════════
     else {
