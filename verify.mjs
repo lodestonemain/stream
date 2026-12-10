@@ -2061,7 +2061,7 @@ check("41b. v49-alive guard: alive first-person improv airs (fillers, self-corre
   // plumbing: no best-effort fallback, pre-repair spans reach the guard, share stays passive
   const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
   assert(!/fallback-best-effort/.test(inline), "a fallback that fails the bars must never air best-effort");
-  assert(/if \(bestFallback && bestFallback\.v\.ok\) return install\(bestFallback\.beat, "fallback"\);/.test(inline), "only a passing fallback is installed");
+  assert(!/bestFallback/.test(inline), "v50: the air guard installs no Standard fallback in a Live session");
   assert(/targetPreRepair\.set\(outSpans, spans\);/.test(inline) && /preRepairSpans: Array\.isArray\(pre\) \? pre : undefined/.test(inline), "the air guard must judge a repaired fallback on its pre-repair spans");
   assert(/function hasLessonCliche[\s\S]*?\n      \}/.test(inline) && /if \(hasLessonCliche\(spans, baseTag\)\) return "lesson-cliche";/.test(gb[1]), "hasLessonCliche must be wired into the air guard");
   assert(!/essay-long|spokenWordUnits\(first\) >= 40/.test(gb[1]), "no length-only essay rule on live first-person speech");
@@ -2069,7 +2069,7 @@ check("41b. v49-alive guard: alive first-person improv airs (fillers, self-corre
 check("41c. v49-alive writer residues: fresh session continues only from heard beats, 1P target retry, 1P fallback thoughts, no language-learning scenes, no recall-pause TTS, bridge mix without numbers", () => {
   const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
   const gen = inline.match(/async function generateLiveAiChapterNow\([\s\S]*?\n      \}/);
-  assert(gen && /liveHeardBeats\.has\(c\)/.test(gen[0]) && /collectRollingMemory\(list\.slice\(0, lastHeardIdx \+ 1\)\)/.test(gen[0]) && !/const mem = collectRollingMemory\(list\);/.test(gen[0]),
+  assert(gen && /liveHeardBeats\.has\(c\)/.test(gen[0]) && /collectRollingMemory\(list\.slice\(0, lastHeardIdx \+ 1\), true\)/.test(gen[0]) && !/const mem = collectRollingMemory\(list\);/.test(gen[0]),
     "generateLiveAiChapterNow must build continuity only from beats the listener heard (Beat-0 openThread clash)");
   assert(/function startEntrySync\([^)]*\) \{\s*\n\s*const heardCh = curChapters\(\)\[cIdx\];\s*\n\s*if \(heardCh && typeof heardCh === "object"\) liveHeardBeats\.add\(heardCh\);/.test(inline), "startEntrySync must mark the beat as heard");
   assert(/firstPersonPhrase\(String\(gf\.placeShort\)/.test(inline), "typed-topic placeShort must pass through firstPersonPhrase()");
@@ -2179,7 +2179,7 @@ check("41e. v49-alive learner record: scene-first known list sized for rich reco
 
 // ── 41f. v49-alive Live fallback rule: what airs when a Live AI beat fails is either an engine beat that passes the
 // SAME first-person bars, or nothing. No word-then-gloss recital, no English templates voiced in a non-English base.
-check("41f. v49-alive Live fallback: no word recital, non-English base skips, Live-session Standard beats pass the first-person bars at the speak step, thread picked up only from Live AI beats", () => {
+check("41f. v49-alive/v50 Live fallback: no word recital, a failed Live beat skips in every base (no stored prose), Live-session Standard beats never air at the speak step, thread picked up only from Live AI beats", () => {
   const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
   for (const [rx, what] of [
     [/<t>\$\{c\.p\}\.<\/t> \$\{c\.m\}, yeah\./, "word-then-gloss recital line"],
@@ -2188,10 +2188,10 @@ check("41f. v49-alive Live fallback: no word recital, non-English base skips, Li
     [/const fbThoughts = \[/, "stored fallback thought template"],
   ]) assert(!rx.test(inline), `Live fallback residue present: ${what}`);
   const call = inline.match(/async function callLiveChapterLlm\([\s\S]*?\n      \}\n/);
-  assert(call && /else \{[\s\S]{0,900}?rollbackAnchorOpening\(forLang, anchorOpen\);[\s\S]{0,80}?new Error\("live-ai-skip"\)/.test(call[0]), "a non-English-base Live beat that fails must be skipped (live-ai-skip), not recited");
+  assert(call && /rollbackAnchorOpening\(forLang, anchorOpen\);[\s\S]{0,120}?new Error\("live-ai-skip"\)/.test(call[0]) && !/compileCompanionBeat/.test(call[0]), "v50: a failed Live beat must be skipped (live-ai-skip) in every base, never composed from stored scaffold prose");
   assert(/function isLiveSessionStandardBeat\(ch\) \{[\s\S]*?Boolean\(aiModeEnabled\) && hasLiveAiConfigured\(\);/.test(inline), "Live-session Standard beats must be recognised (AI mode + configured writer only)");
   assert(/if \(!liveAirGuarded\(chNow\)\) break;/.test(inline) && /if \(!liveAirGuarded\(ch\)\) return \{ cleared: true, beat: ch \};/.test(inline), "the speak-step guard must also run for Live-session Standard beats");
-  assert(/const v0 = liveAirCheckBeat\(ch, \{ liveSession: true \}\);/.test(inline) && /const fv = liveAirCheckBeat\(beat, \{ liveSession: true \}\);/.test(inline) && /alive: alive \|\| Boolean\(opts\.liveSession\)/.test(inline), "Live-session beats and fallbacks must be judged with the first-person (point-of-view) bars");
+  assert(/isLiveAiOriginBeat\(ch\)\s*\n\s*\? liveAirCheckBeat\(ch, \{ liveSession: true \}\)\s*\n\s*: \{ ok: false, faults: \[\{ cls: "origin"/.test(inline) && /alive: alive \|\| Boolean\(opts\.liveSession\)/.test(inline), "v50: a non-Live-AI beat in a Live session faults on origin; Live beats keep the first-person bars");
   assert((inline.match(/continueThread: !mem\.prevBeat \|\| isLiveAiOriginBeat\(mem\.prevBeat\),/g) || []).length >= 4 && /beatNum > 0 && liveContinue && continueThread/.test(inline), "the writer picks up a thread only from a Live AI beat (gog6 §4.4)");
 });
 
@@ -2284,7 +2284,7 @@ check("41h. v49-alive narration POV: target-language first-person minds and capi
 // in the SAME slot (bounded backoff), then playback stops cleanly with an on-screen Retry; nothing is spoken, no old beat
 // is re-aired as the next one, and an air-guard-blocked slot is evicted instead of re-guarded forever. Behavioural part:
 // the real retry/stop functions run in a VM with stub timers/player (no app boot, no network).
-check("41i. v49-alive skip dead-air: non-English-base skip retries the same slot silently (bounded backoff), then stops cleanly with on-screen Retry; no old beat re-aired, no spoken notice, guard-blocked slot evicted not re-guarded; English base unchanged", () => {
+check("41i. v49-alive/v50 skip dead-air: a skipped Live beat (any base) retries the same slot silently (bounded backoff), then stops cleanly with on-screen Retry; no old or stored beat aired, no spoken notice, guard-blocked slot evicted not re-guarded", () => {
   const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
   const dm = inline.match(/const LIVE_SKIP_RETRY_DELAYS_MS = \[([^\]]*)\];/);
   assert(dm, "LIVE_SKIP_RETRY_DELAYS_MS missing");
@@ -2299,8 +2299,8 @@ check("41i. v49-alive skip dead-air: non-English-base skip retries the same slot
   assert(pc && /const skipSt = liveSkipCurrent\("next"\);\s*\n\s*if \(skipSt && skipSt\.afterIdx === chIdx\) \{[\s\S]{0,400}?void advanceNextTrackStep\(\);\s*\n\s*return;/.test(pc[0]) && pc[0].indexOf("liveSkipCurrent(\"next\")") < pc[0].indexOf("cachedBefore"), "Play after a skipped next slot must continue forward, never re-air the aired beat");
   // (c) wedge exit: a guard-blocked slot is evicted (non-English base only), English base keeps its path
   assert(/\/\^live-ai-air-guard-blocked\/\.test\(String\(err\?\.message \|\| ""\)\) && playing && token === activePlayToken && liveSkipEvictBlockedSlot\(chIdx\)\) return;/.test(inline), "a guard-blocked slot must be evicted, not re-guarded forever");
-  assert(/function liveSkipEvictBlockedSlot\(cIdx\) \{[\s\S]{0,400}?if \(!isNonEnglishBase\(baseLang\)\) return false;/.test(inline), "slot eviction must be limited to a non-English base");
-  assert(/if \(!\(bestFallback && bestFallback\.v\.ok\) && !isNonEnglishBase\(baseLang\)\) \{/.test(inline), "English-base guard fallback (Standard beat) must stay");
+  assert(/function liveSkipEvictBlockedSlot\(cIdx\) \{[\s\S]{0,400}?if \(!hasLiveAiConfigured\(\)\) return false;/.test(inline), "v50: slot eviction runs in any base with Live configured, and only then");
+  assert(!/bestFallback|considerFallback/.test(inline), "v50: no English-base guard fallback to a Standard beat");
   // (d) nothing spoken: the Retry text is only ever the on-screen lastPlayError
   const uses = inline.match(/LIVE_SKIP_RETRY_TEXT/g) || [];
   assert(uses.length === 3 && /lastPlayError = LIVE_SKIP_RETRY_TEXT;/.test(inline) && /lastPlayError === LIVE_SKIP_RETRY_TEXT/.test(inline), `Retry text must be on-screen only (uses ${uses.length})`);
@@ -2751,6 +2751,68 @@ check("41o. v49 non-English base: regional base spans survive normLoc, boot prun
 
   assert(nlBad.length === 0 && prBad.length === 0 && keptAll && ssBad.length === 0 && qBad.length === 0,
     `normLoc ${nlBad.length}/${NL.length}: ${nlBad.join(" | ") || "-"} ; prune ${prBad.length}/3: ${prBad.join(" | ") || "-"}${keptAll ? "" : " (a stubbed-valid chapter was purged)"} ; SSML aside ${ssBad.length}/${SS.length}: ${ssBad.join(" | ") || "-"} ; queue ${qBad.length}/3: ${qBad.join(" | ") || "-"}`);
+});
+
+// ── 41p. v50 ear fixes (Ryan v49 verdict): Live never airs stored scaffold/Standard prose, a new version
+// purges generated text, a new session opens a fresh scene with no persisted thread in the packet, the
+// learner record packet is whole, and sustained full-sentence alternation is a draft fault (structure only).
+check("41p. v50 ear fixes: no stored prose in Live (gate, skip, guard origin, cached audio), version purge keeps topics, fresh session scene + no resume prose, whole record packet, sentence-alternation draft fault", () => {
+  const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
+  const fn = (name) => (inline.match(new RegExp(`\\n      (?:async )?function ${name}\\([\\s\\S]*?\\n      \\}\\n`)) || [])[0] || "";
+  // (a) pure: version purge + active-anchor clear, extracted and run
+  const box = { Object, Array, Number, String };
+  vm.createContext(box);
+  vm.runInContext(`${fn("purgeGeneratedOnVersionChange")}\n${fn("clearActiveAnchorScenes")}`, box);
+  const q = [
+    { id: "a", topic: "the market", status: "ready", chapterId: "old", chapterNum: 3, generatedTitle: "Old" },
+    { id: "b", topic: "rain", status: "generating", chapterId: "old2" },
+    { id: "c", topic: "buses", status: "queued" },
+  ];
+  const same = box.purgeGeneratedOnVersionChange(50, 50, q);
+  const changed = box.purgeGeneratedOnVersionChange(null, 50, q);
+  assert(!same.changed && same.queue === q, "same version must purge nothing");
+  assert(changed.changed && changed.queue[0].topic === "the market" && changed.queue[0].chapterId === null
+    && changed.queue[0].generatedTitle === null && changed.queue[0].status === "error"
+    && changed.queue[1].chapterId === null && changed.queue[2].status === "queued",
+    `version change must drop generated chapters and keep topics: ${JSON.stringify(changed.queue)}`);
+  const cleared = box.clearActiveAnchorScenes({ "es-AR": { v: 1, lang: "es-AR", frameId: "x", sceneState: { a: 1 }, updatedAt: "t", beatCount: 4, directive: "d", lead: { name: "n" }, lastLine: "old", openingHistory: ["x"] } });
+  assert(cleared["es-AR"].sceneState === null && cleared["es-AR"].frameId === null && cleared["es-AR"].lastLine === ""
+    && cleared["es-AR"].openingHistory.join() === "x", "a new session must clear the active scene and keep openingHistory");
+  assert(/savedCustomChapters = \{\};/.test(inline) && /saveJson\(APP_VERSION_KEY, APP_VERSION\)/.test(inline), "version change must drop saved custom chapters and stamp the version");
+  // (b) no stored prose in Live, every path; Standard still compiles when Live is off
+  const call = fn("callLiveChapterLlm"), guard = fn("guardLiveAiBeatBeforeSpeak"), deckFn = fn("chaptersForBand");
+  const ensure = fn("ensureNextChapterExists"), adv = fn("advanceNextTrackStep"), pc = fn("playCurrent");
+  assert(call && guard && deckFn && ensure && adv && pc, "could not extract the v50 Live paths");
+  assert(!/compileCompanionBeat|compileScaffoldForBand/.test(call) && /new Error\("live-ai-skip"\)/.test(call), "callLiveChapterLlm must skip, never compose scaffold");
+  assert(!/compileScaffoldForBand/.test(guard) && /cls: "origin"/.test(guard), "the air guard must fault non-Live origin and install no scaffold");
+  assert(/!hasSecond && !nonEnBase && !hasLiveAiConfigured\(\)/.test(deckFn) && /buildLiveAiGateChapter\(l, pIdx\)/.test(deckFn)
+    && /compileScaffoldForBand\(l, pIdx, "none", 0, \[\]\)/.test(deckFn), "Live starts on a gate; Standard (Live off) still composes beat 0");
+  assert(/if \(hasLiveAiConfigured\(\)\) return null;/.test(ensure) && /compileScaffoldForBand\(forLang, sIdx, "none"/.test(ensure), "ensureNext: Live failure is none; Standard next beat stays");
+  assert(/chIdx === fromIdx && hasLiveAiConfigured\(\)\) \{/.test(adv) && /liveSkipScheduleOrStop\("next", chIdx\)/.test(adv), "a missing next Live beat retries the slot in any base");
+  assert(/liveSkipEvictBlockedSlot\(chIdx\)\) liveSkipStop/.test(pc) && !/aiFallbackReason = "live-ai-unavailable"/.test(pc), "a failed upgrade must evict/stop, never air the queued beat");
+  assert(/\(!hasLiveAiConfigured\(\) \|\| nextCh\?\.isAi\) \? blobCache\.get\(ckNext\) : null/.test(inline), "cached audio must not bypass the Live origin rule");
+  assert(/!hasLiveAiConfigured\(\) && !requiresLiveAiForCurrentMode\(\) && window\.LS_SCAFFOLD_ENGINE/.test(inline), "Simpler must not compile scaffold in a Live session");
+  // (c) packet: no persisted thread/scene, heard-only continuity, whole record, complete-thought steering
+  assert(!/hasResume|narratorOpenThread|You were here before/.test(inline), "no persisted resume thread may reach the Live packet");
+  assert(/const liveContinue = String\(lastThought \|\| ""\)/.test(call) && /const livePlace = liveScene\.place \|\| ""/.test(call), "continuation is the heard thought only; place is this session's scene only");
+  assert((inline.match(/collectRollingMemory\(.*?, true\)/g) || []).length >= 5, "every Live caller must build continuity from beats heard this session");
+  const km = Number((inline.match(/const LIVE_KNOWN_MAX = (\d+);/) || [])[1]);
+  const fm = Number((inline.match(/const LIVE_FAMILIAR_MAX = (\d+);/) || [])[1]);
+  assert(km >= 128 && fm >= 24, `record packet too small: known ${km}, met ${fm}`);
+  for (const phrase of ["complete, grammatical first-person thought", "never drop in a bare noun, a fragment or a scene label",
+    "ordinary connectives, verbs and everyday phrases", "Do not alternate a full", "unknown ${langLabel} words never pile up",
+    "A turn is one language span, not a sentence"]) {
+    assert(call.includes(phrase), `writer brief missing: ${phrase}`);
+  }
+  // (d) alternation detector: sustained full sentences trip it; phrase switching, reactions and same-language runs do not
+  const vBox = extractValidatorBox();
+  const en = (t) => ["en", t], es = (t, i) => (i ? ["es-AR", t, { inline: true }] : ["es-AR", t]);
+  const alt = [en("I walk past the corner and check the time again."), es("El colectivo viene lleno y no para acá."), en("I decide to keep walking toward the next stop."), es("La vereda está mojada y camino con cuidado."), en("I think about the coffee I wanted this morning."), es("Ya casi llego y busco las llaves.")];
+  assert(vBox.hasSustainedSentenceAlternation(alt, "en"), "six alternating full sentences must trip the alternation fault");
+  assert(!vBox.hasSustainedSentenceAlternation(alt.slice(0, 5), "en"), "five spans must not trip it");
+  const alive = [en("I am walking past the corner,"), es("la vereda mojada", true), en("and I keep thinking about coffee."), es("Dale."), en("I check the time and hurry a little."), es("Ya casi llego a la esquina."), es("Busco las llaves en el bolsillo."), en("There they are, finally, in the other pocket.")];
+  assert(!vBox.hasSustainedSentenceAlternation(alive, "en"), "phrase-level switching must not trip the alternation fault");
+  assert(/fault === "alternation"/.test(call) && /hasSustainedSentenceAlternation\(spans, bt\)\) return "alternation"/.test(inline), "the alternation fault must reach the correction loop");
 });
 
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────

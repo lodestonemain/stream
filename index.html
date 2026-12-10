@@ -1095,15 +1095,15 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=49"></script>
-  <script src="themes-db.js?v=49"></script>
-  <script src="phrase-moments.js?v=49"></script>
-  <script src="narrator-world.js?v=49"></script>
-  <script src="meander-scenes.js?v=49"></script>
-  <script src="skeleton-key.js?v=49"></script>
-  <script src="scaffold-engine.js?v=49"></script>
-  <script src="curriculum.js?v=49"></script>
-  <script src="speak-feed-es-ar.js?v=49"></script>
+  <script src="lexicon-db.js?v=50"></script>
+  <script src="themes-db.js?v=50"></script>
+  <script src="phrase-moments.js?v=50"></script>
+  <script src="narrator-world.js?v=50"></script>
+  <script src="meander-scenes.js?v=50"></script>
+  <script src="skeleton-key.js?v=50"></script>
+  <script src="scaffold-engine.js?v=50"></script>
+  <script src="curriculum.js?v=50"></script>
+  <script src="speak-feed-es-ar.js?v=50"></script>
   <script type="module">
     // app-anchor-port: story-anchor-a1.2 engine (ES module) for the Live AI
     // beat path. Exposed as window.LS_STORY_ANCHOR_APP; `ready` resolves once
@@ -1115,16 +1115,16 @@
     // changed bytes, so every edge into it (app, narrator, a1) and into story-anchor-a1.js (app, narrator)
     // carries the same ?v= too: each module keeps one URL, so one instance. Only voice16 -> closed-class-glue.js
     // stays bare, allowlisted while the glue stays byte-pinned. verify Check #41(a)/(g) pins this.
-    import * as anchorApp from "./story-anchor-app.js?v=49";
+    import * as anchorApp from "./story-anchor-app.js?v=50";
     window.LS_STORY_ANCHOR_APP = Object.assign({}, anchorApp, {
-      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=49", document.baseURI).href).catch(() => null),
+      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=50", document.baseURI).href).catch(() => null),
     });
   </script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 49;
+      const APP_VERSION = 50;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -1679,6 +1679,29 @@
       if (!Array.isArray(upcomingQueue)) upcomingQueue = [];
       let savedCustomChapters = loadJson(CUSTOM_CH_KEY, {});
       if (!savedCustomChapters || typeof savedCustomChapters !== "object") savedCustomChapters = {};
+      // v50 (Ryan v49 ear verdict: "almost word-for-word a scene heard before"): a new app version is a new
+      // sample, so generated text from an older version never airs in it. On a version change the saved custom
+      // chapters (generated-ahead prose) are dropped and ready/generating queue items lose their generated
+      // chapter, keeping only the topic the listener typed (tap Retry to make it again; nothing is regenerated
+      // unasked). Learner record, settings, history metadata and topics are untouched.
+      function purgeGeneratedOnVersionChange(storedVersion, appVersion, queue) {
+        if (Number(storedVersion) === Number(appVersion)) return { changed: false, queue: Array.isArray(queue) ? queue : [] };
+        const kept = (Array.isArray(queue) ? queue : []).map((q) => (!q || typeof q !== "object" || (q.status !== "ready" && q.status !== "generating"))
+          ? q
+          : { ...q, status: "error", chapterId: null, chapterNum: null, generatedTitle: null, error: "Tap Retry to prepare this again" });
+        return { changed: true, queue: kept };
+      }
+      const APP_VERSION_KEY = "ls_app_version";
+      {
+        const purge = purgeGeneratedOnVersionChange(loadJson(APP_VERSION_KEY, null), APP_VERSION, upcomingQueue);
+        if (purge.changed) {
+          savedCustomChapters = {};
+          upcomingQueue = purge.queue;
+          saveJson(CUSTOM_CH_KEY, savedCustomChapters);
+          saveJson(QUEUE_KEY, upcomingQueue.slice(0, 20));
+        }
+        saveJson(APP_VERSION_KEY, APP_VERSION);
+      }
       function normVocabKey(s) {
         return String(s || "")
           .toLowerCase()
@@ -2417,6 +2440,28 @@
         if (!Array.isArray(spans) || !spans.length) return false;
         return LIVE_ESSAY_OPEN_RX.test(liveOpeningSentence(spans));
       }
+      // v50 (Ryan v49: "after a few good back-and-forths it went full English / full Spanish sentence
+      // alternation"): a sustained run of complete sentences that simply take turns by language is not one
+      // mind code-switching. Structural only, no share or mix number: at least six consecutive non-inline
+      // spans, each a finished sentence of real length, alternating base / non-base every span. A short
+      // reaction, an inline phrase, a clause that runs on across the switch, or two spans in one language
+      // all break the run, so ordinary phrase-level switching never trips it.
+      function hasSustainedSentenceAlternation(spans, baseTag = "en") {
+        if (!Array.isArray(spans)) return false;
+        let run = 0;
+        let prevBase = null;
+        for (const sp of spans) {
+          const txt = String(sp?.[1] || "").trim();
+          const full = Boolean(txt) && !(sp?.[2] && sp[2].inline)
+            && /[.?!。？！।؟…]["'”’»)\]]*$/.test(txt) && spokenWordUnits(txt) >= 4;
+          if (!full) { run = 0; prevBase = null; continue; }
+          const isBase = lgIsBaseLoc(sp[0], baseTag);
+          run = prevBase === null || isBase !== prevBase ? run + 1 : 1;
+          prevBase = isBase;
+          if (run >= 6) return true;
+        }
+        return false;
+      }
       function isValidAiPartSpans(spans, otherParts = [], opts = {}) {
         if (!Array.isArray(spans) || spans.length < 6) return false;
         if (totalSpanChars(spans) < 480) return false;
@@ -2437,6 +2482,8 @@
         if (opts.liveSpeech && (liveAirQuizHit(spans, opts.baseTag || "en") || liveAirEssayHit(spans, opts.baseTag || "en"))) return false;
         // v49-alive: one first-person mind with a silent syllabus (same bars as the speak-step guard)
         if (opts.liveSpeech && (liveAirPovHit(spans, opts.baseTag || "en", opts.targetLang || "") || liveAirSyllabusHit(spans, opts.baseTag || "en"))) return false;
+        // v50: sustained full-sentence language alternation (structure only, never the mix)
+        if (opts.liveSpeech && hasSustainedSentenceAlternation(spans, opts.baseTag || "en")) return false;
         return true;
       }
       // v48: name the first reason a Live-AI draft fails, so the regeneration note can correct it.
@@ -2449,6 +2496,7 @@
         if (opts.liveSpeech && liveAirPovHit(spans, bt, opts.targetLang || "")) return "pov";
         if (opts.liveSpeech && liveAirSyllabusHit(spans, bt)) return "syllabus";
         if (isPingPongTranslation(spans, bt)) return "pingpong";
+        if (opts.liveSpeech && hasSustainedSentenceAlternation(spans, bt)) return "alternation";
         return isValidAiPartSpans(spans, otherParts, opts) ? "" : "short";
       }
 
@@ -2959,6 +3007,19 @@
       const ANCHOR_SCENE_KEY = "ls_v38_anchor_scene";
       let anchorSceneByLang = loadJson(ANCHOR_SCENE_KEY, {});
       if (!anchorSceneByLang || typeof anchorSceneByLang !== "object") anchorSceneByLang = {};
+      // v50: a new page session opens a fresh scene. The active scene from an earlier session (which the
+      // engine would otherwise continue for hours) is cleared for every language, but openingHistory is kept,
+      // so the rotation still excludes the scene just heard. Within this session the scene continues normally.
+      function clearActiveAnchorScenes(byLang) {
+        const out = {};
+        for (const [l, rec] of Object.entries(byLang && typeof byLang === "object" ? byLang : {})) {
+          if (!rec || typeof rec !== "object") continue;
+          out[l] = { ...rec, sceneState: null, updatedAt: null, beatCount: 0, frameId: null, directive: "", lead: null, lastLine: "" };
+        }
+        return out;
+      }
+      anchorSceneByLang = clearActiveAnchorScenes(anchorSceneByLang);
+      saveJson(ANCHOR_SCENE_KEY, anchorSceneByLang);
 
       function anchorApi() {
         const api = window.LS_STORY_ANCHOR_APP;
@@ -3165,6 +3226,31 @@
         };
       }
 
+      // v50: with Live AI configured the deck starts on this gate, never on a precomposed Standard beat.
+      // Play generates the real Live beat 0; stored scaffold prose is not composed, queued or aired.
+      function buildLiveAiGateChapter(l, pIdx) {
+        const l1 = VOICE_PAIRS[l]?.label || l;
+        const tier = profTier(l, pIdx);
+        return {
+          id: `live-ai-gate-${l}-b${pIdx}`,
+          num: 1,
+          beatNum: 0,
+          minProf: Number(pIdx),
+          bandProf: Number(pIdx),
+          isLiveAiGate: true,
+          title: `${l1} Companion`,
+          why: `Live companion ready for ${l1} (${tier.code})`,
+          subtitle: `Tap Play to start`,
+          tracks: [{
+            id: "1-1",
+            title: `${l1} Companion`,
+            focus: `Live AI companion in ${l1}`,
+            vocab: l1,
+            levels: { 0: [] },
+          }],
+        };
+      }
+
       // Build or retrieve the continuous companion beat stream for (baseLang, lang, startIdx, optional secondTarget)
       function bandKey(l = lang, pIdx = effectiveStartIdx(lang), bLang = bridgeLang, bBase = baseLang) {
         const clamped = Math.max(0, Math.min(6, Number(pIdx) || 0));
@@ -3253,7 +3339,7 @@
         if (chaptersByBand[bk]) return chaptersByBand[bk];
 
         const deckList = [];
-        if (!hasSecond && !nonEnBase) {
+        if (!hasSecond && !nonEnBase && !hasLiveAiConfigured()) {
           const pk = pickFreshOpeningSetting(l, getNarratorStateFor(l));
           if (pk && pk.area) activeFreshAreaByLang[l] = pk.area;
           const profFresh = userFile ? ensureUserLangProfile(userFile, l) : null;
@@ -3286,6 +3372,8 @@
           deckList.push(buildThreeLangGateChapter(l, pIdx, bLang));
         } else if (nonEnBase && deckList.length === 0) {
           deckList.push(buildNonEnBaseGateChapter(l, pIdx, baseLang));
+        } else if (deckList.length === 0) {
+          deckList.push(buildLiveAiGateChapter(l, pIdx)); // v50: Live configured, or no Standard beat could be made
         }
 
         chaptersByBand[bk] = deckList;
@@ -4457,7 +4545,7 @@
         if (!userFile || typeof userFile !== "object") return;
         const list = curChapters();
         const curCh = list[chIdx] || list[0];
-        if (!curCh || curCh.isThreeLangGate || curCh.isNonEnBaseGate) return;
+        if (!curCh || curCh.isLiveAiGate || curCh.isThreeLangGate || curCh.isNonEnBaseGate) return;
         const tr = curCh.tracks?.[trIdx] || curCh.tracks?.[0];
         const chunks = Array.isArray(tr?.chunks) ? tr.chunks : [];
         const activeFocus = chunks
@@ -5166,8 +5254,10 @@
 
       // v49-alive: beats whose audio actually started (startEntrySync), so continuity never inherits an unheard beat.
       const liveHeardBeats = new WeakSet();
-      function collectRollingMemory(list) {
-        const realBeats = (Array.isArray(list) ? list : []).filter((c) => c && !c.isLiveAiGate && !c.isThreeLangGate && !c.isNonEnBaseGate);
+      function collectRollingMemory(list, heardOnly = false) {
+        // v50: Live continuity comes only from beats heard THIS session (heardOnly); the Standard path keeps
+        // the whole deck for its word exclusions.
+        const realBeats = (Array.isArray(list) ? list : []).filter((c) => c && !c.isLiveAiGate && !c.isThreeLangGate && !c.isNonEnBaseGate && (!heardOnly || liveHeardBeats.has(c)));
         const prevBeat = realBeats[realBeats.length - 1] || null;
         const prevSpans = prevBeat?.tracks?.[0]?.levels?.[0] || null;
         const lastThought = prevBeat?.narratorUpdate?.openThread || prevBeat?.lastThought || (Array.isArray(prevSpans) ? prevSpans.slice(-3).map((s) => s[1]).join(" ") : "");
@@ -5179,9 +5269,12 @@
       // v49 no percent steps: how much of the learner record the Live AI writer sees (list sizes, not a mix).
       // v49-alive (G2): 24 hid most of a rich record; 64 shows it (scene-fitting phrases first). LIVE_KNOWN_WIDE is the
       // record size at which the writer is told, in words, that whole everyday thoughts are familiar ground.
-      const LIVE_KNOWN_MAX = 64;
+      // v50: 64/8 still hid much of a real record, so the writer fell back to English for words the listener
+      // knows and reached for unknown ones instead. The packet now carries the record at a size a beat prompt
+      // easily holds (scene-fitting first, as before).
+      const LIVE_KNOWN_MAX = 128;
       const LIVE_KNOWN_WIDE = 30;
-      const LIVE_FAMILIAR_MAX = 8;
+      const LIVE_FAMILIAR_MAX = 24;
       async function callLiveChapterLlm({ forLang, forBridge, forStartIdx, forGoalIdx, forBridgeStart, forBridgeGoal, forBridgeMix, topic, nextNum, beatNum = 0, lastThought = "", prevSpans = null, excludePhrases = [], recentTopics = [], holdOnFailure = false, continueThread = true }) {
         const llmKey = $("llm-key").value.trim();
         const srv = activeBackendUrl();
@@ -5326,11 +5419,10 @@
           activeFreshAreaByLang[forLang] = pickedFreshSetting.area;
         }
         const narratorCity = (anchorPlace && anchorPlace.city) || narrator.city || "the neighborhood";
-        const narratorArea = anchorPlace ? (anchorPlace.area || "") : ((pickedFreshSetting && pickedFreshSetting.area) || narrator.area || "");
+        // v50: no persisted scene, activity or open thread in the packet. Beat 0 gets this session's fresh
+        // scene (or just the city); a later beat continues only from the thought actually heard this session.
+        const narratorArea = anchorPlace ? (anchorPlace.area || "") : ((pickedFreshSetting && pickedFreshSetting.area) || (beatNum > 0 ? narrator.area || "" : ""));
         const narratorWhere = narratorArea ? `${narratorCity} (${narratorArea})` : narratorCity;
-        const narratorCurrentScene = narrator.currentScene || "";
-        const narratorActivity = narrator.activity || "";
-        const narratorOpenThread = narrator.openThread || lastThought || "";
 
         async function postAiJson(messages) {
           if (Date.now() < liveAiCooldownUntil) {
@@ -5532,8 +5624,6 @@
         })();
         const knownToOpenWith = liveRecord.known;
 
-        const activeFocusList = Array.isArray(promptSlice?.activeFocus) ? promptSlice.activeFocus : [];
-        const hasResume = Boolean(promptSlice?.resumeContext?.isResuming || (promptSlice?.resumeContext?.threadSummary && activeFocusList.length));
         const chunkSpecText = verifiedChunks.map((c) => `"${c.p}" (${c.m})`).join(", ");
         const chunk2SpecText = verifiedChunks2.map((c) => `"${c.p}" (${c.m})`).join(", ");
         // v49 alive improv (CEO Dec 9 direction, overrides the v45 third-person storyteller seam): the writer has
@@ -5544,19 +5634,19 @@
         // v49 no percent steps: no band mix and no share floor in the brief; the known / met lists decide.
         const liveScene = liveSceneFor(forLang, anchorOpen, (pickedFreshSetting && !anchorPlace) ? pickedFreshSetting : null);
         const liveWhere = forLang === "es-AR" && /Palermo/i.test(narratorWhere) ? narratorCity : narratorWhere;
-        const livePlace = liveScene.place || (anchorOpen ? "" : (narratorCurrentScene && !/^[\w-]+$/.test(narratorCurrentScene) ? narratorCurrentScene : narratorActivity));
+        const livePlace = liveScene.place || "";
         const liveWant = liveScene.want;
         const sysPrompt = [
           `You are thinking out loud: one continuous first-person stream of consciousness, spoken for the ear. You are a person already in the middle of your own moment, not a teacher, host, narrator or storyteller. Present tense: what you notice, what you want, what you do next. Curiosity carries you from one moment to the next, and you remember what you already saw. Small repetitions, fillers and self-corrections are fine when they sound like real thinking. The listener is along with you and you can talk to them lightly as company, but you never instruct, quiz or test them.`,
-          `You think in a natural mix of ${baseLabel} and ${langLabel}, switching at phrase and clause boundaries. Say as much as you naturally can in ${langLabel} with what the listener already knows: whenever a word or phrase they know fits the thought, it comes out in ${langLabel}, and so do the simple sentences you can build from it. ${baseLabel} carries what they don't know yet. A newer ${langLabel} phrase can be echoed once in ${baseLabel} right inside the thought, and then the thought keeps moving. You never stop to talk about words, meanings or learning.`,
+          `You think in a natural mix of ${baseLabel} and ${langLabel}. Every thought is a complete, grammatical first-person thought: switch languages at phrase or clause boundaries inside it, keeping its syntax whole, and never drop in a bare noun, a fragment or a scene label. Default to ${langLabel} for everything the listener's record supports: the words and phrases they know or have met, and the ordinary connectives, verbs and everyday phrases that carry them. ${baseLabel} carries what they don't know yet, as a bridge or a brief in-flow echo of something newer, and then the thought keeps moving. Do not alternate a full ${baseLabel} sentence with a full ${langLabel} sentence. A whole sentence comes out in ${langLabel} only when its words and grammar are within what they know or have met plus the new phrases for this moment; when part of a thought is beyond that, that part goes in ${baseLabel} and the known parts stay in ${langLabel}, so unknown ${langLabel} words never pile up. This holds from the first thought to the last. You never stop to talk about words, meanings or learning.`,
           forLang === "es-AR" ? `Your Spanish is Buenos Aires Spanish: voseo (vos tenés, mirá, fijate), never tú or vosotros forms.` : "",
           // v49-alive: the listener's own bridge-mix setting, said as a plain lean between the two target languages
           // (no number, nothing measured or gated on it)
           isThreeLang ? `Some of your thoughts drift into ${bLabel} (${bMix === 2 ? `about as often as ${langLabel}` : bMix === 1 ? `a little less often than ${langLabel}` : `now and then; ${langLabel} leads`}), where these ${bLabel} phrases fit: ${chunk2SpecText}. Never say the same sentence in two languages.` : "",
-          `Reply with JSON only: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what I am doing right now","openThread":"the thought I am in the middle of when this stops"},"threadSummary":"one sentence: what happened","turns":[{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","inline":true},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"..."}]} with 16 to 30 turns (two to three minutes of speech). Each turn is exactly one language: ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words go only in "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turns, never inside a "${baseTag}" turn; a short ${langLabel} phrase sitting inside a sentence in ${baseLabel} gets "inline": true; keep each whole ${langLabel} phrase in one turn. Plain spoken words only: no stage directions, no "--".`,
+          `Reply with JSON only: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what I am doing right now","openThread":"the thought I am in the middle of when this stops"},"threadSummary":"one sentence: what happened","turns":[{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"...","inline":true},{"lang":"${baseTag}","say":"..."},{"lang":"${forLang}","say":"..."}]} with 16 to 30 turns (two to three minutes of speech). A turn is one language span, not a sentence: a single sentence often runs through several turns as it switches. Each turn is exactly one language: ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words go only in "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turns, never inside a "${baseTag}" turn; a short ${langLabel} phrase sitting inside a sentence in ${baseLabel} gets "inline": true; keep each whole ${langLabel} phrase in one turn. Plain spoken words only: no stage directions, no "--".`,
         ].filter(Boolean).join("\n\n");
 
-        const liveContinue = String(narratorOpenThread || lastThought || "").slice(0, 220);
+        const liveContinue = String(lastThought || "").slice(0, 220); // v50: only a thought heard this session, never a persisted thread
         const userPrompt = [
           `Right now: ${world.dayName} ${world.timeOfDay}, ${liveWhere}${livePlace ? `, ${livePlace}` : ""}.`,
           liveWant ? `What you want: ${liveWant}.` : "",
@@ -5566,11 +5656,9 @@
           // writer two places at once; after one, the mind starts mid-moment in the engine's present place instead.
           beatNum > 0 && liveContinue && continueThread
             ? `Pick up exactly where your last thought stopped: "${liveContinue}". No greeting, no recap.`
-            : hasResume && continueThread
-            ? `You were here before (${String(promptSlice?.resumeContext?.threadSummary || narratorOpenThread || "").slice(0, 170)}). Pick it back up mid-thought, no greeting.`
-            : `You are already mid-moment: no greeting, no introduction, no scene-setting. Start with a thought you are having right now.`,
+            : `You are already mid-moment: no greeting, no introduction, no scene-setting. Start with a complete thought you are having right now.`,
           knownToOpenWith.length
-            ? `${langLabel} the listener already knows; whenever one fits, say it in ${langLabel}: ${knownToOpenWith.join(", ")}.`
+            ? `${langLabel} the listener already knows; whenever one fits, say it in ${langLabel}, with the ordinary words around it in ${langLabel} too: ${knownToOpenWith.join(", ")}.`
             : `The listener knows almost no ${langLabel} yet, so ${langLabel} comes in as short phrases for the things right in front of you, carried by the ${baseLabel} around them.`,
           liveRecord.wide ? `The listener already knows a wide stretch of everyday ${langLabel}, so let whole familiar thoughts, reactions and clauses come out in ${langLabel}, not just single words dropped into ${baseLabel}; ${baseLabel} is only for what is still new to them.` : "",
           liveRecord.familiar.length ? `${langLabel} they have met but may not have down yet; say it in ${langLabel}, with a quick ${baseLabel} echo if the thought needs it: ${liveRecord.familiar.join(", ")}.` : "",
@@ -5647,8 +5735,8 @@
 
         let result = { spans: [], rawTurns: [], rawChunks: [], threadSummary: "", stepInArc: "anchor", themeWhy: "", narratorUpdate: null };
         let lastErrMsg = "";
-        // v48 (defect 5c): a failed call (any beat, incl. beat 0) never throws to the UI and never
-        // changes language or scene: it drops to the standard path below for THIS language, silently.
+        // A failed call (any beat, incl. beat 0) skips this beat (v50 below): no stored prose, no language
+        // or scene change, and no extra calls against a key that just refused.
         let aiCallFailed = false;
         try {
           result = await runBeatCall();
@@ -5670,21 +5758,21 @@
           if (fault === "essay") return `CORRECTION: your last draft opened like written prose. Rewrite it so the first words are a live thought in the moment.`;
           if (fault === "pov") return `CORRECTION: your last draft told someone else's moment or walked the listener through theirs. Rewrite it as your own thoughts, in the first person, in the moment you are in.`;
           if (fault === "syllabus") return `CORRECTION: your last draft talked about words, lessons or levels. Rewrite it so the ${langLabel} simply lives inside your thoughts and nothing is explained or taught.`;
+          if (fault === "alternation") return `CORRECTION: your last draft fell into alternating full ${baseLabel} and full ${langLabel} sentences. Rewrite it as one mind switching at phrase and clause boundaries inside complete thoughts: known and met ${langLabel} (with the ordinary words around it) stays in ${langLabel}, anything beyond the listener's record is bridged in ${baseLabel}, and no whole sentence is in ${langLabel} unless its words and grammar are within what they know or have met plus the new phrases.`;
           if (fault === "pingpong") return `CORRECTION: your last draft was ping-pong translation (the same sentence in both languages). Rewrite it as one stream of thought that switches at phrase boundaries and never repeats a whole sentence across languages, 16 to 30 turns.`;
           return `CORRECTION: your last draft was too short or repeated earlier thoughts. Rewrite it as 16 to 30 turns of fresh thinking in the same moment, stopping mid-thought.`;
         };
         noteDraft(result.spans);
-        // v48 integrate: a failed call (defect 5c) skips validation and the correction loop entirely —
-        // no extra paid calls against a key that just refused, straight to the silent standard path.
+        // A failed call skips validation and the correction loop entirely: no extra paid calls against a
+        // key that just refused.
         let fault = aiCallFailed ? "" : liveAiDraftFault(result.spans, comparePrev, valOpts);
         if (fault) {
           wasPingPong = isPingPongTranslation(result.spans, baseTag);
           wasLessonCliche = hasLessonCliche(result.spans, baseTag);
         }
-        // One regeneration for any fault (as before); a second only for the v48 live-path faults
-        // (quiz / essay), each with a note naming the measured defect. v49: no language-share regeneration.
+        // v50: two correction regenerations for any draft fault (a validation failure is worth another draft;
+        // a refusing key never reaches here), each with a note naming the measured defect. No share regeneration.
         for (let attempt = 0; fault && attempt < 2; attempt++) {
-          if (attempt === 1 && !["quiz", "essay", "pov", "syllabus"].includes(fault)) break;
           lastFault = fault;
           try {
             result = await runBeatCall(correctionFor(fault, result.spans));
@@ -5754,52 +5842,23 @@
             ? `live-ai-unavailable (${lastErrMsg})`
             : targetMissing
               ? "live-ai-draft-target-missing"
-              : ["quiz", "essay", "pov", "syllabus"].includes(lastFault)
+              : ["quiz", "essay", "pov", "syllabus", "alternation"].includes(lastFault)
                 ? `live-ai-draft-${lastFault}`
                 : wasLessonCliche
               ? "live-ai-draft-scripted"
               : wasPingPong
                 ? "live-ai-draft-repetitive"
                 : "live-ai-draft-incomplete";
-          console.warn(`[live-ai] beat ${beatNum} (${forLang}) continuing on the standard path: ${fallbackReason}`);
-          if (holdOnFailure) {
-            // Caller already has a beat queued at this position: keep it (no side effects from a beat
-            // that will not air) rather than composing a different standard-path beat.
-            if (anchorOpen) rollbackAnchorOpening(forLang, anchorOpen);
-            const e = new Error("live-ai-hold");
-            e.aiFallbackReason = fallbackReason;
-            throw e;
-          }
-          // v48 (defect 5c): the standard path holds THIS language (forLang). Three-language mode used
-          // to air a canned English filler that switched to the second language ("switching over to …")
-          // and hard-coded Spanish "Hola" in every language; it now composes the same single-language
-          // scaffold beat for the primary target as two-language mode does.
-          if (!isNonEnglishBase(baseLang) && window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.compileCompanionBeat === "function") {
-            const fb = window.LS_SCAFFOLD_ENGINE.compileCompanionBeat({
-              lang: forLang,
-              startIdx: sIdx,
-              goalIdx: gIdx,
-              heardConcepts,
-              userFile,
-              beatNum,
-              sessionSeed: sessionSeed + beatNum + 11,
-              verifiedChunks: finalChunks1,
-              worldContext: world,
-            });
-            finalSpans = fb.spans;
-            if (Array.isArray(fb.chunks) && fb.chunks.length) finalChunks1 = fb.chunks;
-            targetGuard = fb.targetGuard || null;
-            fbMeta = fb;
-          } else {
-            // v49-alive (Live fallback rule): a non-English-base session has no offline engine that can continue the
-            // same first-person thought in the base language without stored script, and a word-then-gloss list
-            // ("<t>X.</t> meaning, yeah." ×3) is the lesson form the alive core retires. So nothing is composed: this
-            // beat is skipped (the caller's existing failure path), never aired as a recital.
-            if (anchorOpen) rollbackAnchorOpening(forLang, anchorOpen);
-            const e = new Error("live-ai-skip");
-            e.aiFallbackReason = fallbackReason;
-            throw e;
-          }
+          // v50 (Ryan v49 ear verdict, the central fix): a Live AI beat that cannot be made is NEVER replaced
+          // by stored Standard/scaffold prose, in any base or mode. That silent swap is how a Live-configured
+          // listener heard a stored scene, fragment opener and all. Nothing is composed here: the caller
+          // retries the same slot (bounded; a provider cooldown stops at once) or stops cleanly with Retry.
+          // Standard prose exists only when Live AI is off. holdOnFailure no longer changes this.
+          console.warn(`[live-ai] beat ${beatNum} (${forLang}) skipped, no stored prose aired: ${fallbackReason}`);
+          if (anchorOpen) rollbackAnchorOpening(forLang, anchorOpen);
+          const e = new Error("live-ai-skip");
+          e.aiFallbackReason = fallbackReason;
+          throw e;
         }
         // The standard path is single-language (the primary target), so it never advertises bridge words.
         const allChunks = isThreeLang && !usedFallback ? [...finalChunks1, ...verifiedChunks2] : finalChunks1;
@@ -6092,7 +6151,7 @@
           // only from what actually aired; a fresh session starts mid-moment exactly like playCurrent's beat 0.
           let lastHeardIdx = -1;
           list.forEach((c, i) => { if (liveHeardBeats.has(c)) lastHeardIdx = i; });
-          const mem = collectRollingMemory(list.slice(0, lastHeardIdx + 1));
+          const mem = collectRollingMemory(list.slice(0, lastHeardIdx + 1), true);
           const ch = await callLiveChapterLlm({
             forLang: targetLang,
             forBridge: targetBridge,
@@ -6133,11 +6192,11 @@
           }
         } catch (err) {
           // v48 (defect 5b/5c): never surface an AI error; keep THIS language on the standard path.
-          console.warn("[live-ai] generate failed; continuing silently on the standard path", err?.message || err);
+          console.warn("[live-ai] generate failed; no stored prose aired", err?.message || err);
           if (myEpoch === genEpoch && lang === targetLang) {
-            if (!requiresLiveAiForCurrentMode(targetBridge, targetLang, baseLang)) compileFreshScaffoldChapterNow(false);
-            // v49-alive skip-deadair: no standard path exists here (live-ai-skip); retry beat 0 silently, bounded,
-            // then stop cleanly with Retry. Never left on "Connecting…" over a running silent loop.
+            if (!hasLiveAiConfigured() && !requiresLiveAiForCurrentMode(targetBridge, targetLang, baseLang)) compileFreshScaffoldChapterNow(false);
+            // v50: Live configured (any base/mode) never falls back to stored prose; retry beat 0 silently,
+            // bounded, then stop cleanly with Retry. Never left on "Connecting…" over a running silent loop.
             else liveSkipScheduleOrStop("b0", 0);
           }
         } finally {
@@ -6223,7 +6282,7 @@
           const itemBridge = item.bridgeLang || "none";
           const genBase = baseLang; // the base this beat is actually generated and persisted under
           const list = chaptersForBand(item.lang, itemStart, itemBridge);
-          const mem = collectRollingMemory(list);
+          const mem = collectRollingMemory(list, true); // v50: continuity only from beats heard this session
           const ch = await callLiveChapterLlm({
             forLang: item.lang,
             forBridge: itemBridge,
@@ -6329,6 +6388,7 @@
 
         const job = (async () => {
           if (hasLiveAiConfigured()) {
+            const mem = collectRollingMemory(list, true); // v50: continuity only from beats heard this session
             try {
               const ch = await callLiveChapterLlm({
                 forLang,
@@ -6358,8 +6418,9 @@
             } catch {}
           }
           if (myEpoch !== genEpoch) return null;
-          // v49-alive skip-deadair: a non-English base has no offline next beat; report "none" (the caller retries this
-          // slot) instead of handing back an OLD beat that could be re-aired as if it were the next thought.
+          // v50: Live configured and the beat could not be made: report "none" (the caller retries this slot,
+          // bounded, then stops with Retry). Stored Standard prose is never the next Live beat.
+          if (hasLiveAiConfigured()) return null;
           if (isNonEnglishBase(baseLang)) return null;
           if (hasSecond) return list[0] || null;
           sessionSeed += 1;
@@ -6661,7 +6722,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v49|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v50|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.
@@ -7172,10 +7233,9 @@
       // against the CEO bars: no quiz/madlib/fill-in, no essay opening, lead target word actually spoken.
       // v49 no percent steps: no language-share floor (the item-29 table is gone); a beat is never rejected for
       // its mix, the measured share is logged only. A failing beat is rejected and regenerated
-      // (at most LIVE_AIR_MAX_REGENS fresh Live-AI beats), then replaced by a standard-path beat; it is
-      // never synthesized. fetchTrackAudio refuses to synthesize an uncleared Live-AI beat.
+      // (at most LIVE_AIR_MAX_REGENS fresh Live-AI beats); v50: never replaced by stored Standard prose,
+      // and never synthesized. fetchTrackAudio refuses to synthesize an uncleared Live-AI beat.
       const LIVE_AIR_MAX_REGENS = 2;
-      const LIVE_AIR_FALLBACK_SEEDS = 3;
       const liveAirCleared = new WeakMap(); // beat -> spans array that passed (re-checked if replaced)
       const liveAirInflight = new WeakMap(); // beat -> guard promise (playCurrent + prefetch share one)
       const liveAirLog = []; // diagnostic ring (console / harness only; never rendered)
@@ -7231,7 +7291,11 @@
         if (liveAirInflight.has(ch)) return liveAirInflight.get(ch);
         const myEpoch = genEpoch;
         const run = (async () => {
-          const v0 = liveAirCheckBeat(ch, { liveSession: true });
+          // v50: in a Live session a beat that did not come from Live AI never airs, however clean its prose:
+          // it is regenerated below, or the slot is blocked and retried. No stored sample.
+          const v0 = isLiveAiOriginBeat(ch)
+            ? liveAirCheckBeat(ch, { liveSession: true })
+            : { ok: false, faults: [{ cls: "origin", detail: "standard-beat-in-live-session" }], share: 0, spans: [], levelRef: null };
           if (v0.ok) {
             liveAirCleared.set(ch, v0.levelRef);
             return { cleared: true, beat: ch };
@@ -7252,12 +7316,6 @@
             liveAirNote({ action: how, id: beat.id, faults: [] });
             return { cleared: true, beat, replaced: true, how };
           };
-          let bestFallback = null;
-          const considerFallback = (beat) => {
-            if (!beat || isLiveAiOriginBeat(beat) || !beat.tracks?.length) return;
-            const fv = liveAirCheckBeat(beat, { liveSession: true });
-            if (!bestFallback || fv.faults.length < bestFallback.v.faults.length) bestFallback = { beat, v: fv };
-          };
           // 1) regenerate: fresh Live-AI beats for this slot, each checked by the same bars.
           const sIdx = effectiveStartIdx(lang);
           const gIdx = Math.max(sIdx, Number(profByLang[lang] ?? profIdx ?? sIdx));
@@ -7265,7 +7323,7 @@
           for (let i = 0; i < LIVE_AIR_MAX_REGENS && hasLiveAiConfigured(); i++) {
             let cand = null;
             try {
-              const mem = collectRollingMemory(cIdx > 0 ? list.slice(0, cIdx) : []);
+              const mem = collectRollingMemory(cIdx > 0 ? list.slice(0, cIdx) : [], true);
               cand = await callLiveChapterLlm({
                 forLang: lang,
                 forBridge: hasSecond ? bridgeLang : "none",
@@ -7289,28 +7347,15 @@
             }
             if (stale()) return { cleared: false, stale: true };
             if (!cand) continue;
-            if (!isLiveAiOriginBeat(cand)) { considerFallback(cand); break; } // Live AI itself gave up: standard path
+            if (!isLiveAiOriginBeat(cand)) break; // v50: never install stored prose in a Live session
             const cv = liveAirCheckBeat(cand);
             if (cv.ok) return install(cand, "regenerated");
             history.push({ id: cand.id, faults: cv.faults });
             liveAirNote({ action: "reject-regen", id: cand.id, faults: cv.faults });
           }
-          // 2) compliant fallback: a standard-path beat for this slot (same language), checked by the bars.
+          // v50: no Standard fallback. Nothing compliant from Live AI means this slot is blocked; the caller
+          // evicts it and retries the same slot (bounded), then stops cleanly with Retry.
           if (stale()) return { cleared: false, stale: true };
-          if (!(bestFallback && bestFallback.v.ok) && !isNonEnglishBase(baseLang)) {
-            const mem = collectRollingMemory(cIdx > 0 ? list.slice(0, cIdx) : []);
-            for (let k = 0; k < LIVE_AIR_FALLBACK_SEEDS; k++) {
-              sessionSeed += 1;
-              considerFallback(compileScaffoldForBand(lang, sIdx, "none", cIdx, mem.excludePhrases));
-              if (bestFallback && bestFallback.v.ok) break;
-            }
-          }
-          if (stale()) return { cleared: false, stale: true };
-          // v49-alive: only a fallback that passes the same bars airs; a failing one is never installed "best effort".
-          if (bestFallback && bestFallback.v.ok) return install(bestFallback.beat, "fallback");
-          // 3) nothing compliant to air (non-English base, no key, or every fallback failed): this beat is skipped,
-          // never aired as-is.
-          if (bestFallback) history.push({ id: bestFallback.beat.id, faults: bestFallback.v.faults });
           liveAirNote({ action: "blocked", id: ch.id, faults: v0.faults });
           return { cleared: false, blocked: true };
         })();
@@ -7606,9 +7651,10 @@
           </div>
         `;
 
-        if (ch.isThreeLangGate || ch.isNonEnBaseGate) {
+        if (ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate) {
           const liveReady = hasLiveAiConfigured();
           const is3 = Boolean(ch.isThreeLangGate);
+          const isPlain = !is3 && !ch.isNonEnBaseGate; // v50: Live beat 0 not generated yet
           const l1 = VOICE_PAIRS[lang]?.label || lang;
           const l2 = is3 ? (VOICE_PAIRS[bridgeLang]?.label || bridgeLang) : (voiceSpecFor(baseLang)?.label || baseLang);
           const statusTxt = (!playing && lastPlayError) ? lastPlayError : (liveReady ? "Ready" : "Live AI Needed");
@@ -7618,12 +7664,12 @@
               ${worldBarHtml}
               <div class="stage">
                 <div class="meta">
-                  <span data-slot="meta-left">${is3 ? `3-Language Companion · ${htmlEsc(l1)} + ${htmlEsc(l2)}` : `${htmlEsc(l2)} Base → ${htmlEsc(l1)}`}</span>
+                  <span data-slot="meta-left">${is3 ? `3-Language Companion · ${htmlEsc(l1)} + ${htmlEsc(l2)}` : isPlain ? `${htmlEsc(l1)} · ✦ Live AI` : `${htmlEsc(l2)} Base → ${htmlEsc(l1)}`}</span>
                   <span data-slot="status" class="${statusCls}">${htmlEsc(statusTxt)}</span>
                 </div>
                 <div class="focus-line" data-slot="focus">${liveReady
-                  ? (is3 ? `✦ Live companion across ${htmlEsc(l1)} + ${htmlEsc(l2)}` : `✦ Live AI speaking ${htmlEsc(l2)} while building ${htmlEsc(l1)}`)
-                  : (is3 ? `✦ 3-language mode needs Live AI (OpenRouter / OpenAI key)` : `✦ Non-English base language needs Live AI (OpenRouter / OpenAI key)`)}</div>
+                  ? (is3 ? `✦ Live companion across ${htmlEsc(l1)} + ${htmlEsc(l2)}` : isPlain ? `✦ Live AI companion in ${htmlEsc(l1)}` : `✦ Live AI speaking ${htmlEsc(l2)} while building ${htmlEsc(l1)}`)
+                  : (is3 ? `✦ 3-language mode needs Live AI (OpenRouter / OpenAI key)` : isPlain ? `✦ Live AI (OpenRouter / OpenAI key)` : `✦ Non-English base language needs Live AI (OpenRouter / OpenAI key)`)}</div>
                 <div class="spoken" data-slot="spoken">${liveReady
                   ? `Just hit Play — drop in on your ${htmlEsc(world.dayName)} ${htmlEsc(world.timeOfDay)} stream.`
                   : is3
@@ -7635,7 +7681,7 @@
                 ${liveReady
                   ? `<button class="btn-play" type="button" data-action="gen-3lang">${liveSkipStalledHere() ? "Retry" : "Play"}</button>`
                   : `<button class="btn-play" type="button" data-action="connect-ai">Connect AI Key</button>`}
-                ${is3
+                ${isPlain ? "" : is3
                   ? `<button class="btn-sec" type="button" data-action="switch-2lang">2-Lang Mode</button>`
                   : `<button class="btn-sec" type="button" data-action="switch-en-base">English Base</button>`}
               </div>
@@ -8713,9 +8759,8 @@
         const list = curChapters();
         const ch = list[cIdx];
         if (!ch || liveHeardBeats.has(ch)) return false;
-        // Non-English base only (CS-7 P0 1b): an English base, including 3-language mode, keeps its unchanged path (Standard
-        // fallback at the guard, else "Tap Play to continue"); its next-slot retry would not run (advanceNextTrackStep).
-        if (!isNonEnglishBase(baseLang)) return false;
+        // v50: any base or mode with Live AI configured. With Live off the Standard path keeps its own beats.
+        if (!hasLiveAiConfigured()) return false;
         list.splice(cIdx, 1);
         let dirty = false;
         for (const arr of Object.values(savedCustomChapters)) {
@@ -8738,7 +8783,9 @@
         if (!list.length) {
           list.push(isSecondTargetActive(bridgeLang, lang)
             ? buildThreeLangGateChapter(lang, effectiveStartIdx(lang), bridgeLang)
-            : buildNonEnBaseGateChapter(lang, effectiveStartIdx(lang), baseLang));
+            : isNonEnglishBase(baseLang)
+              ? buildNonEnBaseGateChapter(lang, effectiveStartIdx(lang), baseLang)
+              : buildLiveAiGateChapter(lang, effectiveStartIdx(lang)));
         }
         chIdx = 0;
         playing = false;
@@ -8765,7 +8812,7 @@
           void advanceNextTrackStep();
           return;
         }
-        if (curCh && (curCh.isThreeLangGate || curCh.isNonEnBaseGate)) {
+        if (curCh && (curCh.isLiveAiGate || curCh.isThreeLangGate || curCh.isNonEnBaseGate)) {
           if (hasLiveAiConfigured()) {
             primeSilentAudio();
             playing = false;
@@ -8783,7 +8830,7 @@
 
         // Check if resuming the exact same paused beat mid-stream (WITHOUT restarting from 0:00 or clearing heard sets!)
         const ckBefore = cacheKeyFor(chIdx, 0, 0);
-        const canUseCurrentBeat = !hasLiveAiConfigured() || Boolean(curCh?.isAi || curCh?.aiFallbackReason || curCh?.isSimplerReplay);
+        const canUseCurrentBeat = !hasLiveAiConfigured() || Boolean(curCh?.isAi); // v50: a fallback/Standard beat is never the Live sample
         const cachedBefore = canUseCurrentBeat ? blobCache.get(ckBefore) : null;
         if (
           cachedBefore &&
@@ -8823,7 +8870,7 @@
         primeSilentAudio();
 
         // If Live AI is ON and the current beat (at ANY chIdx!) hasn't been generated by AI yet, upgrade it live!
-        if (hasLiveAiConfigured() && curCh && !curCh.isAi && !curCh.aiFallbackReason && !curCh.isSimplerReplay) {
+        if (hasLiveAiConfigured() && curCh && !curCh.isAi) {
           const card0 = activeCardEl();
           const st0 = card0 && card0.querySelector('[data-slot="status"]');
           if (st0) { st0.classList.remove("status-err"); st0.textContent = "✦ Connecting to your companion…"; }
@@ -8832,7 +8879,7 @@
             const gIdx = Math.max(sIdx, Number(profByLang[lang] ?? profIdx ?? sIdx));
             const hasSecond = isSecondTargetActive(bridgeLang, lang);
             const prevSlice = chIdx > 0 ? list.slice(0, chIdx) : [];
-            const mem = collectRollingMemory(prevSlice);
+            const mem = collectRollingMemory(prevSlice, true);
             const aiBeat = await callLiveChapterLlm({
               forLang: lang,
               forBridge: hasSecond ? bridgeLang : "none",
@@ -8856,17 +8903,17 @@
               list[chIdx] = aiBeat;
               curCh = aiBeat;
             } else {
-              // v48 (defect 5c): Live AI could not upgrade this beat. Keep the beat already queued here
-              // (same language, same scene) instead of swapping in a different standard-path beat.
-              curCh.aiFallbackReason = (aiBeat && aiBeat.aiFallbackReason) || "live-ai-unavailable";
+              // v50: the queued Standard beat does not air. Its slot is evicted and retried (bounded), or
+              // playback stops cleanly with Retry when the beat was already heard.
+              if (!liveSkipEvictBlockedSlot(chIdx)) liveSkipStop(chIdx > 0 ? "next" : "b0", chIdx);
+              return;
             }
             renderDeck();
           } catch (err) {
             if (!playing || token !== activePlayToken) return;
-            // v48 (defect 5b): internal flag only; the current beat (same language, same scene) plays on.
-            console.warn("[live-ai] upgrade failed; playing the current beat", err?.message || err);
-            curCh.aiFallbackReason = "live-ai-unavailable";
-            renderDeck();
+            console.warn("[live-ai] upgrade failed; stored beat not aired", err?.message || err);
+            if (!liveSkipEvictBlockedSlot(chIdx)) liveSkipStop(chIdx > 0 ? "next" : "b0", chIdx);
+            return;
           }
         }
 
@@ -8945,9 +8992,9 @@
           nxt = nextQueueStep(chIdx, 0, 0);
         }
         if (!nxt) {
-          // v49-alive skip-deadair: no next beat could be made (non-English base: live-ai-skip). While playing, this
-          // slot is retried silently (bounded) and then stopped cleanly; the aired beat is never replayed as next.
-          if (myEpoch === genEpoch && chIdx === fromIdx && isNonEnglishBase(baseLang) && hasLiveAiConfigured()) {
+          // v50: no next Live beat could be made (any base/mode). While playing, this slot is retried
+          // silently (bounded) and then stopped cleanly; no stored prose, and the aired beat is never replayed.
+          if (myEpoch === genEpoch && chIdx === fromIdx && hasLiveAiConfigured()) {
             if (playing && !waitingOnSilent && !player.paused) return; // the aired beat is still sounding; its end retries
             liveSkipScheduleOrStop("next", chIdx); // not playing: marks the stop, so Play continues forward
           }
@@ -8986,7 +9033,10 @@
           chIdx = nxt.cIdx; trIdx = 0; level = 0;
           if (nxt.consumeQueueId) consumeQueueIfMatched(nxt.consumeQueueId);
           const ckNext = cacheKeyFor(chIdx, 0, 0);
-          const cached = blobCache.get(ckNext);
+          // v50: cached audio never bypasses the Live origin rule (a Standard beat synthesized before Live
+          // was configured goes through playCurrent's upgrade instead)
+          const nextCh = curChapters()[chIdx];
+          const cached = (!hasLiveAiConfigured() || nextCh?.isAi) ? blobCache.get(ckNext) : null;
           if (cached) {
             renderDeck();
             startEntrySync(cached, chIdx, 0, 0, ckNext);
@@ -9045,7 +9095,7 @@
       function runSimplerForCurrentBeat() {
         const list = curChapters();
         const curBeat = list[chIdx];
-        if (!curBeat || curBeat.isThreeLangGate || curBeat.isNonEnBaseGate) return;
+        if (!curBeat || curBeat.isLiveAiGate || curBeat.isThreeLangGate || curBeat.isNonEnBaseGate) return;
         if (!simplerSourceBeat || (!curBeat.isSimplerReplay && simplerSourceBeat.id !== curBeat.id)) {
           simplerSourceBeat = curBeat;
           simplerDepth = 0;
@@ -9102,7 +9152,8 @@
           simplerDepth,
         };
 
-        if (!requiresLiveAiForCurrentMode() && window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.compileCompanionBeat === "function") {
+        // v50: Simpler never compiles stored scaffold prose in a Live session either; it slows playback below.
+        if (!hasLiveAiConfigured() && !requiresLiveAiForCurrentMode() && window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.compileCompanionBeat === "function") {
           sessionSeed += 1;
           bumpGenEpoch();
           const simplerCompiled = compileScaffoldForBand(lang, targetBand, "none", curBeat.beatNum || chIdx, [], {
