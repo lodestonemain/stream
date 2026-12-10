@@ -580,11 +580,11 @@ check("5. Live vocab heard counts (max +1/beat, word-boundary Latin, unclipped l
 });
 
 // ── 6. Tooltips for Badges (!, yellow 3x+, imp, Learning/Know, ? legend) ────
-check("6. Hover + mobile tap tooltips wired for yellow/!, imp, Know buttons & detached-node cleanup", () => {
+check("6. Hover + mobile tap tooltips & detached-node cleanup (v52: badge clutter stripped from vocab rows)", () => {
   assert(/id="ls-tooltip"/.test(html), "#ls-tooltip element must exist");
   assert(/function\s+showTooltipFor\s*\(/.test(html), "showTooltipFor() helper must exist");
   assert(/function\s+pruneDisconnectedTooltip\s*\(/.test(html), "pruneDisconnectedTooltip() must clean orphaned tooltips");
-  assert(/<button type="button" class="v-src"/.test(html), "imp badge must be a tappable <button> for iOS Safari");
+  assert(!/class="v-src"|class="v-cnt/.test(html.split("<script>")[1] || ""), "v52: no imp/count badges on vocab rows");
 });
 
 // ── 7. 1-Tap AI Mode Switch & Honest Fallback ───────────────────────────────
@@ -612,7 +612,7 @@ check("9. ONE single continuous audio player (no Pimsleur tabs/arrows/dots, no d
   assert(!/TIER_BAND_META/.test(html), "Dead legacy TIER_BAND_META must be removed");
   assert(!/\$\("ai-pill"\)/.test(html), "Dead $('ai-pill') lookup must be removed");
   assert(!exists("tracks-es-zh.js") && !exists("tracks-dual-sv.js"), "Dead unreferenced tracks-*.js files must stay deleted");
-  assert(/id="live-dot"/.test(html), "Live pulsing companion indicator dot must exist");
+  assert(!/id="live-dot"|id="ch-title"|id="ch-sub"/.test(html), "v52: no Live Companion header or pulsing dot (honest AI pill + banner instead)");
 });
 
 // ── 10. Real-Time World Context, Natural customNote Grammar & genEpoch Guard ─
@@ -1155,10 +1155,10 @@ check("26. Cost counter enforces Lifetime >= Session (never erases local BYOK) &
 });
 
 // ── 27. iOS Autoplay, Mobile Touch Hygiene & version.json Auto-Update ───────
-check("27. iOS autoplay primeSilentAudio, mobile 16px inputs, pageshow guard & version.json auto-update", () => {
+check("27. iOS autoplay primeSilentAudio, mobile 16px inputs, Setup overlay (no scroll hack) & version.json auto-update", () => {
   assert(/function\s+primeSilentAudio\s*\(/.test(html), "primeSilentAudio() must exist for iOS Safari gesture activation");
   assert(/function\s+checkAppVersion\s*\(/.test(html) && /version\.json/.test(html), "checkAppVersion() fetching version.json must exist");
-  assert(/didInitialScroll/.test(html), "pageshow hideSetupAboveFold must be guarded with didInitialScroll");
+  assert(!/didInitialScroll|hideSetupAboveFold/.test(html) && /function setSetupOpen/.test(html), "v52: Setup is an overlay; the scroll-up hack must stay gone");
   assert(/font-size:\s*16px/.test(html), "Mobile inputs must use font-size: 16px to prevent Safari auto-zoom");
   if (exists("manifest.webmanifest")) {
     const mf = JSON.parse(read("manifest.webmanifest"));
@@ -2365,7 +2365,7 @@ const G9P0 = await (async () => {
     const curChapters = () => chaptersForBand(lang, 0, bridgeLang);
     function bumpGenEpoch() { genEpoch += 1; }
     const renderSecondAiNotice = () => {}, renderAiPill = () => {}, renderDeck = () => { curChapters(); }, triggerHaptic = () => {};
-    const openAiKeyDrawer = () => {}, liveSkipClear = () => {}, persistCustomChapter = () => {}, isLiveAiOriginBeat = () => true;
+    const openAiKeyDrawer = () => {}, liveSkipClear = () => {}, persistCustomChapter = () => {}, isLiveAiOriginBeat = () => true, showTransientStatus = () => {};
     const compileFreshScaffoldChapterNow = () => { scaffold++; }; const liveSkipScheduleOrStop = () => { skips++; };
     const collectRollingMemory = () => ({ beatNum: 0, lastThought: "", prevBeat: null, prevSpans: [], excludePhrases: [], recentTopics: [] });
     function callLiveChapterLlm(args) { let res; const p = new Promise((r) => { res = r; }); calls.push({ lang: args.forLang, res }); return p; }
@@ -2827,6 +2827,17 @@ const V51 = await (async () => {
 })();
 check("41q. v51 AI gate + packet: stored prose never the stream, credentials auto-on (boot + late health), explicit off respected, one-tap Connect/Turn on, no Live labels, coherent situation only, no day/time stamp", () => {
   assert(!V51, `v51 synthetic suite failed: ${V51}`);
+});
+
+// ── 41r. v52 UI strip (Neon ruling; v51 gate policy wins): main is language/AI/speed/Setup, honest
+// banner, vocab at top (6, just-heard first), transcript + hairline, sticky Play/Simpler; everything
+// else in the Setup overlay, nothing deleted. Real render functions in a VM + DOM/CSS assertions.
+const V52 = await (async () => {
+  try { await import("./tools/v52-ui-strip.test.mjs"); return null; }
+  catch (err) { return String(err && err.stack || err); }
+})();
+check("41r. v52 UI strip: one phone screen, honest AI banner (off/missing plays nothing), vocab top capped 6 just-heard first, Setup overlay keeps topic/queue/history/costs/account", () => {
+  assert(!V52, `v52 synthetic suite failed: ${V52}`);
 });
 
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────

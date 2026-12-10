@@ -750,18 +750,96 @@
         font-size: 16px;
       }
     }
+
+    /* ── v52 UI strip (Neon ruling, Dec 10): one phone screen — language/AI/speed/Setup,
+       honest AI banner, vocab at top (6), transcript + hairline, sticky Play/Simpler. ── */
+    body { padding: 0 12px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    #setup-top { display: none; }
+    #setup-top.is-open {
+      display: flex; position: fixed; inset: 0; z-index: 40; overflow-y: auto;
+      background: var(--bg); margin: 0; padding: max(12px, env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));
+    }
+    #setup-top.is-open > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; }
+    .setup-title { font-size: 17px; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: 0; font-family: var(--font); }
+    .main-viewport { gap: 10px; padding-top: max(6px, env(safe-area-inset-top)); }
+    .top-bar { height: 44px; flex-wrap: nowrap; gap: 8px; padding: 0; }
+    .top-bar-left, .top-bar-right { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .top-bar-left { flex: 1; }
+    #mix-badge { font-size: 14px; font-weight: 600; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ai-pill { font-family: var(--font); font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; flex-shrink: 0; }
+    .ai-pill.ai-off { background: var(--amber-dim); color: var(--amber); border-color: rgba(245,158,11,0.45); }
+    .ai-pill.ai-missing, .ai-pill.ai-error { background: var(--rose-dim); color: var(--rose); border-color: rgba(251,113,133,0.5); }
+    #rate, #scroll-up-cue {
+      font-family: var(--font); font-size: 13px; font-weight: 600; color: var(--dim);
+      background: transparent; border: 0; padding: 6px 4px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    #rate { font-variant-numeric: tabular-nums; }
+    #ai-state-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      min-height: 48px; padding: 7px 10px 7px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+    }
+    #ai-state-banner.show { display: flex; }
+    #ai-state-banner.off { background: var(--amber-dim); border: 1px solid rgba(245,158,11,0.5); color: var(--amber); }
+    #ai-state-banner.missing, #ai-state-banner.error { background: var(--rose-dim); border: 1px solid rgba(251,113,133,0.55); color: var(--rose); }
+    #ai-state-banner span { min-width: 0; }
+    #ai-state-banner button {
+      flex-shrink: 0; height: 34px; padding: 0 13px; border: 0; border-radius: 999px;
+      background: var(--text); color: var(--bg); font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    #vocab-panel { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .vocab-head { display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 0 12px; }
+    .vocab-head b { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+    .vocab-head span { font-size: 12px; color: var(--muted); }
+    #vocab-panel .vocab-row { min-height: 40px; padding: 4px 8px 4px 12px; gap: 6px; border-top: 1px solid var(--border); border-bottom: 0; }
+    #vocab-panel .vocab-row.is-just-heard { background: rgba(0,229,153,0.07); box-shadow: inset 3px 0 0 var(--accent); }
+    #vocab-panel .vocab-row.chip-live { background: rgba(0,229,153,0.16); }
+    #vocab-panel .chip-hear-btn { flex: 1; min-width: 0; min-height: 34px; align-items: center; font-size: 15px; }
+    #vocab-panel .chip-p { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+    #vocab-panel .chip-m { font-size: 13px; min-width: 0; }
+    #vocab-panel .chip-know-btn { font-family: var(--font); font-size: 12px; font-weight: 600; padding: 6px 10px; }
+    .vocab-empty { padding: 10px 12px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); }
+    #vocab-expand-btn { height: 34px; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--dim); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    /* deck/card are DOM hooks only now, so the sticky transport is pinned by the full page */
+    .deck, .ch-card { display: contents; }
+    .stage { flex: 1 0 auto; min-height: 0; background: transparent; border: 0; border-radius: 0; padding: 4px 2px 0; justify-content: flex-start; gap: 4px; }
+    .stage-status { font-size: 12.5px; color: var(--dim); }
+    .stage-status:empty { display: none; }
+    .spoken { font-size: 15.5px; min-height: 0; max-height: 92px; overflow-y: auto; }
+    .spoken.expanded { max-height: none; }
+    .bar-wrap { padding: 10px 0 6px; margin-top: auto; }
+    .bar-track { height: 4px; }
+    .controls {
+      position: sticky; bottom: 0; z-index: 5; gap: 8px; background: var(--bg);
+      padding: 8px 0 calc(12px + env(safe-area-inset-bottom));
+    }
+    .btn-play { flex: 2.2; height: 50px; border-radius: 999px; font-size: 15px; }
+    .btn-sec { flex: 1; height: 50px; border-radius: 999px; font-size: 13.5px; }
+    .btn-sec:disabled { opacity: 0.35; cursor: default; }
+    .topic-card { background: #0d121c; border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .setup-foot { display: flex; justify-content: center; padding: 4px 0 8px; }
   </style>
 </head>
 <body>
   <main class="app">
-    <!-- TOP SCROLL-UP SETUP STACK (hidden 100% above viewport on load!) -->
-    <div id="setup-top" class="setup-stack" aria-label="Listening setup, languages, queue, and account">
+    <!-- Setup overlay (v52): everything that is not listening lives here, behind one button -->
+    <div id="setup-top" class="setup-stack" aria-label="Setup">
+      <div class="setup-head">
+        <span class="setup-title">Setup <span id="app-ver-tag" class="ver-tag">v52</span></span>
+        <button id="jump-player" class="micro" type="button">Done</button>
+      </div>
+      <section class="topic-card" aria-label="Topic and situation">
+        <span class="label">Topic &amp; Situation</span>
+        <div class="world-bar" id="world-bar">
+          <form class="world-input-row" data-world-form="1">
+            <input id="world-note-input" class="world-input" type="text" placeholder="Topic or situation (optional)" autocomplete="off" />
+            <button class="world-go" type="submit">Apply</button>
+          </form>
+          <div class="world-chips" id="world-chips"></div>
+        </div>
+      </section>
       <!-- Dedicated Language & Level Setup Box -->
       <section class="setup-zone" aria-label="Language and level selection">
-        <div class="setup-head">
-          <span>Listening Setup <span id="app-ver-tag" class="ver-tag">v41</span></span>
-          <button id="jump-player" class="micro" type="button">Stream ↓</button>
-        </div>
 
         <!-- 1. Base Language (You speak) + Voice -->
         <div class="setup-card">
@@ -838,57 +916,49 @@
           </div>
         </div>
 
-        <!-- 4. Lightweight User File (skeleton-key/v2) Inspector -->
-        <div class="setup-card" id="user-file-card">
-          <div class="uf-head">
-            <span class="label">User File (skeleton-key/v2)</span>
-            <div class="uf-acts">
-              <button id="uf-view-btn" class="micro" type="button">View / Copy JSON</button>
-              <button id="uf-download-btn" class="micro" type="button">Download .json</button>
-              <button id="uf-import-btn" class="micro" type="button">Import JSON</button>
-              <input id="uf-import-file" type="file" accept=".json,application/json" style="display:none;" />
-            </div>
-          </div>
-          <div id="uf-summary" class="start-hint">Level 0.0 · 0 known · ready</div>
-          <div id="uf-json-box" class="uf-json-box">
-            <textarea id="uf-json-ta" class="vocab-ta" spellcheck="false" style="min-height:110px;" aria-label="User File JSON"></textarea>
-            <div class="uf-acts">
-              <button id="uf-copy-btn" class="micro" type="button">Copy JSON</button>
-              <button id="uf-apply-paste-btn" class="micro" type="button">Apply JSON</button>
-              <button id="uf-close-btn" class="micro" type="button">Close</button>
-            </div>
-            <div id="uf-msg" class="acct-msg"></div>
-          </div>
-        </div>
-
         <!-- Primary Action: Apply changes & regenerate fresh stream -->
-        <button id="apply-regen-btn" class="btn-regen" type="button">✦ Apply &amp; Regenerate Stream</button>
+        <button id="apply-regen-btn" class="btn-regen" type="button">Apply &amp; Restart Stream</button>
       </section>
 
-      <!-- Separate Collapsible Drawer: Your Languages · Proven by System -->
-      <details id="langs-drawer" class="setup-drawer">
-        <summary>
-          <span>Your Languages · Proven by System</span>
-          <span id="lang-count-tag" class="target-tag">3 / 6 max ▾</span>
-        </summary>
+      <details id="history-drawer" class="setup-drawer">
+        <summary><span id="history-summary">History (0)</span></summary>
         <div class="drawer-body">
-          <div id="lang-matrix" class="lang-matrix"></div>
-          <div class="queue-form" style="margin-top:2px;">
-            <select id="add-lang-select" class="inp"></select>
-            <button id="add-lang-btn" class="btn-queue" type="button">+ Add</button>
-          </div>
-          <div id="custom-lang-box" class="grid-2" style="display:none;margin-top:4px;">
-            <input id="custom-lang-code" class="inp mono" type="text" placeholder="Locale e.g. pl-PL" />
-            <input id="custom-lang-name" class="inp mono" type="text" placeholder="Name e.g. Polish" />
-            <select id="custom-lang-scale" class="inp">
-              <option value="CEFR">Scale: CEFR (A1-C2)</option>
-              <option value="HSK">Scale: HSK (1-6)</option>
-              <option value="JLPT">Scale: JLPT (N5-N1)</option>
-              <option value="TOPIK">Scale: TOPIK (1-6)</option>
-            </select>
-            <button id="save-custom-lang" class="btn-auth primary" type="button" style="height:34px;">Save Lang</button>
+          <div id="history-list" class="history-list"><div class="hist-empty">Your recent companion moments appear here.</div></div>
+        </div>
+      </details>
+
+      <details id="progress-drawer" class="setup-drawer">
+        <summary><span>Progress &amp; Costs</span></summary>
+        <div class="drawer-body">
+      <!-- Proven Proficiency Heatmap Bar (fills strictly from proven knowledge, NOT selector!) -->
+      <div class="fluency" id="fluency-card" aria-label="Proven proficiency heatmap">
+        <div class="fluency-top">
+          <span id="fluency-lvl" class="fluency-lvl">Proven: 0 · 0 known · 0m</span>
+          <span id="fluency-xp" class="fluency-xp">Goal: B1</span>
+        </div>
+        <div id="hm-grid" class="hm-grid"></div>
+      </div>
+          <div class="start-hint">Session <span id="clock">00:00</span></div>
+      <!-- Per-User Session & Lifetime Cost Counter -->
+      <div id="cost-strip" class="cost-strip" role="button" tabindex="0" aria-label="Session and lifetime cost breakdown">
+        <div class="cost-row">
+          <span id="cost-user" class="cost-user">@primary</span>
+          <div class="cost-vals">
+            <span>Session <strong id="cost-session">$0.0000</strong></span>
+            <span>Lifetime <strong id="cost-lifetime">$0.0000</strong></span>
           </div>
         </div>
+        <div class="cost-detail">
+          <span id="cost-breakdown">AI $0.0000 (0 ch) · TTS est. $0.0000 (0k ch)</span>
+          <button id="reset-session-cost" class="micro" type="button">Reset session</button>
+        </div>
+      </div>
+        </div>
+      </details>
+
+      <details id="vocab-tools-drawer" class="setup-drawer">
+        <summary><span>Vocab Import &amp; Flashcards</span></summary>
+        <div id="vocab-tools"></div>
       </details>
 
       <!-- Separate Collapsible Drawer: Queue Custom Topic -->
@@ -905,36 +975,10 @@
         </div>
       </details>
 
-      <!-- Separate Collapsible Drawer: Cloud Account -->
-      <details id="acct-drawer" class="setup-drawer">
-        <summary>
-          <span>Cloud Account (History · Memory · AI)</span>
-          <span id="acct-badge" class="target-tag">Sign in ▾</span>
-        </summary>
-        <div id="acct-box" class="drawer-body">
-          <div id="acct-signed-view" class="acct-signed" style="display:none;">
-            <span id="acct-signed-label">Signed in as @primary · Cloud synced</span>
-            <button id="auth-logout" class="micro" type="button">Sign out</button>
-          </div>
-          <div id="acct-form-view" style="display:flex;flex-direction:column;gap:7px;">
-            <div class="grid-2">
-              <input id="auth-user" class="inp mono" type="text" placeholder="Username (e.g. nick)" autocomplete="username" />
-              <input id="auth-pass" class="inp mono" type="password" placeholder="Passcode (6+ chars)" autocomplete="current-password" />
-            </div>
-            <input id="auth-invite" class="inp mono" type="text" placeholder="Join key (for beta only)" autocomplete="off" />
-            <div class="acct-btns">
-              <button id="auth-login" class="btn-auth primary" type="button">Sign In</button>
-              <button id="auth-register" class="btn-auth" type="button">Create Account</button>
-            </div>
-          </div>
-          <div id="acct-msg" class="acct-msg"></div>
-        </div>
-      </details>
-
-      <!-- Separate Collapsible Drawer: Advanced / Self-Key (BYOK) -->
+      <!-- Separate Collapsible Drawer: API Keys &amp; Models -->
       <details id="byok-drawer" class="setup-drawer">
         <summary>
-          <span>Advanced / Self-Key (BYOK)</span>
+          <span>API Keys &amp; Models</span>
           <span id="byok-state" class="target-tag">Optional ▾</span>
         </summary>
         <div class="drawer-body">
@@ -989,75 +1033,111 @@
           <input id="proxy-pin" type="hidden" value="" />
         </div>
       </details>
-    </div>
 
-    <!-- MAIN VIEWPORT: Page loads scrolled cleanly right here -->
-    <div id="player-anchor" class="main-viewport">
-      <div class="top-bar">
-        <span id="scroll-up-cue" class="scroll-cue">↑ Setup</span>
-        <div class="top-bar-right">
-          <button id="update-pill" class="update-pill" type="button" style="display:none;"></button>
-          <button id="ai-mode-btn" class="ai-pill" type="button" title="Turn AI on or off">AI: Off</button>
-          <span id="mix-badge" class="micro" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:104px;">es-AR</span>
-          <button id="rate" class="micro" type="button">1×</button>
-          <span id="clock" class="micro">00:00</span>
-          <button id="reload-app" class="micro" type="button" title="Reload latest">↻</button>
-        </div>
-      </div>
-
-      <!-- Companion Header -->
-      <div class="ch-outer">
-        <div class="ch-outer-mid">
-          <div id="ch-title" class="ch-outer-title"><span id="live-dot" class="live-dot"></span><span id="ch-title-text">Companion</span></div>
-          <div id="ch-sub" class="ch-outer-sub">Just hit Play</div>
-        </div>
-      </div>
-
-      <!-- Single Continuous Companion Player -->
-      <div id="deck" class="deck" aria-label="Language companion"></div>
-
-      <!-- Proven Proficiency Heatmap Bar (fills strictly from proven knowledge, NOT selector!) -->
-      <div class="fluency" id="fluency-card" aria-label="Proven proficiency heatmap">
-        <div class="fluency-top">
-          <span id="fluency-lvl" class="fluency-lvl">Proven: 0 · 0 known · 0m</span>
-          <span id="fluency-xp" class="fluency-xp">Goal: B1</span>
-        </div>
-        <div id="hm-grid" class="hm-grid"></div>
-      </div>
-
-      <!-- Per-User Session & Lifetime Cost Counter -->
-      <div id="cost-strip" class="cost-strip" role="button" tabindex="0" aria-label="Session and lifetime cost breakdown">
-        <div class="cost-row">
-          <span id="cost-user" class="cost-user">@primary</span>
-          <div class="cost-vals">
-            <span>Session <strong id="cost-session">$0.0000</strong></span>
-            <span>Lifetime <strong id="cost-lifetime">$0.0000</strong></span>
+      <!-- Separate Collapsible Drawer: Cloud Account -->
+      <details id="acct-drawer" class="setup-drawer">
+        <summary>
+          <span>Account &amp; Sync</span>
+          <span id="acct-badge" class="target-tag">Sign in ▾</span>
+        </summary>
+        <div id="acct-box" class="drawer-body">
+          <div id="acct-signed-view" class="acct-signed" style="display:none;">
+            <span id="acct-signed-label">Signed in as @primary · Cloud synced</span>
+            <button id="auth-logout" class="micro" type="button">Sign out</button>
           </div>
-        </div>
-        <div class="cost-detail">
-          <span id="cost-breakdown">AI $0.0000 (0 ch) · TTS est. $0.0000 (0k ch)</span>
-          <button id="reset-session-cost" class="micro" type="button">Reset session</button>
-        </div>
-      </div>
-
-      <!-- Unified Queue/History + Vocab Covered / Flashcards Card -->
-      <section class="history-card" aria-label="History, queue, and vocab covered">
-        <div class="history-head">
-          <div class="feed-tabs" role="tablist">
-            <button id="tab-history" type="button" class="active" data-feed-tab="history">History (0)</button>
-            <button id="tab-vocab" type="button" data-feed-tab="vocab">Vocab (0)</button>
+          <div id="acct-form-view" style="display:flex;flex-direction:column;gap:7px;">
+            <div class="grid-2">
+              <input id="auth-user" class="inp mono" type="text" placeholder="Username (e.g. nick)" autocomplete="username" />
+              <input id="auth-pass" class="inp mono" type="password" placeholder="Passcode (6+ chars)" autocomplete="current-password" />
+            </div>
+            <input id="auth-invite" class="inp mono" type="text" placeholder="Join key (for beta only)" autocomplete="off" />
+            <div class="acct-btns">
+              <button id="auth-login" class="btn-auth primary" type="button">Sign In</button>
+              <button id="auth-register" class="btn-auth" type="button">Create Account</button>
+            </div>
           </div>
-          <div style="display:flex;align-items:center;gap:5px;">
-            <button id="open-queue-input" class="micro" type="button">+ Topic</button>
+          <div style="display:flex;align-items:center;gap:6px;">
             <span id="sync-pill" class="sync-pill">Local only</span>
             <button id="sync-now" class="micro" type="button">Sync</button>
           </div>
+          <div id="acct-msg" class="acct-msg"></div>
         </div>
-        <div id="history-list" class="history-list">
-          <div class="hist-empty">Your recent companion moments appear here.</div>
+      </details>
+
+      <!-- Separate Collapsible Drawer: Manage Languages -->
+      <details id="langs-drawer" class="setup-drawer">
+        <summary>
+          <span>Manage Languages</span>
+          <span id="lang-count-tag" class="target-tag">3 / 6 max ▾</span>
+        </summary>
+        <div class="drawer-body">
+          <div id="lang-matrix" class="lang-matrix"></div>
+          <div class="queue-form" style="margin-top:2px;">
+            <select id="add-lang-select" class="inp"></select>
+            <button id="add-lang-btn" class="btn-queue" type="button">+ Add</button>
+          </div>
+          <div id="custom-lang-box" class="grid-2" style="display:none;margin-top:4px;">
+            <input id="custom-lang-code" class="inp mono" type="text" placeholder="Locale e.g. pl-PL" />
+            <input id="custom-lang-name" class="inp mono" type="text" placeholder="Name e.g. Polish" />
+            <select id="custom-lang-scale" class="inp">
+              <option value="CEFR">Scale: CEFR (A1-C2)</option>
+              <option value="HSK">Scale: HSK (1-6)</option>
+              <option value="JLPT">Scale: JLPT (N5-N1)</option>
+              <option value="TOPIK">Scale: TOPIK (1-6)</option>
+            </select>
+            <button id="save-custom-lang" class="btn-auth primary" type="button" style="height:34px;">Save Lang</button>
+          </div>
         </div>
-        <div id="vocab-panel" class="history-list" style="display:none;"></div>
-      </section>
+      </details>
+
+      <details id="data-drawer" class="setup-drawer">
+        <summary><span>Backup &amp; User File</span></summary>
+        <div class="drawer-body">
+        <!-- 4. Lightweight User File (skeleton-key/v2) Inspector -->
+        <div class="setup-card" id="user-file-card">
+          <div class="uf-head">
+            <span class="label">User File (skeleton-key/v2)</span>
+            <div class="uf-acts">
+              <button id="uf-view-btn" class="micro" type="button">View / Copy JSON</button>
+              <button id="uf-download-btn" class="micro" type="button">Download .json</button>
+              <button id="uf-import-btn" class="micro" type="button">Import JSON</button>
+              <input id="uf-import-file" type="file" accept=".json,application/json" style="display:none;" />
+            </div>
+          </div>
+          <div id="uf-summary" class="start-hint">Level 0.0 · 0 known · ready</div>
+          <div id="uf-json-box" class="uf-json-box">
+            <textarea id="uf-json-ta" class="vocab-ta" spellcheck="false" style="min-height:110px;" aria-label="User File JSON"></textarea>
+            <div class="uf-acts">
+              <button id="uf-copy-btn" class="micro" type="button">Copy JSON</button>
+              <button id="uf-apply-paste-btn" class="micro" type="button">Apply JSON</button>
+              <button id="uf-close-btn" class="micro" type="button">Close</button>
+            </div>
+            <div id="uf-msg" class="acct-msg"></div>
+          </div>
+        </div>
+        </div>
+      </details>
+
+      <div class="setup-foot"><button id="reload-app" class="micro" type="button">Reload app</button></div>
+    </div>
+
+    <!-- MAIN (v52 strip): top bar, AI banner, vocab, transcript, sticky transport -->
+    <div id="player-anchor" class="main-viewport">
+      <div class="top-bar">
+        <div class="top-bar-left">
+          <span id="mix-badge">Spanish</span>
+          <button id="ai-mode-btn" class="ai-pill" type="button" title="Turn AI on or off">AI</button>
+        </div>
+        <div class="top-bar-right">
+          <button id="update-pill" class="update-pill" type="button" style="display:none;"></button>
+          <button id="rate" type="button" aria-label="Playback speed">1×</button>
+          <button id="scroll-up-cue" type="button">Setup</button>
+        </div>
+      </div>
+      <div id="ai-state-banner" role="status"></div>
+      <section id="vocab-panel" aria-label="Vocab in play"></section>
+
+      <div id="deck" class="deck" aria-label="Language companion"></div>
 
       <audio id="player" playsinline preload="auto"></audio>
     </div>
@@ -1095,15 +1175,15 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=51"></script>
-  <script src="themes-db.js?v=51"></script>
-  <script src="phrase-moments.js?v=51"></script>
-  <script src="narrator-world.js?v=51"></script>
-  <script src="meander-scenes.js?v=51"></script>
-  <script src="skeleton-key.js?v=51"></script>
-  <script src="scaffold-engine.js?v=51"></script>
-  <script src="curriculum.js?v=51"></script>
-  <script src="speak-feed-es-ar.js?v=51"></script>
+  <script src="lexicon-db.js?v=52"></script>
+  <script src="themes-db.js?v=52"></script>
+  <script src="phrase-moments.js?v=52"></script>
+  <script src="narrator-world.js?v=52"></script>
+  <script src="meander-scenes.js?v=52"></script>
+  <script src="skeleton-key.js?v=52"></script>
+  <script src="scaffold-engine.js?v=52"></script>
+  <script src="curriculum.js?v=52"></script>
+  <script src="speak-feed-es-ar.js?v=52"></script>
   <script type="module">
     // app-anchor-port: story-anchor-a1.2 engine (ES module) for the Live AI
     // beat path. Exposed as window.LS_STORY_ANCHOR_APP; `ready` resolves once
@@ -1115,16 +1195,16 @@
     // changed bytes, so every edge into it (app, narrator, a1) and into story-anchor-a1.js (app, narrator)
     // carries the same ?v= too: each module keeps one URL, so one instance. Only voice16 -> closed-class-glue.js
     // stays bare, allowlisted while the glue stays byte-pinned. verify Check #41(a)/(g) pins this.
-    import * as anchorApp from "./story-anchor-app.js?v=51";
+    import * as anchorApp from "./story-anchor-app.js?v=52";
     window.LS_STORY_ANCHOR_APP = Object.assign({}, anchorApp, {
-      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=51", document.baseURI).href).catch(() => null),
+      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=52", document.baseURI).href).catch(() => null),
     });
   </script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 51;
+      const APP_VERSION = 52;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -6005,13 +6085,31 @@
         }
       }
 
+      // v52: one honest AI state for the pill and the banner under the top bar. v51 policy wins
+      // over any stored-script state: AI off or not connected plays nothing.
+      function aiUiState(live, credentials, errorText) {
+        if (live && errorText) return { kind: "error", pill: "AI Error", text: errorText, action: "Retry" };
+        if (live) return { kind: "on", pill: "✦ AI", text: "", action: "" };
+        if (credentials) return { kind: "off", pill: "AI Off", text: "AI is off · no stream to play", action: "Turn on AI" };
+        return { kind: "missing", pill: "No Key", text: "AI not connected", action: "Connect AI" };
+      }
+      function renderAiBanner() {
+        const el = $("ai-state-banner");
+        if (!el) return;
+        const st = aiUiState(hasLiveAiConfigured(), hasLiveAiCredentials(), !playing ? lastPlayError : "");
+        el.className = st.kind === "on" ? "" : `show ${st.kind}`;
+        el.innerHTML = st.kind === "on" ? ""
+          : `<span>${htmlEsc(st.text)}</span><button type="button" data-banner-action="${st.kind === "error" ? "retry" : "gate"}">${htmlEsc(st.action)}</button>`;
+      }
+
       function renderAiPill() {
         const modeBtn = $("ai-mode-btn");
         const live = hasLiveAiConfigured();
         renderSecondAiNotice();
         if (modeBtn) {
-          modeBtn.classList.toggle("ai-on", live);
-          modeBtn.textContent = aiGeneratingManual ? "✦ …" : (live ? "✦ AI On" : "AI: Off");
+          const st = aiUiState(live, hasLiveAiCredentials(), !playing ? lastPlayError : "");
+          modeBtn.className = `ai-pill${st.kind === "on" ? " ai-on" : ` ai-${st.kind}`}`;
+          modeBtn.textContent = aiGeneratingManual ? "✦ …" : st.pill;
           modeBtn.title = live
             ? "Live AI active — tap to turn AI off"
             : hasLiveAiCredentials()
@@ -6025,6 +6123,7 @@
             b.classList.toggle("active", wantAi === live);
           });
         }
+        renderAiBanner();
       }
 
       async function toggleAiMode(wantAi) {
@@ -6169,9 +6268,7 @@
         const sCode = profTier(targetLang, targetStart).code;
         const gCode = profTier(targetLang, targetGoal).code;
         if (autoScrollToStream) $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" });
-        $("ch-sub").textContent = isSecondTargetActive(targetBridge, targetLang)
-          ? `Generating live 3-language companion (${sCode}→${gCode})…`
-          : `Connecting to Live AI companion (${sCode}→${gCode})…`;
+        showTransientStatus("Connecting…", 4000);
         try {
           const list = chaptersForBand(targetLang, targetStart, targetBridge);
           // v49-alive (one present place): the deck can hold scaffold beats the listener never heard (chaptersForBand
@@ -6741,7 +6838,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v51|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v52|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.
@@ -7572,68 +7669,17 @@
 
       // ── UI Rendering: ONE Continuous Live Companion Player ────────────────
       function renderOuterHeader() {
-        const list = curChapters();
-        const ch = list[chIdx] || list[0];
-        const sIdx = effectiveStartIdx(lang);
-        const sCode = profTier(lang, sIdx).code;
-        const gCode = profTier(lang, profIdx).code;
-        const rangeCode = sCode === gCode ? sCode : `${sCode}→${gCode}`;
-        const world = getWorldContext();
-        const dot = $("live-dot");
-        if (dot) dot.classList.toggle("on", Boolean(playing && !waitingOnSilent));
-        const titleTxt = $("ch-title-text");
-        if (titleTxt) {
-          titleTxt.textContent = (ch?.isLiveAiGate || ch?.isThreeLangGate || ch?.isNonEnBaseGate)
-            ? ch.title
-            : `${world.dayName} · ${world.timeOfDay.charAt(0).toUpperCase() + world.timeOfDay.slice(1)}`;
-        }
-        const subEl = $("ch-sub");
-        if (subEl) {
-          const langName = VOICE_PAIRS[lang]?.label || lang;
-          const aiTag = ch?.aiFallbackReason
-            ? "Live Companion"
-            : (ch?.isAi || (hasLiveAiConfigured() && !ch?.isScaffold))
-              ? "✦ AI Companion"
-              : "Live Companion";
-          const rightNow = world.customNote ? `Right now: ${world.customNote}` : `${world.clockStr} · ${langName}`;
-          subEl.textContent = (ch?.isLiveAiGate || ch?.isThreeLangGate || ch?.isNonEnBaseGate)
-            ? (ch.why || "AI required")
-            : `${aiTag} · ${rightNow}`;
-        }
-        const basePrefix = isNonEnglishBase(baseLang) ? `${baseShortCode()}→` : "";
-        $("mix-badge").textContent = bridgeLang !== "none" && bridgeLang !== lang
-          ? `${basePrefix}${VOICE_PAIRS[lang].tag}+${VOICE_PAIRS[bridgeLang].tag}`
-          : `${basePrefix}${VOICE_PAIRS[lang].tag} · ${rangeCode}`;
+        // v52: no day, clock, level range or "Live Companion" — the language, plainly.
+        const name = VOICE_PAIRS[lang]?.label || lang;
+        $("mix-badge").textContent = isSecondTargetActive(bridgeLang, lang)
+          ? `${name} + ${VOICE_PAIRS[bridgeLang]?.label || bridgeLang}` : name;
+        renderAiPill(); // pill + banner, one state
       }
 
       function scrollDeckTo() {
         // Single player — no horizontal carousel scrolling!
       }
 
-      function renderFocusChipsHtml(tr) {
-        const chunks = Array.isArray(tr?.chunks) ? tr.chunks : [];
-        if (!chunks.length) {
-          return `<div class="focus-line" data-slot="focus">${htmlEsc(tr?.focus || tr?.vocab || "")}</div>`;
-        }
-        return `<div class="focus-chips" data-slot="focus">${chunks.map((c) => {
-          const p = String(c.p || "").trim();
-          const m = String(c.m || "").trim();
-          const cLang = c.lang || lang;
-          const ck = canonicalConceptKey(cLang, p);
-          const normP = normVocabKey(p);
-          const isKnown = Boolean(ck && heardConcepts[ck]?.status === "known");
-          const isBridge = cLang === bridgeLang && bridgeLang !== "none";
-          return `
-            <span class="focus-chip ${isKnown ? "chip-known" : ""} ${isBridge ? "chip-bridge" : ""}" data-chip-key="${htmlEsc(ck)}" data-chip-norm="${htmlEsc(normP)}">
-              <button type="button" class="chip-hear-btn" data-chip-hear="${htmlEsc(p)}" data-chip-lang="${htmlEsc(cLang)}" title="Tap to hear native pronunciation">
-                <span class="chip-p">${htmlEsc(p)}</span>
-                ${m ? `<span class="chip-m">· ${htmlEsc(m)}</span>` : ""}
-              </button>
-              <button type="button" class="chip-know-btn ${isKnown ? "known" : ""}" data-chip-know="${htmlEsc(ck)}" data-chip-phrase="${htmlEsc(p)}" data-chip-meaning="${htmlEsc(m)}" data-chip-lang="${htmlEsc(cLang)}" title="${isKnown ? "Marked Known ✓ (tap to mark Learning)" : "Mark Known ✓"}">${isKnown ? "✓" : "Know"}</button>
-            </span>
-          `;
-        }).join("")}</div>`;
-      }
 
       function renderWhatsNewLine() {
         const el = $("whats-new-line");
@@ -7652,105 +7698,44 @@
         if (chIdx >= list.length) chIdx = Math.max(0, list.length - 1);
         const ch = list[chIdx] || list[0];
         if (!ch) return;
-        const tr = ch.tracks?.[0] || { title: ch.title, focus: "", vocab: "", levels: { 0: [] } };
-        const world = getWorldContext();
-        const prevInput = deck.querySelector("#world-note-input");
-        const hadFocus = Boolean(prevInput && document.activeElement === prevInput);
-        const draftVal = prevInput ? prevInput.value : worldNote;
-
-        const worldBarHtml = `
-          <div class="world-bar" aria-label="What you are up to right now">
-            <div class="world-chips">
-              ${WORLD_ACTIVITIES.map((a) => `<button type="button" class="world-chip ${worldActivity === a.id ? "active" : ""}" data-world-act="${a.id}">${a.label}</button>`).join("")}
-            </div>
-            <form class="world-input-row" data-world-form="1">
-              <input id="world-note-input" class="world-input" type="text" value="${htmlEsc(draftVal)}" placeholder="What are you up to? e.g. walking in the rain, getting coffee…" autocomplete="off" />
-              <button class="world-go" type="submit">Update</button>
-            </form>
-          </div>
-        `;
-
+        // v52 strip: the deck is the transcript, its hairline and the transport. Topic lives in
+        // Setup (static, so typing never loses focus), vocab is the panel above, and scene/meta/
+        // route text is gone. The status line only exists while something is actually happening
+        // (connecting, synthesizing, a toast); errors go to the AI banner.
+        renderVocabPanel(); // before the transcript, so live highlighting lands on these rows
+        const toast = Date.now() < statusToastUntil ? statusToastText : "";
+        const statusHtml = `<div class="stage-status" data-slot="status">${htmlEsc(toast)}</div>`;
+        const barHtml = `<div class="bar-wrap"><div class="bar-track"><div class="bar-fill" data-slot="bar"></div></div></div>`;
         if (ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate) {
           const liveReady = hasLiveAiConfigured();
-          const is3 = Boolean(ch.isThreeLangGate);
-          const isPlain = !is3 && !ch.isNonEnBaseGate; // v50: Live beat 0 not generated yet
-          const l1 = VOICE_PAIRS[lang]?.label || lang;
-          const l2 = is3 ? (VOICE_PAIRS[bridgeLang]?.label || bridgeLang) : (voiceSpecFor(baseLang)?.label || baseLang);
-          const gate = currentAiGateCopy(l1);
-          const statusTxt = (!playing && lastPlayError && liveReady) ? lastPlayError : (liveReady ? "Ready" : gate.status);
-          const statusCls = (!playing && lastPlayError) ? "status-err" : "";
+          const gate = currentAiGateCopy(VOICE_PAIRS[lang]?.label || lang);
           deck.innerHTML = `
             <article class="ch-card active-card ${liveReady ? "ai-card" : "live-ai-gate"}" data-ch-index="${chIdx}">
-              ${worldBarHtml}
               <div class="stage">
-                <div class="meta">
-                  <span data-slot="meta-left">${is3 ? `3-Language Companion · ${htmlEsc(l1)} + ${htmlEsc(l2)}` : isPlain ? (liveReady ? `${htmlEsc(l1)} · ✦ Live AI` : htmlEsc(l1)) : `${htmlEsc(l2)} Base → ${htmlEsc(l1)}`}</span>
-                  <span data-slot="status" class="${statusCls}">${htmlEsc(statusTxt)}</span>
-                </div>
-                <div class="focus-line" data-slot="focus">${liveReady
-                  ? (is3 ? `✦ Live companion across ${htmlEsc(l1)} + ${htmlEsc(l2)}` : isPlain ? `✦ Live AI companion in ${htmlEsc(l1)}` : `✦ Live AI speaking ${htmlEsc(l2)} while building ${htmlEsc(l1)}`)
-                  : htmlEsc(gate.focus)}</div>
-                <div class="spoken" data-slot="spoken">${liveReady
-                  ? `Just hit Play — drop in right inside a fresh moment.`
-                  : htmlEsc(gate.spoken)}</div>
-                <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" data-slot="bar"></div></div></div>
+                ${statusHtml}
+                <div class="spoken" data-slot="spoken">${liveReady ? "Press Play to start listening." : htmlEsc(gate.spoken)}</div>
+                ${barHtml}
               </div>
               <div class="controls">
                 ${liveReady
                   ? `<button class="btn-play" type="button" data-action="gen-3lang">${liveSkipStalledHere() ? "Retry" : "Play"}</button>`
                   : `<button class="btn-play" type="button" data-action="connect-ai">${htmlEsc(gate.button)}</button>`}
+                <button class="btn-sec" type="button" disabled>Simpler</button>
               </div>
             </article>
           `;
         } else {
-          const langName = VOICE_PAIRS[lang]?.label || lang;
           const ck = cacheKeyFor(chIdx, 0, 0);
           const durNow = Number.isFinite(player.duration) && player.duration > 0 ? player.duration : 0;
           const isPausedMidBeat = !playing && activeEntryKey === ck && activeSpans && activeSpans.length && player.currentTime > 0 && durNow > 0;
-          const metaBadge = ch.isSimplerReplay
-            ? "Simpler"
-            : ch.aiFallbackReason
-              ? "Live"
-              : (ch.isAi || (hasLiveAiConfigured() && !ch.isScaffold))
-                ? "✦ Live AI"
-                : "Live";
-          let statusLabel = playing ? "Live" : `Paused · ${world.clockStr}`;
-          let statusCls = "";
-          if (!playing && lastPlayError) {
-            statusLabel = lastPlayError;
-            statusCls = "status-err";
-          } else if (Date.now() < statusToastUntil && statusToastText) {
-            statusLabel = statusToastText;
-          } else if (isPausedMidBeat) {
-            statusLabel = `Paused · ${fmtMmSs(player.currentTime)} / ${fmtMmSs(durNow)}`;
-          }
-          const whyRaw = String(ch.themeWhy || ch.why || ch.subtitle || "").trim();
-          const themeLbl = String(ch.themeLabel || "").trim();
-          const whyHtml = whyRaw
-            ? (themeLbl && !whyRaw.toLowerCase().startsWith(themeLbl.toLowerCase())
-                ? `<strong>${htmlEsc(themeLbl)}</strong> · ${htmlEsc(whyRaw)}`
-                : htmlEsc(whyRaw))
-            : "";
-          const narrIdle = getNarratorStateFor(lang);
-          const idleCity = narrIdle.city ? ` in ${narrIdle.city}` : "";
-          const idlePrompt = world.customNote
-            ? `Just hit Play — a stream of thought${idleCity} about ${world.customNote}.`
-            : `Just hit Play — a stream of thought${idleCity} in ${langName} this ${world.dayName} ${world.timeOfDay}.`;
-          const isAiStyled = Boolean(ch.isAi || (hasLiveAiConfigured() && !ch.aiFallbackReason && !ch.isSimplerReplay));
           deck.innerHTML = `
-            <article class="ch-card active-card ${isAiStyled ? "ai-card" : ""}" data-ch-index="${chIdx}">
-              ${worldBarHtml}
+            <article class="ch-card active-card" data-ch-index="${chIdx}">
               <div class="stage">
-                <div class="meta">
-                  <span data-slot="meta-left">${htmlEsc(langName)} · ${htmlEsc(metaBadge)}</span>
-                  <span data-slot="status" class="${statusCls}">${htmlEsc(statusLabel)}</span>
-                </div>
-                ${whyHtml ? `<div class="why-line" data-slot="why">${whyHtml}</div>` : ""}
-                ${renderFocusChipsHtml(tr)}
-                <div class="spoken" data-slot="spoken">${htmlEsc(idlePrompt)}</div>
-                <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" data-slot="bar"></div></div></div>
+                ${statusHtml}
+                <div class="spoken" data-slot="spoken">Press Play to start listening.</div>
+                ${barHtml}
               </div>
-              <div id="whats-new-line" class="whats-new" aria-live="polite"></div>
+              <div id="whats-new-line" class="sr-only" aria-live="polite"></div>
               <div class="controls">
                 <button class="btn-play ${playing ? "playing" : ""}" type="button" data-action="play">${playing ? "Pause" : (liveSkipStalledHere() ? "Retry" : (isPausedMidBeat ? "Resume" : "Play"))}</button>
                 <button class="btn-sec" type="button" data-action="simpler" title="Replay these exact words simpler & clearer">Simpler</button>
@@ -7768,10 +7753,6 @@
         }
         renderOuterHeader();
         renderWhatsNewLine();
-        if (hadFocus) {
-          const nextInp = deck.querySelector("#world-note-input");
-          if (nextInp) { try { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); } catch {} }
-        }
       }
 
       function activeCardEl() { return deck.querySelector(".ch-card"); }
@@ -7893,7 +7874,7 @@
         return hrs < 24 ? `${hrs}h` : `${Math.floor(hrs / 24)}d`;
       }
 
-      let activeFeedTab = "history"; // "history" | "vocab"
+      let vocabExpanded = false;
       let vocabFlashMode = false;
       let vocabSyncOpen = false;
       let vocabSyncMsg = "";
@@ -8121,20 +8102,46 @@
         }
       }
 
+      // v52: the one vocab surface. Current-segment words first (just heard), then the rest of
+      // the in-play (not known) record, which vocabItemsForLang already sorts live-first.
+      function vocabMainItems(items, chunks) {
+        const seen = new Set();
+        const out = [];
+        const push = (row) => {
+          const id = row.key || `${row.lang}|${String(row.phrase).toLowerCase()}`;
+          if (!row.phrase || seen.has(id) || row.status === "known") return;
+          seen.add(id); out.push(row);
+        };
+        for (const c of (Array.isArray(chunks) ? chunks : [])) {
+          const phrase = String(c.p || "").trim();
+          const cLang = c.lang || lang;
+          const key = canonicalConceptKey(cLang, phrase);
+          push({ key, phrase, meaning: String(c.m || "").trim(), lang: cLang,
+                 status: heardConcepts[key]?.status || "learning", justHeard: true });
+        }
+        for (const c of items) push({ ...c, justHeard: lastLiveHeardKeys.has(c.key) });
+        return out;
+      }
+      function currentFocusChunks() {
+        try {
+          const ch = curChapters()[chIdx];
+          if (!ch || ch.isLiveAiGate || ch.isThreeLangGate || ch.isNonEnBaseGate) return [];
+          return Array.isArray(ch.tracks?.[0]?.chunks) ? ch.tracks[0].chunks : [];
+        } catch { return []; }
+      }
+
       function renderVocabPanel() {
         if (typeof pruneDisconnectedTooltip === "function") pruneDisconnectedTooltip();
         const items = vocabItemsForLang();
         const knownCount = items.filter((x) => x.status === "known").length;
-        const tabV = $("tab-vocab");
-        if (tabV) tabV.textContent = `Vocab (${items.length})`;
         const panel = $("vocab-panel");
         if (!panel) return;
         const toolbar = `
           <div class="vocab-toolbar">
-            <span data-vocab-summary="1">${items.length} covered · ${knownCount} known<button type="button" class="tip-q" data-tip="Yellow 3×! = heard 3+ times (ready to mark Known ✓; new beats won't re-teach it). Green = just heard live. Tap any badge for details." aria-label="Vocab badge legend">?</button></span>
+            <span data-vocab-summary="1">${items.length} covered · ${knownCount} known</span>
             <div style="display:flex;gap:4px;">
               <button type="button" class="micro" data-vocab-sync="toggle">${vocabSyncOpen ? "Close Sync" : "Import / Sync"}</button>
-              ${items.length ? `<button type="button" class="micro" data-vocab-mode="toggle">${vocabFlashMode ? "List" : "Flashcards"}</button>` : ""}
+              ${items.length ? `<button type="button" class="micro" data-vocab-mode="toggle">${vocabFlashMode ? "Close Flashcards" : "Flashcards"}</button>` : ""}
             </div>
           </div>
         `;
@@ -8158,75 +8165,56 @@
           </div>
         ` : "";
 
-        if (!items.length) {
-          panel.innerHTML = toolbar + syncBox + `<div class="hist-empty">Words you hear in ${htmlEsc(VOICE_PAIRS[lang]?.label || lang)} show up here live — or tap <strong>Import / Sync</strong> to onboard an Anki / Quizlet / Pleco deck.</div>`;
-          return;
+        // Import / flashcards keep working in Setup; main gets only the words.
+        const tools = $("vocab-tools");
+        if (tools && document.activeElement?.id !== "vocab-paste-in") { // never wipe a paste in progress
+          let flash = "";
+          if (vocabFlashMode && items.length) {
+            const pool = items.filter((x) => x.status !== "known").length ? items.filter((x) => x.status !== "known") : items;
+            const cur = pool[fcIdx % pool.length];
+            const dueText = cur.source === "import" && !(cur.count > 0) ? "Imported card" : cur.count >= 3 ? `Heard ${cur.count}× · Ready to mark Known!` : `Heard ${cur.count}×`;
+            const meaning = cur.meaning || lookupChunkMeaning(cur.lang, cur.phrase) || (cur.fromTitle ? `From: ${cur.fromTitle}` : "Tap Play to hear it");
+            flash = `
+              <div class="fc-wrap">
+                <div class="fc-card" data-fc-flip="1">
+                  <span class="fc-meta">${htmlEsc(VOICE_PAIRS[cur.lang]?.tag || cur.lang)} · ${dueText} · ${(fcIdx % pool.length) + 1}/${pool.length}</span>
+                  <div class="fc-phrase">${htmlEsc(cur.phrase)}</div>
+                  <div class="fc-reveal">${fcRevealed ? htmlEsc(meaning) : "Tap card to reveal meaning"}</div>
+                  <button type="button" class="micro" data-vocab-hear="${htmlEsc(cur.phrase)}">🔊 Hear native</button>
+                </div>
+                <div class="fc-btns">
+                  <button type="button" class="fc-btn" data-fc-mark="learning" data-fc-key="${htmlEsc(cur.key)}">Still learning</button>
+                  <button type="button" class="fc-btn yes" data-fc-mark="known" data-fc-key="${htmlEsc(cur.key)}">I know this ✓</button>
+                </div>
+              </div>`;
+          }
+          tools.innerHTML = toolbar + syncBox + flash;
         }
-        if (vocabFlashMode) {
-          const deckItems = items.filter((x) => x.status !== "known");
-          const pool = deckItems.length ? deckItems : items;
-          const cur = pool[fcIdx % pool.length];
-          const dueText = cur.source === "import" && !(cur.count > 0) ? "Imported card" : cur.count >= 3 ? `Heard ${cur.count}× · Ready to mark Known!` : `Heard ${cur.count}×`;
-          const meaning = cur.meaning || lookupChunkMeaning(cur.lang, cur.phrase) || (cur.fromTitle ? `From: ${cur.fromTitle}` : "Tap Play to hear it");
-          panel.innerHTML = toolbar + syncBox + `
-            <div class="fc-wrap">
-              <div class="fc-card" data-fc-flip="1">
-                <span class="fc-meta">${htmlEsc(VOICE_PAIRS[cur.lang]?.tag || cur.lang)} · ${dueText} · ${(fcIdx % pool.length) + 1}/${pool.length}</span>
-                <div class="fc-phrase">${htmlEsc(cur.phrase)}</div>
-                <div class="fc-reveal">${fcRevealed ? htmlEsc(meaning) : "Tap card to reveal meaning"}</div>
-                <button type="button" class="micro" data-vocab-hear="${htmlEsc(cur.phrase)}">🔊 Hear native</button>
-              </div>
-              <div class="fc-btns">
-                <button type="button" class="fc-btn" data-fc-mark="learning" data-fc-key="${htmlEsc(cur.key)}">Still learning</button>
-                <button type="button" class="fc-btn yes" data-fc-mark="known" data-fc-key="${htmlEsc(cur.key)}">I know this ✓</button>
-              </div>
-            </div>
-          `;
-          return;
-        }
-        panel.innerHTML = toolbar + syncBox + items.map((c) => {
-          const isKnown = c.status === "known";
-          const isLiveHit = lastLiveHeardKeys.has(c.key);
-          const cnt = c.count || 0;
-          const isDue = !isKnown && cnt >= 3;
-          const isImportedOnly = c.source === "import" && !(cnt > 0);
-          const meaning = c.meaning || lookupChunkMeaning(c.lang, c.phrase) || (c.fromTitle ? `From: ${c.fromTitle}` : "");
-          const cntTip = isLiveHit
-            ? `Just heard live (${cnt}× total). Count ticks up automatically as you listen.`
-            : isDue
-              ? `Heard ${cnt} times — yellow ! means you've heard this enough to mark Known ✓ (tap Learning to mark it). New beats already skip re-teaching it.`
-              : isKnown
-                ? `Heard ${cnt}× · Marked Known ✓ (skipped in new beats).`
-                : `Heard ${cnt}× — still fresh, so upcoming beats may weave it back in.`;
-          const knowTip = isKnown
-            ? "Marked Known ✓ — new beats skip re-teaching this. Tap to move back to Learning."
-            : "Still Learning — tap once you know this word to mark it Known ✓ and fill your Proven bar.";
-          return `
-            <div class="vocab-row ${isLiveHit ? "live-hit" : ""}" data-vocab-row-key="${htmlEsc(c.key)}">
-              <div class="vocab-main">
-                <div class="vocab-phrase">${htmlEsc(c.phrase)}${isImportedOnly ? `<button type="button" class="v-src" data-tip="Imported card — not yet verified by in-app listening.">imp</button>` : ""}</div>
-                ${meaning ? `<div class="vocab-meaning">${htmlEsc(meaning)}</div>` : ""}
-              </div>
-              <div class="vocab-acts">
-                <button type="button" class="micro" data-vocab-hear="${htmlEsc(c.phrase)}" aria-label="Hear">🔊</button>
-                <button type="button" class="v-cnt ${isLiveHit ? "live-hit" : isDue ? "due" : ""}" data-tip="${htmlEsc(cntTip)}">${cnt}×${isDue ? "!" : ""}</button>
-                <button type="button" class="v-know ${isKnown ? "known" : ""}" data-vocab-toggle="${htmlEsc(c.key)}" data-tip="${htmlEsc(knowTip)}">${isKnown ? "Know ✓" : "Learning"}</button>
-              </div>
-            </div>
-          `;
-        }).join("");
+        const rows = vocabMainItems(items, currentFocusChunks());
+        const shown = vocabExpanded ? rows : rows.slice(0, 6);
+        panel.innerHTML = `
+          <div class="vocab-head"><b>Vocab</b><span>${rows.length} in play</span></div>
+          ${shown.length ? shown.map((c) => {
+            const meaning = c.meaning || lookupChunkMeaning(c.lang, c.phrase) || "";
+            return `
+            <div class="vocab-row ${c.justHeard ? "is-just-heard" : ""}" data-vocab-row-key="${htmlEsc(c.key)}" data-chip-norm="${htmlEsc(normVocabKey(c.phrase))}">
+              <button type="button" class="chip-hear-btn" data-chip-hear="${htmlEsc(c.phrase)}" data-chip-lang="${htmlEsc(c.lang)}" title="Tap to hear it">
+                <span class="chip-p">${htmlEsc(c.phrase)}</span>${meaning ? `<span class="chip-m">· ${htmlEsc(meaning)}</span>` : ""}
+              </button>
+              <button type="button" class="chip-know-btn" data-chip-know="${htmlEsc(c.key)}" data-chip-phrase="${htmlEsc(c.phrase)}" data-chip-meaning="${htmlEsc(meaning)}" data-chip-lang="${htmlEsc(c.lang)}">Known</button>
+            </div>`;
+          }).join("") : `<div class="vocab-empty">Words appear here as you listen.</div>`}
+          ${rows.length > 6 ? `<button id="vocab-expand-btn" type="button" data-vocab-expand="1">${vocabExpanded ? "Show top 6" : `Show all ${rows.length} in play`}</button>` : ""}`;
       }
 
       // Non-destructive live vocab UI refresh: never wipes focused import textarea, flashcards, or open tooltips!
       function refreshVocabUiAfterLiveHit(hitKeys) {
         const items = vocabItemsForLang();
-        const tabV = $("tab-vocab");
-        if (tabV) tabV.textContent = `Vocab (${items.length})`;
         const panel = $("vocab-panel");
         if (!panel) return;
         const pasteFocused = document.activeElement && document.activeElement.id === "vocab-paste-in";
         const tipInsideVocab = Boolean(typeof activeTipTarget !== "undefined" && activeTipTarget && panel.contains(activeTipTarget));
-        if (vocabFlashMode || vocabSyncOpen || pasteFocused || tipInsideVocab) {
+        if (pasteFocused) { // v52: tools live in Setup now, so main vocab always stays live
           for (const k of hitKeys) {
             const c = heardConcepts[k];
             if (!c) continue;
@@ -8248,15 +8236,12 @@
       }
 
       function renderFeedTabs() {
-        $("tab-history").classList.toggle("active", activeFeedTab === "history");
-        $("tab-vocab").classList.toggle("active", activeFeedTab === "vocab");
-        $("history-list").style.display = activeFeedTab === "history" ? "flex" : "none";
-        $("vocab-panel").style.display = activeFeedTab === "vocab" ? "flex" : "none";
+        // v52: no tabs — vocab is always at the top of main, history is a Setup drawer.
       }
 
       function renderHistory() {
         const qCount = upcomingQueue.length;
-        $("tab-history").textContent = qCount ? `History (${trackHistory.length}+${qCount})` : `History (${trackHistory.length})`;
+        if ($("history-summary")) $("history-summary").textContent = qCount ? `History (${trackHistory.length}+${qCount})` : `History (${trackHistory.length})`;
         const list = $("history-list");
         const parts = [];
 
@@ -8311,7 +8296,7 @@
             `);
           }
         } else if (!qCount) {
-          parts.push(`<div class="hist-empty">Recent companion moments &amp; queued custom topics appear here. Tap + Topic to queue a custom topic.</div>`);
+          parts.push(`<div class="hist-empty">Recent companion moments &amp; queued custom topics appear here. Queue a custom topic in Setup.</div>`);
         }
 
         list.innerHTML = parts.join("");
@@ -8521,7 +8506,7 @@
           const statusEl = card.querySelector('[data-slot="status"]');
           if (statusEl) {
             statusEl.classList.remove("status-err");
-            statusEl.textContent = dur > 0 ? `Live · ${fmtMmSs(curTime)} / ${fmtMmSs(dur)}` : "Live";
+            statusEl.textContent = ""; // v52: no clock on main; the hairline is the progress
           }
         }
 
@@ -8560,7 +8545,7 @@
           }
           // Live-highlight any focus chip matching the currently spoken span!
           const curSpanNorm = normVocabKey(activeSpans[curIdx]?.[1]);
-          card.querySelectorAll(".focus-chip").forEach((chip) => {
+          ($("vocab-panel") || card).querySelectorAll(".vocab-row").forEach((chip) => {
             const cn = chip.dataset.chipNorm || "";
             chip.classList.toggle("chip-live", Boolean(curSpanNorm && cn && spanContainsPhrase(curSpanNorm, cn)));
           });
@@ -8701,7 +8686,7 @@
         const st = card && card.querySelector('[data-slot="status"]');
         if (st && Date.now() >= statusToastUntil) {
           st.classList.remove("status-err");
-          st.textContent = "Live";
+          st.textContent = "";
         }
         renderOuterHeader();
         if ("mediaSession" in navigator) {
@@ -8889,7 +8874,7 @@
         if (hasLiveAiConfigured() && curCh && !curCh.isAi) {
           const card0 = activeCardEl();
           const st0 = card0 && card0.querySelector('[data-slot="status"]');
-          if (st0) { st0.classList.remove("status-err"); st0.textContent = "✦ Connecting to your companion…"; }
+          if (st0) { st0.classList.remove("status-err"); st0.textContent = "Connecting…"; }
           try {
             const sIdx = effectiveStartIdx(lang);
             const gIdx = Math.max(sIdx, Number(profByLang[lang] ?? profIdx ?? sIdx));
@@ -9097,7 +9082,21 @@
       deck.addEventListener("pointerup", endBarScrub);
       deck.addEventListener("pointercancel", endBarScrub);
 
-      deck.addEventListener("submit", (e) => {
+      function renderWorldChips() {
+        const box = $("world-chips");
+        if (box) box.innerHTML = WORLD_ACTIVITIES.map((a) => `<button type="button" class="world-chip ${worldActivity === a.id ? "active" : ""}" data-world-act="${a.id}">${a.label}</button>`).join("");
+        const inp = $("world-note-input");
+        if (inp && document.activeElement !== inp) inp.value = worldNote;
+      }
+      $("world-bar").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-world-act]");
+        if (!b) return;
+        worldActivity = b.dataset.worldAct || "auto";
+        triggerHaptic();
+        applyWorldContextChange(false);
+        renderWorldChips();
+      });
+      $("world-bar").addEventListener("submit", (e) => {
         const form = e.target.closest("[data-world-form]");
         if (!form) return;
         e.preventDefault();
@@ -9208,12 +9207,12 @@
         renderFluencyBar();
       }
 
-      deck.addEventListener("click", (e) => {
+      function handleVocabChipClick(e) {
         const chipHear = e.target.closest("[data-chip-hear]");
         if (chipHear) {
           e.stopPropagation();
           void speakVocabPhrase(chipHear.dataset.chipHear, chipHear.dataset.chipLang || lang);
-          return;
+          return true;
         }
         const chipKnow = e.target.closest("[data-chip-know]");
         if (chipKnow) {
@@ -9240,29 +9239,27 @@
             heardConcepts[ck] = cur;
             saveJson(CONCEPTS_KEY, heardConcepts);
             syncUserFileFromHeardConcepts();
-            const chipEl = chipKnow.closest(".focus-chip");
+            const chipEl = chipKnow.closest(".vocab-row");
             if (chipEl) chipEl.classList.toggle("chip-known", cur.status === "known");
             chipKnow.classList.toggle("known", cur.status === "known");
-            chipKnow.textContent = cur.status === "known" ? "✓" : "Know";
-            renderVocabPanel();
+            chipKnow.textContent = cur.status === "known" ? "✓" : "Known"; // row stays, dimmed, until the next render
             renderFluencyBar();
             if (!playing) invalidateCurrentBeatIfPaused();
             void pushRemoteState(`stream: mark ${cur.status} "${phrase}"`);
           }
-          return;
+          return true;
         }
+        return false;
+      }
+
+      deck.addEventListener("click", (e) => {
         const barWrap = e.target.closest(".bar-wrap");
         if (barWrap) {
           seekBarToClientX(barWrap, e.clientX);
           return;
         }
-        const worldBtn = e.target.closest("[data-world-act]");
-        if (worldBtn) {
-          worldActivity = worldBtn.dataset.worldAct || "auto";
-          triggerHaptic();
-          applyWorldContextChange(false);
-          return;
-        }
+        const spoken = e.target.closest(".spoken");
+        if (spoken) { spoken.classList.toggle("expanded"); return; }
         const act = e.target.closest("[data-action]");
         if (!act) return;
         const kind = act.dataset.action;
@@ -9323,15 +9320,10 @@
         $("cost-strip").classList.toggle("open");
       });
 
-      // Custom Queue form + "+ Topic" shortcut opens the separate Queue drawer
+      // Custom queue form (Setup drawer; distinct from the topic steer — it queues a generated beat)
       $("queue-form").addEventListener("submit", (e) => {
         e.preventDefault();
         enqueueCustomTopic($("custom-topic").value);
-      });
-      $("open-queue-input").addEventListener("click", () => {
-        $("queue-drawer").open = true;
-        $("queue-drawer").scrollIntoView({ behavior: "smooth", block: "start" });
-        setTimeout(() => $("custom-topic").focus(), 360);
       });
 
       function findSavedCustomChapterById(chId, preferredBk = "") {
@@ -9370,6 +9362,7 @@
         const goEl = e.target.closest("[data-queue-go]") || e.target.closest("[data-queue-play]");
         const qId = goEl?.dataset.queueGo || goEl?.dataset.queuePlay;
         if (qId) {
+          setSetupOpen(false); // history lives in Setup now; playing returns to main
           const q = upcomingQueue.find((x) => x.id === qId);
           if (q && q.status === "ready" && q.chapterId) {
             if (VOICE_PAIRS[q.lang]) {
@@ -9413,6 +9406,7 @@
 
         const item = e.target.closest("[data-replay-ch]");
         if (!item) return;
+        setSetupOpen(false);
         const rLang = item.dataset.replayLang || "es-AR";
         const rChId = item.dataset.replayChid || "";
         // Never mutate startByLang or silently replay Beat 0 pretending it's an archived past beat!
@@ -9449,10 +9443,8 @@
         }
       });
 
-      $("tab-history").addEventListener("click", () => { activeFeedTab = "history"; renderFeedTabs(); });
-      $("tab-vocab").addEventListener("click", () => { activeFeedTab = "vocab"; renderVocabPanel(); renderFeedTabs(); });
 
-      $("vocab-panel").addEventListener("change", (e) => {
+      for (const vocabBox of [$("vocab-panel"), $("vocab-tools")]) vocabBox.addEventListener("change", (e) => {
         if (e.target && e.target.id === "vocab-file-in") {
           const file = e.target.files?.[0];
           if (!file) return;
@@ -9466,7 +9458,9 @@
         }
       });
 
-      $("vocab-panel").addEventListener("click", (e) => {
+      for (const vocabBox of [$("vocab-panel"), $("vocab-tools")]) vocabBox.addEventListener("click", (e) => {
+        if (e.target.closest("[data-vocab-expand]")) { vocabExpanded = !vocabExpanded; renderVocabPanel(); return; }
+        if (handleVocabChipClick(e)) return;
         const syncBtn = e.target.closest("[data-vocab-sync]");
         if (syncBtn) {
           vocabSyncOpen = !vocabSyncOpen;
@@ -9666,7 +9660,7 @@
         if (playing) void playCurrent("instant");
       });
 
-      $("apply-regen-btn").addEventListener("click", () => void applyAndRegenerateSetup());
+      $("apply-regen-btn").addEventListener("click", () => { setSetupOpen(false); void applyAndRegenerateSetup(); });
 
       $("lang-matrix").addEventListener("click", (e) => {
         const del = e.target.closest("[data-del-lang]");
@@ -9736,7 +9730,16 @@
         applyPlaybackRate(RATES[rateIdx]);
       });
 
-      $("ai-mode-btn").addEventListener("click", () => void toggleAiMode(!hasLiveAiConfigured()));
+      $("ai-mode-btn").addEventListener("click", () => {
+        if (hasLiveAiConfigured() && lastPlayError && !playing) openAiKeyDrawer(); // AI Error: check the key
+        else void toggleAiMode(!hasLiveAiConfigured());
+      });
+      $("ai-state-banner").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-banner-action]");
+        if (!b) return;
+        if (b.dataset.bannerAction === "retry") deck.querySelector(".btn-play")?.click();
+        else activateAiGate();
+      });
       $("ai-mode-seg").addEventListener("click", (e) => {
         const b = e.target.closest("[data-aimode]");
         if (!b) return;
@@ -9806,8 +9809,14 @@
       });
 
       $("reload-app").addEventListener("click", () => window.location.replace(`${window.location.pathname}?v=${Date.now()}`));
-      $("scroll-up-cue").addEventListener("click", () => $("setup-top").scrollIntoView({ behavior: "smooth", block: "start" }));
-      $("jump-player").addEventListener("click", () => $("player-anchor").scrollIntoView({ behavior: "smooth", block: "start" }));
+      function setSetupOpen(open) {
+        $("setup-top").classList.toggle("is-open", open);
+        document.body.style.overflow = open ? "hidden" : "";
+        if (open) { $("setup-top").scrollTop = 0; renderWorldChips(); }
+      }
+      $("scroll-up-cue").addEventListener("click", () => setSetupOpen(true));
+      $("jump-player").addEventListener("click", () => setSetupOpen(false));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") setSetupOpen(false); });
 
       // ── iPhone PWA Auto-Update Detection (version.json beats GitHub Pages 10-min cache) ──
       let lastVersionCheckAt = 0;
@@ -9825,7 +9834,7 @@
             latestRemoteVersion = remoteV;
             const pill = $("update-pill");
             if (pill) {
-              pill.textContent = `Update v${remoteV} ↻`;
+              pill.textContent = "Update";
               pill.title = `Tap to reload Language Stream v${remoteV}`;
               pill.style.display = "inline-block";
             }
@@ -10006,25 +10015,7 @@
       void pullRemoteHistory();
       void checkAppVersion(true);
 
-      // Guarantee #setup-top is 100% scrolled OFF-SCREEN above the viewport on initial load (guarded so pageshow never hijacks scroll!)
-      let didInitialScroll = false;
-      function hideSetupAboveFold() {
-        if (didInitialScroll) return;
-        const anchor = $("player-anchor");
-        if (!anchor) return;
-        const y = anchor.offsetTop;
-        if (y > 0) {
-          window.scrollTo(0, y);
-          didInitialScroll = true;
-        }
-      }
-      window.addEventListener("touchstart", () => { didInitialScroll = true; }, { passive: true, once: true });
-      window.addEventListener("wheel", () => { didInitialScroll = true; }, { passive: true, once: true });
-      hideSetupAboveFold();
-      requestAnimationFrame(hideSetupAboveFold);
-      setTimeout(hideSetupAboveFold, 60);
-      window.addEventListener("load", () => { hideSetupAboveFold(); setTimeout(hideSetupAboveFold, 80); });
-      window.addEventListener("pageshow", () => { hideSetupAboveFold(); });
+      renderWorldChips(); // v52: Setup is an overlay; the app loads at the top, no scroll hack
     })();
   </script>
 </body>
