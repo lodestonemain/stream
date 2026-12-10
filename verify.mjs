@@ -2163,6 +2163,40 @@ check("41f. v49-alive Live fallback: no word recital, non-English base skips, Li
   assert((inline.match(/continueThread: !mem\.prevBeat \|\| isLiveAiOriginBeat\(mem\.prevBeat\),/g) || []).length >= 4 && /beatNum > 0 && liveContinue && continueThread/.test(inline), "the writer picks up a thread only from a Live AI beat (gog6 §4.4)");
 });
 
+// ── 41g. v49-alive G4 essay-opener regression: "In the <adj|noun> <noun> of…" leads (an adjective or a two-word
+// noun phrase before "of") must hit the essay bar again, while first-person openers that start "In the …" without
+// "of" still air. Fixtures are worker-written test data (never runtime text, never the CEO specimen, never G4's strings).
+check("41g. v49-alive essay opener: 'In the <adj|noun> [noun] of…' literary leads block by the essay bar; first-person 'In the …' thoughts without 'of' air", () => {
+  const vb = html.match(/(function normVocabKey[\s\S]*?function isValidAiPartSpans[\s\S]*?\n      \})/);
+  const gb = html.match(/(const LIVE_AIR_QUIZ_BASE_RX = \[[\s\S]*?function liveAirFaults\([\s\S]*?\n      \})/);
+  assert(vb && gb, "could not extract the Live AI guard (validator block + air-guard block)");
+  const box = { Set, Map, WeakMap, WeakSet, Array, Object, String, Number, Boolean, RegExp, Math, JSON, Error, console, window: { LS_SCAFFOLD_ENGINE: sandbox.LS_SCAFFOLD_ENGINE } };
+  vm.createContext(box);
+  vm.runInContext(`${vb[1]}\n${gb[1]}\nthis.__faults = liveAirFaults;`, box);
+  const run = (lang, spans, p) => box.__faults(spans, { baseTag: "en", targetLang: lang, chunks: [{ p, m: "" }], alive: true });
+  const en = (t) => ["en", t];
+  const tl = (l) => (t, inline) => (inline ? [l, t, { inline: true }] : [l, t]);
+  const es = tl("es-AR"), zh = tl("zh-CN"), sv = tl("sv-SE");
+  const ESSAY = [
+    ["es-AR", [en("In the soft glow of the streetlamps, the whole avenue seems to slow its breath."), es("La avenida duerme.")], "la avenida"],
+    ["sv-SE", [en("In the gentle chill of an autumn harbor, the boats rock and wait."), sv("Båtarna väntar.")], "båtarna"],
+    ["zh-CN", [en("In the golden haze of late summer, the market stretches on forever."), zh("市场很大。")], "市场"],
+    ["es-AR", [en("In the quiet stillness of the reading room, time loosens its grip."), es("El silencio.")], "el silencio"],
+    ["sv-SE", [en("In the hush of the sleeping suburb, a single window glows."), sv("Ett fönster lyser.")], "ett fönster"],
+    ["es-AR", [en("In the heart of the old quarter, the bells keep the hour."), es("Las campanas.")], "las campanas"],
+  ];
+  const ALIVE = [
+    ["sv-SE", [en("In the quiet car I finally get a seat, okay, phone away,"), sv("nu läser jag lite.")], "läser"],
+    ["es-AR", [en("In the soft-serve line I'm third, which is fine, and I already know"), es("quiero dulce de leche.")], "dulce de leche"],
+    ["zh-CN", [en("In the hush before the bus shows up I'm checking the map again, and"), zh("我们往左走。")], "往左"],
+    ["es-AR", [en("In the golden aisle, wait, no, the yellow one, there's the coffee, so"), es("un paquete de café.")], "un paquete"],
+  ];
+  const miss = ESSAY.map(([l, s, p], i) => ({ i, v: run(l, s, p) })).filter((r) => r.v.ok || !r.v.faults.some((f) => f.cls === "essay"));
+  assert(miss.length === 0, `literary "In the … of" essay leads not blocked by the essay bar ${miss.length}/${ESSAY.length}: ${miss.map((r) => `#${r.i} got ${r.v.faults.map((f) => f.cls).join(",") || "ok"}`).join(" | ")}`);
+  const fp = ALIVE.map(([l, s, p], i) => ({ i, v: run(l, s, p) })).filter((r) => !r.v.ok);
+  assert(fp.length === 0, `first-person "In the …" thoughts rejected ${fp.length}/${ALIVE.length}: ${fp.map((r) => `#${r.i} ${r.v.faults.map((f) => `${f.cls}:${f.detail}`).join(",")}`).join(" | ")}`);
+});
+
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
 // Numbered 43 per spec r2 H-1 (42/44/45 land with T1/T3a). Static only: zero app behaviour change.
 const SFL = await import("./tools/slot-fill-lint.mjs");
