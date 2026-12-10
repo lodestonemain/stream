@@ -1505,7 +1505,7 @@
   const SCENE_WEEKEND_FUTURE = /\b(?:plan|planning|daydream|escape|escaping|getaway|someday|one day|next|book|want to|wanna)\b/i;
   // Physical place kind per meander scene (metadata only; scene text and vocab are untouched).
   const SCENE_HOME = new Set(["morning-kitchen", "evening-cooking", "late-night-tea", "balcony-night", "laundry-fold", "desk-break"]);
-  const SCENE_RAIN = new Set(["rain-awning", "rainy-bookstore"]);
+  const SCENE_RAIN = new Set(["rain-awning"]);
   const SCENE_DAYDREAM = new Set(["seaside-daydream"]);
   const BACK_HOME_RX = /\bback (?:to|into) (?:the|my) (?:living room|couch|apartment|kitchen)\b|\bback home\b/i;
   const RAIN_CLEAR_RX = /\b(?:rain(?:'s| has| is)? (?:stopped|eased|let up)|drizzle eased|stray drops|post-rain|blue sky|clearing)\b/i;
@@ -1517,7 +1517,6 @@
     "street-bakery": "My stomach just growled, so let me walk down to {bakery} for something warm.",
     "neighborhood-market": "Let me swing past the produce stalls down the street while I'm out.",
     "park-bench": "Let me loop over to {park} and sit under the trees for a few minutes.",
-    "rainy-bookstore": "A few raindrops just hit my sleeve, so let me duck into that tiny bookstore nearby.",
     "transit-ride": "I have to get across town, so let me hop on the next ride.",
     "sunset-walk": "Let me take the slow way home through {area} now.",
     "evening-cooking": "Alright, let me head home and get something going on the stove.",
@@ -1538,7 +1537,6 @@
     "street-bakery": "Okay, off to the bakery for something warm.",
     "neighborhood-market": "Let me swing past the produce stalls.",
     "park-bench": "Okay, off to the park for a bit.",
-    "rainy-bookstore": "Raindrops, so I'm ducking into the bookstore.",
     "transit-ride": "Okay, time to hop on the next ride.",
     "sunset-walk": "Let me take the slow way home.",
     "evening-cooking": "Alright, home to get dinner going.",
@@ -3842,18 +3840,18 @@
   const LANG_MEANDER_AFFINITY = {
     "es-AR": ["cafe-window", "sunset-walk", "corner-kiosk", "corner-hangout"],
     "sv-SE": ["street-bakery", "park-bench", "rain-awning", "seaside-daydream"],
-    "ja-JP": ["rainy-bookstore", "transit-ride", "corner-kiosk", "late-night-tea"],
-    "fr-FR": ["morning-kitchen", "street-bakery", "cafe-window", "rainy-bookstore"],
+    "ja-JP": ["transit-ride", "corner-kiosk", "late-night-tea"],
+    "fr-FR": ["morning-kitchen", "street-bakery", "cafe-window"],
     "zh-CN": ["neighborhood-market", "transit-ride", "park-bench", "evening-cooking"],
     "es-MX": ["neighborhood-market", "corner-hangout", "sunset-walk", "street-bakery"],
     "es-ES": ["corner-hangout", "sunset-walk", "cafe-window", "park-bench"],
     "it-IT": ["cafe-window", "neighborhood-market", "evening-cooking", "balcony-night"],
     "pt-BR": ["seaside-daydream", "park-bench", "corner-hangout", "street-bakery"],
-    "de-DE": ["desk-break", "rainy-bookstore", "transit-ride", "park-bench"],
+    "de-DE": ["desk-break", "transit-ride", "park-bench"],
     "nl-NL": ["rain-awning", "cafe-window", "street-bakery", "park-bench"],
     "ko-KR": ["corner-kiosk", "cafe-window", "transit-ride", "late-night-tea"],
     "zh-HK": ["transit-ride", "corner-kiosk", "street-bakery", "sunset-walk"],
-    "ru-RU": ["rainy-bookstore", "late-night-tea", "morning-kitchen", "sunset-walk"],
+    "ru-RU": ["late-night-tea", "morning-kitchen", "sunset-walk"],
     "tr-TR": ["balcony-night", "neighborhood-market", "street-bakery", "seaside-daydream"],
     "ar-SA": ["balcony-night", "seaside-daydream", "corner-hangout", "late-night-tea"],
     "hi-IN": ["morning-kitchen", "rain-awning", "neighborhood-market", "transit-ride"],

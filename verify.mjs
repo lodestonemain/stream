@@ -1432,11 +1432,11 @@ check("36. 18 Per-Language Cultural Worlds: distinct personas, 54 local scenes, 
 });
 
 // ── 37. Meandering Code-Switched Stream (17 Scenes × 18 Langs, Zero Rigid Slots)
-check("37. Meandering Stream (v38): 17 scenes × 18 langs, relaxed organic drop-ins, ZERO textbook bonus clichés & ONE-<voice> SSML", () => {
+check("37. Meandering Stream (v38): 16 scenes × 18 langs, relaxed organic drop-ins, ZERO textbook bonus clichés & ONE-<voice> SSML", () => {
   const ms = sandbox.LS_MEANDER_SCENES;
   const sk = sandbox.LS_SKELETON_KEY;
   const lex = sandbox.LS_LEXICON_DB;
-  assert(ms && Array.isArray(ms.SCENES) && ms.SCENES.length >= 17, `Expected >=17 meandering scenes, got ${ms && ms.SCENES ? ms.SCENES.length : 0}`);
+  assert(ms && Array.isArray(ms.SCENES) && ms.SCENES.length >= 16, `Expected >=16 meandering scenes, got ${ms && ms.SCENES ? ms.SCENES.length : 0}`);
   const langs = Object.keys(lex);
   const bannedBonusRx = /\b(awesome everyday word|super handy everyday verb|neat little sound word|great sensory word|funny descriptive word|super practical home verb|great for travel stories|you'll use constantly|totally worth knowing)\b/i;
   for (const sc of ms.SCENES) {
@@ -1714,8 +1714,8 @@ check("39. Freshness & forward-only progression (v42): LRU openers, zero Palermo
     narrator: {
       sceneNumber: 7,
       beatCounter: 12,
-      usedOpeners: ["almagro-bookshop"],
-      usedSettings: ["almagro-bookshop"],
+      usedOpeners: ["fixture-opener"],
+      usedSettings: ["fixture-opener"],
       openerScenes: ["cafe-window"],
       lastChangedSummary: "Almagro → Caballito",
       currentSetting: "picking fruit at a corner stall",
@@ -1728,8 +1728,8 @@ check("39. Freshness & forward-only progression (v42): LRU openers, zero Palermo
   assert(
     n.sceneNumber === 7 &&
     n.beatCounter === 12 &&
-    n.usedOpeners[0] === "almagro-bookshop" &&
-    n.usedSettings[0] === "almagro-bookshop" &&
+    n.usedOpeners[0] === "fixture-opener" &&
+    n.usedSettings[0] === "fixture-opener" &&
     n.openerScenes[0] === "cafe-window" &&
     n.lastChangedSummary === "Almagro → Caballito" &&
     n.currentSetting === "picking fruit at a corner stall" &&
@@ -2530,6 +2530,47 @@ check("41m. v49-alive F2: CJK-base beats are not short by raw length; non-Englis
   [["I do not mind", "I mind the noise."], ["two tickets", "One ticket, please."], ["a window seat", "Can I sit here?"]]
     .forEach(([p, t], i) => { if (said(p, t)) bad.push(`en target miss #${i} counted as said`); });
   assert(bad.length === 0, bad.join(" | "));
+});
+
+// ── 41k. v49-alive cs7 R1/R2: the stored bookshop meander scene is retired, and every ground frame that no
+// opening pool and no SCENE_FRAMES key can reach is marked retired (CEO Dec 9: no bookshop scene in runtime
+// code or stored prose). Static only. Positive controls (an injected bookstore scene / an unmarked orphan
+// frame) must be detected, so neither half can pass vacuously.
+const v41kA1 = await import("./story-anchor-a1.js");
+check("41k. Stored bookshop meander scene retired (no book(store|shop) scene id, pack key, next[], drift target or skeleton-key map key); every unreachable ground frame is marked retired", () => {
+  const BOOK = /book(?:store|shop)/i;
+  const sceneHits = (scenes, packs, byId, skSrc) => {
+    const out = [];
+    for (const sc of scenes) {
+      if (BOOK.test(sc.id)) out.push(`SCENES id ${sc.id}`);
+      for (const n of sc.next || []) if (BOOK.test(n)) out.push(`${sc.id}.next ${n}`);
+      (sc.exitDrifts || []).forEach((d, i) => { if (d && BOOK.test(String(d.next || ""))) out.push(`${sc.id}.exitDrifts[${i}].next ${d.next}`); });
+      if (sc.lingerDrift && BOOK.test(String(sc.lingerDrift.next || ""))) out.push(`${sc.id}.lingerDrift.next`);
+    }
+    for (const lang of Object.keys(packs)) for (const k of Object.keys(packs[lang])) if (BOOK.test(k)) out.push(`PACKS.${lang} key ${k}`);
+    if (byId["rainy-bookstore"] !== undefined) out.push("BY_ID[rainy-bookstore] defined");
+    // skeleton-key.js maps are module-private: any whole kebab-case string literal naming a bookstore/bookshop
+    // (a scene-id key or Set/array member) counts. Prose strings carry spaces and are not scene ids.
+    for (const m of skSrc.matchAll(/["']([a-z0-9]+(?:-[a-z0-9]+)+)["']/g)) if (BOOK.test(m[1])) out.push(`skeleton-key.js literal ${m[1]}`);
+    return out;
+  };
+  const ms = sandbox.LS_MEANDER_SCENES;
+  const ctlScene = { id: "rainy-bookstore", next: [], exitDrifts: [] };
+  assert(sceneHits([...ms.SCENES, ctlScene], { ...ms.PACKS, xx: { "rainy-bookstore": {} } }, { ...ms.BY_ID, "rainy-bookstore": ctlScene }, '{ "rainy-bookstore": 1 }').length >= 4, "vacuous 41k scene detector: injected bookstore scene not detected");
+  const hits = sceneHits(ms.SCENES, ms.PACKS, ms.BY_ID, skeletonSrc);
+  assert(hits.length === 0, `stored bookshop scene still wired: ${hits.slice(0, 8).join(" | ")}`);
+  // R2: reachable = an opening-pool id (module pool; Check 40 pins the inline mirror to it) or a SCENE_FRAMES key
+  // (frameForDirective maps spaces to "-"). Every other ground frame must carry `retired`.
+  const reach = new Set([
+    ...Object.values(openerMod.OPENING_SETTINGS_BY_LANG).flat().map((o) => o.id),
+    ...Object.keys(v41kA1.SCENE_FRAMES).map((k) => k.replace(/\s+/g, "-")),
+  ]);
+  const unmarked = (frames) => Object.keys(frames).filter((id) => !reach.has(id) && !frames[id].retired);
+  assert(unmarked({ ...groundTerms.frames, "fixture-orphan-ctl": { kind: "canned" } }).includes("fixture-orphan-ctl"), "vacuous 41k frame detector: injected unmarked orphan not detected");
+  const um = unmarked(groundTerms.frames);
+  assert(um.length === 0, `unreachable ground frame(s) not marked retired: ${um.join(", ")}`);
+  const missing = [...reach].filter((id) => !groundTerms.frames[id]);
+  assert(missing.length === 0, `reachable frame id(s) with no ground frame: ${missing.slice(0, 8).join(", ")}`);
 });
 
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────

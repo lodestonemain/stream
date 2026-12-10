@@ -9420,7 +9420,8 @@
     "you pull a faded novel off the shelf",
     "the bookseller pencils a price inside the cover",
     "buses rumble past the bookshop door"
-   ]
+   ],
+   "retired": "2026-12-10 v49-alive: language-learning scene removed from pools in efe52fcf (CEO alive direction)"
   },
   "caballito-verduleria": {
    "kind": "canned",
@@ -17487,7 +17488,8 @@
      }
     }
    ],
-   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED"
+   "termsNote": "v45 FB2-4 (2026-12-08): ground terms authored for the opener-rebalance frame (G26 P0-2 / G27a B3-P2-2); author-src surfaces native check OWED",
+   "retired": "2026-12-10 v49-alive: language-learning scene removed from pools in efe52fcf (CEO alive direction)"
   },
   "liljeholmen-climbing": {
    "kind": "canned",

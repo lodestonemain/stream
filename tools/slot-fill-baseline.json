@@ -739,42 +739,6 @@
       "fixed": false
     },
     {
-      "id": "rainy-bookstore/arcB[2]/1/es-AR",
-      "class": "A",
-      "lang": "es-AR",
-      "key": "a_novel",
-      "surface": "una novela",
-      "tail": "I slide",
-      "fixed": false
-    },
-    {
-      "id": "rainy-bookstore/arcB[2]/1/es-ES",
-      "class": "A",
-      "lang": "es-ES",
-      "key": "a_novel",
-      "surface": "una novela",
-      "tail": "I slide",
-      "fixed": false
-    },
-    {
-      "id": "rainy-bookstore/arcB[2]/1/es-MX",
-      "class": "A",
-      "lang": "es-MX",
-      "key": "a_novel",
-      "surface": "una novela",
-      "tail": "I slide",
-      "fixed": false
-    },
-    {
-      "id": "rainy-bookstore/arcB[2]/1/sv-SE",
-      "class": "A",
-      "lang": "sv-SE",
-      "key": "a_novel",
-      "surface": "en roman",
-      "tail": "I slide",
-      "fixed": false
-    },
-    {
       "id": "seaside-daydream/arcB[2]/1/es-AR",
       "class": "A",
       "lang": "es-AR",
@@ -2077,33 +2041,6 @@
       "key": "to_pour",
       "surface": "bardaktan boşanırcasına yağmak",
       "tail": "ssic move. When it really pours down like this, that verb is",
-      "fixed": false
-    },
-    {
-      "id": "rainy-bookstore/arcA[1]/3/en-US",
-      "class": "bonusD",
-      "lang": "en-US",
-      "key": "to_browse",
-      "surface": "to flip around aimlessly",
-      "tail": "lves, packed floor to ceiling. To browse around aimlessly is",
-      "fixed": false
-    },
-    {
-      "id": "rainy-bookstore/arcA[1]/3/hi-IN",
-      "class": "bonusD",
-      "lang": "hi-IN",
-      "key": "to_browse",
-      "surface": "इत्मीनान से पलटना",
-      "tail": "lves, packed floor to ceiling. To browse around aimlessly is",
-      "fixed": false
-    },
-    {
-      "id": "rainy-bookstore/arcA[1]/3/ru-RU",
-      "class": "bonusD",
-      "lang": "ru-RU",
-      "key": "to_browse",
-      "surface": "побродить среди полок",
-      "tail": "lves, packed floor to ceiling. To browse around aimlessly is",
       "fixed": false
     },
     {

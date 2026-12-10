@@ -18,7 +18,6 @@
     "next": [
       "street-bakery",
       "park-bench",
-      "rainy-bookstore",
       "neighborhood-market"
     ],
     "vocabSpec": {
@@ -253,10 +252,6 @@
       {
         "line": "Okay, caffeine officially kicked in, so let me step out into the air and cut over toward {park} for a few minutes.",
         "next": "park-bench"
-      },
-      {
-        "line": "Actually, I keep staring at that guy's paperback and now I want to wander into that tiny bookstore two blocks over.",
-        "next": "rainy-bookstore"
       }
     ]
   },
@@ -956,7 +951,6 @@
     "themeHint": "weather-outdoors",
     "activity": "sitting on a bench under the trees in the park",
     "next": [
-      "rainy-bookstore",
       "cafe-window",
       "sunset-walk",
       "corner-hangout"
@@ -1155,246 +1149,12 @@
     },
     "exitDrifts": [
       {
-        "line": "Wait, I think a couple of stray clouds are rolling in, so let me wander over to that tiny secondhand bookstore a block from here.",
-        "next": "rainy-bookstore"
-      },
-      {
         "line": "Okay, stretching my legs worked, so let me head back toward {coffeeSpot} for a quick refill.",
         "next": "cafe-window"
       },
       {
         "line": "The light is starting to slant low through the branches, so let me stand up and take the slow walk back through {area}.",
         "next": "sunset-walk"
-      }
-    ]
-  },
-  {
-    "id": "rainy-bookstore",
-    "tods": [
-      "morning",
-      "midday",
-      "afternoon",
-      "evening"
-    ],
-    "themeHint": "around-town",
-    "activity": "browsing a tiny secondhand bookstore out of the rain",
-    "next": [
-      "cafe-window",
-      "sunset-walk",
-      "transit-ride",
-      "corner-hangout"
-    ],
-    "vocabSpec": {
-      "the_rain": {
-        "en": "the rain",
-        "role": "core"
-      },
-      "old_books": {
-        "en": "old books",
-        "role": "core"
-      },
-      "shelves": {
-        "en": "the shelves",
-        "role": "core"
-      },
-      "to_browse": {
-        "en": "to browse",
-        "role": "bonus"
-      },
-      "a_novel": {
-        "en": "a novel",
-        "role": "core"
-      },
-      "yellow": {
-        "en": "yellow",
-        "role": "core"
-      },
-      "a_page": {
-        "en": "a page",
-        "role": "core"
-      },
-      "the_middle": {
-        "en": "the middle",
-        "role": "core"
-      },
-      "a_cat": {
-        "en": "a cat",
-        "role": "core"
-      },
-      "sleeping": {
-        "en": "sleeping",
-        "role": "core"
-      },
-      "quiet": {
-        "en": "quiet",
-        "role": "core"
-      },
-      "the_roof": {
-        "en": "the roof",
-        "role": "core"
-      },
-      "the_door": {
-        "en": "the door",
-        "role": "core"
-      },
-      "dust": {
-        "en": "dust",
-        "role": "bonus"
-      }
-    },
-    "quoteSpecs": [
-      "It smells like old paper in here.",
-      "I love rainy days like this.",
-      "I'll just look around for a minute."
-    ],
-    "flowSpecs": [
-      "I ducked into this tiny neighborhood bookstore just as light rain started tapping on the roof.",
-      "The whole narrow room is packed floor to ceiling with old books and creaky wooden shelves.",
-      "I love browsing aimlessly with no list, running my fingers across faded spines until something catches my eye.",
-      "I pull down a thin novel with a worn yellow cover and flip straight to a random page right in the middle.",
-      "Over in the back corner there is a big shop cat sleeping curled up on top of a stack of magazines.",
-      "It's so quiet in here that you can hear every single raindrop hitting the front glass."
-    ],
-    "beat0Opens": [
-      "Alright, {day} {tod}, I'm hiding in a tiny secondhand bookstore because the sky looks suspicious.{nowMoment}",
-      "Shh, {day} {tod}, and I'm tucked between two tall aisles in a little bookshop.{nowMoment}"
-    ],
-    "resumeOpens": [
-      "Okay, still in the bookstore, and somehow I'm holding three paperbacks.",
-      "Yep, still in the back aisle of this bookshop while the street outside slows down."
-    ],
-    "continueOpens": [
-      "Right, I'm inside the little bookshop now, and the city noise just dropped to a whisper.",
-      "Phew, real rain out there, so I'm in the corner bookstore for five minutes."
-    ],
-    "arcA": [
-      [
-        {
-          "en": "I ducked in here just to dodge"
-        },
-        {
-          "w": "the_rain"
-        },
-        {
-          "en": ", the rain, and immediately forgot why I was even hurrying. I love that cozy paper smell of"
-        },
-        {
-          "w": "old_books"
-        },
-        {
-          "en": ", thousands of old books, the second the door clicks shut behind me."
-        }
-      ],
-      [
-        {
-          "en": "The aisles are barely wide enough for one person, and"
-        },
-        {
-          "w": "shelves"
-        },
-        {
-          "en": ", the crooked wooden shelves, are packed floor to ceiling."
-        },
-        {
-          "bonus": "to_browse",
-          "intro": "Honestly, by the way, I could just browse,",
-          "outro": ", for an hour and never buy a thing."
-        },
-        {
-          "en": "I pull down"
-        },
-        {
-          "w": "a_novel"
-        },
-        {
-          "en": ", a worn paperback novel with a faded yellow spine, open right to the middle, and read half a page standing there."
-        }
-      ],
-      [
-        {
-          "en": "Outside, raindrops are drumming steadily against"
-        },
-        {
-          "w": "the_roof"
-        },
-        {
-          "en": ", the roof, while the whole shop stays ridiculously"
-        },
-        {
-          "w": "quiet"
-        },
-        {
-          "en": ", hushed and calm."
-        }
-      ]
-    ],
-    "arcB": [
-      [
-        {
-          "en": "Then I round the corner into the travel aisle and almost step on"
-        },
-        {
-          "w": "a_cat"
-        },
-        {
-          "en": ", a giant orange bookstore cat, curled up fast asleep on a stack of atlases like he owns the lease."
-        }
-      ],
-      [
-        {
-          "en": "He cracks one eye open, decides I'm not interesting enough to get up for, and tucks his nose right back under his paw. Honestly, fair enough."
-        }
-      ],
-      [
-        {
-          "en": "I slide"
-        },
-        {
-          "w": "a_novel",
-          "raw": true
-        },
-        {
-          "en": "back onto"
-        },
-        {
-          "w": "shelves",
-          "raw": true
-        },
-        {
-          "en": "— or maybe I'm actually taking it home — and listen to"
-        },
-        {
-          "w": "the_rain",
-          "raw": true
-        },
-        {
-          "en": "tap on"
-        },
-        {
-          "w": "the_roof",
-          "raw": true
-        },
-        {
-          "en": "for another minute."
-        }
-      ]
-    ],
-    "lingerDrift": {
-      "line": "Actually let me check one last shelf in the back corner before I step back out into the drizzle.",
-      "next": "rainy-bookstore"
-    },
-    "exitDrifts": [
-      {
-        "line": "Looks like the drizzle eased up, so let me step back out and wander down toward {coffeeSpot} for something warm.",
-        "next": "cafe-window"
-      },
-      {
-        "line": "Okay, before I buy six books I can't carry, let me step outside and walk back through {area} as the light shifts.",
-        "next": "sunset-walk"
-      },
-      {
-        "line": "My phone just buzzed. Looks like a friend is grabbing a table nearby, so let me head over there.",
-        "next": "corner-hangout"
       }
     ]
   },
@@ -3469,7 +3229,6 @@
     "activity": "waiting out a sudden downpour under a shop awning",
     "next": [
       "cafe-window",
-      "rainy-bookstore",
       "transit-ride",
       "sunset-walk"
     ],
@@ -3673,10 +3432,6 @@
       {
         "line": "It's down to a few stray drops now, so I'm ducking in somewhere warm for a hot drink.",
         "next": "cafe-window"
-      },
-      {
-        "line": "Actually that tiny secondhand bookstore is literally two doorways down, perfect post-rain move.",
-        "next": "rainy-bookstore"
       },
       {
         "line": "Rain's stopped and the wet sidewalks are glowing under the lamps, so let me walk the rest of the way home.",
@@ -4075,37 +3830,6 @@
         "Alguien pasa deslizando en bicicleta por el sendero de grava y toca el timbrecito una sola vez al doblar.",
         "Estiro las piernas sin ningún apuro, mirando pasar a la gente con algo fresco en la mano y libros de bolsillo.",
         "Cinco minutos acá al aire libre la verdad que me resetean la cabeza por completo."
-      ]
-    },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "la lluvia",
-        "old_books": "libros viejos",
-        "shelves": "los estantes",
-        "to_browse": "chusmear",
-        "a_novel": "una novela",
-        "yellow": "amarillo",
-        "a_page": "una página",
-        "the_middle": "el medio",
-        "a_cat": "un gato",
-        "sleeping": "durmiendo",
-        "quiet": "tranquilo",
-        "the_roof": "el techo",
-        "the_door": "la puerta",
-        "dust": "polvo"
-      },
-      "quotes": [
-        "Qué olor a papel viejo hay acá.",
-        "Me encantan los días de lluvia así.",
-        "Voy a chusmear un minutito nomás."
-      ],
-      "flow": [
-        "Me metí en esta librería chiquita de usados del barrio justo cuando la lluvia empezó a golpear suave contra el techo.",
-        "Todo el local angosto está lleno del piso al techo de libros viejos y estantes de madera que crujen un poco.",
-        "Me encanta chusmear sin rumbo y sin lista, pasando los dedos por lomos gastados hasta que algo me llama la atención.",
-        "Saco una novela finita de tapa amarilla gastada y la abro de una en una página cualquiera por el medio.",
-        "Allá en el rincón del fondo hay un gato grandote del local durmiendo hecho un ovillo arriba de una pila de revistas.",
-        "Está tan tranquilo acá adentro que escuchás cada gotita de lluvia pegando en la vidriera."
       ]
     },
     "transit-ride": {
@@ -4608,37 +4332,6 @@
         "Cinco minutos acá afuera al aire libre de verdad me despejan por completo la cabeza."
       ]
     },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "la lluvia",
-        "old_books": "libros viejos",
-        "shelves": "los estantes",
-        "to_browse": "hojear",
-        "a_novel": "una novela",
-        "yellow": "amarillo",
-        "a_page": "una página",
-        "the_middle": "la mitad",
-        "a_cat": "un gato",
-        "sleeping": "durmiendo",
-        "quiet": "tranquilo",
-        "the_roof": "el techo",
-        "the_door": "la puerta",
-        "dust": "polvo"
-      },
-      "quotes": [
-        "Huele a papel viejo aquí adentro.",
-        "Me encantan los días lluviosos así.",
-        "Nomás voy a dar una vuelta un minutito."
-      ],
-      "flow": [
-        "Me metí a esta pequeña librería de viejo de la colonia justo cuando empezó a caer una lluvia ligera sobre el techo.",
-        "Todo el local angosto está lleno de piso a techo de libros viejos y estantes de madera que rechinan poquito.",
-        "Me encanta hojear sin rumbo y sin lista, pasando los dedos por los lomos gastados hasta que algo me llama la atención.",
-        "Bajo una novela delgadita de portada amarilla desgastada y la abro de golpe en una página cualquiera a la mitad.",
-        "Allá en el rincón de atrás hay un gato grandote de la librería durmiendo hecho bolita encima de una pila de revistas.",
-        "Está tan tranquilo aquí adentro que se escucha cada gota pegando en el vidrio de la entrada."
-      ]
-    },
     "transit-ride": {
       "w": {
         "the_train": "el tren",
@@ -5137,37 +4830,6 @@
         "Alguien pasa deslizándose en bicicleta por el camino de grava y toca el timbre una sola vez al tomar la curva.",
         "Estiro las piernas sin ninguna prisa, viendo pasar a la gente con algo fresquito en la mano y libros de bolsillo.",
         "Cinco minutos aquí al aire libre la verdad es que me despejan la cabeza por completo."
-      ]
-    },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "la lluvia",
-        "old_books": "libros viejos",
-        "shelves": "las estanterías",
-        "to_browse": "curiosear",
-        "a_novel": "una novela",
-        "yellow": "amarillo",
-        "a_page": "una página",
-        "the_middle": "la mitad",
-        "a_cat": "un gato",
-        "sleeping": "durmiendo",
-        "quiet": "tranquilo",
-        "the_roof": "el techo",
-        "the_door": "la puerta",
-        "dust": "polvo"
-      },
-      "quotes": [
-        "Huele a papel antiguo aquí dentro.",
-        "Me encantan estos días de lluvia.",
-        "Solo voy a echar un vistazo un rato."
-      ],
-      "flow": [
-        "Me he metido en esta pequeña librería de segunda mano del barrio justo cuando empezaba a repiquetear la lluvia en el techo.",
-        "Todo el local estrecho está repleto del suelo al techo de libros viejos y estanterías de madera que crujen un poco.",
-        "Me encanta curiosear sin rumbo y sin lista, pasando los dedos por lomos gastados hasta que algo me llama la atención.",
-        "Cojo una novela finita de portada amarilla desgastada y abro directamente una página al azar por la mitad.",
-        "En el rincón del fondo hay un gato enorme de la tienda durmiendo hecho un ovillo encima de una pila de revistas.",
-        "Está todo tan tranquilo aquí dentro que se oye cada gota golpeando el cristal del escaparate."
       ]
     },
     "transit-ride": {
@@ -5670,37 +5332,6 @@
         "Cinq minutes dehors à prendre l'air comme ça, et ça remet tout de suite les idées en place."
       ]
     },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "la pluie",
-        "old_books": "vieux livres",
-        "shelves": "les étagères",
-        "to_browse": "bouquiner",
-        "a_novel": "un roman",
-        "yellow": "jaune",
-        "a_page": "une page",
-        "the_middle": "le milieu",
-        "a_cat": "un chat",
-        "sleeping": "en train de dormir",
-        "quiet": "calme",
-        "the_roof": "le toit",
-        "the_door": "la porte",
-        "dust": "la poussière"
-      },
-      "quotes": [
-        "Ça sent tellement le vieux papier ici.",
-        "J'adore les journées de pluie comme ça.",
-        "Je jette juste un œil deux minutes."
-      ],
-      "flow": [
-        "J'ai filé dans cette minuscule librairie d'occasion du quartier pile au moment où une petite pluie commençait à tapoter sur le toit.",
-        "La pièce toute étroite est remplie du sol au plafond de vieux livres et d'étagères en bois qui craquent un peu.",
-        "J'adore bouquiner comme ça sans idée précise, en passant les doigts sur les tranches un peu fanées jusqu'à ce qu'un titre m'accroche.",
-        "Je sors un petit roman à la couverture jaune usée et je l'ouvre directement sur une page au hasard, en plein milieu.",
-        "Tout au fond, dans le coin, le gros chat de la boutique est en train de dormir en boule sur une pile de magazines.",
-        "C'est tellement calme ici qu'on entend chaque goutte de pluie frapper contre la vitrine de l'entrée."
-      ]
-    },
     "transit-ride": {
       "w": {
         "the_train": "le train",
@@ -6199,37 +5830,6 @@
         "Qualcuno scivola via lungo il vialetto di ghiaia in bici, dando un solo colpetto di campanello prima della curva.",
         "Allungo le gambe senza fretta, guardando la gente che passeggia con qualcosa di fresco o un libro tascabile in mano.",
         "Cinque minuti all'aria aperta così e mi si rimette davvero a posto la testa."
-      ]
-    },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "la pioggia",
-        "old_books": "vecchi libri",
-        "shelves": "gli scaffali",
-        "to_browse": "curiosare",
-        "a_novel": "un romanzo",
-        "yellow": "giallo",
-        "a_page": "una pagina",
-        "the_middle": "la metà",
-        "a_cat": "un gatto",
-        "sleeping": "dormendo",
-        "quiet": "silenzioso",
-        "the_roof": "il tetto",
-        "the_door": "la porta",
-        "dust": "la polvere"
-      },
-      "quotes": [
-        "Che buon odore di carta vecchia qui dentro.",
-        "Adoro le giornate di pioggia così.",
-        "Do solo un'occhiata un minuto."
-      ],
-      "flow": [
-        "Mi infilo in questa minuscola libreria dell'usato di quartiere proprio mentre la pioggia leggera comincia a ticchettare sul tetto.",
-        "Tutta la stanzetta stretta è piena dal pavimento al soffitto di vecchi libri e scaffali di legno che scricchiolano un po'.",
-        "Adoro curiosare così senza meta, facendo scorrere le dita sulle coste scolorite finché non mi salta all'occhio qualcosa.",
-        "Tiro fuori un piccolo romanzo con la copertina gialla un po' consumata e lo apro dritto su una pagina a caso verso la metà.",
-        "Laggiù nell'angolo in fondo c'è il gattone della libreria che sta dormendo tutto raggomitolato sopra una pila di riviste.",
-        "È talmente silenzioso qui dentro che si sente ogni singola goccia di pioggia battere sulla vetrina davanti."
       ]
     },
     "transit-ride": {
@@ -6732,37 +6332,6 @@
         "Cinco minutinhos aqui fora tomando um ar já dão um reset completo na minha cabeça."
       ]
     },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "a chuva",
-        "old_books": "livros antigos",
-        "shelves": "as estantes",
-        "to_browse": "garimpar",
-        "a_novel": "um romance",
-        "yellow": "amarelo",
-        "a_page": "uma página",
-        "the_middle": "o meio",
-        "a_cat": "um gato",
-        "sleeping": "dormindo",
-        "quiet": "silencioso",
-        "the_roof": "o telhado",
-        "the_door": "a porta",
-        "dust": "a poeira"
-      },
-      "quotes": [
-        "Que cheirinho de papel antigo aqui dentro.",
-        "Adoro dias de chuva assim.",
-        "Vou só dar uma olhadinha rapidinho."
-      ],
-      "flow": [
-        "Entrei nesse sebo minúsculo aqui do bairro bem na hora em que uma chuva fininha começou a tamborilar no telhado.",
-        "O espaço estreitinho é todo forrado do chão ao teto de livros antigos e estantes de madeira que rangem um pouco.",
-        "Eu amo garimpar assim sem lista nenhuma, passando os dedos pelas lombadas gastas até algum título chamar atenção.",
-        "Puxo um romance fininho de capa amarela meio desbotada e abro direto numa página aleatória bem no meio.",
-        "Lá no cantinho do fundo tem um gato enorme da loja dormindo todo enrolado em cima de uma pilha de revistas.",
-        "É tão silencioso aqui dentro que dá pra ouvir cada gota de chuva batendo no vidro da entrada."
-      ]
-    },
     "transit-ride": {
       "w": {
         "the_train": "o trem",
@@ -7261,37 +6830,6 @@
         "Jemand rollt auf dem Fahrrad über den Kiesweg an mir vorbei und klingelt vor der Kurve einmal kurz.",
         "Ich strecke ganz ohne Eile die Beine aus und schaue den Leuten zu, wie sie mit etwas Kaltem zu trinken und Taschenbüchern vorbeispazieren.",
         "Fünf Minuten hier draußen an der frischen Luft räumen mir echt jedes Mal den ganzen Kopf frei."
-      ]
-    },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "der Regen",
-        "old_books": "alte Bücher",
-        "shelves": "die Regale",
-        "to_browse": "stöbern",
-        "a_novel": "ein Roman",
-        "yellow": "gelb",
-        "a_page": "eine Seite",
-        "the_middle": "die Mitte",
-        "a_cat": "eine Katze",
-        "sleeping": "am Schlafen",
-        "quiet": "ruhig",
-        "the_roof": "das Dach",
-        "the_door": "die Tür",
-        "dust": "Staub"
-      },
-      "quotes": [
-        "Hier drin riecht es so gut nach altem Papier.",
-        "Ich liebe solche Regentage.",
-        "Ich schaue mich nur mal kurz um."
-      ],
-      "flow": [
-        "Ich bin gerade noch rechtzeitig in dieses winzige Antiquariat im Kiez gehuscht, als der erste leichte Regen aufs Dach zu prasseln begann.",
-        "Der ganze schmale Raum ist vom Boden bis zur Decke voll mit alten Büchern und leicht knarzenden Holzregalen.",
-        "Ich liebe es, ganz ohne Plan zu stöbern und mit den Fingern über verblasste Buchrücken zu fahren, bis irgendwas hängen bleibt.",
-        "Ich ziehe einen dünnen Roman mit abgenutztem gelbem Umschlag heraus und schlage einfach irgendwo mittendrin eine zufällige Seite auf.",
-        "Ganz hinten in der Ecke liegt eine große Ladenkatze zusammengerollt auf einem Stapel Zeitschriften und ist tief am Schlafen.",
-        "Es ist hier drin so wunderbar ruhig, dass man jeden einzelnen Regentropfen an der Schaufensterscheibe hört."
       ]
     },
     "transit-ride": {
@@ -7794,37 +7332,6 @@
         "Vijf minuten hier buiten in de frisse lucht zetten mijn hele hoofd meteen weer op nul."
       ]
     },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "de regen",
-        "old_books": "oude boeken",
-        "shelves": "de planken",
-        "to_browse": "snuffelen",
-        "a_novel": "een roman",
-        "yellow": "geel",
-        "a_page": "een bladzijde",
-        "the_middle": "het midden",
-        "a_cat": "een kat",
-        "sleeping": "aan het slapen",
-        "quiet": "rustig",
-        "the_roof": "het dak",
-        "the_door": "de deur",
-        "dust": "stof"
-      },
-      "quotes": [
-        "Het ruikt hier echt naar oud papier.",
-        "Ik ben dol op dit soort regenachtige dagen.",
-        "Ik kijk alleen even rond."
-      ],
-      "flow": [
-        "Ik dook net op tijd dit kleine tweedehands boekwinkeltje in de buurt binnen toen de eerste regen zachtjes op het dak begon te tikken.",
-        "Het hele smalle zaakje staat van vloer tot plafond vol met oude boeken en licht krakende houten planken.",
-        "Ik vind het heerlijk om zonder plan rond te snuffelen en met mijn vingers langs verkleurde ruggen te gaan tot er iets uitspringt.",
-        "Ik trek een dunne roman met een versleten gele kaft uit de kast en sla hem zomaar ergens in het midden open op een willekeurige bladzijde.",
-        "Achterin de hoek ligt een grote winkelkat opgerold boven op een stapel tijdschriften heerlijk aan het slapen.",
-        "Het is hier binnen zo lekker rustig dat je letterlijk elke regendruppel tegen de winkelruit hoort tikken."
-      ]
-    },
     "transit-ride": {
       "w": {
         "the_train": "de trein",
@@ -8323,37 +7830,6 @@
         "Någon glider förbi längs grusgången på cykel och plingar en enda liten gång i kurvan.",
         "Jag sträcker ut benen helt utan stress och tittar på folk som strosar förbi med något kallt i handen och en pocketbok under armen.",
         "Fem minuter här ute i friska luften nollställer verkligen hela hjärnan."
-      ]
-    },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "regnet",
-        "old_books": "gamla böcker",
-        "shelves": "hyllorna",
-        "to_browse": "kika runt",
-        "a_novel": "en roman",
-        "yellow": "gul",
-        "a_page": "en sida",
-        "the_middle": "mitten",
-        "a_cat": "en katt",
-        "sleeping": "sover",
-        "quiet": "tyst",
-        "the_roof": "taket",
-        "the_door": "dörren",
-        "dust": "damm"
-      },
-      "quotes": [
-        "Det doftar gammalt papper här inne.",
-        "Jag älskar sådana här regniga dagar.",
-        "Jag ska bara kika runt en liten stund."
-      ],
-      "flow": [
-        "Jag slank in i det lilla antikvariatet i kvarteret precis när ett lätt regn började smattra mot taket.",
-        "Hela det smala rummet är fyllt från golv till tak med gamla böcker och lätt knarrande trähyllor.",
-        "Jag älskar att bara kika runt utan någon lista och dra fingrarna längs blekta bokryggar tills något fångar blicken.",
-        "Jag plockar ut en tunn roman med slitet gult omslag och slår upp en helt slumpmässig sida precis i mitten.",
-        "Längst in i hörnet ligger en stor butikskatt hopkurad ovanpå en trave tidningar och sover helt ostört.",
-        "Det är så skönt tyst här inne att man hör varenda liten regndroppe som träffar skyltfönstret."
       ]
     },
     "transit-ride": {
@@ -8856,37 +8332,6 @@
         "こうやって外の空気を吸って五分いるだけで、頭の中がすっきりリセットされるんだよね。"
       ]
     },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "雨",
-        "old_books": "古本",
-        "shelves": "本棚",
-        "to_browse": "見て回る",
-        "a_novel": "小説",
-        "yellow": "黄色",
-        "a_page": "ページ",
-        "the_middle": "真ん中",
-        "a_cat": "猫",
-        "sleeping": "眠ってる",
-        "quiet": "静か",
-        "the_roof": "屋根",
-        "the_door": "ドア",
-        "dust": "ほこり"
-      },
-      "quotes": [
-        "古い紙のいい匂いがするなあ。",
-        "こういう雨の日、すごく好き。",
-        "ちょっとだけ見て回ろうかな。"
-      ],
-      "flow": [
-        "屋根にぽつぽつ雨が当たり始めたタイミングで、近所の小さな古本屋さんにすべり込んだ。",
-        "細長い店内は床から天井まで古本がぎっしり詰まっていて、歩くたびに木の本棚がぎしっと鳴る。",
-        "目当てを決めずにぶらぶら見て回って、色あせた背表紙を指でなぞりながらピンとくる一冊を探すのが大好きなんだ。",
-        "くたびれた黄色い表紙の薄い小説を手に取って、真ん中あたりのページを適当にぱらっと開いてみる。",
-        "奥の隅っこではお店の大きな猫が、積み上がった雑誌の上で丸くなってぐっすり眠ってる。",
-        "店内があまりに静かだから、表のガラスに当たる雨粒の音までひとつひとつ聞こえてくるんだよね。"
-      ]
-    },
     "transit-ride": {
       "w": {
         "the_train": "電車",
@@ -9385,37 +8830,6 @@
         "누군가 자갈 산책로를 따라 자전거를 타고 미끄러지듯 지나가며, 커브에서 작은 벨을 따릉 한 번 울리고 가요.",
         "아무 조급함 없이 다리를 쭉 뻗고, 시원한 음료나 문고본을 들고 지나가는 사람들을 느긋하게 구경해요.",
         "이렇게 탁 트인 바깥 공기 속에서 딱 오 분만 있어도 머릿속이 말끔하게 정리되는 기분이에요."
-      ]
-    },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "비",
-        "old_books": "헌책",
-        "shelves": "책장",
-        "to_browse": "둘러보다",
-        "a_novel": "소설책",
-        "yellow": "노란색",
-        "a_page": "페이지",
-        "the_middle": "중간",
-        "a_cat": "고양이",
-        "sleeping": "자고 있어요",
-        "quiet": "조용한",
-        "the_roof": "지붕",
-        "the_door": "문",
-        "dust": "먼지"
-      },
-      "quotes": [
-        "오래된 종이 냄새가 참 좋네요.",
-        "이런 비 오는 날이 너무 좋아요.",
-        "잠깐만 둘러보고 갈게요."
-      ],
-      "flow": [
-        "지붕 위로 가랑비가 톡톡 떨어지기 시작할 때쯤, 동네의 작은 헌책방 안으로 쏙 들어왔어요.",
-        "좁다란 가게 안은 바닥부터 천장까지 헌책과 삐걱거리는 나무 책장으로 가득 차 있네요.",
-        "딱히 정해 둔 목록 없이 마음 가는 대로 둘러보면서, 색 바랜 책등을 손끝으로 훑는 시간이 참 좋아요.",
-        "낡은 노란색 표지의 얇은 소설책을 한 권 뽑아 들고, 중간쯤 되는 아무 페이지나 펼쳐 봤어요.",
-        "안쪽 구석에서는 가게의 커다란 고양이가 쌓인 잡지 더미 위에서 동그랗게 몸을 말고 곤히 자고 있어요.",
-        "안이 워낙 조용해서 앞 유리창에 부딪히는 빗방울 소리가 하나하나 다 들릴 정도예요."
       ]
     },
     "transit-ride": {
@@ -9918,37 +9332,6 @@
         "出来吹五分钟自然风，真的感觉整个脑子都跟着清爽重启了。"
       ]
     },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "雨",
-        "old_books": "旧书",
-        "shelves": "书架",
-        "to_browse": "随便逛逛",
-        "a_novel": "小说",
-        "yellow": "黄色",
-        "a_page": "一页",
-        "the_middle": "中间",
-        "a_cat": "猫咪",
-        "sleeping": "睡觉",
-        "quiet": "安静",
-        "the_roof": "屋顶",
-        "the_door": "门",
-        "dust": "灰尘"
-      },
-      "quotes": [
-        "这里满是旧纸的味道，真好闻。",
-        "我就喜欢这样的下雨天。",
-        "我先随便逛一会儿。"
-      ],
-      "flow": [
-        "小雨刚滴答滴答敲上屋顶，我就一头钻进了街边这家小小的二手书店。",
-        "狭长的屋子里从地板到天花板全塞满了旧书，老木头书架和地板动不动就轻轻吱呀响。",
-        "我最喜欢不带目的地随便逛逛，手指滑过褪色的书脊，看哪一本刚好撞进眼里。",
-        "我抽出一本黄色旧封面的薄小说，直接往中间随便翻开一页看两眼。",
-        "屋子最里面的角落里，店里那只胖猫正蜷在一摞杂志顶上睡得香甜。",
-        "这里安静得连每一滴雨点敲在前门玻璃上的声音都听得一清二楚。"
-      ]
-    },
     "transit-ride": {
       "w": {
         "the_train": "地铁",
@@ -10447,37 +9830,6 @@
         "有個人踩住部單車沿住條石仔路滑過去，轉彎嗰陣輕輕叮咗一下車鈴。",
         "我伸直雙腳完全唔趕時間，就咁望住啲路人拎住杯凍飲或者袋裝書慢慢行過。",
         "喺出面吹五分鐘自然風，個腦真係即刻清爽晒。"
-      ]
-    },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "場雨",
-        "old_books": "舊書",
-        "shelves": "啲書架",
-        "to_browse": "隨便睇吓",
-        "a_novel": "一本小說",
-        "yellow": "黃色",
-        "a_page": "一頁",
-        "the_middle": "中間",
-        "a_cat": "一隻貓",
-        "sleeping": "瞓緊覺",
-        "quiet": "好靜",
-        "the_roof": "個屋頂",
-        "the_door": "道門",
-        "dust": "塵"
-      },
-      "quotes": [
-        "呢度陣舊書紙味好正呀。",
-        "好鍾意呢種落雨天。",
-        "我隨便睇陣先啦。"
-      ],
-      "flow": [
-        "啱啱開始落微雨滴滴答答咁打落屋頂，我就即刻閃咗入街坊呢間細細哋嘅二手書店避雨。",
-        "間窄窄哋嘅舖頭由地下疊到上天花板，全間都係舊書同埋行過會咿呀聲嘅木書架。",
-        "我最鍾意咩都唔諗咁隨便睇吓，隻手指掃過一排排褪晒色嘅書脊，睇吓邊本吸引到我。",
-        "我抽咗本薄薄哋、黃色舊封面嘅小說出嚟，直接翻去中間隨機搵一頁嚟睇。",
-        "舖頭後面個角落度，有隻肥嘟嘟嘅舖頭貓捲埋一嚿，瞓喺一疊雜誌上面瞓到好甜。",
-        "入面真係靜到不得了，連出面每一滴雨點打落塊大玻璃嘅聲都聽得一清二楚。"
       ]
     },
     "transit-ride": {
@@ -10980,37 +10332,6 @@
         "Пять минут вот так на свежем воздухе — и голова реально перезагружается."
       ]
     },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "дождь",
-        "old_books": "старые книги",
-        "shelves": "полки",
-        "to_browse": "побродить среди полок",
-        "a_novel": "роман",
-        "yellow": "жёлтый",
-        "a_page": "страница",
-        "the_middle": "середина",
-        "a_cat": "кот",
-        "sleeping": "спит",
-        "quiet": "тихий",
-        "the_roof": "крыша",
-        "the_door": "дверь",
-        "dust": "пыль"
-      },
-      "quotes": [
-        "Как же тут пахнет старой бумагой.",
-        "Обожаю такие дождливые дни.",
-        "Я просто минутку посмотрю."
-      ],
-      "flow": [
-        "Я нырнул в крошечный районный букинистический как раз в тот момент, когда по крыше забарабанил мелкий дождь.",
-        "Вся узкая комнатка от пола до потолка заставлена старыми книгами и скрипучими деревянными полками.",
-        "Обожаю бродить тут без всякого списка и просто водить пальцами по выцветшим корешкам, пока взгляд за что-нибудь не зацепится.",
-        "Я вытаскиваю тонкий роман в потёртой жёлтой обложке и сразу открываю случайную страницу где-то в самой середине.",
-        "В дальнем углу на стопке старых журналов свернулся калачиком и крепко спит здоровенный магазинный кот.",
-        "Здесь настолько тихо, что слышно, как каждая отдельная капля стучит по витрине у входа."
-      ]
-    },
     "transit-ride": {
       "w": {
         "the_train": "поезд",
@@ -11509,37 +10830,6 @@
         "Çakıl patikadan biri bisikletle süzülüp geçiyor, virajda ufak zilini şöyle bir çalıyor.",
         "Ayaklarımı uzatıp hiç acele etmeden ellerinde soğuk içecekleri ve kitaplarıyla yürüyen insanları izliyorum.",
         "Açık havada şurada beş dakika oturmak bile insanın kafasını tamamen sıfırlıyor."
-      ]
-    },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "yağmur",
-        "old_books": "eski kitaplar",
-        "shelves": "raflar",
-        "to_browse": "göz gezdirmek",
-        "a_novel": "bir roman",
-        "yellow": "sarı",
-        "a_page": "bir sayfa",
-        "the_middle": "ortası",
-        "a_cat": "bir kedi",
-        "sleeping": "uyuyor",
-        "quiet": "sessiz",
-        "the_roof": "çatı",
-        "the_door": "kapı",
-        "dust": "toz"
-      },
-      "quotes": [
-        "İçerisi mis gibi eski kâğıt kokuyor.",
-        "Böyle yağmurlu günlere bayılıyorum.",
-        "Bir dakika şöyle bir bakınıp çıkacağım."
-      ],
-      "flow": [
-        "Çatıya hafiften yağmur pıtırdamaya başlar başlamaz kendimi mahalledeki şu küçücük sahafa attım.",
-        "Daracık dükkân yerden tavana kadar eski kitaplarla ve gıcırdayan ahşap raflarla tıklım tıklım dolu.",
-        "Aklımda hiç liste olmadan şöyle amaçsızca göz gezdirmeyi, parmaklarımı solmuş sırtlarda dolaştırmayı çok seviyorum.",
-        "Kapağı iyice yıpranmış sarı, ince bir roman çekip tam ortasından rastgele bir sayfa açıyorum.",
-        "Arka köşede koca bir dükkân kedisi dergi yığınının üstüne kıvrılmış mışıl mışıl uyuyor.",
-        "İçerisi o kadar sessiz ki ön cama vuran her bir yağmur damlasının sesini tek tek duyabiliyorsun."
       ]
     },
     "transit-ride": {
@@ -12042,37 +11332,6 @@
         "خمس دقايق بس في الهواء الطلق كذا كفيلة تصفي راسي من كل شي."
       ]
     },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "المطر",
-        "old_books": "كتب قديمة",
-        "shelves": "الرفوف",
-        "to_browse": "يتصفّح",
-        "a_novel": "رواية",
-        "yellow": "أصفر",
-        "a_page": "صفحة",
-        "the_middle": "النص",
-        "a_cat": "قطة",
-        "sleeping": "نايمة",
-        "quiet": "هادي",
-        "the_roof": "السقف",
-        "the_door": "الباب",
-        "dust": "غبار"
-      },
-      "quotes": [
-        "ريحة الورق القديم هنا تفتح النفس.",
-        "أعشق أيام المطر اللي زي كذا.",
-        "بس بأخذ لفة سريعة وأتفرج."
-      ],
-      "flow": [
-        "دخلت هالمكتبة الصغيرة في الحارة في نفس اللحظة اللي بدا فيها المطر الخفيف يطق على السقف.",
-        "المكان كله ضيّق ودافي، ومليان من الأرض للسقف بكتب قديمة ورفوف خشب تصرّ شوي إذا لمستها.",
-        "أحب أتصفّح كذا بدون خطة، أمرّر أصابعي على الكعوب الباهتة لين يشدني عنوان غريب.",
-        "سحبت رواية نحيفة غلافها أصفر قديم، وفتحتها على طول على صفحة عشوائية في النص.",
-        "في الزاوية اللي ورا لقيت قطة المحل الكبيرة نايمة ومكورّة نفسها فوق كومة مجلات.",
-        "المكان هادي لدرجة إنك تسمع كل قطرة مطر تضرب القزاز اللي عند الباب."
-      ]
-    },
     "transit-ride": {
       "w": {
         "the_train": "القطار",
@@ -12573,37 +11832,6 @@
         "खुली हवा में ऐसे पाँच मिनट बैठने से ही पूरा दिमाग़ एकदम ताज़ा हो जाता है।"
       ]
     },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "बारिश",
-        "old_books": "पुरानी किताबें",
-        "shelves": "अलमारियाँ",
-        "to_browse": "इत्मीनान से पलटना",
-        "a_novel": "एक उपन्यास",
-        "yellow": "पीला",
-        "a_page": "एक पन्ना",
-        "the_middle": "बीचों-बीच",
-        "a_cat": "एक बिल्ली",
-        "sleeping": "सो रही है",
-        "quiet": "शांत",
-        "the_roof": "छत",
-        "the_door": "दरवाज़ा",
-        "dust": "धूल"
-      },
-      "quotes": [
-        "यहाँ पुराने कागज़ों की कितनी अच्छी खुशबू है।",
-        "मुझे ऐसे बारिश वाले दिन बहुत भाते हैं।",
-        "बस एक मिनट के लिए ज़रा देख लेता हूँ।"
-      ],
-      "flow": [
-        "जैसे ही छत पर हल्की बारिश की बूँदें टपकने लगीं, मैं मोहल्ले की इस छोटी सी किताबों की दुकान में घुस आया।",
-        "ये पूरा संकरा कमरा फ़र्श से छत तक पुरानी किताबों और चरमराती लकड़ी की अलमारियों से भरा पड़ा है।",
-        "मुझे बिना किसी लिस्ट के यूं ही किताबें पलटना बड़ा अच्छा लगता है, पुराने कवरों पर उँगलियाँ फेरते हुए जब तक कोई चीज़ नज़र न खींच ले।",
-        "मैं घिसे हुए पीले कवर वाला एक पतला सा उपन्यास निकालता हूँ और सीधा बीचों-बीच कोई भी पन्ना खोल लेता हूँ।",
-        "पीछे कोने में दुकान की बड़ी सी बिल्ली पुरानी पत्रिकाओं के ढेर पर गोल-मटोल सिमटकर सो रही है।",
-        "अंदर इतना सन्नाटा है कि बाहर शीशे पर गिरती हर एक बारिश की बूँद साफ़ सुनाई देती है।"
-      ]
-    },
     "transit-ride": {
       "w": {
         "the_train": "ट्रेन",
@@ -13102,37 +12330,6 @@
         "Somebody glides by along the walking loop on a cruiser bike, giving their little bell one polite ding around the bend.",
         "I stretch my legs out taking it slow, watching neighbors wander past with iced drinks and dog-eared paperbacks.",
         "Just five minutes out here in the fresh air completely hits the reset button on my brain."
-      ]
-    },
-    "rainy-bookstore": {
-      "w": {
-        "the_rain": "the drizzle",
-        "old_books": "worn paperbacks",
-        "shelves": "the crowded stacks",
-        "to_browse": "to flip around aimlessly",
-        "a_novel": "a slim novel",
-        "yellow": "mustard-yellow",
-        "a_page": "dog-eared page",
-        "the_middle": "right smack in the middle",
-        "a_cat": "the shop cat",
-        "sleeping": "snoozing away",
-        "quiet": "hushed",
-        "the_roof": "the tin roof",
-        "the_door": "the squeaky front door",
-        "dust": "tiny dust motes"
-      },
-      "quotes": [
-        "I love that old-paper smell in here.",
-        "Rainy days were made for this.",
-        "Just killing a few minutes looking around."
-      ],
-      "flow": [
-        "I ducked into this tucked-away secondhand bookshop right as light drizzle started drumming on the tin roof.",
-        "The whole narrow place is crammed floor to ceiling with worn paperbacks and creaky wooden stacks.",
-        "There's nothing better than flipping around aimlessly with zero list, running my fingers over faded spines until something jumps out.",
-        "I slip out a slim novel with a mustard-yellow cover and open it right smack in the middle to a random dog-eared page.",
-        "Way back in the corner the resident shop cat is curled up tight, snoozing away on top of a pile of vintage magazines.",
-        "It's so hushed inside that you can hear every single raindrop tapping against the front glass."
       ]
     },
     "transit-ride": {
