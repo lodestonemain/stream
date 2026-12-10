@@ -2226,6 +2226,8 @@ check("41h. v49-alive narration POV: target-language first-person minds and capi
     ["sv-SE", [sv("Jag köper blommor på torget till min mamma."), en("The buckets are full of tulips. Rain drips off the canvas roof. A dog sleeps under the table. The church bell rings for noon."), sv("Hon slår in buketten i brunt papper."), sv("Jag tackar och går vidare mot bussen.")], "blommor"],
     // one English first-person sentence, three casual English he / she sentences, the mind in the target language
     ["zh-CN", [zh("我在公园的长椅上休息一下。"), en("I walked way too far today. He flies a red kite by the pond. She pushes a stroller along the path. He sells balloons near the gate."), zh("我想喝一杯热奶茶。"), zh("我马上就回家。")], "奶茶"],
+    // a target-language mind whose lines are mostly noticing (few "yo / me"), with two casual English he / she lines
+    ["es-AR", [es("Uf, qué calor hace hoy en el centro."), es("Hay una cola larguísima en la heladería."), es("Quiero un cucurucho de dulce de leche."), en("He finally waves the next person up."), es("Los chicos de adelante piden de todo."), en("She laughs at something on her phone."), es("Qué rico el olor a waffle."), es("Me siento en el banco de la vereda.")], "dulce de leche"],
   ];
   const STORY = [
     // capitalised She / He with irregular and regular past-tense verbs after a scenery opener
@@ -2238,6 +2240,8 @@ check("41h. v49-alive narration POV: target-language first-person minds and capi
     ["es-AR", [es("La lluvia golpeaba los toldos del mercado."), es("Martina entró con el paraguas cerrado."), es("Ella compró un kilo de mandarinas y un ramo de perejil."), es("Él le dio el vuelto y le guiñó un ojo.")], "el mercado"],
     ["sv-SE", [sv("Vinden blåste kallt över hamnen på morgonen."), sv("Karin gick längs kajen med en termos."), sv("Hon stannade vid den röda båten och vinkade."), sv("Han på däcket vinkade tillbaka och log.")], "hamnen"],
     ["zh-CN", [zh("早上的菜市场人来人往，非常热闹。"), zh("老王提着篮子走到鱼摊前面。"), zh("他挑了一条大鲤鱼，又买了两块豆腐。"), zh("她把鱼装进袋子里递给他。")], "菜市场"],
+    // English follows named leads; the target-language lines are the cast's unquoted dialogue (their "jag" is not the mind)
+    ["sv-SE", [sv("Hej, jag trodde att jag var först här."), en("Oskar pulls his bike into the rack outside the café."), en("Lena laughs from a corner table with two cups."), sv("Jag tog en kanelbulle till dig också."), sv("Vi kan sitta här vid fönstret."), en("Oskar sits down and unzips his jacket."), sv("Tack, jag är helt slut efter jobbet."), sv("Jag har jobbat sedan sex i morse.")], "kanelbulle"],
   ];
   const fp = ALIVE.map(([l, s, p], i) => ({ i, v: run(l, s, p) })).filter((r) => !r.v.ok);
   const miss = STORY.map(([l, s, p], i) => ({ i, v: run(l, s, p) })).filter((r) => r.v.ok || !r.v.faults.some((f) => f.cls === "pov"));

@@ -2514,7 +2514,7 @@
         zh: /^[^我咱]*?(说|问|喊|嘀咕|接话|回答)(了一句)?[，,：:]/u,
       };
       function liveNarrationCounts(spans, baseTag = "en", targetLang = "") {
-        const out = { baseSent: 0, base1p: 0, base3p: 0, tlSent: 0, tl1p: 0, tl3p: 0 };
+        const out = { baseSent: 0, base1p: 0, base3p: 0, baseNamed: 0, tlSent: 0, tl1p: 0, tl3p: 0 };
         const tl = String(targetLang || "").slice(0, 2).toLowerCase();
         const tlFirst = LIVE_3P_TL[tl] ? LIVE_3P_TL[tl].first : null;
         let enBag = null;
@@ -2531,6 +2531,7 @@
               if (LIVE_1P_RX.test(s)) { out.base1p++; continue; }
               const nm = s.match(LIVE_NARR_NAME_RX);
               const named = Boolean(nm && !LIVE_NARR_NOT_NAME.test(nm[1]) && !(enBag && enBag.get(nm[1].toLowerCase())));
+              if (named) out.baseNamed++;
               if (named || LIVE_NARR_3P_EN_RX.test(s)) out.base3p++;
             } else if (!isBase) {
               // target-language sentences count too: an adv mind thinks in the target language ("quiero…", "jag…", "我…")
@@ -2571,13 +2572,14 @@
         // slides a sheet across… Mateo signs fast… She stacks his copies…") can open on scenery and never trip the
         // opener rules. Read the whole beat outside quotation marks: the narration has no first-person mind in it
         // while people are followed as he / she / a named lead.
-        // G8 fix: first person in either language is the mind. Target-language first person counts when it is the
-        // target-language voice (at least half its sentences), not a few lines of other characters' unquoted dialogue.
-        // A target-language-only story (few English sentences) still blocks when two or more sentences follow a she /
-        // he / named lead.
+        // G8 fix: first person in either language is the mind, unless the English follows a named lead (2+ sentences
+        // "Johan sits…", "Malin walks…"): then the target-language first person is that cast's unquoted dialogue.
+        // Third person counts in both languages; a target-language-only story (few English sentences) still blocks when
+        // two or more sentences follow a she / he / named lead.
         const narr = liveNarrationCounts(spans, baseTag, targetLang);
-        const mind1p = narr.base1p + (narr.tl1p * 2 >= narr.tlSent ? narr.tl1p : 0);
-        if ((narr.base3p >= 3 && narr.base3p > mind1p) || (narr.baseSent + narr.tlSent >= 4 && mind1p === 0 && (narr.base3p + narr.tl3p) >= (narr.baseSent >= 4 ? 1 : 2))) return "third-person-narration";
+        const mind1p = narr.base1p + (narr.baseNamed >= 2 ? 0 : narr.tl1p);
+        const any3p = narr.base3p + narr.tl3p;
+        if ((any3p >= 3 && any3p > mind1p) || (narr.baseSent + narr.tlSent >= 4 && mind1p === 0 && any3p >= (narr.baseSent >= 4 ? 1 : 2))) return "third-person-narration";
         // guided narration later in the beat: two or more "you <move>…" clauses ("You walk up to the stall, and you
         // pick one up…"), counted per sentence and clause; questions and sentences with I / we in them are excluded
         let guided = 0;
