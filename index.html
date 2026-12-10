@@ -5786,6 +5786,9 @@
       }
 
       let aiGeneratingManual = false;
+      // v49-alive G9 P0 #3: the epoch the in-flight manual generation belongs to. A generation made stale by
+      // bumpGenEpoch (new language, base or Apply & Regenerate) no longer blocks the new selection's request.
+      let aiGeneratingManualEpoch = -1;
       function refreshThreeLangGateIfLive() {
         renderSecondAiNotice();
         if (!requiresLiveAiForCurrentMode()) return;
@@ -5939,7 +5942,8 @@
 
       async function generateLiveAiChapterNow(autoScrollToStream = false, fromSkipRetry = false) {
         // a listener's own Play/Retry starts a fresh bounded episode; a scheduled silent retry keeps counting
-        if (!fromSkipRetry && !aiGeneratingManual) liveSkipClear();
+        const busyThisEpoch = aiGeneratingManual && aiGeneratingManualEpoch === genEpoch;
+        if (!fromSkipRetry && !busyThisEpoch) liveSkipClear();
         if (!hasLiveAiConfigured()) {
           if (requiresLiveAiForCurrentMode()) {
             openAiKeyDrawer();
@@ -5948,8 +5952,9 @@
           compileFreshScaffoldChapterNow(autoScrollToStream);
           return;
         }
-        if (aiGeneratingManual) return;
+        if (busyThisEpoch) return;
         aiGeneratingManual = true;
+        aiGeneratingManualEpoch = genEpoch;
         renderAiPill();
         const myEpoch = genEpoch;
         const targetLang = lang;
@@ -6018,7 +6023,11 @@
             else liveSkipScheduleOrStop("b0", 0);
           }
         } finally {
-          aiGeneratingManual = false;
+          // a stale generation never clears the flag of the newer one that replaced it
+          if (aiGeneratingManualEpoch === myEpoch) {
+            aiGeneratingManual = false;
+            aiGeneratingManualEpoch = -1;
+          }
           renderAiPill();
         }
       }
