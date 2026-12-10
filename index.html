@@ -5792,7 +5792,15 @@
         const bk = bandKey(lang, effectiveStartIdx(lang), bridgeLang);
         const list = chaptersByBand[bk];
         if (list && list.some((c) => c && (c.isLiveAiGate || c.isThreeLangGate || c.isNonEnBaseGate))) {
-          delete chaptersByBand[bk];
+          // v49-alive G9 P0 #1: rebuild the gate card(s) IN PLACE. Replacing the array orphaned an in-flight beat-0
+          // generation (it pushed into the old array and the deck kept showing a fresh gate over the silent loop).
+          for (let i = 0; i < list.length; i++) {
+            const c = list[i];
+            if (!c || !(c.isLiveAiGate || c.isThreeLangGate || c.isNonEnBaseGate)) continue;
+            list[i] = isSecondTargetActive(bridgeLang, lang)
+              ? buildThreeLangGateChapter(lang, effectiveStartIdx(lang), bridgeLang)
+              : buildNonEnBaseGateChapter(lang, effectiveStartIdx(lang), baseLang);
+          }
           renderDeck(false);
         }
       }
@@ -5980,15 +5988,17 @@
             recentTopics: mem.recentTopics,
           });
           if (myEpoch !== genEpoch) return;
-          for (let i = list.length - 1; i >= 0; i--) {
-            if (list[i] && (list[i].isLiveAiGate || list[i].isThreeLangGate || list[i].isNonEnBaseGate)) list.splice(i, 1);
+          // v49-alive G9 P0 #1: commit into the array the deck shows NOW, never a detached one
+          const deck = chaptersForBand(targetLang, targetStart, targetBridge);
+          for (let i = deck.length - 1; i >= 0; i--) {
+            if (deck[i] && (deck[i].isLiveAiGate || deck[i].isThreeLangGate || deck[i].isNonEnBaseGate)) deck.splice(i, 1);
           }
-          ch.num = list.length + 1;
-          ch.beatNum = list.length;
-          list.push(ch);
+          ch.num = deck.length + 1;
+          ch.beatNum = deck.length;
+          deck.push(ch);
           persistCustomChapter(targetLang, targetStart, ch, targetBridge);
           if (lang === targetLang && bridgeLang === targetBridge && effectiveStartIdx(lang) === targetStart) {
-            chIdx = list.length - 1;
+            chIdx = deck.length - 1;
             trIdx = 0;
             level = 0;
             simplerDepth = 0;
