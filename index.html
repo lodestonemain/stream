@@ -1973,17 +1973,37 @@
           const l = String(loc || "").toLowerCase();
           return l === bLow || (bLow === "en" && l.startsWith("en"));
         };
+        // v49-alive (G6/G8 FP): "I'm right here in the kitchen / by the entrance" is a literal place, not a host
+        // sign-off. A bare "I'm right here.", "…right here with you", "…right here whenever you…", "…right here by
+        // your side" and "…right here in case you…" still block.
         const clicheRxs = [
           /keep\s+.{1,40}\s+close\s+for\s+casual\s+chat/i,
-          /\b(i['’]?m|i\s+am)\s+right\s+here(\s+with\s+you)?\b/i,
+          /\b(i['’]?m|i\s+am)\s+right\s+here(?!\s+(in|at|by|on|inside|outside|near|next|beside|behind|under|across|along|upstairs|downstairs)\s+(?!(you|your|yours|case)\b))(\s+with\s+you)?\b/i,
           /\bstaying\s+right\s+(with|beside)\s+you\b/i,
-          /\b(today\s+we['’]?re\s+(going\s+to\s+)?learn|just\s+two\s+relaxed\s+phrases|easy\s+pace\s+around|no\s+rush\s+at\s+all|listening\s+groove|quick\s+little\s+grammar\s+note)\b/i,
+          /\b(today\s+we['’]?re\s+(going\s+to\s+)?learn|just\s+two\s+relaxed\s+phrases|easy\s+pace\s+around|listening\s+groove|quick\s+little\s+grammar\s+note)\b/i,
         ];
-        for (const sp of spans) {
+        // v49-alive (G6 FP, engine self-conflict): the engine hands the writer a phrase glossed "with no rush"; echoing
+        // it in English right after the target line ("…, sin apuro." | "With no rush at all. Just eat…") is an in-flow
+        // gloss, not host talk. "no rush at all" still blocks anywhere else, and in that spot too when the sentence
+        // speaks to the listener (you/your/we/let's/us).
+        const noRushRx = /\bno\s+rush\s+at\s+all\b/gi;
+        const noRushGloss = (spIdx, txt, at) => {
+          const prev = spIdx > 0 ? spans[spIdx - 1] : null;
+          if (!Array.isArray(prev) || isBaseLoc(prev[0]) || !/\p{L}/u.test(String(prev[1] || ""))) return false;
+          if (/[.!?…]/.test(txt.slice(0, at))) return false;
+          const end = txt.slice(at).search(/[.!?…]/);
+          const sentence = end < 0 ? txt : txt.slice(0, at + end);
+          return !/\b(you|your|yours|you['’](re|ll|ve|d)|we|we['’](re|ll|ve)|let['’]?s|us)\b/i.test(sentence);
+        };
+        for (let i = 0; i < spans.length; i++) {
+          const sp = spans[i];
           if (!Array.isArray(sp) || sp.length < 2) continue;
           if (!isBaseLoc(sp[0])) continue;
           const txt = String(sp[1] || "");
           if (clicheRxs.some((rx) => rx.test(txt))) return true;
+          for (const m of txt.matchAll(noRushRx)) {
+            if (!noRushGloss(i, txt, m.index)) return true;
+          }
         }
         return false;
       }
@@ -2123,8 +2143,13 @@
         return !/['’]/.test(w);
       }
       // T = target, B = base, A = ambiguous (both), U = unknown.
+      // v49-alive (G6 retag FP): English words that keep a French accent ("résumé", which the app's own copy-shop scene
+      // spells that way). The accent is not target-language evidence unless the target is French.
+      const LG_EN_ACCENTED = new Set(("résumé résumés resumé resumés cliché clichés fiancé fiancée fiancés fiancées " +
+        "protégé protégée décor entrée entrées soirée soirées touché exposé née").split(" "));
       function lgClassify(tok, bags, targetLang) {
         const w = String(tok || "").toLowerCase();
+        if (LG_EN_ACCENTED.has(w) && !/^fr/i.test(String(targetLang || ""))) return "B";
         const tc = (bags.tgt.get(w) || 0) / bags.tTot;
         const bc = (bags.base.get(w) || 0) / bags.bTot;
         const acc = lgAccentRx(targetLang);
@@ -2140,7 +2165,7 @@
       const LG_EN_HOMOGRAPHS = new Set(("idea drama gas fin mat film problem stress taken salt fall god bra plan hotel bar radio " +
         "normal final animal local bus menu hand land man under over taxi pizza piano hospital doctor chocolate tomato " +
         "banana park golf tennis video photo metro sofa simple terrible horrible natural central general total real moment " +
-        "area base case data hobby festival tunnel camping sport chips jeans top mental global super pasta patio").split(" "));
+        "area base case data hobby festival tunnel camping sport chips jeans top mental global super pasta patio ticket").split(" "));
       function lgEnHomograph(t, bags, acc) {
         if (!t || t.inPhrase || t.c !== "T") return false;
         const w = String(t.w || "").toLowerCase();
@@ -2379,9 +2404,10 @@
       // Defect 2: reflective essay / narrative-prose openings instead of a live thought. Concrete present noticing
       // ("There's this…", "The rain is really coming down…", "There was a line here a minute ago…") and simple wants
       // ("Today I want…", "I've always wanted…") are the alive core, not essay.
-      // "In the <adj> [, adj] [light/glow/hush… noun] of…" is a literary essay lead; concrete places ("In the quiet corner of the
+      // "In the <adj> [, adj] [light/glow/hush… noun] of…" is a literary essay lead (v49-alive: light/colour words too, "In the
+      // soft amber of…", "In the dim glow of…", "In the pale silver of…", "In the warm light of…"); concrete places ("In the quiet corner of the
       // café I…", "In the gentle part of the slope I…") and "In the …" without "of" stay first-person speech and air.
-      const LIVE_ESSAY_OPEN_RX = /^(there('s|’s| is) (something|a certain)\b|in the (quiet|stillness|soft|gentle|golden|hush|heart)(,?\s+(quiet|soft|gentle|golden|warm|pale|still|silent|early|late))*(\s+(light|glow|warmth|stillness|hush|silence|calm|haze|shadows?|chill|breeze|murmur|hum|embrace|rhythm))? of\b|it('s|’s| is| was) one of those\b|some (mornings|days|evenings|nights|afternoons),? (the|in|when|you|it|there|everything)\b|life in\b|the (city|morning|evening|afternoon|night|air|light|sun|day) (hums|wakes|stirs|spills|drifts|settles|unfolds|carries|breathes|whispers)\b|as the (sun|morning|evening|day|city|light) (rises|sets|fades|wakes|settles|spills|stretches|unfolds)\b|(the )?(morning|evening|afternoon|golden|soft) light (spills|falls|filters|pours|drifts|settles|slants)\b|have you ever\b|picture (this|yourself)\b|imagine (yourself|being|a|this)\b|i keep (coming back to|returning to|thinking about) the (idea|thought|notion|feeling)\b|i('ve|’ve| have) (always|often) (believed|thought|felt|found) that\b)/i;
+      const LIVE_ESSAY_OPEN_RX = /^(there('s|’s| is) (something|a certain)\b|in the (quiet|stillness|soft|gentle|golden|hush|heart|warm|pale|dim|faint|amber|silver)(,?\s+(quiet|soft|gentle|golden|warm|pale|still|silent|early|late|dim|faint|amber|silver|blue|grey|gray))*(\s+(light|glow|warmth|stillness|hush|silence|calm|haze|shadows?|chill|breeze|murmur|hum|embrace|rhythm|amber|silver|gold))? of\b|it('s|’s| is| was) one of those\b|some (mornings|days|evenings|nights|afternoons),? (the|in|when|you|it|there|everything)\b|life in\b|the (city|morning|evening|afternoon|night|air|light|sun|day) (hums|wakes|stirs|spills|drifts|settles|unfolds|carries|breathes|whispers)\b|as the (sun|morning|evening|day|city|light) (rises|sets|fades|wakes|settles|spills|stretches|unfolds)\b|(the )?(morning|evening|afternoon|golden|soft) light (spills|falls|filters|pours|drifts|settles|slants)\b|have you ever\b|picture (this|yourself)\b|imagine (yourself|being|a|this)\b|i keep (coming back to|returning to|thinking about) the (idea|thought|notion|feeling)\b|i('ve|’ve| have) (always|often) (believed|thought|felt|found) that\b)/i;
       function hasEssayOpening(spans, baseTag = "en") {
         if (!Array.isArray(spans) || !spans.length) return false;
         return LIVE_ESSAY_OPEN_RX.test(liveOpeningSentence(spans));
@@ -2454,8 +2480,10 @@
         /\bhur säger man [\p{L}\s"“”']{1,30} på (svenska|engelska|spanska)\b/iu,
         /\bkommer du ihåg (hur man säger|vad [\p{L}\s]{1,20} betyder|ordet)/iu,
         /\b(upprepa efter mig|säg efter mig|säg det med mig|din tur att (säga|upprepa)|nu får du (säga|prova)|dagens ord|i dag (lär vi oss|övar vi))/iu,
-        // zh: 怎么说呢 / 招牌上写的是什么意思 are thinking; word quizzes, drills and lesson talk block
-        /(用(中文|汉语|英文|英语)怎么说|这个(词|字)(是什么意思|怎么说)|["“「][^"”」]{1,8}["”」]是什么意思|你还记得这个词|你还记得怎么说|猜猜这个词|跟我(读|说|念)|轮到你(说|读|念)|今天我们(学|练习)|今天的(生词|单词|词))/u,
+        // zh: 怎么说呢 / 招牌上写的是什么意思 are thinking; word quizzes, drills and lesson talk block. v49-alive (docket F1 FP):
+        // "阿姨跟我说…" / "她笑了笑，跟我说…" (someone tells me) are the scene; "跟我说" blocks only as a drill: sentence-initial (or after
+        // 请/来/一起/大家/现在) and followed by a colon, comma, quote, 一遍/一次, or a short word that ends the sentence
+        /(用(中文|汉语|英文|英语)怎么说|这个(词|字)(是什么意思|怎么说)|["“「][^"”」]{1,8}["”」]是什么意思|你还记得这个词|你还记得怎么说|猜猜这个词|跟我(读|念)|(^|[\s。！？.!?“"「（(]|请|来[，,]?|好[，,]|一起|大家|现在)跟我说(?=\s*[：:，,“"「‘']|一遍|一次|[^，。！？,.!?\s]{1,4}[。！？.!?])|轮到你(说|读|念)|今天我们(学|练习)|今天的(生词|单词|词))/u,
         /\b(comment dit-on|wie sagt man|was bedeutet|como se diz|o que significa)\b/i,
       ];
       function liveAirQuizHit(spans, baseTag = "en") {

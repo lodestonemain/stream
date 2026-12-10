@@ -2422,6 +2422,56 @@ check("41l. v49-alive G9 P0 #1-3: gate refresh never orphans in-flight beat 0; A
   assert(/let aiGeneratingManualEpoch = -1;/.test(inline) && /aiGeneratingManual && aiGeneratingManualEpoch === genEpoch/.test(gen), "beat-0 generation dedupe must be scoped to the current epoch");
 });
 
+check("41j. v49-alive guard FP polish: literal 'I'm right here in/by…', a 'no rush at all' gloss after the target line, '阿姨跟我说…' and English 'résumé'/'ticket' air or stay English; host sign-offs, '跟我说：…' drills and light/colour essay leads ('In the soft amber of…') still block", () => {
+  const vb = html.match(/(function normVocabKey[\s\S]*?function isValidAiPartSpans[\s\S]*?\n      \})/);
+  const gb = html.match(/(const LIVE_AIR_QUIZ_BASE_RX = \[[\s\S]*?function liveAirFaults\([\s\S]*?\n      \})/);
+  assert(vb && gb, "could not extract the Live AI guard (validator block + air-guard block)");
+  const win = { LS_SCAFFOLD_ENGINE: sandbox.LS_SCAFFOLD_ENGINE, LS_LEXICON_DB: sandbox.LS_LEXICON_DB, LS_THEMES_DB: sandbox.LS_THEMES_DB, LS_MEANDER_SCENES: sandbox.LS_MEANDER_SCENES };
+  const box = { Set, Map, WeakMap, WeakSet, Array, Object, String, Number, Boolean, RegExp, Math, JSON, Error, console, window: win };
+  vm.createContext(box);
+  vm.runInContext(`${vb[1]}\n${gb[1]}\nthis.__lc = hasLessonCliche; this.__quiz = liveAirQuizHit; this.__essay = hasEssayOpening; this.__retag = retagLiveAiSpans;`, box);
+  const en = (t) => ["en", t];
+  const tl = (l) => (t) => [l, t];
+  const es = tl("es-AR"), sv = tl("sv-SE"), zh = tl("zh-CN");
+  const bad = [];
+  // lesson-cliche
+  const lcAir = [
+    [sv("Nu står jag vid kassan."), en("I'm right here by the till with a basket of apples.")],
+    [es("Llueve un montón."), en("I am right here inside the doorway, waiting it out.")],
+    [es("Desayuno sin apuro."), en("No rush at all, the toast is still in the pan.")],
+  ];
+  const lcBlock = [
+    [en("Just breathe, I'm right here with you.")],
+    [en("Don't worry. I'm right here.")],
+    [en("I'm right here at your side, every step.")],
+    [en("I'm right here in case you get stuck.")],
+    [en("Slow down, no rush at all, just enjoy it.")],
+    [es("Tranqui."), en("No rush at all, you can pause whenever.")],
+    [sv("Lugnt."), en("Alright. Let's keep it easy, no rush at all.")],
+  ];
+  lcAir.forEach((s, i) => { if (box.__lc(s, "en")) bad.push(`lesson air #${i} rejected`); });
+  lcBlock.forEach((s, i) => { if (!box.__lc(s, "en")) bad.push(`lesson block #${i} aired`); });
+  // zh quiz
+  const zq = (t) => box.__quiz([en("The stall is packed this morning."), zh(t), en("I pick up a bag.")], "en") === "fill-in";
+  ["卖菜的大叔跟我说这些豆角是早上刚摘的。", "她笑着点点头，跟我说明天还有新鲜的。", "我同事跟我说：“这家店的面很好吃。”"]
+    .forEach((t, i) => { if (zq(t)) bad.push(`zh-quiz air #${i} rejected`); });
+  ["跟我说：苹果。", "来，跟我说：多少钱。", "请跟我说一遍：再见。", "跟我说橘子。", "跟我读：橘子。"]
+    .forEach((t, i) => { if (!zq(t)) bad.push(`zh-quiz block #${i} aired`); });
+  // essay leads
+  const essay = (t) => box.__essay([en(t), es("A ver."), en("I keep walking.")], "en");
+  ["In the soft amber of the evening, the plaza slowly empties.", "In the dim glow of the shop signs, the street hums.", "In the pale silver of the morning, the lake is still.", "In the warm light of the late sun, the walls turn gold."]
+    .forEach((t, i) => { if (!essay(t)) bad.push(`essay block #${i} aired`); });
+  ["In the dim stairwell I count the steps to the third floor.", "In the warm bakery of the corner I point at the biggest croissant.", "In the quiet corner of the library I open my laptop."]
+    .forEach((t, i) => { if (essay(t)) bad.push(`essay air #${i} rejected`); });
+  // retag
+  const carved = (lang, t, p = []) => box.__retag([en(t)], { baseTag: "en", targetLang: lang, targetPhrases: p }).filter((s) => !/^en/i.test(s[0])).map((s) => s[1]);
+  [["es-AR", "I email my résumé to the shop and hit send twice."], ["es-AR", "The parking ticket is stuck under the wiper again."]]
+    .forEach(([l, t], i) => { const c = carved(l, t); if (c.length) bad.push(`retag stay-English #${i} carved ${JSON.stringify(c)}`); });
+  [["es-AR", "I just say un ticket, por favor, and wait.", "ticket"], ["es-AR", "Okay, también some bread.", "también"]]
+    .forEach(([l, t, w], i) => { const c = carved(l, t); if (!c.some((x) => x.toLowerCase().includes(w))) bad.push(`retag carve #${i} missed ${w}`); });
+  assert(bad.length === 0, bad.join(" | "));
+});
+
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
 // Numbered 43 per spec r2 H-1 (42/44/45 land with T1/T3a). Static only: zero app behaviour change.
 const SFL = await import("./tools/slot-fill-lint.mjs");
