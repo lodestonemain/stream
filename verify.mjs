@@ -2438,6 +2438,7 @@ check("41j. v49-alive guard FP polish: literal 'I'm right here in/by…', a 'no 
   const lcAir = [
     [sv("Nu står jag vid kassan."), en("I'm right here by the till with a basket of apples.")],
     [es("Llueve un montón."), en("I am right here inside the doorway, waiting it out.")],
+    [en("Lucky I'm right here in"), sv("hallen"), en("when the parcel finally shows up at the door.")],
     [es("Desayuno sin apuro."), en("No rush at all, the toast is still in the pan.")],
   ];
   const lcBlock = [

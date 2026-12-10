@@ -1974,11 +1974,11 @@
           return l === bLow || (bLow === "en" && l.startsWith("en"));
         };
         // v49-alive (G6/G8 FP): "I'm right here in the kitchen / by the entrance" is a literal place, not a host
-        // sign-off. A bare "I'm right here.", "…right here with you", "…right here whenever you…", "…right here by
+        // sign-off (also when the span ends on the preposition and the place follows in the target language: "…right here in" | "köket"). A bare "I'm right here.", "…right here with you", "…right here whenever you…", "…right here by
         // your side" and "…right here in case you…" still block.
         const clicheRxs = [
           /keep\s+.{1,40}\s+close\s+for\s+casual\s+chat/i,
-          /\b(i['’]?m|i\s+am)\s+right\s+here(?!\s+(in|at|by|on|inside|outside|near|next|beside|behind|under|across|along|upstairs|downstairs)\s+(?!(you|your|yours|case)\b))(\s+with\s+you)?\b/i,
+          /\b(i['’]?m|i\s+am)\s+right\s+here(?!\s+(in|at|by|on|inside|outside|near|next|beside|behind|under|across|along|upstairs|downstairs)(\s*$|\s+(?!(you|your|yours|case)\b)))(\s+with\s+you)?\b/i,
           /\bstaying\s+right\s+(with|beside)\s+you\b/i,
           /\b(today\s+we['’]?re\s+(going\s+to\s+)?learn|just\s+two\s+relaxed\s+phrases|easy\s+pace\s+around|listening\s+groove|quick\s+little\s+grammar\s+note)\b/i,
         ];
