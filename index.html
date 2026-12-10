@@ -1872,8 +1872,13 @@
         };
 
         // 1. Detect flashcard / dictionary echo patterns ("Yeah, X is just", "Again, X is", "Put X and Y together")
+        // v49-alive (G2 real prose): the gloss must sit in ONE short clause right after the turn's opener and carry
+        // explicit gloss syntax. The old unbounded `.+ is` matched any "Yeah, ... my stomach is ..." thought that
+        // ran on for 200 characters and killed real first-person beats as "pingpong".
         const flashcardRxs = [
-          /^(yeah|right|again|just),?\s+.+\s+is(\s+just)?\b/i,
+          /^(?:yeah|right|again|just),?\s+[^.!?;:…。！？]{1,28}?\s+is(?:\s+just)?\s+(?:the word for|how you say|what you call|another word for|literally|["“'‘])/i,
+          // the whole turn is one short clause that stops on "is (just)" so the next target span completes it
+          /^(?:yeah|right|again|just),?\s+[^.!?;:…。！？]{1,28}?\s+is(?:\s+just)?\s*[,:—–-]?\s*$/i,
           /\bput\s+.+\s+and\s+.+\s+together\b/i,
           /\bhere'?s\s+.+\s+(and|with)\s+.+\s+again\b/i,
           /\bin\s+[a-z\s]+,\s*["“].+["”]\s+sounds\s+like\s+this/i,
@@ -1884,7 +1889,11 @@
           const [loc, txt, spOpts] = spans[i] || [];
           const s = String(txt || "").trim();
           if (isBaseLoc(loc)) {
-            if (flashcardRxs.some((rx) => rx.test(s))) flashcardHits++;
+            // a bare echo gloss right after a target phrase: one short sentence, "Yeah, that is just <meaning>."
+            const first = s.split(/(?<=[.!?…。！？])\s+/)[0] || "";
+            const bareEcho = i >= 1 && !isBaseLoc(spans[i - 1]?.[0]) && first.split(/\s+/).filter(Boolean).length <= 8 &&
+              /^(?:yeah|right|again|just),?\s+(?!now\b|here\b|there\b)\S+(?:\s+\S+)?\s+is\s+just\s+\S/i.test(first);
+            if (bareEcho || flashcardRxs.some((rx) => rx.test(s))) flashcardHits++;
           } else if (i >= 2 && isBaseLoc(spans[i - 1]?.[0]) && !isBaseLoc(spans[i - 2]?.[0])) {
             const prevTarget = normVocabKey(spans[i - 2]?.[1]);
             const curTarget = normVocabKey(s);
@@ -1904,6 +1913,7 @@
         let parallelSentencePairs = 0;
         let tbTotal = 0, tbParallel = 0;
         let btTotal = 0, btParallel = 0;
+        const parallelBaseIdx = new Set();
         for (let i = 0; i < spans.length - 1; i++) {
           const aBase = isBaseLoc(spans[i]?.[0]);
           const bBase = isBaseLoc(spans[i + 1]?.[0]);
@@ -1929,8 +1939,12 @@
             btTotal++;
             if (isParallel) btParallel++;
           }
-          if (isParallel) parallelSentencePairs++;
+          if (isParallel) { parallelSentencePairs++; parallelBaseIdx.add(aBase ? i : i + 1); }
         }
+        // v49-alive (t08e control C1): a translation drill pairs MANY different base lines with target lines. Two short
+        // first-person asides between ten target sentences sit next to four target lines of similar size, but that is
+        // one mind code-switching, not ping-pong, so at least three distinct base spans must be in parallel pairs.
+        if (parallelBaseIdx.size < 3) return false;
         if (tbParallel >= 4 && tbTotal > 0 && tbParallel / tbTotal >= 0.6) return true;
         if (btParallel >= 4 && btTotal > 0 && btParallel / btTotal >= 0.6) return true;
         if (parallelSentencePairs >= 4 && totalSwitches > 0 && parallelSentencePairs / totalSwitches >= 0.55) {
@@ -2107,6 +2121,18 @@
         if (bc > tc * 3) return "B";
         return "A";
       }
+      // v49-alive (G2 retag FP): everyday English words that are also target-bag spellings. Used only to stop a lone
+      // token from being carved out of an English span; whole target phrases and accented words still carve.
+      const LG_EN_HOMOGRAPHS = new Set(("idea drama gas fin mat film problem stress taken salt fall god bra plan hotel bar radio " +
+        "normal final animal local bus menu hand land man under over taxi pizza piano hospital doctor chocolate tomato " +
+        "banana park golf tennis video photo metro sofa simple terrible horrible natural central general total real moment " +
+        "area base case data hobby festival tunnel camping sport chips jeans top mental global super pasta patio").split(" "));
+      function lgEnHomograph(t, bags, acc) {
+        if (!t || t.inPhrase || t.c !== "T") return false;
+        const w = String(t.w || "").toLowerCase();
+        if (acc && acc.test(w)) return false;
+        return LG_EN_HOMOGRAPHS.has(w) || (bags.base.get(w) || 0) > 0;
+      }
       function lgCarve(text, pieces, fromLoc, toLoc) {
         // pieces: [{start, end}] char ranges to retag as toLoc; everything else stays fromLoc.
         const out = [];
@@ -2169,10 +2195,16 @@
           while (cur.length && edgeDrop(cur[cur.length - 1])) cur.pop();
           const tToks = cur.filter((t) => t.c === "T");
           const tCount = tToks.length;
-          const strong = cur.some((t) => t.inPhrase || (acc && acc.test(t.w.toLowerCase())) || (t.c === "T" && t.w.length >= 3 && bags.vocab.has(t.w.toLowerCase())));
+          // v49-alive (G2 real prose): a token spelled like a bag entry but also an everyday English word ("idea",
+          // a climbing "mat") is not evidence of target speech on its own. It rides along inside a run that has
+          // other target words, but it never makes a run by itself, so it stays in the English voice.
+          const tSolid = tToks.filter((t) => !lgEnHomograph(t, bags, acc)).length;
+          const strong = cur.some((t) => t.inPhrase || (acc && acc.test(t.w.toLowerCase())) || (t.c === "T" && t.w.length >= 3 && bags.vocab.has(t.w.toLowerCase()) && !lgEnHomograph(t, bags, acc)));
           // a lone capitalised name ("Martín", unknown to the target bag) never splits a base sentence
           const loneName = tCount === 1 && !tToks[0].inPhrase && /^\p{Lu}/u.test(tToks[0].w) && !bags.tgt.has(tToks[0].w.toLowerCase());
-          if (cur.length && !loneName && (tCount >= 2 || (tCount === 1 && strong))) {
+          // (two or more words that are ALL target-classified, "god mat", still make a run even if each is a homograph)
+          const allTarget = tCount >= 2 && cur.every((t) => t.c === "T");
+          if (cur.length && !loneName && (tSolid >= 1 || allTarget) && (tCount >= 2 || (tCount === 1 && strong))) {
             let start = cur[0].start;
             let end = cur[cur.length - 1].end;
             // ¿/¡ and the closing ?/!/./, of a quoted line ride with the target words; the quote marks
@@ -2460,6 +2492,35 @@
         sv: { pro: /^(hon|han|de) \p{L}+(r|de|te)\b/iu, verb: /^(tittar|går|köper|ler|står|sitter|tar|öppnar|väntar|springer|skrattar|letar|säger|frågar|ser|kliver|plockar|betalar|beställer)\b/iu, first: /\b(jag|mig|min|mitt|mina|vi|oss|vår|vårt)\b/iu },
         zh: { pro: /^(她|他|她们|他们)/u, first: /(我|咱)/u },
       };
+      // Sentences outside quotation marks: base-language ones with a first-person marker, and (base or target
+      // language) ones with no first-person marker whose subject is a third person (she / he, his / her, or a
+      // capitalised name followed by a third-person verb).
+      const LIVE_NARR_3P_EN_RX = /^(?:(?:and|but|then|so|now),? )?(she|he|they)\b|\b(she|he) (is|was|has|had|\w+s|\w+ed)\b|\b(his|her) (\w+ )?(hands?|phone|bag|coat|eyes|head|face|pen|cup|notebook|copies|friend|name)\b|^\p{Lu}\p{Ll}+ (\p{Ll}+s|is|was|has)\b/u;
+      const LIVE_NARR_NOT_NAME = /^(The|This|That|These|Those|It|Its|There|Then|Now|Right|Yeah|Just|Okay|Maybe|Everything|Nothing|Something|Someone|Everyone|Nobody|What|Which|Who|Where|Here|Today|Tonight|Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Traffic|Rain|Time|Life|Work|Coffee|Food|Spanish|Swedish|Chinese|Mandarin|English)$/;
+      const LIVE_NARR_3P_TL = { es: /^(ella|él|ellos|ellas)\b|\b(ella|él) \p{L}+/iu, sv: /^(hon|han)\b|\b(hon|han) \p{L}+(r|de|te)\b|\b(hans|hennes)\b/iu, zh: /^(她|他)|(他|她)(说|看|笑|走|拿|想|把|在|正|又|也|就)/u };
+      function liveNarrationCounts(spans, baseTag = "en", targetLang = "") {
+        const out = { baseSent: 0, base1p: 0, base3p: 0, tl3p: 0 };
+        const tl = String(targetLang || "").slice(0, 2).toLowerCase();
+        const tlFirst = LIVE_3P_TL[tl] ? LIVE_3P_TL[tl].first : null;
+        for (const sp of Array.isArray(spans) ? spans : []) {
+          if (!Array.isArray(sp)) continue;
+          const isBase = lgIsBaseLoc(sp[0], baseTag);
+          const text = String(sp[1] || "").replace(/"[^"]*"|“[^”]*”|«[^»]*»|「[^」]*」|『[^』]*』/g, " ");
+          for (const raw of text.split(/(?<=[.!?…。！？])\s*/u)) {
+            const s = raw.trim().replace(LIVE_LEAD_FILLER_RX, "").trim();
+            if (!s || !/\p{L}/u.test(s)) continue;
+            if (isBase && String(baseTag).toLowerCase().startsWith("en")) {
+              out.baseSent++;
+              if (LIVE_1P_RX.test(s)) { out.base1p++; continue; }
+              const nm = s.match(/^(\p{Lu}\p{Ll}+) /u);
+              if (LIVE_NARR_3P_EN_RX.test(s) && !(nm && LIVE_NARR_NOT_NAME.test(nm[1]) && !/^(she|he|they)\b/i.test(s) && !/\b(she|he|his|her)\b/i.test(s))) out.base3p++;
+            } else if (!isBase && LIVE_NARR_3P_TL[tl] && !(tlFirst && tlFirst.test(s)) && LIVE_NARR_3P_TL[tl].test(s)) {
+              out.tl3p++;
+            }
+          }
+        }
+        return out;
+      }
       function liveAirPovHit(spans, baseTag = "en", targetLang = "") {
         if (!Array.isArray(spans) || !spans.length) return "";
         const first = liveOpeningSentence(spans);
@@ -2484,6 +2545,12 @@
             }
           }
         }
+        // v49-alive (G2 row 7, real prose): third-person narration past the opener. A storyteller beat ("The clerk
+        // slides a sheet across… Mateo signs fast… She stacks his copies…") can open on scenery and never trip the
+        // opener rules. Read the whole beat outside quotation marks: the narration has no first-person mind in it
+        // while people are followed as he / she / a named lead.
+        const narr = liveNarrationCounts(spans, baseTag, targetLang);
+        if ((narr.base3p >= 3 && narr.base3p > narr.base1p) || (narr.baseSent >= 4 && narr.base1p === 0 && (narr.base3p + narr.tl3p) >= 1)) return "third-person-narration";
         // guided narration later in the beat: two or more "you <move>…" clauses ("You walk up to the stall, and you
         // pick one up…"), counted per sentence and clause; questions and sentences with I / we in them are excluded
         let guided = 0;
@@ -2506,7 +2573,9 @@
         // host / announcer: greeting an audience is not one mind in its moment
         /\bwelcome (back )?to (the|my|our|this) (stream|show|lesson|session|channel|episode)\b|\b(great|good|so good) to have you (here|back|with me)\b|\bthanks for (listening|tuning in)\b|\b(hey|hi|hello),? (everyone|everybody|friends|guys)\b/i,
         /\b(we're|we’re|we are|we'll be|let's|let’s|today we|today we're|today we’re|today i'll|today i’ll)\s+(going to\s+|gonna\s+)?(practic\w+|learn\w*|stud(y|ying)|review\w*|work(ing)? on|go(ing)? over|teach\w*)\s+(?:[\w'’-]+\s+){0,3}?(words?|phrases?|vocab\w*|expressions?|spanish|swedish|mandarin|chinese|grammar|pronunciation|verbs?|numbers|colou?rs|tones?)\b/i,
-        /\b(in|for|from) (today's|today’s|our|our last|our next|this) (language )?(lesson|session)\b/i,
+        // v49-alive (G2 real prose): "signed up for this lesson" (a climbing lesson) is the mind's own errand, so a
+        // bare "for this lesson" only counts when it opens the sentence like a host ("For this lesson, …")
+        /\b(in|from) (today's|today’s|our|our last|our next|this) (language )?(lesson|session)\b|\bfor (today's|today’s|our|our last|our next) (language )?(lesson|session)\b|(?:^|[.!?]\s+)for this (language )?(lesson|session)\b/i,
         /\b(useful|handy|key|important|essential|common|great) (little )?(phrase|word|expression)s? (you'll|you’ll|you will|to know|for you|you can use|to remember)\b|\bhere's a (useful|handy|good|great|new) (little )?(phrase|word|expression)\b/i,
         /\b(your|our|the) (target|new|vocab|vocabulary) (word|phrase|list)s?\b|\bvocabulary\b|\bnew words? for you\b/i,
         /\b(cefr|hsk) ?[1-9]\b|\blevel [abc][12]\b|\b[abc][12] (level|learner|target|word|words)\b|\bat your level\b|\b(since|now that|because) you('re|’re| are) (at|now at|on) (level|[abc][12]\b)/i,

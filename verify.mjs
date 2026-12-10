@@ -2059,6 +2059,58 @@ check("41c. v49-alive writer residues: fresh session continues only from heard b
   assert(!/keeping at least \$\{Math\.round/.test(read("voice16-prompt-v169.js")), "no percent instruction may remain in voice16-prompt-v169.js");
 });
 
+// ── 41d. v49-alive G2 real-prose defects (blind PROXY writer, v49-alive-proxy-writer-g1): the draft validator's
+// flashcard/parallel heuristics, the retagger and the point-of-view bar must hold on real first-person prose.
+// Fixtures are worker-written test data (never runtime text, never the CEO specimen, never copied PROXY prose).
+check("41d. v49-alive real-prose fixes: no pingpong on run-on 1P thoughts or sparse asides (drills still caught), English homographs stay English, 3P narration past the opener blocks, own-errand lesson airs", () => {
+  const vb = html.match(/(function normVocabKey[\s\S]*?function isValidAiPartSpans[\s\S]*?\n      \})/);
+  const gb = html.match(/(const LIVE_AIR_QUIZ_BASE_RX = \[[\s\S]*?function liveAirFaults\([\s\S]*?\n      \})/);
+  assert(vb && gb, "could not extract the Live AI validator + air-guard blocks");
+  const win = { LS_SCAFFOLD_ENGINE: sandbox.LS_SCAFFOLD_ENGINE, LS_LEXICON_DB: sandbox.LS_LEXICON_DB, LS_THEMES_DB: sandbox.LS_THEMES_DB, LS_MEANDER_SCENES: sandbox.LS_MEANDER_SCENES };
+  const box = { Set, Map, WeakMap, WeakSet, Array, Object, String, Number, Boolean, RegExp, Math, JSON, Error, console, window: win };
+  vm.createContext(box);
+  vm.runInContext(`${vb[1]}\n${gb[1]}\nthis.__pp = isPingPongTranslation; this.__rt = retagLiveAiSpans; this.__faults = liveAirFaults;`, box);
+  const en = (t) => ["en", t];
+  const tl = (l) => (t, inline) => (inline ? [l, t, { inline: true }] : [l, t]);
+  const es = tl("es-AR"), sv = tl("sv-SE"), zh = tl("zh-CN");
+  // (1) pingpong: long first-person turns that open "Yeah, / Right now / Just" and say "is" later are not flashcards
+  const ALIVE_PP = [
+    [es("Uf, qué cola."), en("Yeah, I should have left earlier, because the line out the door is already past the pharmacy and my train is in ten minutes."), es("Bueno, espero."), en("Right now the man in front of me is paying in coins one by one, and my stomach is starting to complain."), es("Dale."), en("Just breathe, the coffee is worth it, it always is when the place is this full."), es("Ya casi.")],
+    [zh("说实话，有点饿。"), en("Just wondering if now is a good moment to grab noodles before the stall closes, since the queue is short."), zh("路上小心。"), en("Yeah, my phone is almost dead and the charger is back at the office, great."), zh("好吧。"), en("Right, the bus is coming, I can see it at the light."), zh("走吧。")],
+  ];
+  const C1_LIKE = [es("Uf, el tren viene re lleno hoy."), en("Okay, I squeeze in by the door."), es("Miro por la ventanilla y me río."), es("Dale, me tomo un mate que está calentito."), es("En la vereda hay un perro durmiendo."), es("El kiosco de la esquina ya abrió."), en("A woman with a bag of lemons squeezes past me."), es("Qué lindo está el cielo ahora."), es("Bueno, sigo mirando afuera."), es("Ya está, ahora bajo.")];
+  const DRILL_PP = [
+    [es("el pan"), en("Yeah, el pan is just bread."), es("la leche"), en("Again, la leche is just milk."), es("el queso"), en("Right, el queso is the word for cheese."), es("Listo.")],
+    [es("La plaza está llena de gente hoy."), en("The square is full of people today."), es("El panadero abre la puerta temprano."), en("The baker opens the door early."), es("Hay olor a café en la cuadra."), en("There is a smell of coffee on the block."), es("El semáforo se pone en rojo."), en("The traffic light turns red.")],
+  ];
+  ALIVE_PP.forEach((s, i) => assert(!box.__pp(s, "en"), `run-on first-person turn #${i} must not be pingpong (G2 flashcardRxs[0] FP)`));
+  assert(!box.__pp(C1_LIKE, "en"), "two first-person asides between target sentences must not be pingpong (t08e C1 mode-B FP)");
+  DRILL_PP.forEach((s, i) => assert(box.__pp(s, "en"), `real flashcard / 1:1 translation drill #${i} must still be pingpong`));
+  // (2) retag: an everyday English word spelled like a bag entry stays in the English voice; real target words carve
+  const carved = (lang, s) => box.__rt([["en", s]], { baseTag: "en", targetLang: lang, targetPhrases: [] }).filter((x) => x[0] === lang).map((x) => x[1]);
+  for (const [lang, s] of [["es-AR", "I have no idea which way the platform is."], ["es-AR", "Honestly, that was a terrible idea at this hour."], ["sv-SE", "I drop my chalk bag on the climbing mat and stretch."], ["sv-SE", "No problem, the film starts later."]]) {
+    const c = carved(lang, s);
+    assert(c.length === 0, `English homograph carved into ${lang}: "${s}" -> ${JSON.stringify(c)}`);
+  }
+  for (const [lang, s, want] of [["es-AR", "Okay, una idea buena is to wait here.", /una idea/], ["sv-SE", "I mutter tack så mycket and head out.", /tack så mycket/], ["sv-SE", "It's god mat, honestly.", /god mat/]]) {
+    assert(carved(lang, s).some((x) => want.test(x)), `genuine target words inside an English turn must still be carved: "${s}"`);
+  }
+  // (3) point of view: a storyteller beat that opens on scenery and then follows a named lead blocks; a first-person
+  // beat that mentions other people airs
+  const run = (lang, spans, p) => box.__faults(spans, { baseTag: "en", targetLang: lang, chunks: [{ p, m: "" }], alive: true });
+  const story = run("es-AR", [en("The clerk pushes one last form across the glass desk and taps the bottom line."), en("Lucas signs fast, his handwriting tired after a long week. She stacks his copies and checks the clock."), es("Ya está."), en("Lucas laughs and says he only wants to get home. He grabs his folder."), es("Hasta mañana."), en("Outside, the bus rumbles past and he hurries to the stop.")], "ya está");
+  assert(!story.ok && story.faults.some((f) => f.cls === "pov"), `third-person narration past the opener must block on pov (got ${story.faults.map((f) => f.cls + ":" + f.detail).join(",") || "ok"})`);
+  const svStory = run("sv-SE", [sv("Han tar kassen och går ut genom dörren."), sv("Det regnar lite och han drar upp luvan."), en("Classic Thursday, his hands are full again."), sv("Hon ropar hans namn från hörnet."), en("He waves back and crosses the street.")], "regnar");
+  assert(!svStory.ok && svStory.faults.some((f) => f.cls === "pov"), "target-heavy third-person narration with no first-person mind must block on pov");
+  const alive = run("es-AR", [en("Okay, I'm at the counter and the clerk is stamping my form, she's fast."), es("Ya está."), en("He behind me sighs, I get it, I'd sigh too, my feet hurt and I want to get home."), en("I grab my folder and I head for the door."), es("Hasta mañana.")], "ya está");
+  assert(alive.ok, `first-person beat that mentions other people must air (got ${alive.faults.map((f) => f.cls + ":" + f.detail).join(",")})`);
+  // (4) silent syllabus: the mind's own errand ("signed up for this lesson", a climbing lesson) airs; host framing blocks
+  const errand = run("sv-SE", [en("Focus, I signed up for this lesson two weeks ago and my shoes are already on."), sv("Okej, nu kör jag."), en("I chalk up and look at the first hold.")], "nu kör jag");
+  assert(errand.ok, `own-errand lesson mention must air (got ${errand.faults.map((f) => f.cls + ":" + f.detail).join(",")})`);
+  const host = run("sv-SE", [en("Hi. For this lesson, we stay in the kitchen."), sv("Nu kör vi."), en("I open the fridge.")], "nu kör vi");
+  assert(!host.ok && host.faults.some((f) => f.cls === "syllabus"), "a host-style 'For this lesson' opener must still block on syllabus");
+});
+
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────
 // Numbered 43 per spec r2 H-1 (42/44/45 land with T1/T3a). Static only: zero app behaviour change.
 const SFL = await import("./tools/slot-fill-lint.mjs");
