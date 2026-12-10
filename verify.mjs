@@ -2163,10 +2163,10 @@ check("41f. v49-alive Live fallback: no word recital, non-English base skips, Li
   assert((inline.match(/continueThread: !mem\.prevBeat \|\| isLiveAiOriginBeat\(mem\.prevBeat\),/g) || []).length >= 4 && /beatNum > 0 && liveContinue && continueThread/.test(inline), "the writer picks up a thread only from a Live AI beat (gog6 §4.4)");
 });
 
-// ── 41g. v49-alive G4 essay-opener regression: "In the <adj|noun> <noun> of…" leads (an adjective or a two-word
-// noun phrase before "of") must hit the essay bar again, while first-person openers that start "In the …" without
-// "of" still air. Fixtures are worker-written test data (never runtime text, never the CEO specimen, never G4's strings).
-check("41g. v49-alive essay opener: 'In the <adj|noun> [noun] of…' literary leads block by the essay bar; first-person 'In the …' thoughts without 'of' air", () => {
+// ── 41g. v49-alive G4 essay-opener regression: "In the <adj> [, adj] [light/glow/hush… noun] of…" leads must hit the
+// essay bar again, while first-person openers that start "In the …" without "of", or name a concrete place before
+// "of" ("quiet corner of the library"), still air. Fixtures are worker-written test data (never runtime text, never the CEO specimen, never G4's strings).
+check("41g. v49-alive essay opener: 'In the <adj> [, adj] [light/glow/hush… noun] of…' literary leads block by the essay bar; first-person 'In the …' thoughts (no 'of', or a concrete place before 'of') air", () => {
   const vb = html.match(/(function normVocabKey[\s\S]*?function isValidAiPartSpans[\s\S]*?\n      \})/);
   const gb = html.match(/(const LIVE_AIR_QUIZ_BASE_RX = \[[\s\S]*?function liveAirFaults\([\s\S]*?\n      \})/);
   assert(vb && gb, "could not extract the Live AI guard (validator block + air-guard block)");
@@ -2184,12 +2184,15 @@ check("41g. v49-alive essay opener: 'In the <adj|noun> [noun] of…' literary le
     ["es-AR", [en("In the quiet stillness of the reading room, time loosens its grip."), es("El silencio.")], "el silencio"],
     ["sv-SE", [en("In the hush of the sleeping suburb, a single window glows."), sv("Ett fönster lyser.")], "ett fönster"],
     ["es-AR", [en("In the heart of the old quarter, the bells keep the hour."), es("Las campanas.")], "las campanas"],
+    ["zh-CN", [en("In the soft, pale hush of the river at dusk, the ferries drift past."), zh("渡船来了。")], "渡船"],
   ];
   const ALIVE = [
     ["sv-SE", [en("In the quiet car I finally get a seat, okay, phone away,"), sv("nu läser jag lite.")], "läser"],
     ["es-AR", [en("In the soft-serve line I'm third, which is fine, and I already know"), es("quiero dulce de leche.")], "dulce de leche"],
     ["zh-CN", [en("In the hush before the bus shows up I'm checking the map again, and"), zh("我们往左走。")], "往左"],
     ["es-AR", [en("In the golden aisle, wait, no, the yellow one, there's the coffee, so"), es("un paquete de café.")], "un paquete"],
+    ["sv-SE", [en("In the quiet corner of the library I grab a chair by the radiator, nice,"), sv("här är det varmt.")], "varmt"],
+    ["es-AR", [en("In the gentle stretch of the bike lane I'm finally pedaling slower, so"), es("respiro un poco.")], "respiro"],
   ];
   const miss = ESSAY.map(([l, s, p], i) => ({ i, v: run(l, s, p) })).filter((r) => r.v.ok || !r.v.faults.some((f) => f.cls === "essay"));
   assert(miss.length === 0, `literary "In the … of" essay leads not blocked by the essay bar ${miss.length}/${ESSAY.length}: ${miss.map((r) => `#${r.i} got ${r.v.faults.map((f) => f.cls).join(",") || "ok"}`).join(" | ")}`);

@@ -134,7 +134,7 @@
 | 41d | v49-alive G2 real-prose fixes: run-on 1P turns and sparse asides are not pingpong (drills still caught), English homographs stay in the English voice, 3P narration past the opener blocks, own-errand "lesson" airs |
 | 41e | v49-alive learner record: whole known record gathered, scene-fitting phrases first, rich records visible (not 24), known+needsReview is MET (index + skeleton-key), qualitative wide-record line with no numbers |
 | 41f | v49-alive Live fallback: no word-then-gloss recital, non-English base skips a failed beat, Live-session Standard beats pass the first-person bars at the speak step, thread picked up only from Live AI beats |
-| 41g | v49-alive essay opener (G4 regression): "In the <adj\|noun> [noun] of…" literary leads block by the essay bar; first-person "In the …" thoughts without "of" air |
+| 41g | v49-alive essay opener (G4 regression): "In the <adj> [, adj] [light/glow/hush… noun] of…" literary leads block by the essay bar; first-person "In the …" thoughts (no "of", or a concrete place before "of") air |
 | 43 | Slot-fill agreement lint: classes A/B/C/D at or under baseline, no new hits (T2a/T2b) |
 | 42 | Fallback body: 0 listener-as-actor 2P in companion beat-opening sentences (T1) |
 | 44 | scene.tods ⊆ allowedTods(timeWord) for every English time word (T3a lint) |
