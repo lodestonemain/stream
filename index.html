@@ -1705,11 +1705,19 @@
         if (!Array.isArray(sp) || sp.length < 2) return "";
         return `${String(sp[0] || "").trim().toLowerCase()}|${String(sp[1] || "").trim().toLowerCase().replace(/\s+/g, " ")}`;
       }
+      // Spoken length of a span: one CJK character carries about as much speech as 2.8 Latin characters (the weight
+      // isPingPongTranslation has always used). G9 P0 #4: totalSpanChars counted raw .length, so a normal 18-turn
+      // Mandarin / Japanese-base beat (~230-280 raw characters, ~510-620 spoken units) failed the 480 "short" bar.
+      function spokenCharUnits(txt) {
+        const s = String(txt || "").trim();
+        const cjk = (s.match(/[぀-ヿ㐀-鿿가-힯]/g) || []).length;
+        return cjk * 2.8 + Math.max(0, s.length - cjk);
+      }
       function totalSpanChars(spans) {
         if (!Array.isArray(spans)) return 0;
         let n = 0;
         for (const sp of spans) {
-          if (Array.isArray(sp) && sp[1]) n += String(sp[1]).trim().length;
+          if (Array.isArray(sp) && sp[1]) n += spokenCharUnits(sp[1]);
         }
         return n;
       }
@@ -1865,11 +1873,7 @@
           const l = String(loc || "").toLowerCase();
           return l === bLow || (bLow === "en" && l.startsWith("en"));
         };
-        const spokenUnits = (txt) => {
-          const s = String(txt || "").trim();
-          const cjk = (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length;
-          return cjk * 2.8 + Math.max(0, s.length - cjk);
-        };
+        const spokenUnits = spokenCharUnits;
         const isSentenceOrClause = (txt, allowComma) => {
           const s = String(txt || "").trim();
           const termRx = allowComma
