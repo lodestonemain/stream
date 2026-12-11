@@ -134,13 +134,17 @@ console.log("v50 ear fixes — synthetic\n");
     && /fault === "alternation"/.test(call)
     && /Date\.now\(\) < liveAiCooldownUntil/.test(call),
     "two correction drafts for any fault; cooldown still refuses calls (no hammering a 402/429 key)");
-  for (const phrase of ["complete, grammatical first-person thought",
-    "never drop in a bare noun, a fragment or a scene label",
-    "ordinary connectives, verbs and everyday phrases",
-    "Do not alternate a full", "never sort your thoughts by language",
-    "A turn is one language span, not a sentence", "This holds from the first thought to the last"]) {
+  // v58: short brief replaces the v50/v55 checklist pins (cadence/skeleton/completeness retired)
+  for (const phrase of ["one concrete place, one simple want",
+    "hesitations and self-corrections are welcome",
+    "with the ordinary words around it",
+    "do not take turns with whole alternating",
+    "a sentence can be all in one language when that is honest",
+    "A turn is one language span, not a sentence", "Quiet opportunities"]) {
     ok(call.includes(phrase), `brief: "${phrase.slice(0, 52)}…"`);
   }
+  ok(!/complete, grammatical|next sentence picks the mix|let each come up/.test(call),
+    "v58: completeness rule, per-sentence cadence and forced each-target gone");
   ok(!/\b\d+\s*(%|percent)\b/.test(call.match(/const sysPrompt = \[[\s\S]*?\]\.filter/)[0]),
     "no percent number in the writer brief");
 }

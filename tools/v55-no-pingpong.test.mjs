@@ -164,23 +164,24 @@ ok(box.liveAirFaults(BAD_BEAT, { baseTag: "en", targetLang: "es-AR", chunks: [{ 
 // Draft correction loop wiring (real function, static): bounded, named note, skip on failure.
 const call = fn("callLiveChapterLlm");
 ok(/for \(let attempt = 0; fault && attempt < 2; attempt\+\+\)/.test(call)
-  && /fault === "alternation"/.test(call) && /never sort a thought into one language/.test(call)
-  && /if \(targetMissing \|\| !isValidAiPartSpans\(finalSpans/.test(call)
+  && /fault === "alternation"/.test(call) && /took turns with whole/.test(call)
+  && /if \(!isValidAiPartSpans\(finalSpans/.test(call) && !/targetMissing/.test(call)
   && /new Error\("live-ai-skip"\)/.test(call) && !/compileCompanionBeat|compileScaffoldForBand/.test(call),
   "draft loop: two corrections with the alternation note, then live-ai-skip (no stored prose, no bad draft)");
 ok(/episodeDeadline/.test(call) && /const deadline = Number\(episodeDeadline\)/.test(call),
   "corrections still draw on the one v53 Play-episode deadline");
 
 // Cause: the packet / span contract no longer sorts thoughts by language.
-for (const phrase of ["never sort your thoughts by language", "The switch happens inside the sentence",
-  "only when the record honestly leaves nothing to switch for",
-  "<a sentence starts, unfinished>", "<the same sentence ends.>",
-  "every turn that is not a whole sentence by itself gets",
-  "a sentence normally runs through two or three turns",
-  "bridge just that part inside the same sentence and keep going",
-  "drift into ${bLabel} inside their sentences"]) {
+// v58: packet keeps no-pingpong without cadence/skeleton
+for (const phrase of ["do not take turns with whole alternating", "usually at a phrase or clause inside a sentence",
+  "a sentence can be all in one language when that is honest",
+  "a turn that is not a whole sentence by itself gets",
+  "bridges what is not known yet",
+  "may also drift into ${bLabel}"]) {
   ok(call.includes(phrase), `packet: "${phrase.slice(0, 54)}…"`);
 }
+ok(!/<a sentence starts|two or three turns|next sentence picks the mix/.test(call),
+  "v58: 5-turn skeleton and per-sentence cadence gone");
 ok(!/whole familiar thoughts|A whole sentence comes out|a short \$\{langLabel\} phrase sitting inside/.test(call),
   "the v54 sentence-sorting lines (whole thoughts / whole sentence / short-inline-only) are gone");
 ok(!/\b\d+\s*(%|percent)\b/.test(call.match(/const sysPrompt = \[[\s\S]*?\]\.filter/)[0])

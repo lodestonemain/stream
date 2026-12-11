@@ -1049,7 +1049,7 @@ check("21. No percent steps: learner record governs the language mix, share is p
   // (e) The writer is steered by the learner record: known material stays in the target language, English bridges.
   assert(/const liveRecord = \(\(\) => \{/.test(html) && /ensureUserLangProfile\(userFile, forLang\)\?\.vocab/.test(html), "Live AI writer must read the learner record (known / met vocab)");
   assert(/the listener already knows; whenever one fits, say it in \$\{langLabel\}/.test(html), "writer brief must hand over the known list to stay in the target language");
-  assert(/\$\{baseLabel\} carries what they don't know yet/.test(html), "writer brief must make English the bridge for the unknown");
+  assert(/\$\{baseLabel\} bridges what is not known yet/.test(html), "writer brief must make English the bridge for the unknown");
 
   const allEn = [];
   const uniqEn = new Set();
@@ -1919,7 +1919,7 @@ check("41. v45 bundle: 0 listener-as-actor engine lines (G20 G1), first-person L
   }
   // (d) prompt seam. v49 alive improv (CEO direction Dec 9 2026 overrides the v45 third-person storyteller seam):
   // the Live AI writer is ONE first-person mind; the listener is company, never the actor, never instructed.
-  assert(/`You are thinking out loud: one continuous first-person stream of consciousness[^`]{0,400}?not a teacher, host, narrator or storyteller[^`]{0,500}?you never instruct, quiz or test them\./.test(inlineScript), "Live AI writer must be one first-person mind that never instructs, quizzes or tests the listener");
+  assert(/`You are one person thinking out loud[^`]{0,600}?never the person doing things, and you never instruct or quiz them\./.test(inlineScript), "Live AI writer must be one first-person mind that never instructs or quizzes the listener (v58 short brief)");
   assert(!/ONE POINT OF VIEW \(THIRD PERSON\)|anchorPromptNote\(anchorOpen\)|Skeleton Key v2 Context JSON/.test(inlineScript), "Live AI writer must not carry the third-person frame, the engine-line note, or the syllabus JSON slice");
   for (const rx of [/the listener is the person inside this scene/, /"you" = the listener/, /In that line "you" is the listener/, /3rd-person stories/, /talking the listener through their own moment/]) {
     assert(!rx.test(inlineScript) && !rx.test(read("story-anchor-app.js")), `listener-as-actor instruction must be gone: ${rx}`);
@@ -2055,9 +2055,9 @@ check("41b. v49-alive guard: alive first-person improv airs (fillers, self-corre
   assert(fp.length === 0, `alive first-person improv rejected ${fp.length}/${ALIVE.length}: ${fp.map((r) => `#${r.i} ${r.v.faults.map((f) => `${f.cls}:${f.detail}`).join(",")}`).join(" | ")}`);
   const miss = BLOCK.map(([l, s, p, cls], i) => ({ i, cls, v: run(l, s, p) })).filter((r) => r.v.ok || (r.cls && !r.v.faults.some((f) => f.cls === r.cls)));
   assert(miss.length === 0, `retired forms not blocked by the right bar ${miss.length}/${BLOCK.length}: ${miss.map((r) => `#${r.i} want ${r.cls || "any"} got ${r.v.faults.map((f) => f.cls).join(",") || "ok"}`).join(" | ")}`);
-  // never-said target still missing (natural forms count, absence does not)
+  // v58: an unspoken upcoming word is pruned, never an air fault (41x covers full beat + zero chunks)
   const unsaid = run("es-AR", [es("El colectivo viene lleno hoy."), en("The rain picks up.")], "el paraguas");
-  assert(!unsaid.ok && unsaid.faults.some((f) => f.cls === "target"), "a lead target never said must still fail the target bar");
+  assert(!unsaid.faults.some((f) => f.cls === "target"), "v58: unspoken target must not fault at air");
   // plumbing: no best-effort fallback, pre-repair spans reach the guard, share stays passive
   const inline = (html.match(/<script>\s*([\s\S]*?)<\/script>\s*<\/body>/i) || [])[1] || "";
   assert(!/fallback-best-effort/.test(inline), "a fallback that fails the bars must never air best-effort");
@@ -2160,8 +2160,8 @@ check("41e. v49-alive learner record: scene-first known list sized for rich reco
   assert(/reviewKeys\.has\(nk\)/.test(rec[0]) && /r\.state === "known" && r\.needsReview/.test(rec[0]), "known+needsReview must be excluded from KNOWN and listed as MET");
   assert(/sceneTermHit\(p, sceneTerms\)/.test(rec[0]) && /scenePack\.has\(/.test(rec[0]) && /\.slice\(0, LIVE_KNOWN_MAX\)/.test(rec[0]), "known phrases must be ordered scene-first and capped only after the whole record is gathered");
   assert(!/known\.length >= LIVE_KNOWN_MAX/.test(rec[0]), "the record must not be truncated in arrival order before scene ordering");
-  const wide = inline.match(/liveRecord\.wide \? `([^`]*)`/);
-  assert(wide && /wide stretch of everyday/.test(wide[1]) && !/\d|%|percent|ratio|share/i.test(wide[1]), "the wide-record line must be qualitative (no digits, percent, ratio or share)");
+  // v58: wide-record prompt line retired with the checklist; the record lists themselves govern
+  assert(!/wide stretch of everyday/.test(inline) && /What the record below supports stays in/.test(inline), "v58: no wide-record line; record lists govern");
   const sk = read("skeleton-key.js").match(/const knownAll = \[\];[\s\S]*?knownAll\.sort/);
   assert(sk && /rec\.state !== "known" \|\| rec\.needsReview\) continue;/.test(sk[0]), "skeleton-key knownSample must skip known+needsReview (G1)");
   // dynamic: skeleton-key's own prompt slice never offers a needsReview phrase as known
@@ -2810,11 +2810,14 @@ check("41p. v50 ear fixes: no stored prose in Live (gate, skip, guard origin, ca
   const km = Number((inline.match(/const LIVE_KNOWN_MAX = (\d+);/) || [])[1]);
   const fm = Number((inline.match(/const LIVE_FAMILIAR_MAX = (\d+);/) || [])[1]);
   assert(km >= 128 && fm >= 24, `record packet too small: known ${km}, met ${fm}`);
-  for (const phrase of ["complete, grammatical first-person thought", "never drop in a bare noun, a fragment or a scene label",
-    "ordinary connectives, verbs and everyday phrases", "Do not alternate a full", "unknown ${langLabel} words never pile up",
+  // v58: short brief (checklist/cadence/skeleton retired; 41x executes the packet)
+  for (const phrase of ["one concrete place, one simple want", "hesitations and self-corrections are welcome",
+    "with the ordinary words around it", "do not take turns with whole alternating",
     "A turn is one language span, not a sentence"]) {
     assert(call.includes(phrase), `writer brief missing: ${phrase}`);
   }
+  assert(!/complete, grammatical|next sentence picks the mix|let each come up|targetMissing/.test(call),
+    "v58: completeness/cadence/forced-target must stay gone");
   // (d) alternation detector: sustained full sentences trip it; phrase switching, reactions and same-language runs do not
   const vBox = extractValidatorBox();
   const en = (t) => ["en", t], es = (t, i) => (i ? ["es-AR", t, { inline: true }] : ["es-AR", t]);
@@ -2909,6 +2912,17 @@ const V57 = await (async () => {
 })();
 check("41w. v57 scaffold hotfix: real engine + real picker execute without throw, widen-once bounded, no typo'd global, {aiReason} callers re-check queue, version parity", () => {
   assert(!V57, `v57 synthetic suite failed: ${V57}`);
+});
+
+// ── 41x. v58 alive sample (GALV 3 blocking, Ryan "Sample?" Dec 10): short writer brief executed,
+// no target regeneration/air bar (unspoken pruned), no cadence/skeleton, ellipsis hesitation airs,
+// v54 triad still faults, scaffold guard executes. Synthetic only.
+const V58 = await (async () => {
+  try { await import("./tools/v58-alive-sample.test.mjs"); return null; }
+  catch (err) { return String(err && err.stack || err); }
+})();
+check("41x. v58 alive sample: short brief, quiet skippable targets, no target regen/air fault, no cadence/skeleton/percent, triad kept, stored prose never Live", () => {
+  assert(!V58, `v58 synthetic suite failed: ${V58}`);
 });
 
 // ── 43. v46 T2a slot-fill agreement lint gate (spec r2 §4, T2a-C1..C4) ─────────────────────

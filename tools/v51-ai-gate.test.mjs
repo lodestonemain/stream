@@ -138,10 +138,11 @@ for (const [name, o] of [["plain", {}], ["3-language", { bridge: "zh-CN" }], ["n
     && /kind === "connect-ai"\) activateAiGate\(\)/.test(inline), "Play and the gate button both act, never dead");
   ok(/maybeAutoEnableLiveAi\(\); \/\/ v51: health lands/.test(fn("checkCloudHealth"))
     && /maybeAutoEnableLiveAi\(\); \/\/ v51: a saved key/.test(inline), "auto-on at boot and on late health");
-  for (const phrase of ["Stay physically inside one coherent place", "what your hands are doing must agree",
-    "Never announce the day or the time", "never open with a greeting or a stock phrase",
-    "already right inside this moment", "simple want or curiosity",
-    "Default to ${langLabel} for everything the listener's record supports"]) {
+  // v58 short brief keeps v51 intent
+  for (const phrase of ["one concrete place, one simple want", "in front of you or in your hands",
+    "No greeting, no day or time", "already in the middle of your own moment",
+    "curiosity carry the next thought",
+    "What the record below supports stays in ${langLabel}"]) {
     ok(call.includes(phrase), `brief: "${phrase.slice(0, 56)}…"`);
   }
   ok(!/\b\d+\s*(%|percent)\b/.test((call.match(/const sysPrompt = \[[\s\S]*?\]\.filter/) || [""])[0]),

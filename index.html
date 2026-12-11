@@ -1178,15 +1178,15 @@
     <div id="ls-tooltip" class="ls-tooltip" role="tooltip"></div>
   </main>
 
-  <script src="lexicon-db.js?v=57"></script>
-  <script src="themes-db.js?v=57"></script>
-  <script src="phrase-moments.js?v=57"></script>
-  <script src="narrator-world.js?v=57"></script>
-  <script src="meander-scenes.js?v=57"></script>
-  <script src="skeleton-key.js?v=57"></script>
-  <script src="scaffold-engine.js?v=57"></script>
-  <script src="curriculum.js?v=57"></script>
-  <script src="speak-feed-es-ar.js?v=57"></script>
+  <script src="lexicon-db.js?v=58"></script>
+  <script src="themes-db.js?v=58"></script>
+  <script src="phrase-moments.js?v=58"></script>
+  <script src="narrator-world.js?v=58"></script>
+  <script src="meander-scenes.js?v=58"></script>
+  <script src="skeleton-key.js?v=58"></script>
+  <script src="scaffold-engine.js?v=58"></script>
+  <script src="curriculum.js?v=58"></script>
+  <script src="speak-feed-es-ar.js?v=58"></script>
   <script type="module">
     // app-anchor-port: story-anchor-a1.2 engine (ES module) for the Live AI
     // beat path. Exposed as window.LS_STORY_ANCHOR_APP; `ready` resolves once
@@ -1198,16 +1198,16 @@
     // changed bytes, so every edge into it (app, narrator, a1) and into story-anchor-a1.js (app, narrator)
     // carries the same ?v= too: each module keeps one URL, so one instance. Only voice16 -> closed-class-glue.js
     // stays bare, allowlisted while the glue stays byte-pinned. verify Check #41(a)/(g) pins this.
-    import * as anchorApp from "./story-anchor-app.js?v=57";
+    import * as anchorApp from "./story-anchor-app.js?v=58";
     window.LS_STORY_ANCHOR_APP = Object.assign({}, anchorApp, {
-      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=57", document.baseURI).href).catch(() => null),
+      ready: anchorApp.loadGroundTable((u) => fetch(u), new URL("./scene-ground-terms-a1.json?v=58", document.baseURI).href).catch(() => null),
     });
   </script>
   <script>
     (function () {
       "use strict";
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      const APP_VERSION = 57;
+      const APP_VERSION = 58;
 
       const {
         VOICE_PAIRS: BASE_VOICE_PAIRS,
@@ -2735,12 +2735,13 @@
         for (const sp of spans) {
           if (!Array.isArray(sp) || sp.length < 2) continue;
           const isBase = lgIsBaseLoc(sp[0], baseTag);
-          const parts = String(sp[1] || "").match(/[^.?!。？！।؟…]+(?:[.?!。？！।？…]+["'”’»)\]]*)?/g) || [];
+          // v58: an ellipsis is a hesitation inside a thought, not a finished sentence
+          const parts = String(sp[1] || "").match(/[^.?!。？！।؟]+(?:[.?!。？！।？]+["'”’»)\]]*)?/g) || [];
           for (const part of parts) {
             const units = spokenWordUnits(part);
             if (isBase) cur.base += units; else cur.non += units;
             cur.text += ` ${part}`;
-            if (/[.?!。？！।؟…]["'”’»)\]]*$/.test(part.trim())) flush();
+            if (/[.?!。？！।؟]["'”’»)\]]*$/.test(part.trim())) flush();
           }
         }
         const count = (list) => {
@@ -3141,14 +3142,9 @@
         // draft (prefetched, upgraded and restored Live beats included); same bar, no mix number.
         if (ctx.alive !== false && hasSustainedSentenceAlternation(spans, bt)) faults.push({ cls: "alternation", detail: "sentence-alternation" });
         const share = measureTargetShare(spans, bt).share;
-        const leads = (Array.isArray(ctx.chunks) ? ctx.chunks : []).filter((c) => c && c.p && (!c.lang || c.lang === tl));
-        const eng = typeof window !== "undefined" ? window.LS_SCAFFOLD_ENGINE : null;
-        if (!leads.length) faults.push({ cls: "target", detail: "no-target-word" });
-        else if (eng && typeof eng.isTargetSpoken === "function") {
-          // measured on the spans BEFORE any pre-air repair, so a spliced bare noun never counts as "said"
-          const view = Array.isArray(ctx.preRepairSpans) ? ctx.preRepairSpans : spans;
-          if (!liveAirTargetSpoken(view, leads[0].p, tl, eng)) faults.push({ cls: "target", detail: `lead-unspoken:${leads[0].p}` });
-        }
+        // v58: upcoming words are quiet opportunities, never an air bar. Unspoken ones are
+        // pruned from the beat's chunks (callLiveChapterLlm + guardTrackTargetsBeforeAir),
+        // so only words actually aired are ever counted.
         return { ok: faults.length === 0, faults, share: Number(share.toFixed(3)) };
       }
 
@@ -6026,14 +6022,15 @@
         const liveScene = liveSceneFor(forLang, anchorOpen, (pickedFreshSetting && !anchorPlace) ? pickedFreshSetting : null);
         const livePlace = liveScene.place || "";
         const liveWant = liveScene.want;
+        // v58 (GALV audit, Ryan "Sample?"): the writer carries a short brief, not a checklist.
+        // No per-sentence switching cadence, no turn skeleton, no grammatical-completeness rule,
+        // no percent/share steering; runtime guards keep the hard bars.
         const sysPrompt = [
-          `You are thinking out loud: one continuous first-person stream of consciousness, spoken for the ear. You are a person already in the middle of your own moment, not a teacher, host, narrator or storyteller. Present tense: what you notice, what you want, what you do next. Curiosity carries you from one moment to the next, and you remember what you already saw. Small repetitions, fillers and self-corrections are fine when they sound like real thinking. The listener is along with you and you can talk to them lightly as company, but you never instruct, quiz or test them. Stay physically inside one coherent place: where you are, what is in front of you and what your hands are doing must agree, and movement follows from the last thing you did. Never announce the day or the time, never open with a greeting or a stock phrase, and never speak a label or a fragment as if it were a thought.`,
-          `You think in a natural mix of ${baseLabel} and ${langLabel}. Every thought is a complete, grammatical first-person thought: switch languages at phrase or clause boundaries inside it, keeping its syntax whole, and never drop in a bare noun, a fragment or a scene label. Default to ${langLabel} for everything the listener's record supports: the words and phrases they know or have met, and the ordinary connectives, verbs and everyday phrases that carry them. ${baseLabel} carries what they don't know yet, as a bridge or a brief in-flow echo of something newer, and then the thought keeps moving. Do not alternate a full ${baseLabel} sentence with a full ${langLabel} sentence, and never sort your thoughts by language — one thought in ${langLabel} because it is easy, the next in ${baseLabel} because it is harder. The switch happens inside the sentence: wherever the record gives you something to say in ${langLabel}, that part stays in ${langLabel} in that same sentence, with its connectives and verbs, and only the part beyond what they know or have met plus the new phrases for this moment is bridged in ${baseLabel}, so unknown ${langLabel} words never pile up. A sentence is all in one language only when the record honestly leaves nothing to switch for — everything in it already familiar, or nothing in it yet — and the next sentence picks the mix back up inside itself. This holds from the first thought to the last. You never stop to talk about words, meanings or learning.`,
+          `You are one person thinking out loud, already in the middle of your own moment: one concrete place, one simple want, present tense. What you notice and your curiosity carry the next thought, and you remember what you already saw. Fillers, small repetitions, hesitations and self-corrections are welcome when they sound like real thinking. The listener is lightly along as company, never the person doing things, and you never instruct or quiz them. No greeting, no day or time, no scene labels, no lesson.`,
+          `Think in a natural mix of ${baseLabel} and ${langLabel}. What the record below supports stays in ${langLabel}, with the ordinary words around it; ${baseLabel} bridges what is not known yet, or gives a brief echo of something newer, and the thought keeps moving. Switch where the thought naturally switches, usually at a phrase or clause inside a sentence; a sentence can be all in one language when that is honest. Just do not take turns with whole alternating or translated sentences, and never stop to talk about words or learning.`,
           forLang === "es-AR" ? `Your Spanish is Buenos Aires Spanish: voseo (vos tenés, mirá, fijate), never tú or vosotros forms.` : "",
-          // v49-alive: the listener's own bridge-mix setting, said as a plain lean between the two target languages
-          // (no number, nothing measured or gated on it)
-          isThreeLang ? `Your thoughts also drift into ${bLabel} inside their sentences, never as whole sentences taking turns (${bMix === 2 ? `about as often as ${langLabel}` : bMix === 1 ? `a little less often than ${langLabel}` : `now and then; ${langLabel} leads`}), where these ${bLabel} phrases fit: ${chunk2SpecText}. Never say the same sentence in two languages.` : "",
-          `Reply with JSON only: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what I am doing right now","openThread":"the thought I am in the middle of when this stops"},"threadSummary":"one sentence: what happened","turns":[{"lang":"${forLang}","say":"<a sentence starts, unfinished>","inline":true},{"lang":"${baseTag}","say":"<the same sentence bridges what is new>","inline":true},{"lang":"${forLang}","say":"<the same sentence ends.>","inline":true},{"lang":"${baseTag}","say":"<the next sentence starts>","inline":true},{"lang":"${forLang}","say":"<and switches inside itself.>","inline":true}]} with 16 to 30 turns (two to three minutes of speech); the angle brackets show the shape only, never speak them. A turn is one language span, not a sentence: when both languages are in play a sentence normally runs through two or three turns as it switches, and a turn that ends a sentence usually began inside it. Each turn is exactly one language: ${langLabel}${isThreeLang ? ` or ${bLabel}` : ""} words go only in "${forLang}"${isThreeLang ? ` or "${forBridge}"` : ""} turns, never inside a "${baseTag}" turn; every turn that is not a whole sentence by itself gets "inline": true, whichever language it is in; keep each whole ${langLabel} phrase in one turn. Plain spoken words only: no stage directions, no "--".`,
+          isThreeLang ? `Your thoughts may also drift into ${bLabel} where these phrases fit: ${chunk2SpecText}.` : "",
+          `Reply with JSON only: {"narratorUpdate":{"currentScene":"short-scene-id","activity":"what I am doing right now","openThread":"the thought I am in the middle of when this stops"},"threadSummary":"one sentence: what happened","turns":[{"lang":"${baseTag}","say":"spoken words","inline":true}]}. About two to three minutes of speech, in 16 to 30 turns. A turn is one language span, not a sentence: each turn is exactly one language (${langLabel}${isThreeLang ? `, ${bLabel}` : ""} or ${baseLabel}, tagged "${forLang}"${isThreeLang ? `, "${forBridge}"` : ""} or "${baseTag}"), a turn that is not a whole sentence by itself gets "inline": true, and each whole ${langLabel} phrase stays in one turn. Plain spoken words only: no stage directions, no "--".`,
         ].filter(Boolean).join("\n\n");
 
         const liveContinue = String(lastThought || "").slice(0, 220); // v50: only a thought heard this session, never a persisted thread
@@ -6046,13 +6043,12 @@
           // writer two places at once; after one, the mind starts mid-moment in the engine's present place instead.
           beatNum > 0 && liveContinue && continueThread
             ? `Pick up exactly where your last thought stopped: "${liveContinue}". No greeting, no recap.`
-            : `You are already right inside this moment, in the middle of doing it: no greeting, no introduction, no scene-setting, no day or time. Start with a complete first-person thought about what is concretely in front of you or in your hands, and let your simple want or curiosity carry the next thought.`,
+            : `Start already inside it, with what is concretely in front of you or in your hands.`,
           knownToOpenWith.length
             ? `${langLabel} the listener already knows; whenever one fits, say it in ${langLabel}, with the ordinary words around it in ${langLabel} too: ${knownToOpenWith.join(", ")}.`
             : `The listener knows almost no ${langLabel} yet, so ${langLabel} comes in as short phrases for the things right in front of you, carried by the ${baseLabel} around them.`,
-          liveRecord.wide ? `The listener already knows a wide stretch of everyday ${langLabel}, so let familiar clauses, reactions and long stretches of a thought come out in ${langLabel}, not just single words dropped into ${baseLabel}; when something still new needs ${baseLabel}, bridge just that part inside the same sentence and keep going in ${langLabel}.` : "",
           liveRecord.familiar.length ? `${langLabel} they have met but may not have down yet; say it in ${langLabel}, with a brief ${baseLabel} echo inside the same sentence if the thought needs it, then keep moving: ${liveRecord.familiar.join(", ")}.` : "",
-          chunkSpecText ? `New ${langLabel} for this moment; let each come up where it fits, said out loud in ${langLabel}: ${chunkSpecText}.` : "",
+          chunkSpecText ? `Quiet opportunities, only if the moment naturally needs one — skip any that do not fit: ${chunkSpecText}.` : "",
           `Stop mid-thought, still in the moment.`,
         ].filter(Boolean).join("\n");
 
@@ -6151,7 +6147,7 @@
           if (fault === "essay") return `CORRECTION: your last draft opened like written prose. Rewrite it so the first words are a live thought in the moment.`;
           if (fault === "pov") return `CORRECTION: your last draft told someone else's moment or walked the listener through theirs. Rewrite it as your own thoughts, in the first person, in the moment you are in.`;
           if (fault === "syllabus") return `CORRECTION: your last draft talked about words, lessons or levels. Rewrite it so the ${langLabel} simply lives inside your thoughts and nothing is explained or taught.`;
-          if (fault === "alternation") return `CORRECTION: your last draft fell into alternating full ${baseLabel} and full ${langLabel} sentences. Rewrite the same moment as one mind whose sentences switch at phrase and clause boundaries inside themselves: never sort a thought into one language because it is easy or hard, known and met ${langLabel} (with the ordinary words around it) stays in ${langLabel} in the sentence it belongs to, and only the part beyond the listener's record is bridged in ${baseLabel} before the sentence moves on.`;
+          if (fault === "alternation") return `CORRECTION: your last draft took turns with whole ${baseLabel} and whole ${langLabel} sentences. Same moment, one mind: let the languages switch inside thoughts where they naturally do.`;
           if (fault === "pingpong") return `CORRECTION: your last draft was ping-pong translation (the same sentence in both languages). Rewrite it as one stream of thought that switches at phrase boundaries and never repeats a whole sentence across languages, 16 to 30 turns.`;
           return `CORRECTION: your last draft was too short or repeated earlier thoughts. Rewrite it as 16 to 30 turns of fresh thinking in the same moment, stopping mid-thought.`;
           })();
@@ -6190,57 +6186,26 @@
         let targetGuard = null;
         const twEngine = window.LS_SCAFFOLD_ENGINE && typeof window.LS_SCAFFOLD_ENGINE.enforceTargetWords === "function" ? window.LS_SCAFFOLD_ENGINE : null;
 
-        // v48 (CEO verdict Dec 9 2026, defect 6) — TARGET-WORD GUARANTEE, Live AI path. The chunk list is
-        // the AI's declared focus padded with the engine's seed words; a passage that never says its lead
-        // target in a target-language turn is regenerated once with a correction. If it still says another of
-        // its targets, that one leads (unspoken extras dropped from the beat's targets).
-        // v48.1 ear polish: a draft that still says NONE of its targets is never patched with a bare spliced
-        // noun ("el paraguas.", "regnrocken.") — it goes to the Standard beat, silently, same language.
-        let targetMissing = false;
+        // v58: no target-word guarantee and no regeneration for an unspoken word. Upcoming
+        // words were quiet opportunities in the brief; whatever was actually said (natural
+        // forms included) stays on the beat, the rest is pruned so familiarity accounting
+        // only ever counts words that aired. A beat that used none still airs.
         if (twEngine && !aiCallFailed && finalChunks1.length && isValidAiPartSpans(finalSpans, comparePrev, valOpts)) {
-          // v49-alive: a target counts as said in a natural form too ("estoy preparando" for "preparar"); the same
-          // matcher as the speak-step guard, so draft and air agree.
-          const unsaid = (spans, chunks) => chunks.filter((c) => !liveAirTargetSpoken(spans, c.p, forLang, twEngine));
-          const missing0 = unsaid(finalSpans, finalChunks1);
-          if (missing0.some((c) => c.p === finalChunks1[0].p)) {
-            try {
-              // one short first-person note for the one or two scene words that never came up (no cast, no verbatim list)
-              const must = missing0.slice(0, 2).map((c) => `"${c.p}"`).join(" and ");
-              const retry = await runBeatCall(`CORRECTION: in your last draft ${must} never came up out loud. Rewrite the same moment, same place, still your own thoughts, and let ${missing0.length > 1 ? "them" : "it"} come up in ${langLabel} where the thought needs ${missing0.length > 1 ? "them" : "it"}.\n${rejectedDraftForCorrection(finalSpans)}`);
-              const retryChunks = sanitizeChunksWithFirewall(retry.rawChunks, forLang, bannedPrimary, verifiedChunks);
-              if (retryChunks.length && isValidAiPartSpans(retry.spans, comparePrev, valOpts) && liveAirTargetSpoken(retry.spans, retryChunks[0].p, forLang, twEngine)) {
-                result = retry;
-                finalSpans = retry.spans;
-                finalChunks1 = retryChunks;
-              }
-            } catch (err) {
-              lastCallReason = aiReasonOf(err) || lastCallReason;
-              console.warn("[live-ai] target-word correction call failed; repairing in place", err?.message || err);
-            }
-          }
-          // never splice a bare noun into a Live AI beat: the first target actually said leads, unsaid ones are dropped
-          const missingNow = unsaid(finalSpans, finalChunks1);
-          const said = finalChunks1.filter((c) => !missingNow.includes(c));
-          if (!said.length) {
-            targetMissing = true;
-          } else {
-            targetGuard = {
-              lang: forLang, targets: finalChunks1.length, missingBefore: missingNow.map((c) => c.p),
-              leadMissingBefore: missingNow.includes(finalChunks1[0]), promoted: missingNow.includes(finalChunks1[0]) ? said[0].p : "",
-              pruned: missingNow.map((c) => c.p), inserted: [], ok: true,
-            };
-            finalChunks1 = said;
-          }
+          const said = finalChunks1.filter((c) => liveAirTargetSpoken(finalSpans, c.p, forLang, twEngine));
+          targetGuard = {
+            lang: forLang, targets: finalChunks1.length,
+            pruned: finalChunks1.filter((c) => !said.includes(c)).map((c) => c.p),
+            inserted: [], ok: true,
+          };
+          finalChunks1 = said;
         }
 
-        if (targetMissing || !isValidAiPartSpans(finalSpans, comparePrev, valOpts)) {
+        if (!isValidAiPartSpans(finalSpans, comparePrev, valOpts)) {
           usedFallback = true;
           // Internal diagnostic (console + beat field); v56 the banner gets the safe code below only.
           fallbackReason = lastErrMsg
             ? `live-ai-unavailable (${lastErrMsg})`
-            : targetMissing
-              ? "live-ai-draft-target-missing"
-              : ["quiz", "essay", "pov", "syllabus", "alternation"].includes(lastFault)
+            : ["quiz", "essay", "pov", "syllabus", "alternation"].includes(lastFault)
                 ? `live-ai-draft-${lastFault}`
                 : wasLessonCliche
               ? "live-ai-draft-scripted"
@@ -6257,15 +6222,14 @@
           const e = new Error("live-ai-skip");
           e.aiFallbackReason = fallbackReason;
           // v56: a refusing/unusable call is the actionable root; otherwise name the draft fault.
-          // A target correction that failed only explains a beat that then missed its target.
-          e.aiReason = (lastErrMsg || targetMissing ? lastCallReason : "")
-            || (targetMissing ? "target-missing" : "")
+          e.aiReason = (lastErrMsg ? lastCallReason : "")
             || aiReasonSafe(`draft:${lastFault}`)
             || aiReasonOf(e);
           throw e;
         }
         // The standard path is single-language (the primary target), so it never advertises bridge words.
-        const allChunks = isThreeLang && !usedFallback ? [...finalChunks1, ...verifiedChunks2] : finalChunks1;
+        const saidBridge = twEngine ? verifiedChunks2.filter((c) => liveAirTargetSpoken(finalSpans, c.p, forBridge, twEngine)) : [];
+        const allChunks = isThreeLang && !usedFallback ? [...finalChunks1, ...saidBridge] : finalChunks1;
 
         // C-Q13 arm B (G15 C.3): a scaffold fallback beat never speaks the engine line, so it is not
         // prefixed with it and its commit is undone (same rule as a beat-0 hard failure).
@@ -7152,7 +7116,7 @@
         const bStart = bridgeLang !== "none" ? effectiveStartIdx(bridgeLang) : "x";
         const sp = spansOverride || buildTrackSpans(cIdx, tIdx, lv);
         const sh = hashSpans(sp);
-        return `v57|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
+        return `v58|${baseLang}|${lang}|s${sIdx}|g${profIdx}|${bridgeLang}|bs${bStart}|${bridgeMix}|${ttsMode}|${region}|${voicePair}|${chId}|${tIdx}|${lv}|${sh}`;
       }
 
       // Split spans into single-batch-friendly ~2400-char batches strictly on sentence boundaries.

@@ -71,9 +71,9 @@ ok(r.aiReasonFromFaults([{ cls: "quiz" }, { cls: "alternation" }]) === "draft:al
   ok(draft.includes("[es-AR] thought 0") && draft.includes("as data to rewrite") && draft.length < 2050,
     `rejected draft rides bounded (${draft.length} chars), as data not instructions`);
   const call = fn("callLiveChapterLlm");
-  ok(/rejectedDraftForCorrection\(spans\)/.test(call) && /rejectedDraftForCorrection\(finalSpans\)/.test(call)
+  ok(/rejectedDraftForCorrection\(spans\)/.test(call) && !/never came up out loud/.test(call)
     && !/saveJson|localStorage/.test(fn("rejectedDraftForCorrection")),
-    "draft and target corrections both see the rejected draft; it is never persisted");
+    "draft correction sees the rejected draft (v58: no target correction); never persisted");
   ok(call.indexOf('e.aiReason = "no-target"') > 0
     && call.indexOf('e.aiReason = "no-target"') < call.indexOf("result = await runBeatCall()")
     && /for \(const page of \[count \+ 10, count \+ 70\]\)/.test(call),
